@@ -12,8 +12,9 @@ void main() {
     });
 
     test('runs out after the monthly allowance is spent', () {
-      final e = const Entitlements()
-          .copyWith(aiScansUsed: AppConfig.freeAiScansPerMonth);
+      final e = const Entitlements().copyWith(
+        aiScansUsed: AppConfig.freeAiScansPerMonth,
+      );
       expect(e.canAiScan, isFalse);
       expect(e.scansLeft, 0);
     });
@@ -28,8 +29,9 @@ void main() {
     });
 
     test('scansLeft never goes negative', () {
-      final e = const Entitlements()
-          .copyWith(aiScansUsed: AppConfig.freeAiScansPerMonth + 50);
+      final e = const Entitlements().copyWith(
+        aiScansUsed: AppConfig.freeAiScansPerMonth + 50,
+      );
       expect(e.scansLeft, 0);
     });
   });
@@ -37,7 +39,7 @@ void main() {
   group('pro', () {
     test('removes ads and both limits', () {
       final e = const Entitlements().copyWith(
-        isPro: true,
+        proUntil: DateTime.utc(2027),
         aiScansUsed: 9999,
         assistantRepliesUsed: 9999,
       );
@@ -45,6 +47,18 @@ void main() {
       expect(e.canAiScan, isTrue);
       expect(e.canAskAssistant, isTrue);
     });
+  });
+
+  test('Pro expires at the verified instant and keeps the free counters', () {
+    final end = DateTime.utc(2026, 4, 2, 14);
+    final e = Entitlements(
+      proUntil: end,
+      aiScansUsed: 6,
+      periodStart: DateTime(2026, 4),
+    );
+    expect(e.rolled(end.subtract(const Duration(seconds: 1))).isPro, isTrue);
+    expect(e.rolled(end).showAds, isTrue);
+    expect(e.rolled(end).aiScansUsed, 6);
   });
 
   group('period rollover', () {
@@ -62,10 +76,7 @@ void main() {
     });
 
     test('the same month does not reset', () {
-      final e = Entitlements(
-        aiScansUsed: 4,
-        periodStart: DateTime(2026, 3),
-      );
+      final e = Entitlements(aiScansUsed: 4, periodStart: DateTime(2026, 3));
       expect(e.rolled(DateTime(2026, 3, 28)).aiScansUsed, 4);
     });
 
@@ -101,10 +112,9 @@ void main() {
   });
 
   group('persistence', () {
-    test('survives a JSON round trip', () {
+    test('only persists counters, never paid access', () {
       final e = Entitlements(
-        isPro: true,
-        proSince: DateTime(2026, 4, 2),
+        proUntil: DateTime.utc(2027),
         aiScansUsed: 7,
         bonusScans: 3,
         assistantRepliesUsed: 2,
@@ -113,8 +123,7 @@ void main() {
       );
       final back = Entitlements.fromJson(e.toJson());
 
-      expect(back.isPro, isTrue);
-      expect(back.proSince, e.proSince);
+      expect(back.isPro, isFalse);
       expect(back.aiScansUsed, 7);
       expect(back.bonusScans, 3);
       expect(back.assistantRepliesUsed, 2);
@@ -135,8 +144,7 @@ void main() {
         'pro_since': 42,
       });
       expect(e.periodStart, isNull);
-      expect(e.proSince, isNull);
-      expect(e.isPro, isTrue);
+      expect(e.isPro, isFalse);
     });
   });
 }

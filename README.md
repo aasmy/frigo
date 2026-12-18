@@ -254,9 +254,12 @@ The paywall opens from three places, and each says *why*: out of scans, out of
 assistant replies, or the Profile banner. Running out is framed as a pause, not
 a wall - the copy names what still works.
 
-**Receipt verification is local.** `BillingService._isEntitled` trusts the
-platform's purchase object, which is bypassable on a rooted device. That is an
-acceptable launch position and a documented follow-up in `LAUNCH_PLAN.md`.
+**Frigo Pro** requires an HTTPS origin and `--dart-define=FRIGO_BILLING_ENABLED=true`.
+Enable it only after testing the [store verification route](worker/README.md).
+The app checks owned subscriptions at launch, at expiry and on restore. Only a
+verified future expiry activates Pro. Access is kept in memory for the session.
+After an offline launch, reconnect and use Restore purchases. Free features
+remain available. Server-side quota enforcement is still separate work.
 
 ### Ads
 

@@ -34,6 +34,7 @@ class AppConfig {
   static const String proYearlyId = 'frigo_pro_yearly';
   static const Set<String> proProductIds = {proMonthlyId, proYearlyId};
 
+  static const billingEnabled = bool.fromEnvironment('FRIGO_BILLING_ENABLED');
   static const apiOrigin = String.fromEnvironment('FRIGO_API_URL');
   static const textProviderEnabled = bool.fromEnvironment('FRIGO_TEXT_ENABLED');
 

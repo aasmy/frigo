@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
@@ -14,30 +17,21 @@ import '../services/local_store.dart';
 /// miss and no stale counter to explain away.
 class EntitlementNotifier extends Notifier<Entitlements> {
   late final LocalStore _store;
-  var _disposed = false;
+  Timer? _expiry;
 
   @override
   Entitlements build() {
     _store = ref.watch(localStoreProvider);
     final json = _store.readMap(LocalStore.kEntitlements);
-    final loaded =
-        json == null ? const Entitlements() : Entitlements.fromJson(json);
+    final loaded = json == null
+        ? const Entitlements()
+        : Entitlements.fromJson(json);
 
-    // A purchase confirmed on the billing stream (including a restore on a new
-    // device) flows straight back into persisted state.
-    ref.onDispose(() => _disposed = true);
-    BillingService.instance.onEntitlementChanged = (isPro) {
-      // The stream outlives a rebuild; dropping late callbacks avoids writing
-      // through a notifier that is no longer attached.
-      if (_disposed) return;
-      _persist(state.copyWith(
-        isPro: isPro,
-        proSince: isPro ? (state.proSince ?? DateTime.now()) : null,
-      ));
-    };
-
+    ref.onDispose(() => _expiry?.cancel());
     final rolled = loaded.rolled();
-    if (rolled != loaded) _store.writeMap(LocalStore.kEntitlements, rolled.toJson());
+    if (rolled != loaded || json?.containsKey('is_pro') == true) {
+      _store.writeMap(LocalStore.kEntitlements, rolled.toJson());
+    }
     return rolled;
   }
 
@@ -58,9 +52,11 @@ class EntitlementNotifier extends Notifier<Entitlements> {
       return true;
     }
     // Spend bonus scans first so a rewarded ad feels immediately worthwhile.
-    _persist(e.bonusScans > 0
-        ? e.copyWith(bonusScans: e.bonusScans - 1)
-        : e.copyWith(aiScansUsed: e.aiScansUsed + 1));
+    _persist(
+      e.bonusScans > 0
+          ? e.copyWith(bonusScans: e.bonusScans - 1)
+          : e.copyWith(aiScansUsed: e.aiScansUsed + 1),
+    );
     return true;
   }
 
@@ -70,9 +66,11 @@ class EntitlementNotifier extends Notifier<Entitlements> {
       _persist(e);
       return false;
     }
-    _persist(e.isPro
-        ? e
-        : e.copyWith(assistantRepliesUsed: e.assistantRepliesUsed + 1));
+    _persist(
+      e.isPro
+          ? e
+          : e.copyWith(assistantRepliesUsed: e.assistantRepliesUsed + 1),
+    );
     return true;
   }
 
@@ -81,27 +79,47 @@ class EntitlementNotifier extends Notifier<Entitlements> {
     final earned = await RewardedAdService.instance.show();
     if (!earned) return false;
     final e = state.rolled();
-    _persist(e.copyWith(bonusScans: e.bonusScans + AppConfig.rewardedScanBonus));
+    _persist(
+      e.copyWith(bonusScans: e.bonusScans + AppConfig.rewardedScanBonus),
+    );
     return true;
   }
 
-  Future<void> restorePurchases() => BillingService.instance.restore();
-
-  /// Debug helper for exercising the paid paths without a store account.
-  /// Never reachable in release.
-  void debugSetPro(bool value) {
-    assert(() {
-      _persist(state.copyWith(
-          isPro: value, proSince: value ? DateTime.now() : null));
-      return true;
-    }());
+  void _grant(DateTime until) {
+    final current = state.proUntil;
+    if (current != null && !until.isAfter(current)) return;
+    state = state.rolled().copyWith(proUntil: until);
+    _expiry?.cancel();
+    _expiry = Timer(until.difference(DateTime.now()), () {
+      state = state.rolled().copyWith(proUntil: null);
+      unawaited(ref.read(billingProvider).restore(silent: true));
+    });
   }
 }
 
-final entitlementProvider =
-    NotifierProvider<EntitlementNotifier, Entitlements>(
-        EntitlementNotifier.new);
+final billingProvider = ChangeNotifierProvider<BillingService>((ref) {
+  final mobile =
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+  final api = mobile && AppConfig.billingEnabled
+      ? ref.watch(apiProvider)
+      : null;
+  final billing = BillingService(
+    api,
+    (until) => ref.read(entitlementProvider.notifier)._grant(until),
+  );
+  unawaited(billing.init());
+  return billing;
+});
+
+final entitlementProvider = NotifierProvider<EntitlementNotifier, Entitlements>(
+  EntitlementNotifier.new,
+);
 
 /// Convenience for the many widgets that only care about the ad flag.
-final showAdsProvider =
-    Provider<bool>((ref) => ref.watch(entitlementProvider).showAds);
+final showAdsProvider = Provider<bool>(
+  (ref) =>
+      !ref.watch(billingProvider.select((b) => b.starting)) &&
+      ref.watch(entitlementProvider).showAds,
+);

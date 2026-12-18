@@ -10,7 +10,6 @@ import 'core/providers/service_providers.dart';
 import 'core/services/images/image_resolver.dart';
 import 'core/services/images/ingredient_catalog.dart';
 import 'core/services/ads/ads_service.dart';
-import 'core/services/billing/billing_service.dart';
 import 'core/services/local_store.dart';
 
 Future<void> main() async {
@@ -28,13 +27,10 @@ Future<void> main() async {
   // Ads start up in the background: the consent form and SDK handshake must
   // never hold the first frame.
   unawaited(AdsService.instance.init());
-  unawaited(BillingService.instance.init());
 
   runApp(
     ProviderScope(
-      overrides: [
-        localStoreProvider.overrideWithValue(store),
-      ],
+      overrides: [localStoreProvider.overrideWithValue(store)],
       child: const FrigoApp(),
     ),
   );

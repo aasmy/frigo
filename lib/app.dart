@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/repositories/entitlement_repository.dart';
 import 'core/routing/app_router.dart';
 import 'core/services/notifications/notification_scheduler.dart';
 import 'core/theme/app_theme.dart';
 
-class FrigoApp extends StatelessWidget {
+class FrigoApp extends ConsumerWidget {
   const FrigoApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Subscribe before the first screen so pending store updates are delivered.
+    ref.read(billingProvider);
     return MaterialApp.router(
       title: 'Frigo',
       debugShowCheckedModeBanner: false,
@@ -27,8 +31,10 @@ class _SmoothScroll extends MaterialScrollBehavior {
 
   @override
   Widget buildOverscrollIndicator(
-          BuildContext context, Widget child, ScrollableDetails details) =>
-      child;
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) =>

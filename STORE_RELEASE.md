@@ -16,6 +16,13 @@ distributed with any build and review the old keys' usage.
 Without a valid HTTPS origin the app uses on-device receipt parsing and
 hides chat. Check both configurations on a phone before distribution.
 
+For subscriptions, configure [store verification](worker/README.md) first.
+Test both plans, restoration, interrupted verification and expiry in staging.
+Pass `--dart-define=FRIGO_BILLING_ENABLED=true` only for a configured store
+and server. Keep sandbox credentials and flags out of production. Apple
+subscriptions require StoreKit 2. Verify each store's privacy disclosures
+include purchase history where applicable.
+
 ## 2. BLOCKER — swap in your own AdMob IDs
 
 The build currently serves **Google's test ads**, which earn nothing. Shipping
@@ -180,6 +187,4 @@ Worth adding before or soon after launch:
 - **Crash reporting** (Firebase Crashlytics or Sentry) — without it you learn
   about crashes from one-star reviews
 - **Analytics** on the scan funnel, which is where users will drop off
-- **Remove-ads purchase** via `in_app_purchase` — usually out-earns banners and
-  is the reason to keep ad density low now
 - **Cloud sync**, the top request once people have a full kitchen on one device

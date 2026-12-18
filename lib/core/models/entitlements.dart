@@ -10,8 +10,7 @@ import '../config/app_config.dart';
 /// bounded by design rather than by hope.
 class Entitlements {
   const Entitlements({
-    this.isPro = false,
-    this.proSince,
+    this.proUntil,
     this.aiScansUsed = 0,
     this.bonusScans = 0,
     this.assistantRepliesUsed = 0,
@@ -19,8 +18,9 @@ class Entitlements {
     this.assistantDay,
   });
 
-  final bool isPro;
-  final DateTime? proSince;
+  // Only held for this session. The store is checked again on launch.
+  final DateTime? proUntil;
+  bool get isPro => proUntil != null;
 
   /// AI receipt scans spent in the current monthly period.
   final int aiScansUsed;
@@ -50,8 +50,10 @@ class Entitlements {
 
   int get assistantRepliesLeft => isPro
       ? 1 << 30
-      : (AppConfig.freeAssistantRepliesPerDay - assistantRepliesUsed)
-          .clamp(0, 1 << 30);
+      : (AppConfig.freeAssistantRepliesPerDay - assistantRepliesUsed).clamp(
+          0,
+          1 << 30,
+        );
 
   bool get canAskAssistant => isPro || assistantRepliesLeft > 0;
 
@@ -73,6 +75,10 @@ class Entitlements {
   Entitlements rolled([DateTime? now]) {
     final at = now ?? DateTime.now();
     var next = this;
+
+    if (proUntil != null && !proUntil!.isAfter(at)) {
+      next = next.copyWith(proUntil: null);
+    }
 
     final start = periodStart;
     if (start == null || at.year != start.year || at.month != start.month) {
@@ -96,8 +102,7 @@ class Entitlements {
   }
 
   Entitlements copyWith({
-    bool? isPro,
-    Object? proSince = _sentinel,
+    Object? proUntil = _sentinel,
     int? aiScansUsed,
     int? bonusScans,
     int? assistantRepliesUsed,
@@ -105,8 +110,7 @@ class Entitlements {
     DateTime? assistantDay,
   }) {
     return Entitlements(
-      isPro: isPro ?? this.isPro,
-      proSince: proSince == _sentinel ? this.proSince : proSince as DateTime?,
+      proUntil: proUntil == _sentinel ? this.proUntil : proUntil as DateTime?,
       aiScansUsed: aiScansUsed ?? this.aiScansUsed,
       bonusScans: bonusScans ?? this.bonusScans,
       assistantRepliesUsed: assistantRepliesUsed ?? this.assistantRepliesUsed,
@@ -116,24 +120,20 @@ class Entitlements {
   }
 
   Map<String, dynamic> toJson() => {
-        'is_pro': isPro,
-        'pro_since': proSince?.toIso8601String(),
-        'ai_scans_used': aiScansUsed,
-        'bonus_scans': bonusScans,
-        'assistant_replies_used': assistantRepliesUsed,
-        'period_start': periodStart?.toIso8601String(),
-        'assistant_day': assistantDay?.toIso8601String(),
-      };
+    'ai_scans_used': aiScansUsed,
+    'bonus_scans': bonusScans,
+    'assistant_replies_used': assistantRepliesUsed,
+    'period_start': periodStart?.toIso8601String(),
+    'assistant_day': assistantDay?.toIso8601String(),
+  };
 
   factory Entitlements.fromJson(Map<String, dynamic> json) => Entitlements(
-        isPro: json['is_pro'] as bool? ?? false,
-        proSince: _date(json['pro_since']),
-        aiScansUsed: json['ai_scans_used'] as int? ?? 0,
-        bonusScans: json['bonus_scans'] as int? ?? 0,
-        assistantRepliesUsed: json['assistant_replies_used'] as int? ?? 0,
-        periodStart: _date(json['period_start']),
-        assistantDay: _date(json['assistant_day']),
-      );
+    aiScansUsed: json['ai_scans_used'] as int? ?? 0,
+    bonusScans: json['bonus_scans'] as int? ?? 0,
+    assistantRepliesUsed: json['assistant_replies_used'] as int? ?? 0,
+    periodStart: _date(json['period_start']),
+    assistantDay: _date(json['assistant_day']),
+  );
 
   static DateTime? _date(Object? v) =>
       v is String ? DateTime.tryParse(v) : null;

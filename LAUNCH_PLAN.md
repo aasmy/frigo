@@ -75,15 +75,14 @@ rather than looking broken.
 
 ## Phase 2 — Server-side receipt validation (week 2)
 
-`BillingService._isEntitled` currently trusts the client. On a rooted phone
-that is bypassable.
+Configure the [store credentials](worker/README.md) and test both stores
+against an isolated deployment with `STORE_SANDBOX=true`. Enable
+`FRIGO_BILLING_ENABLED` only on builds with a working verification route.
 
-At launch volumes this costs you very little and is a reasonable thing to defer
-— but do not defer it past your first few hundred subscribers. The same Worker
-from phase 0 can validate purchase tokens against the Play Developer API and
-Apple's `verifyReceipt`.
-
-**Done when:** entitlement is granted by your server, not by the app.
+Verify that a declined payment, expired subscription and unavailable service
+cannot activate Pro. Check recovery via Restore purchases and renewal after
+the previous period ends. Confirm a cold launch verifies existing access.
+Store verification does not enforce hosted usage limits on modified clients.
 
 ---
 

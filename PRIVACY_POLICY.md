@@ -91,6 +91,15 @@ information to select and measure ads. See
 - **On iOS**, Frigo asks for App Tracking Transparency permission after
   onboarding. Declining is fine — you will simply see less relevant ads.
 
+### 5. Subscriptions
+
+If your version supports Frigo Pro, Frigo checks your purchases when you
+open the app, subscribe, restore or reach the end of a subscription period.
+Our service receives an installation identifier, the plan, the store and a
+purchase token or signed transaction. It checks the subscription with Google
+Play or Apple. The app keeps the verified expiry in memory. Frigo does not
+receive your card details.
+
 ## What we never do
 
 - Sell or rent your data
