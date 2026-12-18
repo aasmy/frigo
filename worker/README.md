@@ -21,14 +21,38 @@ and system instructions. The text route requires chat completions with JSON
 object output. A missing pair disables its route. Keep local values in
 `worker/.dev.vars`, which Git ignores.
 
+## Store verification
+
+`POST /v1/subscription` accepts a store, a product and its proof. The approved
+products are `frigo_pro_monthly` and `frigo_pro_yearly` for `com.frigo.app`.
+An active response includes `expiresAt` in UTC milliseconds. Inactive responses
+have a null expiry. Errors never grant access. Purchase tokens and signed
+transactions are sensitive. Exclude request bodies and outbound URLs from logs.
+
+- For `google_play`, supply `PLAY_SERVICE_ACCOUNT` as a JSON secret with
+  access to [subscription lookups](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.subscriptionsv2/get).
+  The proof is the purchase token.
+- For `app_store`, supply the In-App Purchase key as PEM in `APPLE_PRIVATE_KEY`,
+  plus `APPLE_KEY_ID`, `APPLE_ISSUER` and the numeric `APPLE_APP_ID`.
+  Provide trusted [Apple roots](https://www.apple.com/certificateauthority/)
+  in `APPLE_ROOTS` as comma-separated base64 DER. The signed StoreKit 2
+  transaction identifies a subscription. Verify the signed current transaction
+  and any grace period from [its latest status](https://developer.apple.com/documentation/appstoreserverapi/get-all-subscription-statuses).
+  Verification uses pinned roots without online certificate revocation checks.
+- Set `STORE_SANDBOX=true` only on an isolated test deployment. It selects
+  Apple's sandbox and allows Play test purchases. Keep it unset in production.
+  Test purchases, restores, renewal, refunds, expiry and service outages in
+  both stores before enabling sales. A receipt check alone cannot associate
+  ownership with an app account or enforce hosted quotas.
+
 ## Checks before rollout
 
-1. Run `node --test worker/index.test.mjs` from the project root.
+1. Run `npm ci` and `npm test` in `worker/`.
 2. Check the two [rate limit namespaces](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
-   are unique within the account. Both routes share the same counters.
+   are unique within the account. All routes share the same counters.
 3. Set provider spending limits and restrict access at the edge before opening
    traffic. The burst limits are approximate per location. A random install ID
    can be reset and does not authenticate an app or prove a subscription.
-4. Deploy with `worker/wrangler.toml` and verify both routes with sample data.
+4. Deploy with `worker/wrangler.toml` and verify enabled routes with sample data.
    Test a disabled provider and throttling too. Expect status 503 and 429
    respectively, with no upstream details in the body.

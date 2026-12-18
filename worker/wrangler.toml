@@ -1,4 +1,5 @@
 name = "frigo-api"
+compatibility_flags = ["nodejs_compat"]
 main = "index.mjs"
 compatibility_date = "2026-06-01"
 

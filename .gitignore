@@ -62,3 +62,4 @@ lib/core/config/secrets.dart
 android/key.properties
 **/*.jks
 **/*.keystore
+/.wrangler/

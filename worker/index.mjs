@@ -1,3 +1,5 @@
+import { subscription } from './subscriptions.mjs'
+
 const maxImage = 8 * 1024 * 1024 // 6 MiB after base64 decoding
 const maxText = 64 * 1024
 const installId = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
@@ -17,8 +19,11 @@ async function readInput(request, vision) {
     if (size > max) return
     raw += decoder.decode(chunk, { stream: true })
   }
-  const { prompt, format, system = '', history = [], image, mime } =
-    JSON.parse(raw + decoder.decode())
+  return JSON.parse(raw + decoder.decode())
+}
+
+function inferenceInput(data, vision) {
+  const { prompt, format, system = '', history = [], image, mime } = data
   if (!['json', 'text'].includes(format) || typeof prompt !== 'string' ||
       !prompt.trim() || typeof system !== 'string') return
   if (!Array.isArray(history) || history.length > 20 ||
@@ -79,12 +84,13 @@ function textRequest({ prompt, system, history, json }, env) {
 export async function handle(request, env, send = fetch) {
   const { pathname } = new URL(request.url)
   const vision = pathname === '/v1/vision'
-  if (!vision && pathname !== '/v1/text') return reply(404)
+  const purchase = pathname === '/v1/subscription'
+  if (!purchase && !vision && pathname !== '/v1/text') return reply(404)
   if (request.method !== 'POST') return reply(405)
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return reply(415)
   const id = request.headers.get('x-frigo-install')
   if (!installId.test(id)) return reply(400)
-  if (vision ? !env.VISION_KEY || !env.VISION_MODEL : !env.TEXT_TOKEN || !env.TEXT_MODEL) {
+  if (!purchase && (vision ? !env.VISION_KEY || !env.VISION_MODEL : !env.TEXT_TOKEN || !env.TEXT_MODEL)) {
     return reply(503)
   }
 
@@ -95,7 +101,10 @@ export async function handle(request, env, send = fetch) {
 
   let input
   try {
-    input = await readInput(request, vision)
+    const data = await readInput(request, vision)
+    if (!data) return reply(400)
+    if (purchase) return subscription(data, env, send, reply)
+    input = inferenceInput(data, vision)
   } catch {
     return reply(400)
   }
