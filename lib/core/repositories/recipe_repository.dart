@@ -7,6 +7,7 @@ import '../models/recipe.dart';
 import '../models/user_preferences.dart';
 import '../providers/service_providers.dart';
 import '../services/ai/ai_service.dart';
+import '../services/ai/mock_ai_service.dart';
 import '../services/local_store.dart';
 import '../services/recipes/recipe_api_service.dart';
 import '../services/recipes/recipe_diet.dart';
@@ -16,7 +17,10 @@ import 'preferences_repository.dart';
 /// Final safety net — drop anything that violates the user's diet / allergies
 /// no matter which source produced it (Gemini, TheMealDB or a template).
 List<Recipe> _filterDiet(
-    List<Recipe> recipes, DietPreference diet, List<String> exclude) {
+  List<Recipe> recipes,
+  DietPreference diet,
+  List<String> exclude,
+) {
   if (diet == DietPreference.none && exclude.isEmpty) return recipes;
   return recipes.where((r) {
     final hay =
@@ -26,31 +30,75 @@ List<Recipe> _filterDiet(
 }
 
 List<RecipeRequestItem> _toRequest(List<InventoryItem> items) => items
-    .map((i) => RecipeRequestItem(
-          name: i.displayName,
-          quantity: i.quantity,
-          unit: i.unit,
-          expiresInDays: i.daysUntilExpiration,
-        ))
+    .map(
+      (i) => RecipeRequestItem(
+        name: i.displayName,
+        quantity: i.quantity,
+        unit: i.unit,
+        expiresInDays: i.status == FreshnessStatus.frozen
+            ? null
+            : i.daysUntilExpiration,
+      ),
+    )
     .toList();
 
-/// Standard meal suggestions from the current kitchen + preferences.
-final recipeSuggestionsProvider =
-    FutureProvider.autoDispose<List<Recipe>>((ref) async {
-  final inventory = ref.watch(inventoryProvider);
-  final prefs = ref.watch(preferencesProvider);
-  final ai = ref.watch(aiServiceProvider);
-
-  if (inventory.isEmpty) return const [];
-
-  final recipes = await ai.generateRecipes(
-    inventory: _toRequest(inventory),
-    diet: prefs.diet,
-    maxMinutes: prefs.maxCookingTime.minutes,
-    excludedIngredients: prefs.excludedIngredients,
+/// Keep the first meal stable while additional recipes arrive.
+Stream<List<Recipe>> kitchenRecipes({
+  required List<InventoryItem> inventory,
+  required UserPreferences prefs,
+  required AiService service,
+  List<String> prioritise = const [],
+}) async* {
+  final items = _toRequest(
+    inventory.where((i) => i.status != FreshnessStatus.expired).toList(),
   );
-  return _filterDiet(recipes, prefs.diet, prefs.excludedIngredients);
-});
+  if (items.isEmpty) {
+    yield const [];
+    return;
+  }
+  final limit = prefs.maxCookingTime.minutes;
+  List<Recipe> allowed(List<Recipe> recipes) => _filterDiet(
+    recipes,
+    prefs.diet,
+    prefs.excludedIngredients,
+  ).where((r) => limit == null || r.cookingMinutes <= limit).toList();
+  final local = allowed(
+    MockAiService.localRecipes(
+      inventory: items,
+      prioritiseNames: prioritise,
+      diet: prefs.diet,
+      maxMinutes: limit,
+      excludedIngredients: prefs.excludedIngredients,
+    ),
+  );
+  if (local.isNotEmpty) yield local;
+  List<Recipe> suggestions;
+  try {
+    suggestions = await service.generateRecipes(
+      inventory: items,
+      prioritiseNames: prioritise,
+      diet: prefs.diet,
+      maxMinutes: limit,
+      excludedIngredients: prefs.excludedIngredients,
+    );
+  } catch (_) {
+    if (local.isEmpty) rethrow;
+    return;
+  }
+  final seen = local.map((r) => r.title.trim().toLowerCase()).toSet();
+  final extras = allowed(
+    suggestions,
+  ).where((r) => seen.add(r.title.trim().toLowerCase())).toList();
+  if (local.isEmpty || extras.isNotEmpty) yield [...local, ...extras];
+}
+
+final recipeSuggestionsProvider = StreamProvider.autoDispose<List<Recipe>>(
+  (ref) => kitchenRecipes(
+    inventory: ref.watch(inventoryProvider),
+    prefs: ref.watch(preferencesProvider),
+    service: ref.watch(aiServiceProvider),
+  ),
+);
 
 /// "Discover more" — a bigger, browsable feed of real recipes from TheMealDB,
 /// still respecting diet + allergies. Appends a fresh batch each call.
@@ -85,19 +133,23 @@ class DiscoverMoreNotifier extends AutoDisposeAsyncNotifier<List<Recipe>> {
 
 final discoverMoreProvider =
     AutoDisposeAsyncNotifierProvider<DiscoverMoreNotifier, List<Recipe>>(
-        DiscoverMoreNotifier.new);
+      DiscoverMoreNotifier.new,
+    );
 
 /// Rescue Mode — recipes optimised to use up the items closest to expiring.
-final rescueRecipesProvider =
-    FutureProvider.autoDispose<RescueResult>((ref) async {
+final rescueRecipesProvider = FutureProvider.autoDispose<RescueResult>((
+  ref,
+) async {
   final inventory = ref.watch(inventoryProvider);
   final prefs = ref.watch(preferencesProvider);
   final ai = ref.watch(aiServiceProvider);
 
   final atRisk = inventory
-      .where((i) =>
-          i.status == FreshnessStatus.useSoon ||
-          i.status == FreshnessStatus.expired)
+      .where(
+        (i) =>
+            i.status == FreshnessStatus.useSoon ||
+            i.status == FreshnessStatus.expired,
+      )
       .toList();
 
   if (atRisk.isEmpty) {
@@ -138,18 +190,18 @@ class RecipeHistoryEntry {
   final DateTime cookedAt;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'recipe_name': recipeName,
-        'ingredients_used': ingredientsUsed,
-        'cooked_at': cookedAt.toIso8601String(),
-      };
+    'id': id,
+    'recipe_name': recipeName,
+    'ingredients_used': ingredientsUsed,
+    'cooked_at': cookedAt.toIso8601String(),
+  };
 
   factory RecipeHistoryEntry.fromJson(Map<String, dynamic> json) =>
       RecipeHistoryEntry(
         id: json['id'] as String,
         recipeName: json['recipe_name'] as String,
-        ingredientsUsed:
-            (json['ingredients_used'] as List<dynamic>? ?? []).cast<String>(),
+        ingredientsUsed: (json['ingredients_used'] as List<dynamic>? ?? [])
+            .cast<String>(),
         cookedAt: DateTime.parse(json['cooked_at'] as String),
       );
 }
@@ -171,14 +223,15 @@ class RecipeHistoryNotifier extends Notifier<List<RecipeHistoryEntry>> {
     final entry = RecipeHistoryEntry(
       id: _uuid.v4(),
       recipeName: recipe.title,
-      ingredientsUsed:
-          recipe.availableIngredients.map((e) => e.name).toList(),
+      ingredientsUsed: recipe.availableIngredients.map((e) => e.name).toList(),
       cookedAt: DateTime.now(),
     );
     final next = [entry, ...state].take(50).toList();
     state = List.unmodifiable(next);
     _store.writeList(
-        LocalStore.kRecipeHistory, next.map((e) => e.toJson()).toList());
+      LocalStore.kRecipeHistory,
+      next.map((e) => e.toJson()).toList(),
+    );
   }
 
   /// Titles cooked in the last few days, so suggestions can avoid repeats.
@@ -190,4 +243,5 @@ class RecipeHistoryNotifier extends Notifier<List<RecipeHistoryEntry>> {
 
 final recipeHistoryProvider =
     NotifierProvider<RecipeHistoryNotifier, List<RecipeHistoryEntry>>(
-        RecipeHistoryNotifier.new);
+      RecipeHistoryNotifier.new,
+    );

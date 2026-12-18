@@ -39,7 +39,8 @@ class MockAiService implements AiService {
   }) async {
     await Future<void>.delayed(latency);
 
-    if (ocrText.trim().split('\n').where((l) => l.trim().isNotEmpty).length < 3) {
+    if (ocrText.trim().split('\n').where((l) => l.trim().isNotEmpty).length <
+        3) {
       throw const AiException("We couldn't read enough of this receipt.");
     }
 
@@ -47,7 +48,8 @@ class MockAiService implements AiService {
 
     if (!parsed.items.any((i) => i.isFood)) {
       throw const AiException(
-          "We couldn't find any groceries on this receipt.");
+        "We couldn't find any groceries on this receipt.",
+      );
     }
 
     final receipt = Receipt(
@@ -70,8 +72,9 @@ class MockAiService implements AiService {
   Future<NormalizationResult> normalizeName(String rawName) async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
     final cleaned = ReceiptTextTools.stripNoise(rawName);
-    final expanded =
-        ReceiptTextTools.expand(ReceiptTextTools.tokenize(cleaned));
+    final expanded = ReceiptTextTools.expand(
+      ReceiptTextTools.tokenize(cleaned),
+    );
     final brand = ReceiptTextTools.extractBrand(cleaned.toLowerCase());
 
     final match = FoodKnowledgeBase.recognise(expanded);
@@ -89,11 +92,11 @@ class MockAiService implements AiService {
     }
 
     final category = FoodKnowledgeBase.guessCategory(expanded);
-    final meaningful =
-        expanded.where((t) => !kStopwords.contains(t)).toList();
+    final meaningful = expanded.where((t) => !kStopwords.contains(t)).toList();
     return NormalizationResult(
       normalizedName: ReceiptTextTools.titleCase(
-          (meaningful.isEmpty ? expanded : meaningful).join(' ')),
+        (meaningful.isEmpty ? expanded : meaningful).join(' '),
+      ),
       category: category,
       unit: _defaultUnitFor(category),
       confidence: 0.55,
@@ -122,7 +125,8 @@ class MockAiService implements AiService {
 
     // Prefer a knowledge-base match for the specific item.
     final expanded = ReceiptTextTools.expand(
-        ReceiptTextTools.tokenize(productName));
+      ReceiptTextTools.tokenize(productName),
+    );
     final match = FoodKnowledgeBase.recognise(expanded);
 
     int days;
@@ -158,7 +162,10 @@ class MockAiService implements AiService {
     }
 
     return ShelfLifeEstimate(
-        estimatedDays: max(1, days), confidence: confidence, notes: notes);
+      estimatedDays: max(1, days),
+      confidence: confidence,
+      notes: notes,
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -173,16 +180,6 @@ class MockAiService implements AiService {
     List<String> excludedIngredients = const [],
     List<String> avoidTitles = const [],
   }) async {
-    await Future<void>.delayed(latency);
-
-    final invNames = inventory.map((i) => i.name.toLowerCase()).toList();
-    final soon = <String>{
-      ...prioritiseNames.map((e) => e.toLowerCase()),
-      ...inventory
-          .where((i) => (i.expiresInDays ?? 999) <= 2)
-          .map((i) => i.name.toLowerCase()),
-    };
-
     // Prefer real, varied recipes from TheMealDB built around the kitchen.
     if (AppConfig.networkImagesEnabled && inventory.isNotEmpty) {
       try {
@@ -194,9 +191,11 @@ class MockAiService implements AiService {
           want: 12,
         );
         final fresh = api
-            .where((r) => !avoidTitles
-                .map((e) => e.toLowerCase())
-                .contains(r.title.toLowerCase()))
+            .where(
+              (r) => !avoidTitles
+                  .map((e) => e.toLowerCase())
+                  .contains(r.title.toLowerCase()),
+            )
             .where((r) => maxMinutes == null || r.cookingMinutes <= maxMinutes)
             .toList();
         if (fresh.length >= 3) return fresh;
@@ -204,6 +203,32 @@ class MockAiService implements AiService {
         // fall through to templates
       }
     }
+    return localRecipes(
+      inventory: inventory,
+      prioritiseNames: prioritiseNames,
+      diet: diet,
+      maxMinutes: maxMinutes,
+      excludedIngredients: excludedIngredients,
+      avoidTitles: avoidTitles,
+    );
+  }
+
+  static List<Recipe> localRecipes({
+    required List<RecipeRequestItem> inventory,
+    List<String> prioritiseNames = const [],
+    DietPreference diet = DietPreference.none,
+    int? maxMinutes,
+    List<String> excludedIngredients = const [],
+    List<String> avoidTitles = const [],
+  }) {
+    final invNames = inventory.map((i) => i.name.toLowerCase()).toList();
+    final soon = <String>{
+      ...prioritiseNames.map((e) => e.toLowerCase()),
+      ...inventory
+          .where((i) => (i.expiresInDays ?? 999) <= 2)
+          .map((i) => i.name.toLowerCase()),
+    };
+
     final excluded = excludedIngredients.map((e) => e.toLowerCase()).toList();
     final avoid = avoidTitles.map((e) => e.toLowerCase()).toSet();
 
@@ -212,8 +237,9 @@ class MockAiService implements AiService {
       if (diet != DietPreference.none && !t.diets.contains(diet)) continue;
       if (maxMinutes != null && t.minutes > maxMinutes) continue;
       if (avoid.contains(t.title.toLowerCase())) continue;
-      if (t.allIngredients.any((ing) =>
-          excluded.any((ex) => ing.contains(ex) || ex.contains(ing)))) {
+      if (t.allIngredients.any(
+        (ing) => excluded.any((ex) => ing.contains(ex) || ex.contains(ing)),
+      )) {
         continue;
       }
 
@@ -225,19 +251,25 @@ class MockAiService implements AiService {
         final useSoon = have && _matchesSoon(soon, ing);
         if (have) coreHave++;
         if (useSoon) soonHits++;
-        ingredients.add(RecipeIngredient(
+        ingredients.add(
+          RecipeIngredient(
             name: ReceiptTextTools.titleCase(ing),
             available: have,
-            useSoon: useSoon));
+            useSoon: useSoon,
+          ),
+        );
       }
       for (final ing in t.pantryIngredients) {
         final have = _inventoryHas(invNames, ing);
         final useSoon = have && _matchesSoon(soon, ing);
         if (useSoon) soonHits++;
-        ingredients.add(RecipeIngredient(
+        ingredients.add(
+          RecipeIngredient(
             name: ReceiptTextTools.titleCase(ing),
             available: have,
-            useSoon: useSoon));
+            useSoon: useSoon,
+          ),
+        );
       }
 
       if (coreHave == 0) continue;
@@ -245,35 +277,31 @@ class MockAiService implements AiService {
       final availability =
           ingredients.where((i) => i.available).length / ingredients.length;
       final speedBonus = (60 - t.minutes).clamp(0, 60) / 60.0;
-      final score = soonHits * 3.0 +
+      final score =
+          soonHits * 3.0 +
           coreHave * 2.0 +
           availability * 4.0 +
           speedBonus * 1.5;
 
-      scored.add(_ScoredRecipe(
-        score: score,
-        recipe: Recipe(
-          id: _uuid.v4(),
-          title: t.title,
-          description: t.description,
-          cookingMinutes: t.minutes,
-          heroEmoji: t.emoji,
-          tags: t.tags,
-          steps: t.steps,
-          ingredients: ingredients,
+      scored.add(
+        _ScoredRecipe(
+          score: score,
+          recipe: Recipe(
+            id: 'local-${t.title.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-')}',
+            title: t.title,
+            description: t.description,
+            cookingMinutes: t.minutes,
+            heroEmoji: t.emoji,
+            tags: t.tags,
+            steps: t.steps,
+            ingredients: ingredients,
+          ),
         ),
-      ));
+      );
     }
 
     scored.sort((a, b) => b.score.compareTo(a.score));
     final top = scored.take(5).toList();
-    if (top.isEmpty) {
-      throw const AiException(
-        "Add a few more groceries and we'll find something to cook.",
-        recoverable: false,
-      );
-    }
-
     // Template recipes render as an illustrated card. We deliberately don't
     // look up a stock photo by ingredient — it tends to show a different dish.
     return top.map((s) => s.recipe).toList();
@@ -282,7 +310,7 @@ class MockAiService implements AiService {
   // ---------------------------------------------------------------------------
   // helpers
   // ---------------------------------------------------------------------------
-  bool _inventoryHas(List<String> invNames, String ingredient) {
+  static bool _inventoryHas(List<String> invNames, String ingredient) {
     final ing = ingredient.toLowerCase();
     final ingWords = ing.split(' ').where((w) => w.length > 2).toList();
     for (final inv in invNames) {
@@ -295,30 +323,29 @@ class MockAiService implements AiService {
     return false;
   }
 
-  bool _matchesSoon(Set<String> soon, String ingredient) {
+  static bool _matchesSoon(Set<String> soon, String ingredient) {
     final ing = ingredient.toLowerCase();
-    return soon.any((s) =>
-        s.contains(ing) ||
-        ing.contains(s) ||
-        ing.split(' ').any((w) => w.length > 2 && s.contains(w)));
+    return soon.any(
+      (s) =>
+          s.contains(ing) ||
+          ing.contains(s) ||
+          ing.split(' ').any((w) => w.length > 2 && s.contains(w)),
+    );
   }
 
   String _defaultUnitFor(FoodCategory category) => switch (category) {
-        FoodCategory.meat => 'package',
-        FoodCategory.dairy => 'piece',
-        FoodCategory.produce => 'piece',
-        FoodCategory.grains => 'package',
-        FoodCategory.bakery => 'loaf',
-        FoodCategory.frozen => 'bag',
-        _ => 'piece',
-      };
+    FoodCategory.meat => 'package',
+    FoodCategory.dairy => 'piece',
+    FoodCategory.produce => 'piece',
+    FoodCategory.grains => 'package',
+    FoodCategory.bakery => 'loaf',
+    FoodCategory.frozen => 'bag',
+    _ => 'piece',
+  };
 }
 
 class _ScoredRecipe {
-  _ScoredRecipe({
-    required this.score,
-    required this.recipe,
-  });
+  _ScoredRecipe({required this.score, required this.recipe});
   final double score;
   final Recipe recipe;
 }
