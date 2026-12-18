@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
@@ -6,37 +7,23 @@ import '../../core/config/app_config.dart';
 import '../../core/repositories/entitlement_repository.dart';
 import '../../core/services/ads/ads_service.dart';
 import '../../core/services/ads/rewarded_ad_service.dart';
-import '../../core/services/billing/billing_service.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/utils/haptics.dart';
 import '../../shared/motion/motion.dart';
-import '../../shared/widgets/frigo_illustration.dart';
-import '../../shared/widgets/primary_button.dart';
 
-/// Why someone is seeing this, so the copy can say so plainly.
 enum PaywallReason {
   outOfScans,
   outOfAssistant,
-  removeAds,
   browse;
-
-  String get title => switch (this) {
-    PaywallReason.outOfScans => "You've used this month's AI scans",
-    PaywallReason.outOfAssistant => "You've used today's AI replies",
-    PaywallReason.removeAds => 'Frigo without ads',
-    PaywallReason.browse => 'Frigo Pro',
-  };
 
   String get body => switch (this) {
     PaywallReason.outOfScans =>
-      'Your kitchen, reminders and recipes keep working. Only AI receipt '
-          'scanning is paused until next month.',
+      'Your free AI scans refill next month. You can still scan on this device.',
     PaywallReason.outOfAssistant =>
-      'Ask Frigo resets tomorrow. Everything else keeps working as normal.',
-    PaywallReason.removeAds => 'Remove the banner and unlock unlimited AI.',
+      'Your free replies refill tomorrow. Recipes and shopping stay free.',
     PaywallReason.browse =>
-      'Unlimited AI, no ads, and the same app you already have.',
+      'Track groceries, get reminders and cook from your kitchen for free. Pro adds unlimited AI and removes ads.',
   };
 }
 
@@ -53,10 +40,18 @@ class PaywallScreen extends ConsumerStatefulWidget {
     final result = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
+      useRootNavigator: true,
+      useSafeArea: true,
+      clipBehavior: Clip.antiAlias,
+      sheetAnimationStyle: reduceMotion(context)
+          ? AnimationStyle.noAnimation
+          : null,
       backgroundColor: AppColors.background,
-      builder: (_) => FractionallySizedBox(
-        heightFactor: 0.92,
+      builder: (sheet) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(sheet).height * .92,
+        ),
         child: PaywallScreen(reason: reason),
       ),
     );
@@ -68,6 +63,9 @@ class PaywallScreen extends ConsumerStatefulWidget {
 }
 
 class _PaywallScreenState extends ConsumerState<PaywallScreen> {
+  bool _rewardPending = false;
+  String? _adError;
+
   @override
   void initState() {
     super.initState();
@@ -79,7 +77,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final ent = ref.watch(entitlementProvider);
+    final ent = ref.watch(entitlementProvider).rolled();
 
     final billing = ref.watch(billingProvider);
     ref.listen(entitlementProvider.select((e) => e.isPro), (before, active) {
@@ -90,308 +88,327 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         Navigator.pop(context, true);
       }
     });
+
+    final offers = [?billing.monthly, ?billing.yearly];
+    final busy = billing.busy || _rewardPending;
+    final canBuy =
+        !ent.isPro &&
+        billing.available &&
+        !billing.starting &&
+        !billing.needsRestore &&
+        offers.isNotEmpty;
+    final canEarn =
+        !ent.isPro &&
+        widget.reason == PaywallReason.outOfScans &&
+        AdsService.instance.canRequestAds;
     return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          0,
-          AppSpacing.lg,
-          AppSpacing.lg,
-        ),
-        children: [
-          FadeSlideIn(
-            child: FrigoIllustration(
-              widget.reason == PaywallReason.outOfScans
-                  ? FrigoArt.emptyKitchen
-                  : FrigoArt.scanSuccess,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          FadeSlideIn(
-            index: 1,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  ent.isPro ? 'Frigo Pro is active' : widget.reason.title,
-                  style: text.headlineMedium,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  ent.isPro
-                      ? 'Your subscription includes unlimited scans and replies without ads.'
-                      : widget.reason.body,
-                  style: text.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-
-          const _Benefits(),
-          const SizedBox(height: AppSpacing.lg),
-
-          if (billing.starting)
-            const Text('Checking the store…')
-          else if (!ent.isPro && billing.products.isEmpty)
-            _Unavailable(error: billing.message)
-          else if (!ent.isPro && !billing.needsRestore)
-            for (final p in _ordered(billing))
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: _PlanTile(
-                  product: p,
-                  best: p.id == AppConfig.proYearlyId,
-                  busy: billing.busy,
-                  onTap: () {
-                    Haptics.light();
-                    billing.buy(p);
-                  },
-                ),
-              ),
-
-          if (!billing.starting &&
-              billing.products.isNotEmpty &&
-              billing.message != null)
-            Text(billing.message!, style: text.bodyMedium),
-
-          // The free way out. Offered only when it actually helps.
-          if (!ent.isPro &&
-              widget.reason == PaywallReason.outOfScans &&
-              AdsService.instance.canRequestAds) ...[
-            const SizedBox(height: AppSpacing.sm),
-            SecondaryButton(
-              label:
-                  'Watch an ad for '
-                  '${AppConfig.rewardedScanBonus} more scans',
-              icon: Icons.play_circle_outline,
-              onPressed: () async {
-                final ok = await ref
-                    .read(entitlementProvider.notifier)
-                    .watchAdForScans();
-                if (!context.mounted) return;
-                if (ok) {
-                  Haptics.success();
-                  Navigator.pop(context, false);
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('No ad available right now.')),
-                  );
-                }
-              },
-            ),
-          ],
-
-          const SizedBox(height: AppSpacing.md),
-          if (billing.available)
-            Center(
-              child: TextButton(
-                onPressed: billing.busy ? null : () => billing.restore(),
-                child: const Text('Restore purchases'),
-              ),
-            ),
-          if (billing.available || ent.isPro)
-            Text(
-              'Subscriptions renew automatically until cancelled. Manage or '
-              'cancel any time in your Google Play or App Store account '
-              'settings.',
-              style: text.labelSmall,
-              textAlign: TextAlign.center,
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// Yearly first — it is the better value and the one worth anchoring on.
-  List<ProductDetails> _ordered(BillingService b) => [
-    if (b.yearly != null) b.yearly!,
-    if (b.monthly != null) b.monthly!,
-  ];
-}
-
-class _Benefits extends StatelessWidget {
-  const _Benefits();
-
-  static const _rows = [
-    (
-      Icons.document_scanner_outlined,
-      'Unlimited AI receipt scans',
-      'Instead of ${AppConfig.freeAiScansPerMonth} a month',
-    ),
-    (
-      Icons.auto_awesome,
-      'Unlimited Ask Frigo',
-      'Instead of ${AppConfig.freeAssistantRepliesPerDay} replies a day',
-    ),
-    (Icons.block_outlined, 'No ads', 'The banner disappears everywhere'),
-    (
-      Icons.favorite_outline,
-      'Supports a small app',
-      'Built by one person, not a company',
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadii.cardLg,
-        border: Border.all(color: AppColors.divider),
-      ),
+      top: false,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          for (final (i, row) in _rows.indexed) ...[
-            if (i > 0) const SizedBox(height: AppSpacing.md),
-            FadeSlideIn(
-              index: i + 2,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(row.$1, size: 20, color: AppColors.primary),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(row.$2, style: text.titleSmall),
-                        Text(row.$3, style: text.labelMedium),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _PlanTile extends StatelessWidget {
-  const _PlanTile({
-    required this.product,
-    required this.best,
-    required this.busy,
-    required this.onTap,
-  });
-
-  final ProductDetails product;
-  final bool best;
-  final bool busy;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return PressFeedback(
-      child: Material(
-        color: best ? AppColors.primary : AppColors.surface,
-        borderRadius: AppRadii.cardLg,
-        child: InkWell(
-          onTap: busy ? null : onTap,
-          borderRadius: AppRadii.cardLg,
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
-              borderRadius: AppRadii.cardLg,
-              border: Border.all(
-                color: best ? AppColors.primary : AppColors.divider,
-              ),
-            ),
-            child: Row(
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
               children: [
-                Expanded(
+                _Header(active: ent.isPro),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 21, 20, 12),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        product.title.replaceAll(RegExp(r'\s*\(.*\)$'), ''),
-                        style: text.titleMedium?.copyWith(
-                          color: best
-                              ? AppColors.onPrimary
-                              : AppColors.textPrimary,
-                        ),
+                        ent.isPro
+                            ? 'Your plan is active. You have unlimited AI scans and replies, with no ads.'
+                            : widget.reason.body,
+                        style: text.bodyLarge,
                       ),
-                      Text(
-                        // The store's localised price string — never a
-                        // hard-coded one, which would be wrong in most markets.
-                        product.price,
-                        style: text.labelMedium?.copyWith(
-                          color: best
-                              ? AppColors.onPrimary.withValues(alpha: 0.85)
-                              : AppColors.textSecondary,
+                      if (!ent.isPro) ...[
+                        const SizedBox(height: 20),
+                        const _Comparison(),
+                      ],
+                      if (canEarn) ...[
+                        const SizedBox(height: 16),
+                        OutlinedButton.icon(
+                          icon: const Icon(CupertinoIcons.play_circle),
+                          label: Text(
+                            _rewardPending
+                                ? 'Loading ad…'
+                                : 'Watch an ad for ${AppConfig.rewardedScanBonus} more scans',
+                          ),
+                          onPressed: busy ? null : _earnScans,
                         ),
-                      ),
+                        if (_adError != null)
+                          Text(
+                            _adError!,
+                            style: text.bodyMedium?.copyWith(
+                              color: AppColors.expired,
+                            ),
+                          ),
+                      ],
+                      const SizedBox(height: 20),
+                      if (billing.starting)
+                        const _Notice('Checking the store…')
+                      else if (!ent.isPro && billing.needsRestore)
+                        _Notice(
+                          billing.message ??
+                              'Restore purchases to check your subscription.',
+                        )
+                      else if (!ent.isPro && !canBuy)
+                        _Notice(
+                          billing.message ??
+                              'Subscriptions are not available yet. Your free plan stays active.',
+                        )
+                      else ...[
+                        if (canBuy) ...[
+                          const Text(
+                            'CHOOSE A PLAN',
+                            style: AppTypography.caption,
+                          ),
+                          const SizedBox(height: 10),
+                          for (final product in offers)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: _Offer(
+                                product: product,
+                                onTap: busy
+                                    ? null
+                                    : () {
+                                        Haptics.light();
+                                        billing.buy(product);
+                                      },
+                              ),
+                            ),
+                        ],
+                        if (billing.message != null && !ent.isPro)
+                          _Notice(billing.message!)
+                        else if (billing.busy)
+                          const _Notice('Waiting for the store…'),
+                      ],
+                      if (billing.available && !ent.isPro)
+                        TextButton(
+                          onPressed: busy ? null : () => billing.restore(),
+                          child: const Text('Restore purchases'),
+                        ),
+                      if (canBuy || ent.isPro)
+                        Text(
+                          'Subscriptions renew automatically. Manage or cancel in your store account.',
+                          textAlign: TextAlign.center,
+                          style: text.bodySmall,
+                        ),
                     ],
                   ),
                 ),
-                if (best)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.onPrimary.withValues(alpha: 0.2),
-                      borderRadius: const BorderRadius.all(AppRadii.pill),
-                    ),
-                    child: Text(
-                      'Best value',
-                      style: text.labelSmall?.copyWith(
-                        color: AppColors.onPrimary,
-                      ),
-                    ),
-                  ),
-                if (busy && !reduceMotion(context))
-                  const Padding(
-                    padding: EdgeInsets.only(left: AppSpacing.sm),
-                    child: SizedBox(
-                      height: 16,
-                      width: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Unavailable extends StatelessWidget {
-  const _Unavailable({this.error});
-  final String? error;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.useSoonSoft,
-        borderRadius: AppRadii.cardLg,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Subscriptions are not available yet', style: text.titleSmall),
-          const SizedBox(height: 4),
-          Text(
-            error ??
-                'You can keep using your kitchen, recipes and reminders for free.',
-            style: text.labelMedium,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
+            child: SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                onPressed: () => Navigator.pop(context, ent.isPro),
+                child: Text(ent.isPro ? 'Done' : 'Continue for free'),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
+
+  Future<void> _earnScans() async {
+    setState(() {
+      _rewardPending = true;
+      _adError = null;
+    });
+    bool ok;
+    try {
+      ok = await ref.read(entitlementProvider.notifier).watchAdForScans();
+    } catch (_) {
+      ok = false;
+    }
+    if (!mounted) return;
+    if (ok) {
+      Haptics.success();
+      if (ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context, false);
+        return;
+      }
+    }
+    setState(() {
+      _rewardPending = false;
+      if (!ok) _adError = 'No ad available right now. Try again later.';
+    });
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.active});
+  final bool active;
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned.fill(
+        child: Image.asset(
+          'assets/illustrations/recipe_cover.webp',
+          fit: BoxFit.cover,
+          alignment: Alignment.centerRight,
+          cacheWidth:
+              (MediaQuery.sizeOf(context).width *
+                      MediaQuery.devicePixelRatioOf(context))
+                  .ceil()
+                  .clamp(1, 1200),
+          excludeFromSemantics: true,
+        ),
+      ),
+      const Positioned.fill(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xF015392B), Color(0xCC15392B), Color(0x0015392B)],
+              stops: [0, .42, .88],
+            ),
+          ),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(21, 53, 60, 23),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              active ? 'YOUR PLAN' : 'MEMBERSHIP',
+              style: AppTypography.caption.copyWith(color: AppColors.butter),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              'Frigo Pro',
+              style: AppTypography.display(46, color: AppColors.onInk),
+            ),
+          ],
+        ),
+      ),
+      Positioned(
+        top: 8,
+        right: 10,
+        child: IconButton.filled(
+          style: IconButton.styleFrom(
+            backgroundColor: AppColors.background,
+            foregroundColor: AppColors.ink,
+          ),
+          onPressed: () => Navigator.pop(context, active),
+          icon: const Icon(CupertinoIcons.xmark, size: 18),
+          tooltip: 'Close',
+        ),
+      ),
+    ],
+  );
+}
+
+class _Comparison extends StatelessWidget {
+  const _Comparison();
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Table(
+      columnWidths: const {
+        0: FlexColumnWidth(1.16),
+        1: FlexColumnWidth(1),
+        2: FlexColumnWidth(1),
+      },
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      border: const TableBorder(
+        horizontalInside: BorderSide(color: AppColors.divider),
+      ),
+      children: [
+        for (final (label, free, pro) in const [
+          ('', 'FREE', 'PRO'),
+          ('AI scans', '${AppConfig.freeAiScansPerMonth} / month', 'Unlimited'),
+          (
+            'Chat replies',
+            '${AppConfig.freeAssistantRepliesPerDay} / day',
+            'Unlimited',
+          ),
+          ('Banner ads', 'Yes', 'None'),
+        ])
+          TableRow(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(label, style: text.titleSmall),
+              ),
+              Text(
+                free,
+                textAlign: TextAlign.center,
+                style: label.isEmpty ? AppTypography.caption : text.bodySmall,
+              ),
+              Text(
+                pro,
+                textAlign: TextAlign.center,
+                style: (label.isEmpty ? AppTypography.caption : text.titleSmall)
+                    ?.copyWith(color: AppColors.primary),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _Offer extends StatelessWidget {
+  const _Offer({required this.product, required this.onTap});
+  final ProductDetails product;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final period = product.id == AppConfig.proYearlyId ? 'year' : 'month';
+    return FilledButton(
+      onPressed: onTap,
+      style: FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Subscribe for ${product.price} / $period',
+              style: text.titleSmall?.copyWith(
+                color: onTap == null
+                    ? AppColors.textSecondary
+                    : AppColors.onPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(CupertinoIcons.arrow_right, size: 18),
+        ],
+      ),
+    );
+  }
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice(this.message);
+  final String message;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: AppColors.useSoonSoft,
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Text(
+        message,
+        style: Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(color: AppColors.useSoon),
+      ),
+    ),
+  );
 }
