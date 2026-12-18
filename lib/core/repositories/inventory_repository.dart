@@ -249,6 +249,8 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
     };
   }
 
+  void clear() => _write([]);
+
   void resetToDemo() {
     final seeded = DemoData.inventory();
     _write(seeded);

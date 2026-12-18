@@ -19,10 +19,14 @@ class ReceiptNotifier extends Notifier<List<Receipt>> {
   }
 
   void _write(List<Receipt> receipts) {
-    final sorted =
-        receipts.sorted((a, b) => b.purchaseDate.compareTo(a.purchaseDate));
+    final sorted = receipts.sorted(
+      (a, b) => b.purchaseDate.compareTo(a.purchaseDate),
+    );
     state = List.unmodifiable(sorted);
-    _store.writeList(LocalStore.kReceipts, sorted.map((e) => e.toJson()).toList());
+    _store.writeList(
+      LocalStore.kReceipts,
+      sorted.map((e) => e.toJson()).toList(),
+    );
   }
 
   Receipt? byId(String id) => state.firstWhereOrNull((e) => e.id == id);
@@ -30,8 +34,11 @@ class ReceiptNotifier extends Notifier<List<Receipt>> {
   void save(Receipt receipt) =>
       _write([receipt, ...state.where((e) => e.id != receipt.id)]);
 
+  void clear() => _write([]);
+
   void delete(String id) => _write(state.where((e) => e.id != id).toList());
 }
 
-final receiptsProvider =
-    NotifierProvider<ReceiptNotifier, List<Receipt>>(ReceiptNotifier.new);
+final receiptsProvider = NotifierProvider<ReceiptNotifier, List<Receipt>>(
+  ReceiptNotifier.new,
+);

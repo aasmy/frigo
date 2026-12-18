@@ -1,3 +1,5 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,7 +15,8 @@ import '../../core/repositories/preferences_repository.dart';
 import '../../core/repositories/receipt_repository.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/repositories/shopping_repository.dart';
 import '../../core/utils/formatting.dart';
 import '../../core/services/ai/ai_health.dart';
 import '../../shared/motion/motion.dart';
@@ -30,502 +33,517 @@ class SettingsScreen extends ConsumerWidget {
     final receipts = ref.watch(receiptsProvider);
     final text = Theme.of(context).textTheme;
     final aiOn = ref.watch(assistantAvailableProvider);
-    final selected = aiOn ? prefs.aiProvider : AiProvider.offline;
-    final ent = ref.watch(entitlementProvider);
 
+    final selected = aiOn ? prefs.aiProvider : AiProvider.offline;
+    final ent = ref.watch(entitlementProvider).rolled();
+    final count = ref.watch(shoppingNeedCountProvider);
+    final hosted = AiProvider.values.where(providerConfigured).length > 1;
+    final name = prefs.displayName;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profile'),
-        automaticallyImplyLeading: false,
-      ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 36),
           children: [
-            _ProfileTile(
-              name: prefs.displayName,
-              subtitle: '${inventory.length} items · ${receipts.length} receipts',
-              onEdit: () => _editName(context, ref, prefs.displayName),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            _ProBanner(
-              isPro: ent.isPro,
-              summary: aiOn
-                  ? ent.summary
-                  : ent.isPro
-                      ? 'Ad-free with on-device scanning'
-                      : 'On-device scans are unlimited',
-              onTap: () => PaywallScreen.show(
-                context,
-                reason: ent.isPro
-                    ? PaywallReason.browse
-                    : PaywallReason.removeAds,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text('Kitchen', style: text.titleSmall),
-            const SizedBox(height: AppSpacing.sm),
-            _Group(children: [
-              _NavTile(
-                icon: Icons.tune,
-                label: 'Preferences',
-                subtitle: '${prefs.diet.label} · ${prefs.maxCookingTime.label}',
-                onTap: () => context.push(Routes.preferences),
-              ),
-              _NavTile(
-                icon: Icons.add_circle_outline,
-                label: 'Add an item manually',
-                onTap: () => context.push(Routes.manualAdd),
-              ),
-              _NavTile(
-                icon: Icons.shopping_cart_outlined,
-                label: 'Shopping list',
-                onTap: () => context.push(Routes.shoppingList),
-              ),
-              _NavTile(
-                icon: Icons.receipt_long_outlined,
-                label: 'Receipt history',
-                subtitle: '${receipts.length} scanned',
-                onTap: () => context.push(Routes.receiptHistory),
-              ),
-            ]),
-            const SizedBox(height: AppSpacing.lg),
-            Text('Notifications', style: text.titleSmall),
-            const SizedBox(height: AppSpacing.sm),
-            _Group(children: [
-              ReminderSwitch(
-                icon: Icons.notifications_none_rounded,
-                title: 'Expiry reminders',
-                subtitle: 'One 5:30pm summary, not constant pings',
-                value: prefs.expiryNotifications,
-                onChanged: (v) => ref
-                    .read(preferencesProvider.notifier)
-                    .update((p) => p.copyWith(expiryNotifications: v)),
-              ),
-              ReminderSwitch(
-                icon: Icons.local_dining_outlined,
-                title: 'Daily "what to cook" idea',
-                subtitle: 'A 6:00pm nudge built from your kitchen',
-                value: prefs.dailyCookIdea,
-                onChanged: (v) => ref
-                    .read(preferencesProvider.notifier)
-                    .update((p) => p.copyWith(dailyCookIdea: v)),
-              ),
-            ]),
-            const SizedBox(height: AppSpacing.lg),
-            _Group(children: [
-              if (aiOn)
-                _NavTile(
-                  icon: Icons.auto_awesome,
-                  label: 'Ask Frigo',
-                  subtitle: 'Chat about your kitchen, recipes and plans',
-                  onTap: () => context.push(Routes.assistant),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('PROFILE', style: AppTypography.caption),
+                      const SizedBox(height: 6),
+                      Text(
+                        name == null || name.isEmpty ? 'Your kitchen' : name,
+                        style: AppTypography.display(39),
+                      ),
+                    ],
+                  ),
                 ),
-              _NavTile(
-                icon: Icons.memory_outlined,
-                label: 'AI provider',
+                IconButton.filledTonal(
+                  onPressed: () => _editName(context, ref, name),
+                  tooltip: 'Edit name',
+                  icon: const Icon(CupertinoIcons.pencil),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            Material(
+              color: AppColors.primarySoft,
+              clipBehavior: Clip.antiAlias,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(28),
+                topRight: Radius.circular(28),
+                bottomLeft: Radius.circular(8),
+                bottomRight: Radius.circular(8),
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  children: [
+                    _Shortcut(
+                      number: inventory.length,
+                      label: 'In stock',
+                      onTap: () => context.go(Routes.kitchen),
+                    ),
+                    const _Rule(),
+                    _Shortcut(
+                      number: count,
+                      label: 'Shopping',
+                      onTap: () => context.push(Routes.shoppingList),
+                    ),
+                    const _Rule(),
+                    _Shortcut(
+                      number: receipts.length,
+                      label: 'Receipts',
+                      onTap: () => context.push(Routes.receiptHistory),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Material(
+              color: AppColors.primary,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(8),
+                  bottom: Radius.circular(24),
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => PaywallScreen.show(context),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 15, 14, 16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              ent.isPro ? 'Frigo Pro' : 'Free plan',
+                              style: AppTypography.display(
+                                23,
+                                color: AppColors.onInk,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            DefaultTextStyle(
+                              style: text.bodySmall!.copyWith(
+                                color: AppColors.onPrimary,
+                              ),
+                              child: aiOn && !ent.isPro
+                                  ? Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        AnimatedCounter(
+                                          ent.scansLeft,
+                                          suffix: ent.scansLeft == 1
+                                              ? ' AI scan left this month'
+                                              : ' AI scans left this month',
+                                        ),
+                                        AnimatedCounter(
+                                          ent.assistantRepliesLeft,
+                                          suffix: ent.assistantRepliesLeft == 1
+                                              ? ' reply left today'
+                                              : ' replies left today',
+                                        ),
+                                      ],
+                                    )
+                                  : Text(
+                                      ent.isPro
+                                          ? (aiOn
+                                                ? 'Unlimited scans and replies · No ads'
+                                                : 'Unlimited on-device scans · No ads')
+                                          : 'Unlimited on-device scans',
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      if (!ent.isPro)
+                        Text(
+                          'See Pro',
+                          style: text.labelLarge?.copyWith(
+                            color: AppColors.butter,
+                          ),
+                        ),
+                      const SizedBox(width: 5),
+                      const Icon(
+                        CupertinoIcons.chevron_right,
+                        size: 15,
+                        color: AppColors.butter,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const _Section('KITCHEN'),
+            _Link(
+              icon: CupertinoIcons.slider_horizontal_3,
+              label: 'Food preferences',
+              subtitle:
+                  '${prefs.diet.label} · ${prefs.maxCookingTime.minutes == null ? 'Any duration' : prefs.maxCookingTime.label}',
+              onTap: () => context.push(Routes.preferences),
+            ),
+            _Link(
+              icon: CupertinoIcons.plus_circle,
+              label: 'Add an item',
+              onTap: () => context.push(Routes.manualAdd),
+            ),
+            if (aiOn)
+              _Link(
+                icon: CupertinoIcons.chat_bubble_2,
+                label: 'Ask Frigo',
+                onTap: () => context.push(Routes.assistant),
+              ),
+            const _Section('REMINDERS'),
+            ReminderSwitch(
+              icon: CupertinoIcons.bell,
+              title: 'Use soon',
+              subtitle: '5:30 pm · Freshness summary',
+              value: prefs.expiryNotifications,
+              onChanged: (v) => ref
+                  .read(preferencesProvider.notifier)
+                  .update((p) => p.copyWith(expiryNotifications: v)),
+            ),
+            ReminderSwitch(
+              icon: CupertinoIcons.moon_stars,
+              title: 'Dinner idea',
+              subtitle: '6:00 pm · From your kitchen',
+              value: prefs.dailyCookIdea,
+              onChanged: (v) => ref
+                  .read(preferencesProvider.notifier)
+                  .update((p) => p.copyWith(dailyCookIdea: v)),
+            ),
+            const _Section('PRIVACY & DATA'),
+            if (hosted)
+              _Link(
+                icon: CupertinoIcons.doc_text_viewfinder,
+                label: 'Receipt reading',
                 subtitle: selected.label,
                 onTap: () => _pickProvider(context, ref, selected),
               ),
-              if (aiOn)
-                ListenableBuilder(
-                  listenable: AiHealth.instance,
-                  builder: (context, _) {
-                    final h = AiHealth.instance;
-                    final bad = h.degraded;
-                    return ListTile(
-                      leading: Icon(
-                        bad ? Icons.cloud_off_outlined : Icons.cloud_done_outlined,
-                        color: bad ? AppColors.useSoon : AppColors.fresh,
-                      ),
-                      title: Text(bad ? 'AI running offline' : 'AI connected'),
-                      subtitle: Text(
-                        h.statusDetail ??
-                            (h.lastSuccessAt == null
-                                ? 'No requests yet'
-                                : 'Last response ${Fmt.relativeTime(h.lastSuccessAt!)}'),
-                      ),
-                    );
-                  },
-                ),
-            ]),
-            const SizedBox(height: AppSpacing.lg),
-            Text('Privacy & data', style: text.titleSmall),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              switch (selected) {
-                AiProvider.offline =>
-                  'Your receipts are read and stored on this device.',
-                AiProvider.gemini =>
-                  'Scans send receipt text to your provider through Frigo. '
-                  'A photo is included only when the text is unclear.',
-                AiProvider.huggingFace =>
-                  'Scans send receipt text to your provider through Frigo. '
-                  'Photos stay on this device.',
-              },
-              style: text.labelMedium,
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(_privacy(selected), style: text.bodyMedium),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            _Group(children: [
-              // GDPR requires the consent choice to stay changeable, not just
-              // be asked once on first launch.
-              if (AdsConfig.enabled)
-                FutureBuilder<bool>(
-                  future: AdsService.instance.privacyOptionsRequired,
-                  builder: (context, snap) => snap.data == true
-                      ? _NavTile(
-                          icon: Icons.privacy_tip_outlined,
-                          label: 'Ad privacy choices',
-                          subtitle: 'Change what ads may use',
-                          onTap: AdsService.instance.showPrivacyOptions,
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              if (AdsConfig.enabled && AdsConfig.usingTestUnits)
-                const ListTile(
-                  leading: Icon(Icons.science_outlined,
-                      color: AppColors.useSoon),
-                  title: Text('Test ads'),
-                  subtitle: Text(
-                      'This build serves Google test ads and earns nothing. '
-                      'Pass your AdMob unit IDs at build time to go live.'),
-                ),
-              _NavTile(
-                icon: Icons.delete_sweep_outlined,
-                label: 'Delete all receipts',
-                destructive: true,
-                onTap: () => _run(context, ref,
-                    title: 'Delete all receipts?',
-                    message: 'Kitchen items already added will stay.', action: () {
-                  for (final r in [...ref.read(receiptsProvider)]) {
-                    ref.read(receiptsProvider.notifier).delete(r.id);
-                  }
-                }),
+            if (aiOn)
+              ListenableBuilder(
+                listenable: AiHealth.instance,
+                builder: (context, _) {
+                  final health = AiHealth.instance;
+                  return Text(
+                    health.degraded
+                        ? 'Last request failed. On-device scanning is available.'
+                        : health.lastSuccessAt == null
+                        ? 'No requests yet'
+                        : 'Last response ${Fmt.relativeTime(health.lastSuccessAt!)}',
+                    style: text.bodySmall,
+                  );
+                },
               ),
-              _NavTile(
-                icon: Icons.kitchen_outlined,
-                label: 'Clear kitchen inventory',
-                destructive: true,
-                onTap: () => _run(context, ref,
-                    title: 'Clear your kitchen?',
-                    message: 'Every tracked item will be removed.', action: () {
-                  for (final i in [...ref.read(inventoryProvider)]) {
-                    ref.read(inventoryProvider.notifier).removeItem(i.id);
-                  }
-                }),
+            if (AdsConfig.enabled)
+              FutureBuilder<bool>(
+                future: AdsService.instance.privacyOptionsRequired,
+                builder: (context, snap) => snap.data == true
+                    ? _Link(
+                        icon: CupertinoIcons.hand_raised,
+                        label: 'Ad privacy choices',
+                        onTap: AdsService.instance.showPrivacyOptions,
+                      )
+                    : const SizedBox.shrink(),
               ),
-              _NavTile(
-                icon: Icons.restart_alt,
-                label: 'Reset to demo data',
-                onTap: () => _run(context, ref,
-                    title: 'Reset to demo data?',
-                    message: 'Replaces your kitchen with the sample inventory.',
-                    confirmLabel: 'Reset',
-                    action: () =>
-                        ref.read(inventoryProvider.notifier).resetToDemo()),
+            if (AdsConfig.enabled && AdsConfig.usingTestUnits)
+              const ListTile(
+                leading: Icon(CupertinoIcons.info_circle),
+                title: Text('Test ads'),
+                subtitle: Text('This build uses test ads.'),
               ),
-              _NavTile(
-                icon: Icons.person_off_outlined,
-                label: 'Delete account',
-                destructive: true,
-                onTap: () => _run(context, ref,
-                    title: 'Delete account?',
-                    message:
-                        'This clears all local data on this device. In the full app this also removes your server data.',
-                    action: () {
-                  for (final i in [...ref.read(inventoryProvider)]) {
-                    ref.read(inventoryProvider.notifier).removeItem(i.id);
-                  }
-                  for (final r in [...ref.read(receiptsProvider)]) {
-                    ref.read(receiptsProvider.notifier).delete(r.id);
-                  }
-                  ref.read(preferencesProvider.notifier).reset();
-                }),
-              ),
-            ]),
-            const SizedBox(height: AppSpacing.xl),
-            Center(child: Text('Frigo · MVP build', style: text.labelSmall)),
+            _Link(
+              icon: CupertinoIcons.archivebox,
+              label: 'Manage local data',
+              onTap: () => _data(context, ref),
+            ),
           ],
         ),
       ),
     );
   }
 
-  /// Every option here still leaves the app fully usable — the offline
-  /// pipeline is the floor, not a failure mode.
+  String _privacy(AiProvider p) {
+    if (p == AiProvider.offline) {
+      return 'Frigo reads and saves receipts on this device.';
+    }
+    final photos = p.supportsVision
+        ? 'If the text is unclear, Frigo also sends the photo.'
+        : 'Photos stay on this device.';
+    return 'Frigo sends receipt text for processing. $photos Chat uses your groceries, shopping list and food preferences.';
+  }
+
   Future<void> _pickProvider(
     BuildContext context,
     WidgetRef ref,
     AiProvider current,
   ) async {
-    final chosen = await showModalBottomSheet<AiProvider>(
+    final choice = await showModalBottomSheet<AiProvider>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => SafeArea(
+      sheetAnimationStyle: reduceMotion(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (sheet) => SafeArea(
         child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
-                child: Text('AI provider',
-                    style: Theme.of(context).textTheme.titleMedium),
-              ),
-              RadioGroup<AiProvider>(
-                groupValue: current,
-                onChanged: (v) => Navigator.pop(context, v),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final p in AiProvider.values)
-                      RadioListTile<AiProvider>(
-                        value: p,
-                        enabled: providerConfigured(p),
-                        title: Text(p.label),
-                        subtitle: Text(
-                          providerConfigured(p)
-                              ? p.blurb
-                              : 'Unavailable in this build',
-                        ),
-                        isThreeLine: true,
-                      ),
-                  ],
+              Text('Receipt reading', style: AppTypography.display(30)),
+              const SizedBox(height: 12),
+              for (final p in AiProvider.values.where(providerConfigured))
+                ListTile(
+                  selected: current == p,
+                  title: Text(p.label),
+                  subtitle: Text(_privacy(p)),
+                  trailing: current == p
+                      ? const Icon(CupertinoIcons.checkmark_circle_fill)
+                      : null,
+                  onTap: () => Navigator.pop(sheet, p),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
             ],
           ),
         ),
       ),
     );
-    if (chosen != null) {
+    if (choice != null && context.mounted) {
       ref
           .read(preferencesProvider.notifier)
-          .update((p) => p.copyWith(aiProvider: chosen));
+          .update((p) => p.copyWith(aiProvider: choice));
     }
   }
 
   Future<void> _editName(
-      BuildContext context, WidgetRef ref, String? current) async {
-    final ctrl = TextEditingController(text: current ?? '');
+    BuildContext context,
+    WidgetRef ref,
+    String? current,
+  ) async {
+    var name = current ?? '';
     final result = await showDialog<String>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Your name'),
-        content: TextField(controller: ctrl, autofocus: true),
+      animationStyle: reduceMotion(context) ? AnimationStyle.noAnimation : null,
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        title: Text('Your name', style: AppTypography.display(27)),
+        content: TextFormField(
+          initialValue: name,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.done,
+          decoration: const InputDecoration(
+            hintText: 'First name',
+            helperMaxLines: 3,
+            helperText: 'Leave blank to remove your name.',
+          ),
+          onChanged: (v) => name = v,
+          onFieldSubmitted: (v) => Navigator.pop(dialog, v.trim()),
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, ctrl.text.trim()),
-              child: const Text('Save')),
+            onPressed: () => Navigator.pop(dialog, name.trim()),
+            child: const Text('Save'),
+          ),
         ],
       ),
     );
-    if (result != null) {
+    if (result != null && context.mounted) {
       ref
           .read(preferencesProvider.notifier)
           .setDisplayName(result.isEmpty ? null : result);
     }
   }
 
-  Future<void> _run(
-    BuildContext context,
-    WidgetRef ref, {
-    required String title,
-    required String message,
-    required VoidCallback action,
-    String confirmLabel = 'Delete',
-  }) async {
-    final ok = await confirmDestructive(context,
-        title: title, message: message, confirmLabel: confirmLabel);
-    if (!ok) return;
-    action();
-    if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Done')));
-    }
-  }
-}
-
-class _ProfileTile extends StatelessWidget {
-  const _ProfileTile({
-    required this.name,
-    required this.onEdit,
-    this.subtitle,
-  });
-  final String? name;
-  final String? subtitle;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadii.cardLg,
-        border: Border.all(color: AppColors.divider),
-      ),
-      child: Row(
-        children: [
-          Container(
-            height: 48,
-            width: 48,
-            decoration: const BoxDecoration(
-              color: AppColors.primarySoft,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.person_outline, color: AppColors.primary),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name?.isNotEmpty == true ? name! : 'Guest',
-                  style: text.titleMedium,
-                ),
-                if (subtitle != null)
-                  Text(subtitle!, style: text.labelMedium),
-              ],
-            ),
-          ),
-          TextButton(onPressed: onEdit, child: const Text('Edit')),
-        ],
-      ),
-    );
-  }
-}
-
-/// Upgrade entry point. Reads as a status line once the user is Pro, so it
-/// stops selling to someone who already bought.
-class _ProBanner extends StatelessWidget {
-  const _ProBanner({
-    required this.isPro,
-    required this.summary,
-    required this.onTap,
-  });
-
-  final bool isPro;
-  final String summary;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return PressFeedback(
-      child: Material(
-        color: isPro ? AppColors.surface : AppColors.primary,
-        borderRadius: AppRadii.cardLg,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: AppRadii.cardLg,
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
-              borderRadius: AppRadii.cardLg,
-              border: Border.all(
-                  color: isPro ? AppColors.divider : AppColors.primary),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  isPro ? Icons.verified_rounded : Icons.auto_awesome,
-                  color: isPro ? AppColors.fresh : AppColors.onPrimary,
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isPro ? 'Frigo Pro' : 'Upgrade to Frigo Pro',
-                        style: text.titleMedium?.copyWith(
-                          color: isPro
-                              ? AppColors.textPrimary
-                              : AppColors.onPrimary,
-                        ),
-                      ),
-                      Text(
-                        summary,
-                        style: text.labelMedium?.copyWith(
-                          color: isPro
-                              ? AppColors.textSecondary
-                              : AppColors.onPrimary.withValues(alpha: 0.85),
-                        ),
-                      ),
-                    ],
+  Future<void> _data(BuildContext context, WidgetRef ref) async {
+    final items = ref.read(inventoryProvider).length;
+    final receipts = ref.read(receiptsProvider).length;
+    final choice = await showModalBottomSheet<_Action>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      sheetAnimationStyle: reduceMotion(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Local data', style: AppTypography.display(32)),
+              const SizedBox(height: 16),
+              for (final a in _Action.values)
+                if ((a != _Action.demo || kDebugMode) &&
+                    (a != _Action.kitchen || items > 0) &&
+                    (a != _Action.receipts || receipts > 0))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      a.title,
+                      style: const TextStyle(color: AppColors.expired),
+                    ),
+                    subtitle: Text(a.description),
+                    onTap: () => Navigator.pop(sheet, a),
                   ),
-                ),
-                Icon(Icons.chevron_right,
-                    color: isPro
-                        ? AppColors.textTertiary
-                        : AppColors.onPrimary.withValues(alpha: 0.8)),
-              ],
-            ),
+            ],
           ),
         ),
       ),
     );
-  }
-}
-
-class _Group extends StatelessWidget {
-  const _Group({required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadii.cardLg,
-        border: Border.all(color: AppColors.divider),
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: AppSpacing.lg),
-            children[i],
-          ],
-        ],
-      ),
+    if (choice == null || !context.mounted) return;
+    final ok = await confirmDestructive(
+      context,
+      title: '${choice.title}?',
+      message: '${choice.description} This can’t be undone.',
+      confirmLabel: choice.confirm,
     );
+    if (!context.mounted || !ok) return;
+    switch (choice) {
+      case _Action.receipts:
+        ref.read(receiptsProvider.notifier).clear();
+      case _Action.kitchen:
+        ref.read(inventoryProvider.notifier).clear();
+      case _Action.demo:
+        ref.read(inventoryProvider.notifier).resetToDemo();
+      case _Action.profile:
+        ref.read(receiptsProvider.notifier).clear();
+        ref.read(inventoryProvider.notifier).clear();
+        ref.read(preferencesProvider.notifier).reset();
+    }
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(choice.done)));
   }
 }
 
-class _NavTile extends StatelessWidget {
-  const _NavTile({
+enum _Action {
+  receipts(
+    'Delete all receipts',
+    'Removes the receipt history. Your kitchen items stay.',
+    'Delete',
+    'Receipt history deleted',
+  ),
+  kitchen(
+    'Clear kitchen',
+    'Removes every tracked item. Your receipts stay.',
+    'Clear',
+    'Kitchen cleared',
+  ),
+  profile(
+    'Reset profile and kitchen',
+    'Removes your name, preferences, kitchen items and receipts. Your shopping list, meal history and subscription stay.',
+    'Reset',
+    'Profile and kitchen reset',
+  ),
+  demo(
+    'Load sample items',
+    'Replaces your inventory with sample groceries.',
+    'Replace',
+    'Sample kitchen loaded',
+  );
+
+  const _Action(this.title, this.description, this.confirm, this.done);
+  final String title, description, confirm, done;
+}
+
+class _Shortcut extends StatelessWidget {
+  const _Shortcut({
+    required this.number,
+    required this.label,
+    required this.onTap,
+  });
+  final int number;
+  final String label;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 17, 4, 16),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedCounter(
+              number,
+              style: AppTypography.display(34, color: AppColors.primary),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelLarge,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _Rule extends StatelessWidget {
+  const _Rule();
+  @override
+  Widget build(BuildContext context) => const VerticalDivider(
+    width: 1,
+    indent: 22,
+    endIndent: 22,
+    color: AppColors.primaryBorder,
+  );
+}
+
+class _Section extends StatelessWidget {
+  const _Section(this.title);
+  final String title;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 30),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: AppTypography.caption),
+        const SizedBox(height: 10),
+        const Divider(height: 1),
+      ],
+    ),
+  );
+}
+
+class _Link extends StatelessWidget {
+  const _Link({
     required this.icon,
     required this.label,
     required this.onTap,
     this.subtitle,
-    this.destructive = false,
   });
-
   final IconData icon;
   final String label;
   final String? subtitle;
   final VoidCallback onTap;
-  final bool destructive;
-
   @override
-  Widget build(BuildContext context) {
-    final color = destructive ? AppColors.expired : AppColors.textPrimary;
-    return ListTile(
-      leading: Icon(icon,
-          color: destructive ? AppColors.expired : AppColors.textSecondary),
-      title: Text(label, style: TextStyle(color: color)),
-      subtitle: subtitle == null ? null : Text(subtitle!),
-      trailing: const Icon(Icons.chevron_right, color: AppColors.textTertiary),
-      onTap: onTap,
-    );
-  }
+  Widget build(BuildContext context) => ListTile(
+    leading: Icon(icon, color: AppColors.primary),
+    title: Text(label),
+    subtitle: subtitle == null ? null : Text(subtitle!),
+    trailing: const Icon(CupertinoIcons.chevron_right, size: 16),
+    onTap: onTap,
+  );
 }

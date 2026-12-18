@@ -34,15 +34,18 @@ class ReminderSwitch extends ConsumerWidget {
           onChanged(false);
           return;
         }
-        final granted =
-            await ref.read(notificationSchedulerProvider).requestPermission();
+        final granted = await ref
+            .read(notificationSchedulerProvider)
+            .requestPermission();
+        if (!context.mounted) return;
         if (granted) {
           onChanged(true);
-        } else if (context.mounted) {
+        } else {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                  'Notifications are off for Frigo. Turn them on in system settings.'),
+                'Notifications are off for Frigo. Turn them on in system settings.',
+              ),
             ),
           );
         }

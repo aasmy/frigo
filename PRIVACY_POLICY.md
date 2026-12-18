@@ -125,13 +125,13 @@ their data.
 
 ## Your rights
 
-Because everything is local and anonymous, the fastest way to exercise any
-right is in the app:
+Open **Profile → Manage local data** to manage the records stored on this device.
 
-- **Delete receipts** — Profile → Privacy & data → Delete all receipts
-- **Delete your kitchen** — Profile → Privacy & data → Clear kitchen inventory
-- **Delete everything** — Profile → Privacy & data → Delete account, or simply
-  uninstall Frigo
+- **Delete all receipts** removes the receipt history and keeps kitchen items.
+- **Clear kitchen** removes tracked items and keeps receipt history.
+- **Reset profile and kitchen** removes the name, food preferences, kitchen
+  inventory and receipts. It keeps the shopping list and cooking history.
+  Resetting your profile does not cancel a subscription.
 
 For anything else, contact us at the address below.
 

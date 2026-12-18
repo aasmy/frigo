@@ -14,7 +14,7 @@ class ProxyClient implements LlmClient {
   String get name => _provider.label;
 
   @override
-  bool get supportsVision => _provider == AiProvider.gemini;
+  bool get supportsVision => _provider.supportsVision;
 
   Future<String> _request(Map<String, Object> body, Duration? timeout) async {
     final result = await _api.post(

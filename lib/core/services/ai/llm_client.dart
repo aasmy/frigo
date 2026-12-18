@@ -46,25 +46,16 @@ enum AiProvider {
   /// No LLM at all: the bundled offline pipeline does everything.
   offline;
 
-  String get label => switch (this) {
-        AiProvider.gemini => 'Google Gemini',
-        AiProvider.huggingFace => 'Hugging Face',
-        AiProvider.offline => 'On-device only',
-      };
+  bool get supportsVision => this == AiProvider.gemini;
 
-  String get blurb => switch (this) {
-        AiProvider.gemini =>
-          'Best receipt accuracy. Reads the photo as well as the text.',
-        AiProvider.huggingFace =>
-          'Open models (Llama, Qwen, Mistral). Text only — Frigo reads the '
-              'photo with on-device OCR first.',
-        AiProvider.offline =>
-          'No network, no key, no cost. Uses the built-in receipt parser and '
-              'food knowledge base.',
-      };
+  String get label => switch (this) {
+    AiProvider.gemini => 'Text with photo backup',
+    AiProvider.huggingFace => 'Text only',
+    AiProvider.offline => 'On this device',
+  };
 
   static AiProvider fromName(String? v) => AiProvider.values.firstWhere(
-        (p) => p.name == v,
-        orElse: () => AiProvider.gemini,
-      );
+    (p) => p.name == v,
+    orElse: () => AiProvider.gemini,
+  );
 }
