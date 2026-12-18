@@ -148,44 +148,50 @@ final discoverMoreProvider =
       DiscoverMoreNotifier.new,
     );
 
-/// Rescue Mode — recipes optimised to use up the items closest to expiring.
-final rescueRecipesProvider = FutureProvider.autoDispose<RescueResult>((
-  ref,
-) async {
-  final inventory = ref.watch(inventoryProvider);
-  final prefs = ref.watch(preferencesProvider);
-  final ai = ref.watch(aiServiceProvider);
-
-  final atRisk = inventory
-      .where(
-        (i) =>
-            i.status == FreshnessStatus.useSoon ||
-            i.status == FreshnessStatus.expired,
+/// Keep only dishes with a matching ingredient that needs using now.
+List<InventoryItem> rescueMatches(Recipe recipe, List<InventoryItem> items) {
+  Set<String> tokens(String name) => name
+      .toLowerCase()
+      .split(RegExp(r'[^a-z0-9]+'))
+      .where((w) => w.isNotEmpty)
+      .map(
+        (w) =>
+            w.length > 3 && w.endsWith('s') ? w.substring(0, w.length - 1) : w,
       )
-      .toList();
-
-  if (atRisk.isEmpty) {
-    return const RescueResult(atRisk: [], recipes: []);
-  }
-
-  final recipes = await ai.generateRecipes(
-    inventory: _toRequest(inventory),
-    prioritiseNames: atRisk.map((e) => e.displayName).toList(),
-    diet: prefs.diet,
-    excludedIngredients: prefs.excludedIngredients,
-  );
-
-  return RescueResult(
-    atRisk: atRisk,
-    recipes: _filterDiet(recipes, prefs.diet, prefs.excludedIngredients),
-  );
-});
-
-class RescueResult {
-  const RescueResult({required this.atRisk, required this.recipes});
-  final List<InventoryItem> atRisk;
-  final List<Recipe> recipes;
+      .toSet();
+  final ingredients = recipe.availableIngredients.map((i) => tokens(i.name));
+  return items.where((item) {
+    if (item.status != FreshnessStatus.useSoon) return false;
+    final words = tokens(item.displayName);
+    return words.isNotEmpty &&
+        ingredients.any(
+          (ing) =>
+              ing.isNotEmpty &&
+              (ing.containsAll(words) || words.containsAll(ing)),
+        );
+  }).toList();
 }
+
+final rescueRecipesProvider = StreamProvider.autoDispose<List<Recipe>>((ref) {
+  final inventory = ref.watch(inventoryProvider);
+  final soon = ref
+      .watch(useSoonProvider)
+      .where((item) => item.status == FreshnessStatus.useSoon)
+      .toList();
+  if (soon.isEmpty) return Stream.value(const []);
+  return kitchenRecipes(
+    inventory: inventory,
+    prefs: ref.watch(preferencesProvider),
+    service: ref.watch(aiServiceProvider),
+    prioritise: soon.map((i) => i.displayName).toList(),
+  ).map((recipes) {
+    final ranks = {
+      for (final recipe in recipes) recipe: rescueMatches(recipe, soon).length,
+    };
+    return recipes.where((r) => ranks[r]! > 0).toList()
+      ..sort((a, b) => ranks[b]!.compareTo(ranks[a]!));
+  });
+});
 
 /// Persisted log of cooked recipes (recipes_history table).
 class RecipeHistoryEntry {

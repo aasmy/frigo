@@ -31,6 +31,36 @@ Recipe _idea(String title, {int minutes = 12}) => Recipe(
 );
 
 void main() {
+  test('rescue uses current lots and whole ingredient words', () {
+    final original = DemoData.inventory().first;
+    final spinach = original.copyWith(
+      normalizedName: 'Baby Spinach',
+      manualStatus: FreshnessStatus.useSoon,
+    );
+    final eggs = original.copyWith(
+      normalizedName: 'Eggs',
+      manualStatus: FreshnessStatus.useSoon,
+    );
+    const dish = Recipe(
+      id: 'x',
+      title: 'Vegetables',
+      cookingMinutes: 10,
+      ingredients: [
+        RecipeIngredient(name: 'Spinach', available: true),
+        RecipeIngredient(name: 'Eggplant', available: true),
+      ],
+      steps: [],
+    );
+    expect(
+      rescueMatches(dish, [
+        spinach,
+        eggs,
+        spinach.copyWith(manualStatus: FreshnessStatus.expired),
+        spinach.copyWith(manualStatus: FreshnessStatus.frozen),
+      ]),
+      [spinach],
+    );
+  });
   test(
     'local meals appear first and remain in place after filtered results',
     () async {
