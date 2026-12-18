@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,12 +11,10 @@ import '../../core/repositories/shopping_repository.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
+import '../../shared/motion/motion.dart';
 import '../../core/utils/formatting.dart';
-import '../../shared/widgets/app_card.dart';
-import '../../shared/widgets/confirm_dialog.dart';
-import '../../shared/widgets/expiration_badge.dart';
 import '../../shared/widgets/food_image.dart';
-import '../../shared/widgets/primary_button.dart';
 import 'edit_item_sheet.dart';
 
 class InventoryItemDetailsScreen extends ConsumerWidget {
@@ -32,168 +31,251 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
     if (item == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('This item is no longer in your kitchen.')),
+        body: const Center(
+          child: Text('This item is no longer in your kitchen.'),
+        ),
       );
     }
 
     final notifier = ref.read(inventoryProvider.notifier);
-    final receipt =
-        item.receiptId == null ? null : ref.read(receiptsProvider.notifier).byId(item.receiptId!);
+    final receipt = item.receiptId == null
+        ? null
+        : ref.read(receiptsProvider.notifier).byId(item.receiptId!);
 
+    final status = item.status;
+    final estimate = item.estimatedExpirationDate;
+    final frozen = status == FreshnessStatus.frozen;
+    final messenger = ScaffoldMessenger.of(context);
+    void remove() {
+      notifier.removeItem(item.id);
+      context.pop();
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Removed ${item.displayName}'),
+            action: SnackBarAction(
+              label: 'Undo',
+              textColor: AppColors.butter,
+              onPressed: () => notifier.addItem(item),
+            ),
+          ),
+        );
+    }
+
+    final shelf = item.storageLocation.label;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: status.softColor,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.delete_outline, color: AppColors.expired),
-            onPressed: () async {
-              final ok = await confirmDestructive(
-                context,
-                title: 'Delete ${item.displayName}?',
-                message: 'It will be removed from your kitchen.',
-              );
-              if (ok) {
-                notifier.removeItem(item.id);
-                if (context.mounted) context.pop();
-              }
-            },
+          TextButton.icon(
+            onPressed: () => showEditItemSheet(context, ref, item),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('Edit'),
           ),
         ],
       ),
       body: SafeArea(
+        top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.xxxl),
+          padding: const EdgeInsets.only(bottom: 24),
           children: [
-            Center(
-              child: Container(
-                height: 132,
-                width: 132,
-                margin: const EdgeInsets.only(top: AppSpacing.sm),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: AppRadii.cardLg,
-                  boxShadow: AppColors.cardShadow,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: status.softColor,
+                borderRadius: const BorderRadius.only(
+                  bottomRight: Radius.circular(60),
                 ),
-                child: FoodImage(
-                  name: item.displayName,
-                  category: item.category,
-                  imageUrl: item.imageUrl,
-                  photoPath: item.photoPath,
-                  size: 132,
-                  radius: 20,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 4, 20, 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                status.label.toUpperCase(),
+                                style: AppTypography.caption.copyWith(
+                                  color: status.color,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                switch (status) {
+                                  FreshnessStatus.frozen => 'In the freezer',
+                                  FreshnessStatus.unknown => 'No date',
+                                  FreshnessStatus.expired => 'Check first',
+                                  _ when (item.daysUntilExpiration ?? 0) > 60 =>
+                                    'Over 2 months',
+                                  _ => item.daysLeftLabel,
+                                },
+                                style: AppTypography.display(
+                                  36,
+                                  color: status.color,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FoodImage(
+                          name: item.displayName,
+                          category: item.category,
+                          imageUrl: item.imageUrl,
+                          photoPath: item.photoPath,
+                          framed: false,
+                          size: (MediaQuery.sizeOf(context).width * .4).clamp(
+                            100,
+                            190,
+                          ),
+                          radius: 38,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(item.displayName, style: text.displaySmall),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${item.quantityLabel}   ·   $shelf   ·   ${item.category.label}',
+                      style: text.bodyMedium,
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(item.displayName,
-                style: text.headlineMedium, textAlign: TextAlign.center),
-            const SizedBox(height: 2),
-            Text('${item.category.label} · ${item.quantityLabel}',
-                style: text.bodyMedium, textAlign: TextAlign.center),
-            const SizedBox(height: AppSpacing.lg),
-            AppCard(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
-                      ExpirationBadge(status: item.status),
-                      const Spacer(),
-                      Text(item.freshnessLabel, style: text.labelMedium),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () =>
+                              _usedSome(context, notifier, item, remove),
+                          child: const Text(
+                            'Used some',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton.icon(
+                          icon: const Icon(Icons.check_rounded, size: 19),
+                          onPressed: remove,
+                          label: const Text('Finished'),
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  const Divider(height: 1),
+                  const SizedBox(height: 24),
                   _InfoRow(
                     label: 'Purchased',
-                    value:
-                        '${Fmt.date(item.purchaseDate)}  (${item.daysSincePurchase == 0 ? 'today' : '${item.daysSincePurchase}d ago'})',
+                    value: Fmt.date(item.purchaseDate),
                   ),
-                  _InfoRow(
-                    label: 'Estimated freshness until',
-                    value: item.estimatedExpirationDate == null
-                        ? 'Unknown'
-                        : Fmt.date(item.estimatedExpirationDate!),
-                  ),
-                  _InfoRow(label: 'Storage', value: item.storageLocation.label),
+                  if (!frozen)
+                    _InfoRow(
+                      label: 'Estimated freshness',
+                      value: estimate == null ? 'No date' : Fmt.date(estimate),
+                    ),
                   if (receipt != null)
                     _InfoRow(
-                      label: 'From receipt',
-                      value: '${receipt.merchant} ›',
+                      label: 'Receipt',
+                      value: receipt.merchant,
                       onTap: () =>
                           context.push(Routes.receiptDetails(receipt.id)),
                     ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Freshness dates are estimates. Always check food before eating.',
+                    style: text.labelMedium,
+                  ),
+                  const SizedBox(height: 18),
+                  const Divider(),
+                  if (!frozen)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(
+                        CupertinoIcons.snow,
+                        color: AppColors.freezer,
+                      ),
+                      title: const Text('Move to freezer'),
+                      onTap: () {
+                        notifier.updateItem(
+                          item.copyWith(
+                            storageLocation: StorageLocation.freezer,
+                            manualStatus: FreshnessStatus.frozen,
+                          ),
+                        );
+                        messenger
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Moved ${item.displayName} to freezer',
+                              ),
+                              action: SnackBarAction(
+                                label: 'Undo',
+                                textColor: AppColors.butter,
+                                onPressed: () {
+                                  final current = notifier.byId(item.id);
+                                  if (current?.storageLocation ==
+                                      StorageLocation.freezer) {
+                                    notifier.updateItem(
+                                      current!.copyWith(
+                                        storageLocation: item.storageLocation,
+                                        manualStatus: item.manualStatus,
+                                      ),
+                                    );
+                                  }
+                                },
+                              ),
+                            ),
+                          );
+                      },
+                    ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(CupertinoIcons.bag_badge_plus),
+                    title: const Text('Add to shopping list'),
+                    onTap: () {
+                      final added = ref
+                          .read(shoppingListProvider.notifier)
+                          .addNeed(item.displayName);
+                      messenger
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              added
+                                  ? '${item.displayName} added to your list'
+                                  : '${item.displayName} is already on your list',
+                            ),
+                          ),
+                        );
+                    },
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(
+                      CupertinoIcons.trash,
+                      color: AppColors.expired,
+                    ),
+                    title: const Text(
+                      'Remove from kitchen',
+                      style: TextStyle(color: AppColors.expired),
+                    ),
+                    onTap: remove,
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceTint,
-                borderRadius: AppRadii.cardMd,
-              ),
-              child: Text(
-                'These are estimates, not food-safety dates. Always check before eating.',
-                style: text.labelMedium,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            Text('Update this item', style: text.titleMedium),
-            const SizedBox(height: AppSpacing.md),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                _ActionChip(
-                  label: 'Used some',
-                  icon: Icons.remove_circle_outline,
-                  onTap: () => _usedSome(context, notifier, item),
-                ),
-                _ActionChip(
-                  label: 'Finished',
-                  icon: Icons.check_circle_outline,
-                  onTap: () {
-                    notifier.removeItem(item.id);
-                    context.pop();
-                  },
-                ),
-                _ActionChip(
-                  label: 'Threw away',
-                  icon: Icons.delete_sweep_outlined,
-                  onTap: () {
-                    notifier.removeItem(item.id);
-                    context.pop();
-                  },
-                ),
-                if (item.storageLocation != StorageLocation.freezer)
-                  _ActionChip(
-                    label: 'Move to freezer',
-                    icon: Icons.ac_unit,
-                    onTap: () => notifier.updateItem(item.copyWith(
-                      storageLocation: StorageLocation.freezer,
-                      manualStatus: FreshnessStatus.frozen,
-                    )),
-                  ),
-                _ActionChip(
-                  label: 'Add to shopping list',
-                  icon: Icons.add_shopping_cart_outlined,
-                  onTap: () {
-                    ref
-                        .read(shoppingListProvider.notifier)
-                        .addNeed(item.displayName);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                          content: Text('${item.displayName} added to shopping list')),
-                    );
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            SecondaryButton(
-              label: 'Edit details',
-              icon: Icons.edit_outlined,
-              onPressed: () => showEditItemSheet(context, ref, item),
             ),
           ],
         ),
@@ -205,47 +287,66 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
     BuildContext context,
     InventoryNotifier notifier,
     InventoryItem item,
+    VoidCallback remove,
   ) async {
-    double value = (item.quantity * 0.5);
+    final wholePieces =
+        item.unit == 'piece' &&
+        item.quantity >= 2 &&
+        item.quantity <= 100 &&
+        item.quantity == item.quantity.roundToDouble();
+    double value = wholePieces
+        ? (item.quantity / 2).ceilToDouble()
+        : item.quantity / 2;
     final result = await showModalBottomSheet<double>(
       context: context,
-      builder: (_) => StatefulBuilder(
-        builder: (context, setState) => Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('How much is left?',
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                '${Fmt.quantity(value, item.unit)} of ${Fmt.quantity(item.quantity, item.unit)}',
-                style: Theme.of(context).textTheme.bodyMedium,
+      sheetAnimationStyle: reduceMotion(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (_) => SafeArea(
+        child: SingleChildScrollView(
+          child: StatefulBuilder(
+            builder: (context, setState) => Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'How much is left?',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    Fmt.quantity(value, item.unit),
+                    style: AppTypography.display(36),
+                  ),
+                  Slider(
+                    value: value.clamp(0, item.quantity),
+                    max: item.quantity,
+                    divisions: wholePieces ? item.quantity.round() : 20,
+                    onChanged: (v) => setState(() => value = v),
+                  ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(context, value),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                      ),
+                      child: const Text('Save'),
+                    ),
+                  ),
+                ],
               ),
-              Slider(
-                value: value.clamp(0, item.quantity),
-                max: item.quantity,
-                divisions: item.quantity >= 1 ? item.quantity.round() : 10,
-                onChanged: (v) => setState(() => value = v),
-              ),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(context, value),
-                  style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary),
-                  child: const Text('Save'),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
+    if (!context.mounted) return;
     if (result != null) {
       if (result <= 0) {
-        notifier.removeItem(item.id);
+        remove();
       } else {
         notifier.updateItem(item.copyWith(quantity: result));
       }
@@ -269,36 +370,20 @@ class _InfoRow extends StatelessWidget {
         child: Row(
           children: [
             Expanded(child: Text(label, style: text.labelMedium)),
-            Text(value,
+            Flexible(
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
                 style: text.bodyMedium?.copyWith(
-                    color: onTap != null
-                        ? AppColors.primary
-                        : AppColors.textPrimary)),
+                  color: onTap != null
+                      ? AppColors.primary
+                      : AppColors.textPrimary,
+                ),
+              ),
+            ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _ActionChip extends StatelessWidget {
-  const _ActionChip({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-  });
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ActionChip(
-      avatar: Icon(icon, size: 16, color: AppColors.textSecondary),
-      label: Text(label),
-      onPressed: onTap,
-      backgroundColor: AppColors.surface,
-      side: const BorderSide(color: AppColors.divider),
     );
   }
 }
