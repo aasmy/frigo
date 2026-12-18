@@ -20,18 +20,29 @@ import '../../features/assistant/assistant_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/shopping/shopping_list_screen.dart';
 import '../models/recipe.dart';
+import '../../shared/motion/motion.dart';
 import 'route_names.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 final _shellKey = GlobalKey<NavigatorState>();
 
 /// Fade transition used for full-screen pushes so the app feels calm.
-CustomTransitionPage<void> _fade(Widget child, GoRouterState state) {
+CustomTransitionPage<void> _fade(
+  BuildContext context,
+  Widget child,
+  GoRouterState state,
+) {
+  final duration = reduceMotion(context)
+      ? Duration.zero
+      : const Duration(milliseconds: 300);
   return CustomTransitionPage(
     key: state.pageKey,
+    transitionDuration: duration,
+    reverseTransitionDuration: duration,
     child: child,
-    transitionsBuilder: (context, animation, _, child) =>
-        FadeTransition(opacity: animation, child: child),
+    transitionsBuilder: (context, animation, _, child) => reduceMotion(context)
+        ? child
+        : FadeTransition(opacity: animation, child: child),
   );
 }
 
@@ -41,13 +52,16 @@ final appRouter = GoRouter(
   routes: [
     GoRoute(path: Routes.splash, builder: (_, __) => const SplashScreen()),
     GoRoute(
-        path: Routes.onboarding, builder: (_, __) => const OnboardingScreen()),
+      path: Routes.onboarding,
+      builder: (_, __) => const OnboardingScreen(),
+    ),
 
     // Full-screen flows above the shell.
     GoRoute(
       path: Routes.scan,
       parentNavigatorKey: _rootKey,
-      pageBuilder: (context, state) => _fade(const ScanScreen(), state),
+      pageBuilder: (context, state) =>
+          _fade(context, const ScanScreen(), state),
     ),
     GoRoute(
       path: Routes.manualAdd,
@@ -114,15 +128,30 @@ final appRouter = GoRouter(
             GoRoute(path: Routes.home, builder: (_, __) => const HomeScreen()),
           ],
         ),
-        StatefulShellBranch(routes: [
-          GoRoute(path: Routes.kitchen, builder: (_, __) => const KitchenScreen()),
-        ]),
-        StatefulShellBranch(routes: [
-          GoRoute(path: Routes.recipes, builder: (_, __) => const RecipesScreen()),
-        ]),
-        StatefulShellBranch(routes: [
-          GoRoute(path: Routes.settings, builder: (_, __) => const SettingsScreen()),
-        ]),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: Routes.kitchen,
+              builder: (_, __) => const KitchenScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: Routes.recipes,
+              builder: (_, __) => const RecipesScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: Routes.settings,
+              builder: (_, __) => const SettingsScreen(),
+            ),
+          ],
+        ),
       ],
     ),
   ],

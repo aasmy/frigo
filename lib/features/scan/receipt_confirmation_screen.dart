@@ -120,12 +120,17 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
                         final initial = draft.purchaseDate.isAfter(now)
                             ? now
                             : draft.purchaseDate;
-                        final date = await showDatePicker(
+                        final date = await showDialog<DateTime>(
                           context: context,
-                          helpText: 'Purchase date',
-                          initialDate: initial,
-                          firstDate: DateTime(initial.year - 10),
-                          lastDate: now,
+                          animationStyle: reduceMotion(context)
+                              ? AnimationStyle.noAnimation
+                              : null,
+                          builder: (_) => DatePickerDialog(
+                            helpText: 'Purchase date',
+                            initialDate: initial,
+                            firstDate: DateTime(initial.year - 10),
+                            lastDate: now,
+                          ),
                         );
                         if (context.mounted && date != null) {
                           controller.setPurchaseDate(date);

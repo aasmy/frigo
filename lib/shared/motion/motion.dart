@@ -65,15 +65,14 @@ class _FadeSlideInState extends State<FadeSlideIn>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_scheduled) return;
-    _scheduled = true;
-
-    // MediaQuery is only safe to read from here on, which is also the first
-    // point where we know whether to animate at all.
     if (reduceMotion(context)) {
+      _delay?.cancel();
+      _scheduled = true;
       _c.value = 1;
       return;
     }
+    if (_scheduled) return;
+    _scheduled = true;
 
     final steps = widget.index.clamp(0, widget.maxStagger);
     final delay = widget.stagger * steps;
@@ -150,7 +149,7 @@ class _PressableScaleState extends State<PressableScale> {
       onTapCancel: enabled ? () => _set(false) : null,
       child: AnimatedScale(
         scale: _down && !reduceMotion(context) ? widget.scale : 1,
-        duration: AppMotion.fast,
+        duration: reduceMotion(context) ? Duration.zero : AppMotion.fast,
         curve: AppMotion.standard,
         child: widget.child,
       ),
@@ -239,6 +238,7 @@ class SwapFade extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (reduceMotion(context)) return child;
     return AnimatedSwitcher(
       duration: duration ?? AppMotion.base,
       switchInCurve: AppMotion.enter,

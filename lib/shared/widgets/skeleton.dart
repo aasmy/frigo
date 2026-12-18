@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import '../motion/motion.dart';
 
 /// A single shimmering placeholder block.
 ///
@@ -148,7 +149,17 @@ class _ShimmerState extends State<_Shimmer>
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
-  )..repeat();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (reduceMotion(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -158,6 +169,7 @@ class _ShimmerState extends State<_Shimmer>
 
   @override
   Widget build(BuildContext context) {
+    if (reduceMotion(context)) return widget.child;
     return AnimatedBuilder(
       animation: _c,
       builder: (context, child) => ShaderMask(

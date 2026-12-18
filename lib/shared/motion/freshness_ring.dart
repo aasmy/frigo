@@ -32,7 +32,9 @@ class FreshnessRing extends StatelessWidget {
     final target = total == 0 ? 0.0 : 1.0;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: reduceMotion(context) ? target : 0, end: target),
-      duration: const Duration(milliseconds: 900),
+      duration: reduceMotion(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 900),
       curve: Curves.easeOutCubic,
       builder: (context, t, child) => SizedBox(
         width: size,
@@ -70,7 +72,8 @@ class _RingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset(stroke / 2, stroke / 2) &
+    final rect =
+        Offset(stroke / 2, stroke / 2) &
         Size(size.width - stroke, size.height - stroke);
     final track = Paint()
       ..style = PaintingStyle.stroke
@@ -103,7 +106,12 @@ class _RingPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..color = color;
       canvas.drawArc(
-          rect, angle + gap / 2, math.max(0, sweep - gap), false, paint);
+        rect,
+        angle + gap / 2,
+        math.max(0, sweep - gap),
+        false,
+        paint,
+      );
       angle += sweep;
     }
   }

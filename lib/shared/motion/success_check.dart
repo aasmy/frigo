@@ -22,7 +22,17 @@ class _SuccessCheckState extends State<SuccessCheck>
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 760),
-  )..forward();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (reduceMotion(context)) {
+      _c.value = 1;
+    } else if (_c.isDismissed) {
+      _c.forward();
+    }
+  }
 
   late final Animation<double> _pop = CurvedAnimation(
     parent: _c,
