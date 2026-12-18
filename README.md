@@ -342,6 +342,8 @@ every mutation and reloaded on launch. Clearing the kitchen leaves it empty.
 Safety form, the privacy manifest, and the blockers that will stop a submission.
 `PRIVACY_POLICY.md` is the policy both stores require you to host.
 
+Optional mobile error reports are configured in the [release guide](STORE_RELEASE.md#optional-crash-reports).
+
 Before distributing a connected build, verify the configured routes with
 sample data and review the [deployment checklist](worker/README.md).
 
@@ -350,7 +352,7 @@ sample data and review the [deployment checklist](worker/README.md).
 - Real Supabase auth/DB/storage — models & repos are shaped for the schema in
   the brief; persistence is local-only for now. There is no sign-in: the app is
   deliberately account-free.
-- Crash reporting and analytics.
+- Scan funnel analytics.
 - An ad-free in-app purchase, which usually out-earns banners.
 - Camera capture uses `image_picker`; the mock pipeline runs even without a
   camera so the flow is always demoable ("Use a sample receipt").

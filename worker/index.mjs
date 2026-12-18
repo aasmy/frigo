@@ -1,3 +1,4 @@
+import { diagnostics } from './diagnostics.mjs'
 import { subscription } from './subscriptions.mjs'
 
 const maxImage = 8 * 1024 * 1024 // 6 MiB after base64 decoding
@@ -85,17 +86,19 @@ export async function handle(request, env, send = fetch) {
   const { pathname } = new URL(request.url)
   const vision = pathname === '/v1/vision'
   const purchase = pathname === '/v1/subscription'
-  if (!purchase && !vision && pathname !== '/v1/text') return reply(404)
+  const report = pathname === '/v1/diagnostics'
+  if (!report && !purchase && !vision && pathname !== '/v1/text') return reply(404)
   if (request.method !== 'POST') return reply(405)
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return reply(415)
   const id = request.headers.get('x-frigo-install')
   if (!installId.test(id)) return reply(400)
-  if (!purchase && (vision ? !env.VISION_KEY || !env.VISION_MODEL : !env.TEXT_TOKEN || !env.TEXT_MODEL)) {
+  if (!report && !purchase && (vision ? !env.VISION_KEY || !env.VISION_MODEL : !env.TEXT_TOKEN || !env.TEXT_MODEL)) {
     return reply(503)
   }
 
   // The installation ID can be reset. Also limit bursts from the same network.
-  const network = request.headers.get('CF-Connecting-IP') || 'unknown'
+  const address = request.headers.get('CF-Connecting-IP') || 'unknown'
+  const network = report ? 'reports:' + address : address
   if (!(await env.NETWORK_LIMIT.limit({ key: network })).success ||
       !(await env.INSTALL_LIMIT.limit({ key: id })).success) return reply(429)
 
@@ -103,6 +106,7 @@ export async function handle(request, env, send = fetch) {
   try {
     const data = await readInput(request, vision)
     if (!data) return reply(400)
+    if (report) return diagnostics(data, env, reply)
     if (purchase) return subscription(data, env, send, reply)
     input = inferenceInput(data, vision)
   } catch {

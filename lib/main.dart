@@ -12,9 +12,11 @@ import 'core/services/images/image_resolver.dart';
 import 'core/services/images/ingredient_catalog.dart';
 import 'core/services/ads/ads_service.dart';
 import 'core/services/local_store.dart';
+import 'core/services/diagnostics.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  Diagnostics.install();
   LicenseRegistry.addLicense(() async* {
     for (final font in ['Fraunces', 'DMSans']) {
       final text = await rootBundle.loadString('assets/fonts/$font-OFL.txt');

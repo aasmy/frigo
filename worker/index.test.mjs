@@ -100,3 +100,34 @@ test('upstream error bodies and failures stay private', async () => {
     assert.equal(result.headers.get('Cache-Control'), 'no-store')
   }
 })
+
+
+const report = {
+  platform: 'android', build: 42, category: 'state', source: 'unhandled',
+  frames: ['features/scan/scan_screen.dart:35', 'main.dart:12'],
+}
+
+test('records only structured failure details with inference disabled', async () => {
+  const rows = []
+  const target = { INSTALL_LIMIT: allowed, NETWORK_LIMIT: allowed,
+    DIAGNOSTICS: { writeDataPoint: row => rows.push(row) } }
+  const res = await handle(request('diagnostics', report), target, () => assert.fail())
+  assert.equal(res.status, 200)
+  assert.deepEqual(rows, [{
+    indexes: ['android'], doubles: [42],
+    blobs: ['android', 'unhandled', 'state', report.frames[0], report.frames.join(' ')],
+  }])
+  assert.equal((await handle(request('diagnostics', report), env)).status, 503)
+  target.NETWORK_LIMIT = { limit: async () => ({success: false}) }
+  assert.equal((await handle(request('diagnostics', report), target)).status, 429)
+  assert.equal(rows.length, 1)
+})
+
+test('rejects messages, raw stacks, invalid builds and extra fields', async () => {
+  const target = {...env, DIAGNOSTICS: { writeDataPoint: () => assert.fail() }}
+  for (const change of [{message:'private'}, {frames:['file:///local/receipt.jpg']},
+    {frames:Array(6).fill('main.dart:1')}, {category:'unknown input'},
+    {build:1.5}, {source:'other'}, {platform:'my phone'}]) {
+    assert.equal((await handle(request('diagnostics', {...report, ...change}), target)).status, 400)
+  }
+})

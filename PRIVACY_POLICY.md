@@ -21,7 +21,7 @@ waste. This policy explains exactly what happens to your data.
 - If you use hosted features, Frigo sends the information needed for those
   requests through our service. The app also makes requests for pictures,
   recipes and advertising.
-- You can erase everything from **Profile → Privacy & data**.
+- You can manage local records under **Profile → Manage local data**.
 
 ---
 
@@ -58,8 +58,7 @@ In on-device mode the built-in parser processes your receipt locally.
 For hosted features our service runs on Cloudflare. It uses a random app
 installation identifier and the network address to limit repeated requests.
 Our service keeps the identifier separate from the request it forwards to
-the selected provider. We do not save request bodies or responses on our
-service.
+the selected provider. We do not save receipt or chat requests or responses on our service.
 
 Those providers process the request under their own terms:
 Google ([policy](https://policies.google.com/privacy)),
@@ -99,6 +98,15 @@ Our service receives an installation identifier, the plan, the store and a
 purchase token or signed transaction. It checks the subscription with Google
 Play or Apple. The app keeps the verified expiry in memory. Frigo does not
 receive your card details.
+
+### 6. Error reports
+
+In mobile builds with error reporting enabled, Frigo sends the platform,
+build number, error category and up to five app source file locations to our
+service. We use these reports to diagnose failures. Error messages, photos,
+receipt contents and chat messages are excluded. We use a temporary session
+key and network address to limit reports. Neither goes into the diagnostics
+dataset.
 
 ## What we never do
 

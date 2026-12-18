@@ -23,6 +23,17 @@ and server. Keep sandbox credentials and flags out of production. Apple
 subscriptions require StoreKit 2. Verify each store's privacy disclosures
 include purchase history where applicable.
 
+### Optional crash reports
+
+Configure the [diagnostics dataset](worker/README.md#optional-crash-reports)
+and review privacy disclosures before enabling this in a mobile release.
+Pass `--dart-define=FRIGO_DIAGNOSTICS=true` and
+`--dart-define=FRIGO_BUILD=1` with the hosted origin. Match the number to the
+release build. In staging, trigger one framework error and one uncaught
+asynchronous exception, confirm both records and check that no error text
+arrives. The app keeps the default error handlers. Reports are best effort.
+For native process crashes, check the store crash dashboards separately.
+
 ## 2. BLOCKER — swap in your own AdMob IDs
 
 The build currently serves **Google's test ads**, which earn nothing. Shipping
@@ -184,7 +195,5 @@ Check how each service handles retention and sharing before submitting.
 
 Worth adding before or soon after launch:
 
-- **Crash reporting** (Firebase Crashlytics or Sentry) — without it you learn
-  about crashes from one-star reviews
 - **Analytics** on the scan funnel, which is where users will drop off
 - **Cloud sync**, the top request once people have a full kitchen on one device

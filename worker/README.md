@@ -56,3 +56,30 @@ transactions are sensitive. Exclude request bodies and outbound URLs from logs.
 4. Deploy with `worker/wrangler.toml` and verify enabled routes with sample data.
    Test a disabled provider and throttling too. Expect status 503 and 429
    respectively, with no upstream details in the body.
+
+
+## Optional crash reports
+
+Enable [Analytics Engine](https://developers.cloudflare.com/analytics/analytics-engine/get-started/)
+on the target account and configure a dataset in that deployment.
+
+```toml
+[[analytics_engine_datasets]]
+binding = "DIAGNOSTICS"
+dataset = "frigo_diagnostics"
+```
+
+Without this binding, `POST /v1/diagnostics` returns 503. Requests use a
+random session key for rate limiting. The row contains only platform, error
+source, category, first app frame, up to five app frames and the build number.
+Keep per-request logging off. Treat all counts as untrusted estimates.
+Check recent reports with the dataset SQL API.
+
+```sql
+SELECT blob1 AS platform, double1 AS build, blob2 AS source, blob3 AS category,
+       blob4 AS location, SUM(_sample_interval) AS reports
+FROM frigo_diagnostics
+WHERE timestamp > NOW() - INTERVAL '1' DAY
+GROUP BY platform, build, source, category, location
+ORDER BY reports DESC
+```
