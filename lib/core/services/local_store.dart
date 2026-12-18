@@ -14,6 +14,7 @@ class LocalStore {
 
   static const kInventory = 'inventory_items';
   static const kReceipts = 'receipts';
+  static const kBarcodeNames = 'barcode_names';
   static const kShopping = 'shopping_list_items';
   static const kPreferences = 'user_preferences';
   static const kRecipeHistory = 'recipes_history';
@@ -55,6 +56,7 @@ class LocalStore {
     await _prefs.remove(kInventory);
     await _prefs.remove(kReceipts);
     await _prefs.remove(kShopping);
+    await _prefs.remove(kBarcodeNames);
     await _prefs.remove(kRecipeHistory);
   }
 }

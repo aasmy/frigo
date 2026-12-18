@@ -78,6 +78,12 @@ flutter {
     source = "../.."
 }
 
+// Fetch the barcode decoder through Play services. Receipt OCR stays bundled.
+configurations.configureEach {
+    exclude(group = "com.google.mlkit", module = "barcode-scanning")
+}
+
 dependencies {
+    implementation("com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

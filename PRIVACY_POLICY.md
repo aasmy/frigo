@@ -32,7 +32,7 @@ uninstall Frigo:
 
 - Items in your kitchen, with quantities, storage location and freshness dates
 - Scanned receipts, including the photo if you took one
-- Your shopping list
+- Your shopping list and the names you save for product barcodes
 - Your preferences: display name, diet, cooking time, excluded ingredients,
   reminder settings, and which AI provider you selected
 
@@ -63,6 +63,10 @@ the selected provider. We do not save receipt or chat requests or responses on o
 Those providers process the request under their own terms:
 Google ([policy](https://policies.google.com/privacy)),
 Hugging Face ([policy](https://huggingface.co/privacy)).
+
+Barcode scanning reads a product code on your device. The scan does not
+upload the barcode photo or number. Saving an item remembers the name for
+that code locally.
 
 ### 2. The AI assistant (only when you use it)
 
@@ -119,7 +123,7 @@ dataset.
 
 | Permission | Why |
 |---|---|
-| Camera | To photograph a receipt. Only opens when you tap scan. |
+| Camera | To photograph a receipt or product barcode when you choose to scan. |
 | Photo library | To pick a receipt photo you already took. |
 | Notifications | For the two reminders you switch on in Profile. |
 | Internet | AI requests, food images and ads. |
@@ -136,9 +140,9 @@ their data.
 Open **Profile → Manage local data** to manage the records stored on this device.
 
 - **Delete all receipts** removes the receipt history and keeps kitchen items.
-- **Clear kitchen** removes tracked items and keeps receipt history.
+- **Clear kitchen** removes tracked items and saved barcode names and keeps receipt history.
 - **Reset profile and kitchen** removes the name, food preferences, kitchen
-  inventory and receipts. It keeps the shopping list and cooking history.
+  inventory, saved barcode names and receipts. It keeps the shopping list and cooking history.
   Resetting your profile does not cancel a subscription.
 
 For anything else, contact us at the address below.

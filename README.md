@@ -149,8 +149,18 @@ recognition failures offer a retry with the original source or manual entry.
 Only a successful hosted read spends a scan. The sample and on-device paths
 also use local freshness estimates when confirming a receipt.
 
-> iOS: the ML Kit pod needs `platform :ios, '15.5'` in `ios/Podfile` and a
-> matching Xcode deployment target. Android works out of the box.
+The on-device readers require iOS 15.5 or newer. Run `pod install` from
+`ios/` on a Mac before opening the workspace.
+
+#### Product barcodes
+
+Open Add food and photograph one EAN-8, EAN-13 or UPC-A barcode. The first
+time, enter a name. Saving links the code to that name on the device.
+Later scans suggest the name for a new purchase. No old quantity or date is
+copied. Clear kitchen also removes the saved names.
+
+Android requests the decoder through Play services at install time. If it is
+still downloading, add the item by hand. Receipt OCR remains bundled.
 
 #### Receipt *understanding* — structure first
 

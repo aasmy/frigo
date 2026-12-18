@@ -11,6 +11,7 @@ import '../../core/services/ai/llm_client.dart';
 import '../../core/repositories/entitlement_repository.dart';
 import '../paywall/paywall_screen.dart';
 import '../../core/repositories/inventory_repository.dart';
+import '../../core/repositories/barcode_repository.dart';
 import '../../core/repositories/preferences_repository.dart';
 import '../../core/repositories/receipt_repository.dart';
 import '../../core/routing/route_names.dart';
@@ -372,6 +373,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _data(BuildContext context, WidgetRef ref) async {
+    final hasCodes = ref.read(barcodeNamesProvider).isNotEmpty;
     final items = ref.read(inventoryProvider).length;
     final receipts = ref.read(receiptsProvider).length;
     final choice = await showModalBottomSheet<_Action>(
@@ -392,7 +394,7 @@ class SettingsScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               for (final a in _Action.values)
                 if ((a != _Action.demo || kDebugMode) &&
-                    (a != _Action.kitchen || items > 0) &&
+                    (a != _Action.kitchen || items > 0 || hasCodes) &&
                     (a != _Action.receipts || receipts > 0))
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -421,11 +423,13 @@ class SettingsScreen extends ConsumerWidget {
         ref.read(receiptsProvider.notifier).clear();
       case _Action.kitchen:
         ref.read(inventoryProvider.notifier).clear();
+        ref.read(barcodeNamesProvider.notifier).clear();
       case _Action.demo:
         ref.read(inventoryProvider.notifier).resetToDemo();
       case _Action.profile:
         ref.read(receiptsProvider.notifier).clear();
         ref.read(inventoryProvider.notifier).clear();
+        ref.read(barcodeNamesProvider.notifier).clear();
         ref.read(preferencesProvider.notifier).reset();
     }
     ScaffoldMessenger.of(
@@ -443,13 +447,13 @@ enum _Action {
   ),
   kitchen(
     'Clear kitchen',
-    'Removes every tracked item. Your receipts stay.',
+    'Removes tracked items and saved barcode names. Your receipts stay.',
     'Clear',
     'Kitchen cleared',
   ),
   profile(
     'Reset profile and kitchen',
-    'Removes your name, preferences, kitchen items and receipts. Your shopping list, meal history and subscription stay.',
+    'Removes your name, preferences, kitchen items, barcode names and receipts. Your shopping list, meal history and subscription stay.',
     'Reset',
     'Profile and kitchen reset',
   ),

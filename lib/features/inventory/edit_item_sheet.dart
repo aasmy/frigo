@@ -8,6 +8,8 @@ import '../../core/models/enums.dart';
 import '../../core/models/inventory_item.dart';
 import '../../core/models/receipt_item.dart';
 import '../../core/repositories/inventory_repository.dart';
+import '../../core/repositories/barcode_repository.dart';
+import '../../core/services/barcode_reader.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/services/images/image_resolver.dart';
 import '../../core/theme/app_colors.dart';
@@ -68,8 +70,92 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
   late bool _isFood = widget.line?.isFood ?? true;
   bool get editing => widget.item != null;
 
+  late final _name = TextEditingController(text: draft.name);
+  String? _barcode;
+  String? _problem;
+  bool _scanning = false;
+
+  Future<void> _scan(BarcodeReader read) async {
+    if (_scanning) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _scanning = true;
+      _problem = null;
+    });
+    try {
+      final code = await read();
+      if (!mounted || code == null) return;
+      final name = ref.read(barcodeNamesProvider)[code];
+      _barcode = code;
+      if (name != null && _name.text.trim().isEmpty) {
+        _name.text = name;
+        draft.rename(name);
+      }
+    } on BarcodeProblem catch (problem) {
+      _problem = problem == BarcodeProblem.multiple
+          ? 'Several barcodes found. Photograph just one.'
+          : 'No product code found. Fit the entire barcode in the photo or enter the name below.';
+    } catch (_) {
+      _problem =
+          'Couldn’t read the barcode. Check camera access or enter the name below.';
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
+  Widget _barcodeAction(BarcodeReader read) {
+    final code = _barcode;
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (code == null)
+            OutlinedButton.icon(
+              icon: const Icon(CupertinoIcons.barcode_viewfinder),
+              label: Text(_scanning ? 'Reading barcode…' : 'Scan a barcode'),
+              onPressed: _scanning ? null : () => _scan(read),
+            )
+          else
+            Row(
+              children: [
+                const Icon(CupertinoIcons.barcode, color: AppColors.primary),
+                const SizedBox(width: 10),
+                Expanded(child: Text(code, style: text.titleMedium)),
+                IconButton(
+                  icon: const Icon(CupertinoIcons.xmark_circle),
+                  tooltip: 'Detach barcode',
+                  onPressed: () => setState(() => _barcode = null),
+                ),
+              ],
+            ),
+          if (_problem != null)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _problem!,
+                style: text.bodySmall?.copyWith(color: AppColors.expired),
+              ),
+            )
+          else if (code != null)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                ref.watch(barcodeNamesProvider).containsKey(code)
+                    ? 'Check the name. Saving updates this barcode on your device.'
+                    : 'Name it once and Frigo will remember it on this device.',
+                style: text.bodySmall,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
+    _name.dispose();
     _amount.dispose();
     super.dispose();
   }
@@ -140,6 +226,10 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
           estimatedExpirationDate: draft.estimate(now),
         ),
       );
+      final code = _barcode;
+      if (code != null) {
+        ref.read(barcodeNamesProvider.notifier).remember(code, draft.name);
+      }
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -199,6 +289,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final reader = editing ? null : ref.watch(barcodeReaderProvider);
     final date = draft.estimate(DateTime.now());
     final wide =
         MediaQuery.sizeOf(context).width >= 370 &&
@@ -278,8 +369,9 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (reader != null) _barcodeAction(reader),
                         TextFormField(
-                          initialValue: draft.name,
+                          controller: _name,
                           textCapitalization: TextCapitalization.sentences,
                           textInputAction: TextInputAction.next,
                           onChanged: (v) => setState(() => draft.rename(v)),
@@ -399,7 +491,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
           child: SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed: _save,
+              onPressed: _scanning ? null : _save,
               child: Text(editing ? 'Save changes' : 'Add to kitchen'),
             ),
           ),
