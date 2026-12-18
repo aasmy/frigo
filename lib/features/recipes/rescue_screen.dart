@@ -193,18 +193,17 @@ class _Group extends StatelessWidget {
                               '${item.quantityLabel}  ·  ${item.storageLocation.label}',
                               style: text.labelMedium,
                             ),
+                            if (!past)
+                              Text(
+                                item.daysLeftLabel,
+                                style: text.labelMedium?.copyWith(
+                                  color: item.status.color,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      if (!past)
-                        Text(
-                          item.daysLeftLabel,
-                          style: text.labelMedium?.copyWith(
-                            color: item.status.color,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
                       const SizedBox(width: 8),
                       const Icon(CupertinoIcons.chevron_right, size: 15),
                     ],

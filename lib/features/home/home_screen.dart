@@ -27,6 +27,9 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final compact =
+        MediaQuery.sizeOf(context).width <
+        370 * MediaQuery.textScalerOf(context).scale(1);
     final inventory = ref.watch(inventoryProvider);
     final soon = ref.watch(useSoonProvider);
     final name = ref
@@ -61,14 +64,24 @@ class HomeScreen extends ConsumerWidget {
                             ),
                     ),
                     if (ref.watch(assistantAvailableProvider))
-                      TextButton.icon(
-                        onPressed: () => context.push(Routes.assistant),
-                        icon: const Icon(
-                          CupertinoIcons.chat_bubble_2,
-                          size: 19,
+                      if (compact)
+                        IconButton(
+                          tooltip: 'Ask Frigo',
+                          icon: const Icon(
+                            CupertinoIcons.chat_bubble_2,
+                            size: 22,
+                          ),
+                          onPressed: () => context.push(Routes.assistant),
+                        )
+                      else
+                        TextButton.icon(
+                          onPressed: () => context.push(Routes.assistant),
+                          icon: const Icon(
+                            CupertinoIcons.chat_bubble_2,
+                            size: 19,
+                          ),
+                          label: const Text('Ask Frigo'),
                         ),
-                        label: const Text('Ask Frigo'),
-                      ),
                     IconButton(
                       tooltip: 'Reminder settings',
                       onPressed: () => context.go(Routes.settings),
@@ -101,8 +114,10 @@ class HomeScreen extends ConsumerWidget {
                     name == null || name.isEmpty
                         ? Fmt.greeting()
                         : '${Fmt.greeting()}, $name',
-                    style: text.displaySmall,
-                    maxLines: 2,
+                    style: compact
+                        ? AppTypography.display(33)
+                        : text.displaySmall,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

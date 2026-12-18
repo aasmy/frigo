@@ -61,12 +61,17 @@ class FrigoWordmark extends StatelessWidget {
     children: [
       FrigoLogo(size: markSize),
       SizedBox(width: markSize * .12),
-      Text(
-        'Frigo',
-        style: AppTypography.display(
-          markSize * .95,
-          color: AppColors.primary,
-        ).copyWith(fontWeight: FontWeight.w700),
+      Flexible(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            'Frigo',
+            style: AppTypography.display(
+              markSize * .95,
+              color: AppColors.primary,
+            ).copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
       ),
     ],
   );

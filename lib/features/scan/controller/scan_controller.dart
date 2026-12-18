@@ -158,10 +158,7 @@ class ScanController extends Notifier<ScanState> {
         return;
       }
 
-      state = const ScanProcessing(
-        message: 'Understanding groceries…',
-        progress: 0.7,
-      );
+      state = const ScanProcessing(message: 'Finding food…', progress: 0.7);
       final ai = ref.read(client == null ? localAiProvider : aiServiceProvider);
       final read = await ai.parseReceipt(
         ocrText: ocr.rawText,

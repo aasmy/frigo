@@ -25,7 +25,12 @@ class LoadingReceiptState extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 36, 24, 12),
           child: Semantics(
             liveRegion: true,
-            child: Text(message, style: AppTypography.display(38)),
+            child: Text(
+              message,
+              style: AppTypography.display(
+                MediaQuery.sizeOf(context).width < 360 ? 32 : 38,
+              ),
+            ),
           ),
         ),
         Padding(
