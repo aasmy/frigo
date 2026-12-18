@@ -102,7 +102,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
-                        'Add a Gemini key in Profile to chat.',
+                        'Chat is unavailable in on-device mode.',
                         style: text.labelMedium,
                       ),
                     ),

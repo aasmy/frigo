@@ -14,7 +14,7 @@ extension AiTaskLabel on AiTask {
 
 /// Tracks whether the AI is actually working.
 ///
-/// Every Gemini call falls back to the offline pipeline on failure, which is
+/// Each hosted task falls back to the offline pipeline on failure, which is
 /// great for reliability but means problems are invisible. This records them so
 /// Profile can show real status and the scan flow can say "read offline".
 class AiHealth extends ChangeNotifier {
@@ -59,7 +59,7 @@ class AiHealth extends ChangeNotifier {
       e == null ? 'the AI was unreachable' : _short(e);
 
   static String _short(String e) {
-    var s = e.replaceAll('GeminiException: ', '').trim();
+    final s = e.replaceAll('LlmException: ', '').trim();
     if (s.startsWith('TimeoutException')) return 'timed out';
     if (s.contains('HTTP 429')) return 'rate limited';
     if (s.contains('HTTP 4')) return 'rejected by the API';

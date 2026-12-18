@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 
 /// Thin typed wrapper over [SharedPreferences] used as the offline cache.
 ///
@@ -19,6 +20,16 @@ class LocalStore {
   static const kSeeded = 'demo_data_seeded';
   static const kImageCache = 'image_url_cache';
   static const kEntitlements = 'entitlements';
+
+  /// Random per install, independent of advertising and hardware identifiers.
+  String get installId {
+    const key = 'api_install_id';
+    final saved = _prefs.getString(key);
+    if (saved != null) return saved;
+    final id = const Uuid().v4();
+    _prefs.setString(key, id);
+    return id;
+  }
 
   bool get isSeeded => _prefs.getBool(kSeeded) ?? false;
   Future<void> markSeeded() => _prefs.setBool(kSeeded, true);

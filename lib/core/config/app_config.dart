@@ -7,8 +7,7 @@ class AppConfig {
   /// fallback. Widget tests set this to false.
   static bool networkImagesEnabled = true;
 
-  /// When false, the app never calls Gemini even if a key is present
-  /// (widget tests set this to false).
+  /// Tests can disable remote inference even in a connected build.
   static bool aiEnabled = true;
 
   /// When false, nothing is handed to the OS scheduler (widget tests set this
@@ -35,13 +34,8 @@ class AppConfig {
   static const String proYearlyId = 'frigo_pro_yearly';
   static const Set<String> proProductIds = {proMonthlyId, proYearlyId};
 
-  /// Gemini model used for every AI task. `flash` is fast + cheap + multimodal.
-  static const String geminiModel = 'gemini-2.5-flash';
-
-  /// Default open model on Hugging Face's OpenAI-compatible router. Any
-  /// instruct model on the router works — this one is a good size/quality
-  /// trade for structured extraction.
-  static const String huggingFaceModel = 'Qwen/Qwen2.5-7B-Instruct';
+  static const apiOrigin = String.fromEnvironment('FRIGO_API_URL');
+  static const textProviderEnabled = bool.fromEnvironment('FRIGO_TEXT_ENABLED');
 
   /// Text-only AI calls.
   static const Duration aiTimeout = Duration(seconds: 30);
@@ -56,4 +50,3 @@ class AppConfig {
   static const int receiptMaxDimension = 1600;
   static const int receiptJpegQuality = 72;
 }
-

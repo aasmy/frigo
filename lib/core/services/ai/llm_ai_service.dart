@@ -1,7 +1,7 @@
 // ignore_for_file: prefer_initializing_formals
 import 'dart:convert';
-import 'dart:io';
 
+import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../config/app_config.dart';
@@ -15,7 +15,7 @@ import 'ai_health.dart';
 import 'ai_service.dart';
 import 'llm_client.dart';
 
-/// Real AI implementation backed by Google Gemini.
+/// Hosted suggestions with an on-device fallback.
 ///
 /// Every method degrades gracefully: on a network error, quota error, timeout
 /// or malformed response it delegates to [_fallback] (the offline mock), so the
@@ -89,10 +89,13 @@ Return JSON ONLY:
       if (imagePath != null &&
           _client.supportsVision &&
           !_ocrLooksUsable(ocrText)) {
-        final f = File(imagePath);
-        if (f.existsSync()) {
-          final b = await f.readAsBytes();
-          if (b.lengthInBytes <= 6 * 1024 * 1024) bytes = b;
+        try {
+          final file = XFile(imagePath);
+          if (await file.length() <= 6 * 1024 * 1024) {
+            bytes = await file.readAsBytes();
+          }
+        } catch (_) {
+          // The picker may have cleared its cache. Keep the OCR text.
         }
       }
 
@@ -102,6 +105,11 @@ Return JSON ONLY:
             'in the future — use this to resolve two-digit years.'
             '\n\nOCR TEXT HINT:\n$ocrText',
         imageBytes: bytes,
+        imageMime: switch (bytes) {
+          [137, 80, 78, 71, ...] => 'image/png',
+          [82, 73, 70, 70, _, _, _, _, 87, 69, 66, 80, ...] => 'image/webp',
+          _ => 'image/jpeg',
+        },
         timeout:
             bytes == null ? AppConfig.aiTimeout : AppConfig.aiVisionTimeout,
       );

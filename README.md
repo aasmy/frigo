@@ -104,28 +104,20 @@ Edit, and the receipt confirmation editor (`UnitField` widget).
   list (Gemini, TheMealDB, templates) plus the `excludedIngredients` allergy
   list — so a preference is never silently ignored.
 
-### AI: a chosen LLM, with the offline pipeline as the floor
+### Hosted and on-device processing
 
-`AiService` has two implementations behind one interface:
+The default build uses the local receipt parser, food knowledge base and recipe
+fallbacks. A connected mobile build sends structured requests through the
+[Frigo API](worker/README.md). Only the server holds provider credentials.
+The app sends OCR text first. The vision route can also receive an image when
+recognition produces too little usable text.
 
-- **`LlmAiService`** — drives whichever `LlmClient` is selected (Gemini or
-  Hugging Face).
-  `parseReceipt` sends the **receipt photo itself** plus the OCR text and gets
-  back structured, validated JSON — so it understands any store and any food
-  without a hand-maintained list. `normalizeName`, `estimateShelfLife` and
-  `generateRecipes` (real recipes from your actual inventory, not templates)
-  also run on Gemini.
-- **`MockAiService`** — the offline pipeline (structural `ReceiptParser` +
-  knowledge base + recipe templates). **Every Gemini call falls back to it** on
-  a network error, quota error, timeout or bad response, so the app always works.
-
-`aiServiceProvider` picks Gemini when `Secrets.geminiApiKey` is set, else the
-mock. `AppConfig.aiEnabled = false` forces mock-only (tests do this).
-
-**Key setup:** `cp lib/core/config/secrets.example.dart lib/core/config/secrets.dart`
-and paste your key from <https://aistudio.google.com/apikey>. `secrets.dart` is
-git-ignored. For production the key belongs on a server (Supabase Edge Function
-proxy), never in the app binary.
+Set `--dart-define=FRIGO_API_URL=https://api.example.org` to the deployed
+origin when building the app. Enable the optional text provider with
+`--dart-define=FRIGO_TEXT_ENABLED=true` once its server route is configured.
+Web previews and builds without a valid HTTPS origin use on-device mode.
+Profile shows the effective provider. Local actions keep working when a
+remote request times out, fails or returns malformed data.
 
 ### The AI contract
 
@@ -196,10 +188,6 @@ kept off the kitchen list. Anything the KB can't place still gets a cleaned,
 title-cased name, a category guess, and a low confidence score that the
 confirmation screen surfaces as "Best guess — tap to check".
 
-To go live, implement `AiService` / `OcrService` against Supabase Edge Functions
-that hold the API keys and enforce JSON schemas, then swap the two lines in
-`core/providers/service_providers.dart`. No UI changes required.
-
 ### Design system
 
 "Cool & fresh" — a blue-forward palette that reads like a clean fridge:
@@ -241,33 +229,6 @@ and chips have light press/haptic feedback.
 - `AppConfig.networkImagesEnabled` (default `true`) gates all network image
   loads; widget tests set it `false`. Android `INTERNET` permission is declared
   in the manifest.
-
-### AI providers — and what each one really costs
-
-The LLM sits behind `LlmClient`, so the backend is a setting, not a rewrite.
-Pick it in **Profile -> AI provider**.
-
-| Provider | Reads the photo? | Cost | Verdict |
-|---|---|---|---|
-| **Google Gemini** | yes | free tier, then pay-as-you-go | best receipt accuracy |
-| **Hugging Face** | no (OCR text only) | **$0.10/month free**, $2/mo on PRO | fine for dev, not for production |
-| **On-device only** | n/a | free forever | everything except the chat assistant |
-
-**The honest numbers on "free" Hugging Face.** A free HF account gets about
-**$0.10 of inference credit per month**, shared across every provider on the
-router. That is a few hundred receipt scans *in total, across all your users* —
-it will not survive a public launch. PRO is $9/month for $2 of credit. Treat the
-HF provider as a way to avoid vendor lock-in and to develop cheaply, not as free
-production infrastructure.
-
-**What is actually free at scale** is the offline pipeline, and it is not a
-stub: `ReceiptParser` understands receipt structure, `FoodKnowledgeBase` infers
-category, unit, storage and shelf life, and recipes come from TheMealDB, which
-is free and needs no key. Selecting **On-device only** leaves every feature
-working except *Ask Frigo*.
-
-To add a provider, implement `LlmClient` and add a case to
-`llmClientProvider`. Nothing in the feature code changes.
 
 ### Tiers, quotas and the paywall
 
@@ -351,15 +312,14 @@ for tests.
 
 ### AI assistant (chat)
 
-**Ask Frigo** — a chat screen (`/assistant`) backed by `GeminiClient.generateText`
+**Ask Frigo** — a chat screen (`/assistant`) backed by `LlmClient.generateText`
 with a `systemInstruction` and multi-turn history. Every message rebuilds a fresh
 context string from the **current inventory** (item · qty · freshness),
 **preferences** (diet, allergies, max cook time), the **shopping list** and
 **recently cooked** recipes, so answers reflect reality and respect the diet.
 Suggested prompt chips ("What can I cook tonight?", "What's expiring?", "What
 should I buy?", "3-day dinner plan"). Reached from the Home header ✨ button and
-Profile → Ask Frigo. Needs a Gemini key; without one the screen explains how to
-add it.
+Profile → Ask Frigo. Available when a hosted provider is selected.
 
 ### Shopping list
 
@@ -385,9 +345,8 @@ clearing the kitchen and adding your own is permanent.
 Safety form, the privacy manifest, and the blockers that will stop a submission.
 `PRIVACY_POLICY.md` is the policy both stores require you to host.
 
-The one thing to read first: **the API key in `secrets.dart` compiles into the
-binary.** Git-ignoring it stops it leaking through source control, not through
-the APK. It needs to move behind a proxy before you publish.
+Before distributing a connected build, verify the configured routes with
+sample data and review the [deployment checklist](worker/README.md).
 
 ## Not yet wired (intentional MVP cuts)
 

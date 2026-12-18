@@ -73,7 +73,8 @@ class ScanController extends Notifier<ScanState> {
   Future<void> start(ScanSource source) async {
     // Checked before the camera opens, so the user is never asked to take a
     // photo we are then unable to read.
-    if (!ref.read(entitlementProvider.notifier).consumeAiScan()) {
+    if (ref.read(llmClientProvider) != null &&
+        !ref.read(entitlementProvider.notifier).consumeAiScan()) {
       state = const ScanQuotaExhausted();
       return;
     }

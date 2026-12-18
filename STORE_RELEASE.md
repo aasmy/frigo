@@ -5,33 +5,16 @@ release — either the store rejects it, or it ships something you will regret.
 
 ---
 
-## 1. BLOCKER — get the API key out of the app binary
+## 1. Configure the hosted service
 
-`lib/core/config/secrets.dart` compiles your Gemini key **into the APK and
-IPA**. Anyone can extract it in about a minute with `strings` or `apktool`.
-Published that way, your key is public: strangers spend your quota, and Google
-may suspend it.
+Deploy and test the [Frigo API](worker/README.md) before offering hosted
+features. Supply the deployed origin via `--dart-define=FRIGO_API_URL=...`.
+Enable `FRIGO_TEXT_ENABLED=true` only if the optional text route is ready.
+Keep all provider credentials on the server. Replace credentials previously
+distributed with any build and review the old keys' usage.
 
-The file is git-ignored, which stops it leaking through source control. It does
-**not** stop it leaking through the binary. Those are different problems and
-only the first one is solved today.
-
-**Fix before you publish.** The pattern that works:
-
-1. Put the key in a tiny server you control — a Cloudflare Worker, a Supabase
-   Edge Function or a Vercel function is enough, and all three have free tiers
-   that cover an app of this size.
-2. That function forwards the request to Gemini and returns the response.
-3. Rate-limit per device so one user cannot drain the quota.
-4. In the app, point `GeminiClient`'s endpoint at your function and ship with
-   an **empty** `secrets.dart`.
-
-Until that exists, options that are safe to ship today:
-
-- Default the app to **On-device only** (Profile → AI provider). Everything
-  works: the receipt parser, freshness, recipes from TheMealDB, shopping
-  suggestions. Only the chat assistant is unavailable.
-- Or let each user paste their own key, so the only key at risk is theirs.
+Without a valid HTTPS origin the app uses on-device receipt parsing and
+hides chat. Check both configurations on a phone before distribution.
 
 ## 2. BLOCKER — swap in your own AdMob IDs
 
@@ -159,19 +142,11 @@ Needed for both stores:
 
 ## 9. Play Data Safety form
 
-Declare, matching `PRIVACY_POLICY.md`:
-
-| Question | Answer |
-|---|---|
-| Does the app collect or share data? | **Yes** — via AdMob |
-| Data types | Device or other IDs; approximate location |
-| Purpose | Advertising |
-| Collected or shared? | **Shared** (with Google AdMob) |
-| Encrypted in transit? | **Yes** |
-| Can users request deletion? | **Yes** — Profile → Privacy & data |
-
-Photos are **not** declared as collected: receipt images are processed and kept
-on the device. If you later upload them anywhere, this answer must change.
+Review the actual release configuration against `PRIVACY_POLICY.md` and the
+[store questionnaire](https://support.google.com/googleplay/android-developer/answer/10787469).
+Account for ad requests and, when enabled, hosted processing of receipt text,
+occasional receipt photos, chat messages, kitchen context and installation IDs.
+Check how each service handles retention and sharing before submitting.
 
 ## 10. App Store specifics
 
@@ -186,7 +161,7 @@ on the device. If you later upload them anywhere, this answer must change.
 
 ## 11. Pre-submission checklist
 
-- [ ] API key moved behind a proxy, or app defaults to On-device only
+- [ ] Hosted routes verified in the release build, or on-device mode confirmed
 - [ ] Real AdMob app IDs and unit IDs in place
 - [ ] Release build installed and exercised on a physical device
 - [ ] Keystore created and **backed up**

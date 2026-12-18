@@ -1,6 +1,6 @@
 # Frigo — Privacy Policy
 
-**Last updated: 6 October 2026**
+**Last updated: 18 December 2026**
 
 Frigo helps you track what is in your kitchen and cook it before it goes to
 waste. This policy explains exactly what happens to your data.
@@ -18,8 +18,9 @@ waste. This policy explains exactly what happens to your data.
   **on your device**. We do not have a server that holds them.
 - There is **no account**, so there is nothing to sign in to and nothing tied
   to your name or email.
-- Two things leave your device: **receipt text or images sent to the AI
-  provider you choose**, and **advertising requests to Google AdMob**.
+- If you use hosted features, Frigo sends the information needed for those
+  requests through our service. The app also makes requests for pictures,
+  recipes and advertising.
 - You can erase everything from **Profile → Privacy & data**.
 
 ---
@@ -35,8 +36,8 @@ uninstall Frigo:
 - Your preferences: display name, diet, cooking time, excluded ingredients,
   reminder settings, and which AI provider you selected
 
-We cannot read any of this. It is not backed up to us and not shared between
-devices.
+Frigo does not back up or sync this data between devices. Some features
+use parts of it to process a request as described below.
 
 ## What leaves your device
 
@@ -53,9 +54,12 @@ Profile:
 | Hugging Face | Hugging Face and its inference partners | Receipt text only |
 | On-device only | nobody — stays on your device | nothing |
 
-Only the receipt content is sent. No name, email, device identifier or
-location accompanies it. Choosing **On-device only** means no receipt data ever
-leaves your device; Frigo falls back to its built-in parser.
+In on-device mode the built-in parser processes your receipt locally.
+For hosted features our service runs on Cloudflare. It uses a random app
+installation identifier and the network address to limit repeated requests.
+Our service keeps the identifier separate from the request it forwards to
+the selected provider. We do not save request bodies or responses on our
+service.
 
 Those providers process the request under their own terms:
 Google ([policy](https://policies.google.com/privacy)),
@@ -64,13 +68,15 @@ Hugging Face ([policy](https://huggingface.co/privacy)).
 ### 2. The AI assistant (only when you use it)
 
 Messages you type in **Ask Frigo**, together with a summary of your current
-inventory and preferences, are sent to the selected provider to produce a
-reply. Conversations are not stored by us.
+inventory, shopping list, recent meals and preferences, are sent to the
+selected provider to produce a reply. We do not store conversations on our
+service. Hosted food naming, freshness and recipe suggestions may also send
+item details and relevant dietary preferences to the selected provider.
 
 ### 3. Recipe images and ingredient photos
 
 Frigo fetches food and recipe pictures from TheMealDB and Wikipedia. These are
-ordinary image requests and carry nothing about you or your kitchen.
+requests that can include food or recipe names.
 
 ### 4. Advertising
 

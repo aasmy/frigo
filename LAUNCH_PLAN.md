@@ -20,25 +20,12 @@ Nothing else can start until these exist.
 | AdMob account | free | Linked to the Play/App Store listings. |
 | A Mac, or macOS CI | $0–30/mo | You are on Windows. Codemagic's free tier covers an app this size. |
 
-### The one thing you must fix first
+### Before enabling hosted requests
 
-Your Gemini key compiles into the APK. Extracting it takes about a minute.
-Published as-is, strangers spend your quota.
-
-**The fix — roughly 30 lines, ~1 hour:**
-
-1. Create a Cloudflare Worker (free tier: 100k requests/day).
-2. The Worker holds the key as a secret and forwards to Gemini.
-3. Rate-limit per device ID so one user cannot drain everything.
-4. Point `GeminiClient`'s endpoint at the Worker, ship `secrets.dart` empty.
-
-**Interim option if you want to launch sooner:** default the app to
-**On-device only** in Profile → AI provider. Receipt parsing, freshness,
-recipes, reminders and shopping all still work — you lose only *Ask Frigo* and
-the AI's extra receipt accuracy. Ship that, add the proxy, turn AI on in v1.1.
-
-**Done when:** `strings app-release.apk | grep AIza` and `| grep "AQ\."`
-return nothing.
+Deploy the [Frigo API](worker/README.md) with server-side credentials.
+Check the throttles and spending controls, then build with the HTTPS origin.
+Verify a legible receipt sends text only and try a provider outage. A build
+without the origin uses on-device processing and hides chat.
 
 ---
 
@@ -203,9 +190,7 @@ delete in a week cannot.
 
 ## The honest summary
 
-The code is ready. What stands between you and revenue is almost entirely
-**process**: a $25 account, a 14-day testing wall, two console setups, and one
-afternoon moving an API key behind a proxy.
+Allow time for account setup, store testing, deployment and checks on real devices.
 
 Start the Play account and recruit your 12 testers **today** — everything else
 can happen in parallel, but that clock only runs once it has started.

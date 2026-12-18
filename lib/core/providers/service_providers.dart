@@ -1,15 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 
 import '../config/app_config.dart';
-import '../config/secrets.dart';
 import '../repositories/preferences_repository.dart';
 import '../services/ai/ai_service.dart';
-import '../services/ai/gemini_client.dart';
-import '../services/ai/huggingface_client.dart';
 import '../services/ai/llm_ai_service.dart';
 import '../services/ai/llm_client.dart';
 import '../services/ai/mock_ai_service.dart';
+import '../services/ai/proxy_client.dart';
+import '../services/frigo_api.dart';
 import '../services/local_store.dart';
 import '../services/ocr/mlkit_ocr_service.dart';
 import '../services/ocr/mock_ocr_service.dart';
@@ -31,29 +31,29 @@ final ocrServiceProvider = Provider<OcrService>((ref) {
   return MockOcrService();
 });
 
-/// Whether a given provider has what it needs to run at all.
-bool providerConfigured(AiProvider p) => switch (p) {
-      AiProvider.gemini => Secrets.geminiApiKey.trim().isNotEmpty,
-      AiProvider.huggingFace => Secrets.huggingFaceToken.trim().isNotEmpty,
-      AiProvider.offline => true,
-    };
+// Web previews run locally. Only mobile builds contact the server.
+final _origin = kIsWeb ? null : FrigoApi.parseOrigin(AppConfig.apiOrigin);
 
-/// The LLM behind the AI features, chosen in Profile.
-///
-/// `null` means "no LLM" — either the user picked on-device only, the chosen
-/// provider has no credential, or AI is disabled for tests. Every caller
-/// already has an offline path, so `null` is a supported state, not an error.
+bool providerConfigured(AiProvider provider) => switch (provider) {
+  AiProvider.offline => true,
+  AiProvider.gemini => AppConfig.aiEnabled && _origin != null,
+  AiProvider.huggingFace =>
+    AppConfig.aiEnabled && _origin != null && AppConfig.textProviderEnabled,
+};
+
+final apiProvider = Provider<FrigoApi?>((ref) {
+  final origin = _origin;
+  if (origin == null) return null;
+  final client = http.Client();
+  ref.onDispose(client.close);
+  return FrigoApi(origin, ref.watch(localStoreProvider).installId, client);
+});
+
 final llmClientProvider = Provider<LlmClient?>((ref) {
-  if (!AppConfig.aiEnabled) return null;
   final choice = ref.watch(preferencesProvider.select((p) => p.aiProvider));
-  if (!providerConfigured(choice)) return null;
-
-  return switch (choice) {
-    AiProvider.gemini => GeminiClient(Secrets.geminiApiKey.trim()),
-    AiProvider.huggingFace =>
-      HuggingFaceClient(Secrets.huggingFaceToken.trim()),
-    AiProvider.offline => null,
-  };
+  if (choice == AiProvider.offline || !providerConfigured(choice)) return null;
+  final api = ref.watch(apiProvider);
+  return api == null ? null : ProxyClient(api, choice);
 });
 
 /// The four AI tasks. Always backed by the offline pipeline, with the selected

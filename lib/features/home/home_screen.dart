@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/inventory_item.dart';
 import '../../core/models/recipe.dart';
+import '../../core/providers/service_providers.dart';
 import '../../core/repositories/inventory_repository.dart';
 import '../../core/repositories/preferences_repository.dart';
 import '../../core/repositories/recipe_repository.dart';
@@ -105,12 +106,12 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header({this.name});
   final String? name;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final who = (name != null && name!.trim().isNotEmpty) ? ', ${name!}' : '';
     return Padding(
@@ -137,12 +138,14 @@ class _Header extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          _HeaderButton(
-            icon: Icons.auto_awesome_outlined,
-            tint: AppColors.primary,
-            onTap: () => context.push(Routes.assistant),
-          ),
-          const SizedBox(width: AppSpacing.sm),
+          if (ref.watch(assistantAvailableProvider)) ...[
+            _HeaderButton(
+              icon: Icons.auto_awesome_outlined,
+              tint: AppColors.primary,
+              onTap: () => context.push(Routes.assistant),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+          ],
           _HeaderButton(
             icon: Icons.notifications_none_rounded,
             onTap: () => context.go(Routes.settings),

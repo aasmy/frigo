@@ -30,6 +30,7 @@ class SettingsScreen extends ConsumerWidget {
     final receipts = ref.watch(receiptsProvider);
     final text = Theme.of(context).textTheme;
     final aiOn = ref.watch(assistantAvailableProvider);
+    final selected = aiOn ? prefs.aiProvider : AiProvider.offline;
     final ent = ref.watch(entitlementProvider);
 
     return Scaffold(
@@ -49,7 +50,11 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.lg),
             _ProBanner(
               isPro: ent.isPro,
-              summary: ent.summary,
+              summary: aiOn
+                  ? ent.summary
+                  : ent.isPro
+                      ? 'Ad-free with on-device scanning'
+                      : 'On-device scans are unlimited',
               onTap: () => PaywallScreen.show(
                 context,
                 reason: ent.isPro
@@ -109,19 +114,18 @@ class SettingsScreen extends ConsumerWidget {
             ]),
             const SizedBox(height: AppSpacing.lg),
             _Group(children: [
-              _NavTile(
-                icon: aiOn ? Icons.auto_awesome : Icons.auto_awesome_outlined,
-                label: aiOn ? 'Ask Frigo (AI assistant)' : 'AI assistant',
-                subtitle: aiOn
-                    ? 'Chat about your kitchen, recipes and plans'
-                    : 'Pick an AI provider below to enable chat',
-                onTap: aiOn ? () => context.push(Routes.assistant) : () {},
-              ),
+              if (aiOn)
+                _NavTile(
+                  icon: Icons.auto_awesome,
+                  label: 'Ask Frigo',
+                  subtitle: 'Chat about your kitchen, recipes and plans',
+                  onTap: () => context.push(Routes.assistant),
+                ),
               _NavTile(
                 icon: Icons.memory_outlined,
                 label: 'AI provider',
-                subtitle: prefs.aiProvider.label,
-                onTap: () => _pickProvider(context, ref, prefs.aiProvider),
+                subtitle: selected.label,
+                onTap: () => _pickProvider(context, ref, selected),
               ),
               if (aiOn)
                 ListenableBuilder(
@@ -138,7 +142,7 @@ class SettingsScreen extends ConsumerWidget {
                       subtitle: Text(
                         h.statusDetail ??
                             (h.lastSuccessAt == null
-                                ? 'Gemini key set — not used yet'
+                                ? 'No requests yet'
                                 : 'Last response ${Fmt.relativeTime(h.lastSuccessAt!)}'),
                       ),
                     );
@@ -149,9 +153,16 @@ class SettingsScreen extends ConsumerWidget {
             Text('Privacy & data', style: text.titleSmall),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Your kitchen, receipts and preferences stay on this device. '
-              'Receipt images are sent to your chosen AI provider only to pull '
-              'out the grocery items, and you can delete them any time.',
+              switch (selected) {
+                AiProvider.offline =>
+                  'Your receipts are read and stored on this device.',
+                AiProvider.gemini =>
+                  'Scans send receipt text to your provider through Frigo. '
+                  'A photo is included only when the text is unclear.',
+                AiProvider.huggingFace =>
+                  'Scans send receipt text to your provider through Frigo. '
+                  'Photos stay on this device.',
+              },
               style: text.labelMedium,
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -250,40 +261,43 @@ class SettingsScreen extends ConsumerWidget {
     final chosen = await showModalBottomSheet<AiProvider>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
-              child: Text('AI provider',
-                  style: Theme.of(context).textTheme.titleMedium),
-            ),
-            RadioGroup<AiProvider>(
-              groupValue: current,
-              onChanged: (v) => Navigator.pop(context, v),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final p in AiProvider.values)
-                    RadioListTile<AiProvider>(
-                      value: p,
-                      enabled: providerConfigured(p),
-                      title: Text(p.label),
-                      subtitle: Text(
-                        providerConfigured(p)
-                            ? p.blurb
-                            : 'No credential set — add one in secrets.dart',
-                      ),
-                      isThreeLine: true,
-                    ),
-                ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
+                child: Text('AI provider',
+                    style: Theme.of(context).textTheme.titleMedium),
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
+              RadioGroup<AiProvider>(
+                groupValue: current,
+                onChanged: (v) => Navigator.pop(context, v),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final p in AiProvider.values)
+                      RadioListTile<AiProvider>(
+                        value: p,
+                        enabled: providerConfigured(p),
+                        title: Text(p.label),
+                        subtitle: Text(
+                          providerConfigured(p)
+                              ? p.blurb
+                              : 'Unavailable in this build',
+                        ),
+                        isThreeLine: true,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+          ),
         ),
       ),
     );
