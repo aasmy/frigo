@@ -104,9 +104,14 @@ final recipeSuggestionsProvider = StreamProvider.autoDispose<List<Recipe>>(
 /// still respecting diet + allergies. Appends a fresh batch each call.
 class DiscoverMoreNotifier extends AutoDisposeAsyncNotifier<List<Recipe>> {
   @override
-  Future<List<Recipe>> build() => _load([]);
+  Future<List<Recipe>> build() {
+    ref.watch(preferencesProvider);
+    ref.watch(inventoryProvider);
+    return _load([]);
+  }
 
   Future<void> loadMore() async {
+    if (state.isLoading) return;
     final current = state.valueOrNull ?? [];
     state = const AsyncLoading<List<Recipe>>().copyWithPrevious(state);
     state = await AsyncValue.guard(() => _load(current));
@@ -114,7 +119,9 @@ class DiscoverMoreNotifier extends AutoDisposeAsyncNotifier<List<Recipe>> {
 
   Future<List<Recipe>> _load(List<Recipe> existing) async {
     final prefs = ref.read(preferencesProvider);
-    final inventory = ref.read(inventoryProvider);
+    final inventory = ref
+        .read(inventoryProvider)
+        .where((item) => item.status != FreshnessStatus.expired);
     final seen = existing.map((e) => e.title.toLowerCase()).toSet();
 
     final batch = await RecipeApiService.instance.random(
@@ -123,9 +130,14 @@ class DiscoverMoreNotifier extends AutoDisposeAsyncNotifier<List<Recipe>> {
       exclude: prefs.excludedIngredients,
       inventoryNames: inventory.map((i) => i.displayName).toList(),
     );
+    final limit = prefs.maxCookingTime.minutes;
     final merged = [
       ...existing,
-      ...batch.where((r) => seen.add(r.title.toLowerCase())),
+      ...batch.where(
+        (r) =>
+            (limit == null || r.cookingMinutes <= limit) &&
+            seen.add(r.title.toLowerCase()),
+      ),
     ];
     return merged;
   }
