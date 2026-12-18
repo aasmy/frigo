@@ -80,6 +80,7 @@ flutter:
     - assets/logo/
     - assets/data/
     - assets/illustrations/
+    - assets/categories/
 
     - assets/fonts/Fraunces-OFL.txt
     - assets/fonts/DMSans-OFL.txt

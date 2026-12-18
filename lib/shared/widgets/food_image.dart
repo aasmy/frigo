@@ -134,11 +134,18 @@ class _Fallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final side = size * .68;
     return Center(
-      child: Icon(
-        category.icon,
-        size: size * 0.46,
-        color: AppColors.textTertiary,
+      child: Image.asset(
+        'assets/categories/${category.name}.webp',
+        width: side,
+        height: side,
+        cacheWidth: (side * MediaQuery.devicePixelRatioOf(context))
+            .ceil()
+            .clamp(1, 240),
+        semanticLabel: category.label,
+        errorBuilder: (_, __, ___) =>
+            Icon(category.icon, size: side, color: AppColors.textSecondary),
       ),
     );
   }
