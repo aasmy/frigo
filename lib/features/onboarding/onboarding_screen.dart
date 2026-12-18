@@ -11,6 +11,7 @@ import '../../core/theme/app_typography.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/frigo_illustration.dart';
 import '../../shared/widgets/frigo_logo.dart';
+import '../../shared/widgets/kitchen_choices.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -300,72 +301,6 @@ class _PreferenceStep extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class KitchenChoices<T> extends StatelessWidget {
-  const KitchenChoices({
-    required this.title,
-    required this.options,
-    required this.selection,
-    required this.label,
-    required this.select,
-    super.key,
-  });
-  final String title;
-  final List<T> options;
-  final T selection;
-  final String Function(T) label;
-  final ValueChanged<T> select;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: text.titleMedium),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final option in options)
-              Semantics(
-                selected: selection == option,
-                child: OutlinedButton(
-                  onPressed: () => select(option),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    backgroundColor: selection == option
-                        ? AppColors.primarySoft
-                        : AppColors.surface,
-                    side: BorderSide(
-                      color: selection == option
-                          ? AppColors.primary
-                          : AppColors.dividerStrong,
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    textStyle: text.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (selection == option) ...[
-                        const Icon(Icons.check_rounded, size: 18),
-                        const SizedBox(width: 6),
-                      ],
-                      Flexible(child: Text(label(option))),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ],
     );
   }
 }

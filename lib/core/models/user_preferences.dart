@@ -8,12 +8,12 @@ enum DietPreference {
   pescatarian;
 
   String get label => switch (this) {
-        DietPreference.none => 'No preference',
-        DietPreference.halal => 'Halal',
-        DietPreference.vegetarian => 'Vegetarian',
-        DietPreference.vegan => 'Vegan',
-        DietPreference.pescatarian => 'Pescatarian',
-      };
+    DietPreference.none => 'No preference',
+    DietPreference.halal => 'Halal',
+    DietPreference.vegetarian => 'Vegetarian',
+    DietPreference.vegan => 'Vegan',
+    DietPreference.pescatarian => 'Pescatarian',
+  };
 }
 
 enum MaxCookingTime {
@@ -23,18 +23,18 @@ enum MaxCookingTime {
   under45;
 
   String get label => switch (this) {
-        MaxCookingTime.any => 'Any',
-        MaxCookingTime.under15 => 'Under 15 min',
-        MaxCookingTime.under30 => 'Under 30 min',
-        MaxCookingTime.under45 => 'Under 45 min',
-      };
+    MaxCookingTime.any => 'Any',
+    MaxCookingTime.under15 => 'Up to 15 min',
+    MaxCookingTime.under30 => 'Up to 30 min',
+    MaxCookingTime.under45 => 'Up to 45 min',
+  };
 
   int? get minutes => switch (this) {
-        MaxCookingTime.any => null,
-        MaxCookingTime.under15 => 15,
-        MaxCookingTime.under30 => 30,
-        MaxCookingTime.under45 => 45,
-      };
+    MaxCookingTime.any => null,
+    MaxCookingTime.under15 => 15,
+    MaxCookingTime.under30 => 30,
+    MaxCookingTime.under45 => 45,
+  };
 }
 
 class UserPreferences {
@@ -60,6 +60,16 @@ class UserPreferences {
   /// Which backend powers the AI features. Switchable from Profile.
   final AiProvider aiProvider;
 
+  static List<String> exclusions(Iterable<String> entries) {
+    final seen = <String>{};
+    return [
+      for (final entry in entries)
+        for (final word in entry.split(RegExp(r'[,،;\n]')))
+          if (word.trim().isNotEmpty && seen.add(word.trim().toLowerCase()))
+            word.trim(),
+    ];
+  }
+
   UserPreferences copyWith({
     DietPreference? diet,
     MaxCookingTime? maxCookingTime,
@@ -76,25 +86,27 @@ class UserPreferences {
       excludedIngredients: excludedIngredients ?? this.excludedIngredients,
       expiryNotifications: expiryNotifications ?? this.expiryNotifications,
       dailyCookIdea: dailyCookIdea ?? this.dailyCookIdea,
-      displayName:
-          displayName == _sentinel ? this.displayName : displayName as String?,
+      displayName: displayName == _sentinel
+          ? this.displayName
+          : displayName as String?,
       onboardingComplete: onboardingComplete ?? this.onboardingComplete,
       aiProvider: aiProvider ?? this.aiProvider,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'diet': diet.name,
-        'max_cooking_time': maxCookingTime.name,
-        'excluded_ingredients': excludedIngredients,
-        'expiry_notifications': expiryNotifications,
-        'daily_cook_idea': dailyCookIdea,
-        'display_name': displayName,
-        'onboarding_complete': onboardingComplete,
-        'ai_provider': aiProvider.name,
-      };
+    'diet': diet.name,
+    'max_cooking_time': maxCookingTime.name,
+    'excluded_ingredients': excludedIngredients,
+    'expiry_notifications': expiryNotifications,
+    'daily_cook_idea': dailyCookIdea,
+    'display_name': displayName,
+    'onboarding_complete': onboardingComplete,
+    'ai_provider': aiProvider.name,
+  };
 
-  factory UserPreferences.fromJson(Map<String, dynamic> json) => UserPreferences(
+  factory UserPreferences.fromJson(Map<String, dynamic> json) =>
+      UserPreferences(
         diet: DietPreference.values.firstWhere(
           (e) => e.name == json['diet'],
           orElse: () => DietPreference.none,
@@ -103,8 +115,10 @@ class UserPreferences {
           (e) => e.name == json['max_cooking_time'],
           orElse: () => MaxCookingTime.any,
         ),
-        excludedIngredients:
-            (json['excluded_ingredients'] as List<dynamic>? ?? []).cast<String>(),
+        excludedIngredients: exclusions(
+          (json['excluded_ingredients'] as List<dynamic>? ?? [])
+              .whereType<String>(),
+        ),
         expiryNotifications: json['expiry_notifications'] as bool? ?? true,
         dailyCookIdea: json['daily_cook_idea'] as bool? ?? true,
         displayName: json['display_name'] as String?,
