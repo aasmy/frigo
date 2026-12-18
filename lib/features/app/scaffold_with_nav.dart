@@ -6,11 +6,9 @@ import '../../shared/widgets/frigo_banner_ad.dart';
 
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../shared/motion/motion.dart';
 import '../../core/utils/haptics.dart';
 
-/// App shell: three shell branches (Home, Kitchen, Recipes) plus a raised
-/// circular Scan button that pushes the full-screen scan flow.
 class ScaffoldWithNav extends ConsumerWidget {
   const ScaffoldWithNav({super.key, required this.navigationShell});
 
@@ -37,53 +35,34 @@ class ScaffoldWithNav extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (showAds) const FrigoBannerAd(),
-          Container(
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              border: Border(top: BorderSide(color: AppColors.divider)),
-            ),
+          Material(
+            color: AppColors.surface,
             child: SafeArea(
               top: false,
-              child: SizedBox(
-                height: 64,
-                child: Row(
-                  children: [
-                    _NavItem(
-                      icon: Icons.home_outlined,
-                      activeIcon: Icons.home_rounded,
-                      label: 'Home',
-                      selected: current == 0,
-                      onTap: () => _goBranch(0),
-                    ),
-                    _NavItem(
-                      icon: Icons.kitchen_outlined,
-                      activeIcon: Icons.kitchen_rounded,
-                      label: 'Kitchen',
-                      selected: current == 1,
-                      onTap: () => _goBranch(1),
-                    ),
-                    _ScanButton(
-                      onTap: () {
-                        Haptics.light();
-                        context.push(Routes.scan);
-                      },
-                    ),
-                    _NavItem(
-                      icon: Icons.restaurant_menu_outlined,
-                      activeIcon: Icons.restaurant_menu_rounded,
-                      label: 'Recipes',
-                      selected: current == 2,
-                      onTap: () => _goBranch(2),
-                    ),
-                    _NavItem(
-                      icon: Icons.person_outline_rounded,
-                      activeIcon: Icons.person_rounded,
-                      label: 'Profile',
-                      selected: current == 3,
-                      onTap: () => _goBranch(3),
-                    ),
-                  ],
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Divider(),
+                  Row(
+                    children: [
+                      for (final tab in _Tab.values)
+                        Expanded(
+                          child: _Destination(
+                            tab: tab,
+                            active: tab.branch == current,
+                            onTap: () {
+                              if (tab == _Tab.scan) {
+                                Haptics.light();
+                                context.push(Routes.scan);
+                              } else {
+                                _goBranch(tab.branch);
+                              }
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
@@ -93,100 +72,218 @@ class ScaffoldWithNav extends ConsumerWidget {
   }
 }
 
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.icon,
-    required this.activeIcon,
-    required this.label,
-    required this.selected,
+enum _Tab {
+  home('Home', 0),
+  kitchen('Kitchen', 1),
+  scan('Scan receipt', -1),
+  recipes('Recipes', 2),
+  profile('Profile', 3);
+
+  const _Tab(this.label, this.branch);
+  final String label;
+  final int branch;
+}
+
+class _Destination extends StatelessWidget {
+  const _Destination({
+    required this.tab,
+    required this.active,
     required this.onTap,
   });
-
-  final IconData icon;
-  final IconData activeIcon;
-  final String label;
-  final bool selected;
+  final _Tab tab;
+  final bool active;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.textTertiary;
-    return Expanded(
-      child: InkResponse(
-        onTap: onTap,
-        radius: 46,
-        highlightColor: Colors.transparent,
-        splashColor: AppColors.primarySoft.withValues(alpha: 0.5),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedSwitcher(
-              duration: AppMotion.fast,
-              child: Icon(
-                selected ? activeIcon : icon,
-                key: ValueKey(selected),
-                color: color,
-                size: 25,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: color,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                letterSpacing: 0.1,
-              ),
-            ),
-          ],
-        ),
-      ),
+    final scan = tab == _Tab.scan;
+    final color = scan
+        ? AppColors.onPrimary
+        : active
+        ? AppColors.primary
+        : AppColors.textSecondary;
+    final icon = CustomPaint(
+      size: Size.square(scan ? 29 : 24),
+      painter: _TabSymbol(tab, color, active),
     );
-  }
-}
-
-class _ScanButton extends StatefulWidget {
-  const _ScanButton({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  State<_ScanButton> createState() => _ScanButtonState();
-}
-
-class _ScanButtonState extends State<_ScanButton> {
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 84,
-      child: Center(
-        child: GestureDetector(
-          onTapDown: (_) => setState(() => _down = true),
-          onTapCancel: () => setState(() => _down = false),
-          onTapUp: (_) => setState(() => _down = false),
-          onTap: widget.onTap,
-          child: AnimatedScale(
-            scale: _down ? 0.9 : 1,
-            duration: AppMotion.fast,
-            curve: Curves.easeOut,
-            child: Container(
-              height: 56,
-              width: 56,
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                shape: BoxShape.circle,
-                boxShadow: AppColors.floatingShadow,
-              ),
-              child: const Icon(
-                Icons.document_scanner_outlined,
-                color: AppColors.onPrimary,
-                size: 25,
-              ),
-            ),
+    return Semantics(
+      button: true,
+      selected: active,
+      label: tab.label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: PressableScale(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 76),
+          child: Center(
+            child: scan
+                ? DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.clay,
+                      borderRadius: BorderRadius.circular(19),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(13),
+                      child: icon,
+                    ),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        icon,
+                        const SizedBox(height: 5),
+                        Text(
+                          tab.label,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: color,
+                                fontWeight: active
+                                    ? FontWeight.w800
+                                    : FontWeight.w500,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
           ),
         ),
       ),
     );
   }
+}
+
+class _TabSymbol extends CustomPainter {
+  const _TabSymbol(this.tab, this.color, this.active);
+  final _Tab tab;
+  final Color color;
+  final bool active;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    final pen = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = active ? 2 : 1.65;
+    void shape(Path path) {
+      if (active) canvas.drawPath(path, Paint()..color = AppColors.primarySoft);
+      canvas.drawPath(path, pen);
+    }
+
+    switch (tab) {
+      case _Tab.home:
+        shape(
+          Path()
+            ..moveTo(3, 10)
+            ..lineTo(10, 3)
+            ..quadraticBezierTo(12, 1, 14, 3)
+            ..lineTo(21, 10)
+            ..lineTo(21, 18)
+            ..quadraticBezierTo(21, 21, 18, 21)
+            ..lineTo(6, 21)
+            ..quadraticBezierTo(3, 21, 3, 18)
+            ..close(),
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(10, 21)
+            ..lineTo(10, 16)
+            ..arcToPoint(const Offset(14, 16), radius: const Radius.circular(2))
+            ..lineTo(14, 21),
+          pen,
+        );
+      case _Tab.kitchen:
+        shape(
+          Path()..addRRect(
+            RRect.fromRectAndRadius(
+              const Rect.fromLTRB(5, 2, 19, 22),
+              const Radius.circular(3),
+            ),
+          ),
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(5, 10)
+            ..lineTo(19, 10)
+            ..moveTo(9, 6)
+            ..lineTo(9, 7)
+            ..moveTo(9, 13.5)
+            ..lineTo(9, 16.5),
+          pen,
+        );
+      case _Tab.scan:
+        for (var i = 0; i < 4; i++) {
+          canvas.drawPath(
+            Path()
+              ..moveTo(2, 7)
+              ..lineTo(2, 4)
+              ..quadraticBezierTo(2, 2, 4, 2)
+              ..lineTo(7, 2),
+            pen,
+          );
+          canvas.translate(24, 0);
+          canvas.rotate(1.57079632679);
+        }
+        canvas.drawPath(
+          Path()
+            ..moveTo(7, 17.5)
+            ..lineTo(7, 6.5)
+            ..lineTo(17, 6.5)
+            ..lineTo(17, 17.5)
+            ..lineTo(14.5, 16)
+            ..lineTo(12, 17.5)
+            ..lineTo(9.5, 16)
+            ..close()
+            ..moveTo(10, 10)
+            ..lineTo(14, 10)
+            ..moveTo(10, 13)
+            ..lineTo(12, 13),
+          pen,
+        );
+      case _Tab.recipes:
+        shape(
+          Path()
+            ..moveTo(4, 16)
+            ..quadraticBezierTo(4, 6, 12, 6)
+            ..quadraticBezierTo(20, 6, 20, 16)
+            ..close(),
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(2, 16)
+            ..lineTo(22, 16)
+            ..moveTo(5, 20)
+            ..lineTo(19, 20)
+            ..moveTo(12, 6)
+            ..lineTo(12, 3)
+            ..moveTo(10.5, 3)
+            ..lineTo(13.5, 3)
+            ..moveTo(8, 12)
+            ..quadraticBezierTo(8.5, 10, 10, 10),
+          pen,
+        );
+      case _Tab.profile:
+        shape(Path()..addOval(const Rect.fromLTWH(8, 2, 8, 8)));
+        shape(
+          Path()
+            ..moveTo(4, 20)
+            ..quadraticBezierTo(4, 13.5, 12, 13.5)
+            ..quadraticBezierTo(20, 13.5, 20, 20)
+            ..quadraticBezierTo(12, 22, 4, 20)
+            ..close(),
+        );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TabSymbol oldDelegate) =>
+      tab != oldDelegate.tab ||
+      active != oldDelegate.active ||
+      color != oldDelegate.color;
 }

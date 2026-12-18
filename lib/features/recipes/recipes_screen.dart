@@ -234,9 +234,6 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                           onTap: () => context.push(
                               Routes.recipeDetails(recipes.first.id),
                               extra: recipes.first),
-                          onCook: () => context.push(
-                              Routes.recipeDetails(recipes.first.id),
-                              extra: recipes.first),
                         ),
                         if (recipes.length > 1) ...[
                           const SizedBox(height: AppSpacing.lg),

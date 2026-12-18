@@ -1,10 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/models/enums.dart';
 import '../../core/models/inventory_item.dart';
-import '../../core/models/recipe.dart';
 import '../../core/providers/service_providers.dart';
 import '../../core/repositories/inventory_repository.dart';
 import '../../core/repositories/preferences_repository.dart';
@@ -12,17 +12,15 @@ import '../../core/repositories/recipe_repository.dart';
 import '../../core/repositories/shopping_repository.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/utils/formatting.dart';
-import '../../shared/widgets/app_card.dart';
-import '../../shared/widgets/empty_state.dart';
-import '../../shared/widgets/frigo_illustration.dart';
-import '../../shared/motion/freshness_ring.dart';
 import '../../shared/motion/motion.dart';
-import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/food_image.dart';
+import '../../shared/widgets/frigo_illustration.dart';
+import '../../shared/widgets/frigo_logo.dart';
 import '../../shared/widgets/recipe_card.dart';
-import '../../shared/widgets/section_header.dart';
+
+const _margin = EdgeInsets.symmetric(horizontal: 20);
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -30,73 +28,147 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final inventory = ref.watch(inventoryProvider);
-    final useSoon = ref.watch(useSoonProvider);
-    final prefs = ref.watch(preferencesProvider);
-    final recipesAsync = ref.watch(recipeSuggestionsProvider);
+    final soon = ref.watch(useSoonProvider);
+    final name = ref
+        .watch(preferencesProvider.select((p) => p.displayName))
+        ?.trim();
     final text = Theme.of(context).textTheme;
-
+    final need = ref.watch(shoppingNeedCountProvider);
+    final empty = inventory.isEmpty;
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(recipeSuggestionsProvider),
+          onRefresh: () async {
+            if (!empty) ref.invalidate(recipeSuggestionsProvider);
+          },
           child: ListView(
-            padding: const EdgeInsets.only(bottom: AppSpacing.xxxl),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(top: 16, bottom: 36),
             children: [
-              _Header(name: prefs.displayName),
-              if (inventory.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xl),
-                  child: EmptyState(
-                    art: FrigoArt.emptyKitchen,
-                    icon: Icons.receipt_long_outlined,
-                    title: 'Your kitchen is empty here.',
-                    message:
-                        "Scan your first grocery receipt and we'll organize everything.",
-                    actionLabel: 'Scan Receipt',
-                    actionIcon: Icons.document_scanner_outlined,
-                    onAction: () => context.push(Routes.scan),
-                  ),
-                )
+              Padding(
+                padding: _margin,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: empty
+                          ? const FrigoWordmark()
+                          : Text(
+                              Fmt.date(DateTime.now()).toUpperCase(),
+                              style: AppTypography.caption.copyWith(
+                                color: AppColors.clay,
+                              ),
+                            ),
+                    ),
+                    if (ref.watch(assistantAvailableProvider))
+                      TextButton.icon(
+                        onPressed: () => context.push(Routes.assistant),
+                        icon: const Icon(
+                          CupertinoIcons.chat_bubble_2,
+                          size: 19,
+                        ),
+                        label: const Text('Ask Frigo'),
+                      ),
+                    IconButton(
+                      tooltip: 'Reminder settings',
+                      onPressed: () => context.go(Routes.settings),
+                      icon: const Icon(CupertinoIcons.bell, size: 23),
+                    ),
+                    IconButton(
+                      tooltip: 'Shopping list, $need to buy',
+                      onPressed: () => context.push(Routes.shoppingList),
+                      icon: Badge(
+                        isLabelVisible: need > 0,
+                        backgroundColor: AppColors.clay,
+                        label: AnimatedCounter(
+                          need,
+                          style: text.labelSmall?.copyWith(
+                            color: AppColors.onPrimary,
+                          ),
+                        ),
+                        child: const Icon(CupertinoIcons.bag, size: 23),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (empty)
+                const _FirstShop()
               else ...[
-                if (useSoon.isNotEmpty) ...[
-                  SectionHeader(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                  child: Text(
+                    name == null || name.isEmpty
+                        ? Fmt.greeting()
+                        : '${Fmt.greeting()}, $name',
+                    style: text.displaySmall,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (soon.isNotEmpty) ...[
+                  _Heading(
                     title: 'Use soon',
-                    actionLabel: 'See all',
-                    onAction: () => context.go(Routes.kitchen),
+                    action: 'Rescue plan',
+                    onTap: () => context.push(Routes.rescue),
                   ),
-                  _UseSoonStrip(items: useSoon.take(8).toList()),
+                  _UseSoon(items: soon.take(8).toList()),
+                  const SizedBox(height: 16),
                 ],
-                SectionHeader(
+                _Heading(
                   title: 'What to cook tonight?',
-                  actionLabel: 'All recipes',
-                  onAction: () => context.go(Routes.recipes),
+                  action: 'Recipes',
+                  onTap: () => context.go(Routes.recipes),
                 ),
                 Padding(
-                  padding: AppSpacing.screenH,
-                  child: recipesAsync.when(
-                    loading: () => const _RecipesLoading(),
-                    error: (e, _) =>
-                        AppCard(child: Text('$e', style: text.bodyMedium)),
-                    data: (recipes) => _RecipeSuggestions(recipes: recipes),
-                  ),
+                  padding: _margin,
+                  child: ref
+                      .watch(recipeSuggestionsProvider)
+                      .when(
+                        loading: () => const _FindingRecipe(),
+                        error: (_, _) => TextButton.icon(
+                          icon: const Icon(Icons.refresh_rounded),
+                          onPressed: () =>
+                              ref.invalidate(recipeSuggestionsProvider),
+                          label: const Text(
+                            'Couldn’t load a recipe. Try again',
+                          ),
+                        ),
+                        data: (recipes) {
+                          if (recipes.isEmpty) {
+                            return const Text(
+                              'Add a few groceries to find recipes that fit your kitchen.',
+                            );
+                          }
+                          final recipe = recipes.first;
+                          return RecipeHeroCard(
+                            recipe: recipe,
+                            onTap: () => context.push(
+                              Routes.recipeDetails(recipe.id),
+                              extra: recipe,
+                            ),
+                          );
+                        },
+                      ),
                 ),
-                const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: 24),
+                _KitchenSummary(items: inventory),
+                const SizedBox(height: 10),
                 Padding(
-                  padding: AppSpacing.screenH,
-                  child: _KitchenSummary(inventory: inventory),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                const Padding(
-                  padding: AppSpacing.screenH,
-                  child: _ShoppingCard(),
-                ),
-                if (useSoon.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Padding(
-                    padding: AppSpacing.screenH,
-                    child: _RescueBanner(count: useSoon.length),
+                  padding: _margin,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    onTap: () => context.push(Routes.shoppingList),
+                    title: const Text('Shopping list'),
+                    subtitle: Text(
+                      need == 0
+                          ? 'Add something for your next trip'
+                          : '$need to buy',
+                    ),
+                    leading: const Icon(CupertinoIcons.bag),
+                    trailing: const Icon(Icons.arrow_forward_rounded),
                   ),
-                ],
+                ),
               ],
             ],
           ),
@@ -106,49 +178,64 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _Header extends ConsumerWidget {
-  const _Header({this.name});
-  final String? name;
+class _FirstShop extends StatelessWidget {
+  const _FirstShop();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final who = (name != null && name!.trim().isNotEmpty) ? ', ${name!}' : '';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.xl,
-        AppSpacing.md,
-        AppSpacing.sm,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(0, 28, 0, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
+          ClipRRect(
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(64),
+              bottomRight: Radius.circular(64),
+            ),
+            child: AspectRatio(
+              aspectRatio: 1.42,
+              child: Image.asset(
+                FrigoArt.emptyKitchen.path,
+                fit: BoxFit.cover,
+                cacheWidth:
+                    (MediaQuery.sizeOf(context).width *
+                            MediaQuery.devicePixelRatioOf(context) *
+                            1.26)
+                        .ceil()
+                        .clamp(1, 1200),
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text('Stock your kitchen', style: text.displaySmall),
+                const SizedBox(height: 12),
                 Text(
-                  Fmt.date(DateTime.now()).toUpperCase(),
-                  style: text.labelSmall,
+                  'Add your groceries to see what’s fresh, what to use first and what to cook.',
+                  style: text.bodyLarge?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text('${Fmt.greeting()}$who 👋', style: text.headlineLarge),
+                const SizedBox(height: 28),
+                FilledButton.icon(
+                  onPressed: () => context.push(Routes.scan),
+                  icon: const Icon(CupertinoIcons.viewfinder),
+                  label: const Text('Scan a receipt'),
+                ),
+                const SizedBox(height: 6),
+                TextButton.icon(
+                  onPressed: () => context.push(Routes.manualAdd),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Add by hand'),
+                ),
               ],
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          if (ref.watch(assistantAvailableProvider)) ...[
-            _HeaderButton(
-              icon: Icons.auto_awesome_outlined,
-              tint: AppColors.primary,
-              onTap: () => context.push(Routes.assistant),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-          ],
-          _HeaderButton(
-            icon: Icons.notifications_none_rounded,
-            onTap: () => context.go(Routes.settings),
           ),
         ],
       ),
@@ -156,94 +243,108 @@ class _Header extends ConsumerWidget {
   }
 }
 
-class _HeaderButton extends StatelessWidget {
-  const _HeaderButton({
-    required this.icon,
+class _Heading extends StatelessWidget {
+  const _Heading({
+    required this.title,
+    required this.action,
     required this.onTap,
-    this.tint = AppColors.textSecondary,
   });
-  final IconData icon;
+  final String title;
+  final String action;
   final VoidCallback onTap;
-  final Color tint;
-
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: AppRadii.cardSm,
-        side: BorderSide(color: AppColors.divider),
-      ),
-      child: InkWell(
-        borderRadius: AppRadii.cardSm,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Icon(icon, size: 22, color: tint),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 0, 12, 6),
+    child: Row(
+      children: [
+        Expanded(child: Text(title, style: AppTypography.display(23))),
+        TextButton(
+          onPressed: onTap,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                action,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.arrow_outward_rounded, size: 15),
+            ],
+          ),
         ),
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }
 
-class _UseSoonStrip extends StatelessWidget {
-  const _UseSoonStrip({required this.items});
+class _UseSoon extends StatelessWidget {
+  const _UseSoon({required this.items});
   final List<InventoryItem> items;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final scale = MediaQuery.textScalerOf(context);
     return SizedBox(
-      height: 164,
+      height: 104 + scale.scale(17) * 2.6 + scale.scale(13) * 1.6,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: AppSpacing.screenH,
+        padding: _margin,
         itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
-        itemBuilder: (context, i) {
-          final item = items[i];
-          return FadeSlideIn(
-            index: i,
-            offset: 0,
-            child: PressableScale(
-              onTap: () => context.push(Routes.itemDetails(item.id)),
-              child: Container(
-                // Wide enough for two lines of a real grocery name — "Baby
-                // Spinach" and "Chicken Breast" were both being cut off.
-                width: 132,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: AppRadii.cardLg,
-                  boxShadow: AppColors.cardShadow,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FoodImage(
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (context, index) {
+          final item = items[index];
+          final status = item.status;
+          final past = status == FreshnessStatus.expired;
+          return PressableScale(
+            onTap: () => context.push(Routes.itemDetails(item.id)),
+            child: Container(
+              width: scale.scale(140).clamp(140, 216),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                color: past
+                    ? status.softColor
+                    : item.daysUntilExpiration == 0
+                    ? AppColors.apricot
+                    : AppColors.useSoonSoft,
+              ),
+              padding: const EdgeInsets.fromLTRB(14, 6, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Align(
+                    alignment: Alignment.center,
+                    child: FoodImage(
                       name: item.displayName,
                       category: item.category,
                       imageUrl: item.imageUrl,
                       photoPath: item.photoPath,
-                      size: 46,
+                      size: 76,
+                      framed: false,
+                      radius: 16,
                     ),
-                    const Spacer(),
-                    Text(
-                      item.displayName,
-                      style: text.labelLarge,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                  ),
+                  const Spacer(),
+                  Text(
+                    item.displayName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    past ? status.label : item.daysLeftLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: status.color,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.daysLeftLabel,
-                      style: text.labelSmall?.copyWith(
-                        color: item.status.color,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           );
@@ -253,234 +354,84 @@ class _UseSoonStrip extends StatelessWidget {
   }
 }
 
-class _RecipeSuggestions extends StatelessWidget {
-  const _RecipeSuggestions({required this.recipes});
-  final List<Recipe> recipes;
-
-  @override
-  Widget build(BuildContext context) {
-    if (recipes.isEmpty) {
-      return const AppCard(
-        child: Text(
-          "Add a few more groceries and we'll find something to cook.",
-        ),
-      );
-    }
-    final hero = recipes.first;
-    final rest = recipes.skip(1).take(3).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        RecipeHeroCard(
-          recipe: hero,
-          onTap: () => context.push(Routes.recipeDetails(hero.id), extra: hero),
-          onCook: () =>
-              context.push(Routes.recipeDetails(hero.id), extra: hero),
-        ),
-        if (rest.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.lg),
-          Text('More ideas', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: AppSpacing.sm),
-          for (final r in rest) ...[
-            RecipeCard(
-              recipe: r,
-              onTap: () => context.push(Routes.recipeDetails(r.id), extra: r),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-        ],
-      ],
-    );
-  }
-}
-
-class _RecipesLoading extends StatelessWidget {
-  const _RecipesLoading();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Column(
-      children: [
-        RecipeCardSkeleton(),
-        SizedBox(height: AppSpacing.sm),
-        RecipeCardSkeleton(),
-      ],
-    );
-  }
-}
-
 class _KitchenSummary extends StatelessWidget {
-  const _KitchenSummary({required this.inventory});
-  final List<InventoryItem> inventory;
+  const _KitchenSummary({required this.items});
+  final List<InventoryItem> items;
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    var fresh = 0, soon = 0, gone = 0;
-    for (final i in inventory) {
-      switch (i.status) {
-        case FreshnessStatus.expired:
-          gone++;
-        case FreshnessStatus.useSoon:
-          soon++;
-        case FreshnessStatus.fresh:
-        case FreshnessStatus.frozen:
-        case FreshnessStatus.unknown:
-          fresh++;
-      }
+    final counts = <FreshnessStatus, int>{};
+    for (final item in items) {
+      counts.update(item.status, (v) => v + 1, ifAbsent: () => 1);
     }
-
-    return AppCard(
-      child: Row(
-        children: [
-          // The ring sweeps on arrival, so the split is read as a quantity
-          // rather than three numbers that have to be compared.
-          FreshnessRing(
-            fresh: fresh,
-            useSoon: soon,
-            expired: gone,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+    return Padding(
+      padding: _margin,
+      child: PressableScale(
+        onTap: () => context.go(Routes.kitchen),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                AnimatedCounter(inventory.length, style: text.titleLarge),
-                Text('items', style: text.labelSmall),
+                Expanded(
+                  child: Text(
+                    'In your kitchen',
+                    style: AppTypography.display(23),
+                  ),
+                ),
+                AnimatedCounter(items.length, style: AppTypography.display(30)),
+                const SizedBox(width: 6),
+                const Icon(Icons.arrow_outward_rounded, size: 18),
               ],
             ),
-          ),
-          const SizedBox(width: AppSpacing.lg),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Kitchen summary', style: text.titleSmall),
-                const SizedBox(height: AppSpacing.md),
-                _Legend(color: AppColors.fresh, label: 'Fresh', count: fresh),
-                const SizedBox(height: AppSpacing.xs),
-                _Legend(
-                  color: AppColors.useSoon,
-                  label: 'Use soon',
-                  count: soon,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                _Legend(
-                  color: AppColors.expired,
-                  label: 'Past estimate',
-                  count: gone,
-                ),
-              ],
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Row(
+                children: [
+                  for (final status in FreshnessStatus.values)
+                    if (counts.containsKey(status))
+                      Expanded(
+                        flex: counts[status]!,
+                        child: Container(height: 9, color: status.color),
+                      ),
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Legend extends StatelessWidget {
-  const _Legend({
-    required this.color,
-    required this.label,
-    required this.count,
-  });
-
-  final Color color;
-  final String label;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Row(
-      children: [
-        Container(
-          height: 8,
-          width: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(child: Text(label, style: text.bodyMedium)),
-        AnimatedCounter(count, style: text.titleSmall),
-      ],
-    );
-  }
-}
-
-class _ShoppingCard extends ConsumerWidget {
-  const _ShoppingCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final text = Theme.of(context).textTheme;
-    final need = ref.watch(shoppingNeedCountProvider);
-    final smart = ref.watch(shoppingSuggestionsProvider);
-
-    return AppCard(
-      onTap: () => context.push(Routes.shoppingList),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.shopping_cart_outlined,
-                size: 18,
-                color: AppColors.primary,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(child: Text('Shopping list', style: text.titleSmall)),
-              Text(
-                need == 0 ? 'Nothing to buy' : '$need to buy',
-                style: text.labelMedium,
-              ),
-              const Icon(Icons.chevron_right, color: AppColors.textTertiary),
-            ],
-          ),
-          if (smart.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Suggested: ${smart.take(3).map((s) => s.name).join(', ')}',
-              style: text.labelMedium,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              children: [
+                for (final status in FreshnessStatus.values)
+                  if (counts.containsKey(status))
+                    Text(
+                      '${counts[status]} ${status.label.toLowerCase()}',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: status.color,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+              ],
             ),
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
-class _RescueBanner extends StatelessWidget {
-  const _RescueBanner({required this.count});
-  final int count;
+class _FindingRecipe extends StatelessWidget {
+  const _FindingRecipe();
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return AppCard(
-      color: AppColors.useSoonSoft,
-      elevated: false,
-      onTap: () => context.push(Routes.rescue),
-      child: Row(
-        children: [
-          const Icon(Icons.eco_outlined, color: AppColors.useSoon),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Rescue my food', style: text.titleSmall),
-                Text(
-                  '$count item${count == 1 ? '' : 's'} should be used first',
-                  style: text.labelMedium,
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right, color: AppColors.useSoon),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    height: 220,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(26),
+      color: AppColors.surfaceTint,
+    ),
+    alignment: Alignment.center,
+    child: const Text('Finding a recipe for your kitchen…'),
+  );
 }

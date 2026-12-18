@@ -1,7 +1,10 @@
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import '../motion/motion.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/models/enums.dart';
@@ -22,6 +25,7 @@ class FoodImage extends StatefulWidget {
     this.photoPath,
     this.size = 44,
     this.radius = 12,
+    this.framed = true,
   });
 
   final String name;
@@ -30,6 +34,7 @@ class FoodImage extends StatefulWidget {
   final String? photoPath;
   final double size;
   final double radius;
+  final bool framed;
 
   @override
   State<FoodImage> createState() => _FoodImageState();
@@ -41,27 +46,35 @@ class _FoodImageState extends State<FoodImage> {
   @override
   void initState() {
     super.initState();
-    _resolved = widget.imageUrl ?? ImageResolver.instance.quick(widget.name);
-    if (_resolved == null &&
-        widget.photoPath == null &&
-        AppConfig.networkImagesEnabled) {
-      ImageResolver.instance.resolve(widget.name).then((url) {
-        if (mounted && url != null) setState(() => _resolved = url);
-      });
-    }
+    _resolve();
   }
 
   @override
   void didUpdateWidget(FoodImage old) {
     super.didUpdateWidget(old);
-    if (old.name != widget.name || old.imageUrl != widget.imageUrl) {
-      _resolved = widget.imageUrl ?? ImageResolver.instance.quick(widget.name);
-      if (_resolved == null && AppConfig.networkImagesEnabled) {
-        ImageResolver.instance.resolve(widget.name).then((url) {
-          if (mounted && url != null) setState(() => _resolved = url);
-        });
-      }
+    if (old.name != widget.name ||
+        old.imageUrl != widget.imageUrl ||
+        old.photoPath != widget.photoPath) {
+      _resolve();
     }
+  }
+
+  void _resolve() {
+    final name = widget.name;
+    _resolved = widget.imageUrl ?? ImageResolver.instance.quick(name);
+    if (_resolved != null ||
+        widget.photoPath != null ||
+        !AppConfig.networkImagesEnabled) {
+      return;
+    }
+    ImageResolver.instance.resolve(name).then((url) {
+      if (mounted &&
+          widget.name == name &&
+          widget.imageUrl == null &&
+          url != null) {
+        setState(() => _resolved = url);
+      }
+    });
   }
 
   @override
@@ -70,21 +83,28 @@ class _FoodImageState extends State<FoodImage> {
     final borderRadius = BorderRadius.circular(widget.radius);
     final s = widget.size;
 
+    final pixels = (s * MediaQuery.devicePixelRatioOf(context)).ceil();
     Widget content;
-    if (widget.photoPath != null && File(widget.photoPath!).existsSync()) {
-      content = Image.file(File(widget.photoPath!), fit: BoxFit.cover);
+    if (!kIsWeb &&
+        widget.photoPath != null &&
+        File(widget.photoPath!).existsSync()) {
+      content = Image.file(
+        File(widget.photoPath!),
+        fit: BoxFit.cover,
+        cacheWidth: pixels,
+        errorBuilder: (_, __, ___) => fallback,
+      );
     } else if (_resolved != null && AppConfig.networkImagesEnabled) {
       content = Padding(
-        padding: EdgeInsets.all(s * 0.1),
+        padding: EdgeInsets.all(widget.framed ? s * 0.1 : 0),
         child: CachedNetworkImage(
           imageUrl: _resolved!,
           fit: BoxFit.contain,
-          fadeInDuration: const Duration(milliseconds: 220),
-          // Decode at the size actually drawn. Without this a 46px thumbnail
-          // holds a full-resolution bitmap in memory, and a kitchen list of 20
-          // items is enough to make a mid-range phone stutter.
-          memCacheWidth: (widget.size * MediaQuery.devicePixelRatioOf(context))
-              .round(),
+          fadeInDuration: reduceMotion(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          fadeOutDuration: Duration.zero,
+          memCacheWidth: pixels,
           placeholder: (_, __) => fallback,
           errorWidget: (_, __, ___) => fallback,
         ),
@@ -98,9 +118,9 @@ class _FoodImageState extends State<FoodImage> {
       width: s,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.surfaceTint,
+        color: widget.framed ? AppColors.surfaceTint : null,
         borderRadius: borderRadius,
-        border: Border.all(color: AppColors.divider),
+        border: widget.framed ? Border.all(color: AppColors.divider) : null,
       ),
       child: content,
     );
@@ -115,8 +135,11 @@ class _Fallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Icon(category.icon,
-          size: size * 0.46, color: AppColors.textTertiary),
+      child: Icon(
+        category.icon,
+        size: size * 0.46,
+        color: AppColors.textTertiary,
+      ),
     );
   }
 }
