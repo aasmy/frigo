@@ -1,58 +1,74 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/models/recipe.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
 
-/// One ingredient line inside a recipe: check when owned, dash when missing,
-/// with a soft "use soon" tag when relevant.
 class IngredientStatusRow extends StatelessWidget {
-  const IngredientStatusRow({super.key, required this.ingredient});
-
+  const IngredientStatusRow({super.key, required this.ingredient, this.add});
   final RecipeIngredient ingredient;
+  final VoidCallback? add;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final name = ingredient.name;
+    final measure = ingredient.quantityLabel?.trim() ?? '';
     final available = ingredient.available;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          Icon(
-            available ? Icons.check_circle : Icons.radio_button_unchecked,
-            size: 18,
-            color: available ? AppColors.primary : AppColors.textTertiary,
-          ),
-          const SizedBox(width: AppSpacing.md),
+          if (available) ...[
+            const Icon(
+              CupertinoIcons.checkmark_alt,
+              color: AppColors.primary,
+              size: 19,
+            ),
+            const SizedBox(width: 12),
+          ],
           Expanded(
-            child: Text(
-              ingredient.name,
-              style: text.bodyMedium?.copyWith(
-                color:
-                    available ? AppColors.textPrimary : AppColors.textSecondary,
-              ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(name, style: text.bodyLarge),
             ),
           ),
-          if (ingredient.quantityLabel != null)
-            Text(ingredient.quantityLabel!, style: text.labelMedium),
-          if (ingredient.useSoon) ...[
-            const SizedBox(width: AppSpacing.sm),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: AppColors.useSoonSoft,
-                borderRadius: AppRadii.pillAll,
-              ),
-              child: Text(
-                'use soon',
-                style: text.labelSmall?.copyWith(
-                  color: AppColors.useSoon,
-                  fontWeight: FontWeight.w600,
+          if (measure.isNotEmpty)
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: Text(
+                  measure,
+                  textAlign: TextAlign.end,
+                  style: text.labelMedium,
                 ),
               ),
             ),
-          ],
+          if (ingredient.useSoon && available)
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Text(
+                'Use soon',
+                style: text.labelMedium?.copyWith(
+                  color: AppColors.useSoon,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          if (!available)
+            IconButton(
+              tooltip: add == null
+                  ? '$name is on your list'
+                  : 'Add $name to shopping list',
+              onPressed: add,
+              disabledColor: AppColors.primary,
+              icon: Icon(
+                add == null
+                    ? CupertinoIcons.checkmark_circle_fill
+                    : CupertinoIcons.plus_circle,
+                size: 24,
+              ),
+            ),
         ],
       ),
     );
