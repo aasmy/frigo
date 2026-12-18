@@ -72,7 +72,7 @@ Recipes / Profile** and a prominent centre Scan button that pushes the
 full-screen flow. Profile holds preferences, notifications toggles, shopping
 list, receipt history, AI status, and the (red) data-deletion actions.
 
-**Kitchen row actions**: swipe a row left for **Edit** (blue) and **Delete**
+**Kitchen row actions**: swipe a row left for **Edit** and **Delete**
 (red) via `flutter_slidable`. Delete always confirms through
 `confirmDestructive` — one shared dialog with a red confirm button, used
 everywhere an item / receipt / account is removed. Edit opens the shared
@@ -191,15 +191,10 @@ confirmation screen surfaces as "Best guess — tap to check".
 
 ### Design system
 
-"Cool & fresh" — a blue-forward palette that reads like a clean fridge:
-cool near-white surfaces (`#F4F7FC`), a confident primary blue (`#2E6BF0`) for
-actions / active nav / the circular Scan button, frosty blue tints for
-containers, a cooler cyan-blue for the Freezer section, and clear-but-soft
-freshness colours (green "fresh", amber "3 days left", red "1 day left", blue
-"frozen"). Tokens live in `core/theme/` (`app_colors`, `app_typography`,
-`app_spacing` incl. `AppMotion`). Cards use a soft cool shadow instead of hard
-borders; page and state transitions share one fade-through motion; buttons, nav
-and chips have light press/haptic feedback.
+Warm paper surfaces and pine actions frame the illustrated scenes. Freshness
+uses green, ochre, terracotta and blue alongside explicit labels. The app bundles
+Fraunces for display type and DM Sans for controls and reading, so the first
+launch works offline. Their licenses are in `assets/fonts/`.
 
 ### Food & recipe images (free, no key)
 

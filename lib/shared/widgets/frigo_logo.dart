@@ -1,62 +1,73 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_typography.dart';
 
-/// The Frigo app mark — a fridge with a fresh sprout, rendered from the bundled
-/// icon asset with a soft shadow.
 class FrigoLogo extends StatelessWidget {
   const FrigoLogo({super.key, this.size = 88});
-
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: size,
-      width: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.24),
-        boxShadow: AppColors.floatingShadow,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Image.asset(
-        'assets/logo/frigo_logo_rounded.png',
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Container(
-          color: AppColors.primary,
-          alignment: Alignment.center,
-          child: Icon(Icons.kitchen_rounded,
-              color: Colors.white, size: size * 0.5),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: const _FridgeMark());
 }
 
-/// Horizontal lockup: mark + "Frigo".
+class _FridgeMark extends CustomPainter {
+  const _FridgeMark();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 40);
+    final paint = Paint()..color = AppColors.primary;
+    canvas.drawPath(
+      Path()
+        ..moveTo(20, 10)
+        ..quadraticBezierTo(11, 10, 10, 2)
+        ..quadraticBezierTo(19, 1, 20, 10)
+        ..moveTo(21, 10)
+        ..quadraticBezierTo(21, 1, 33, 0)
+        ..quadraticBezierTo(32, 10, 21, 10),
+      paint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTRB(6, 11, 34, 39),
+        const Radius.circular(7),
+      ),
+      paint,
+    );
+    paint
+      ..color = AppColors.onPrimary
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.1
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(const Offset(6, 22), const Offset(34, 22), paint);
+    canvas.drawLine(const Offset(13, 16.5), const Offset(13, 18), paint);
+    canvas.drawLine(const Offset(13, 26.5), const Offset(13, 31), paint);
+  }
+
+  @override
+  bool shouldRepaint(_FridgeMark oldDelegate) => false;
+}
+
 class FrigoWordmark extends StatelessWidget {
-  const FrigoWordmark({super.key, this.markSize = 44});
+  const FrigoWordmark({super.key, this.markSize = 36});
 
   final double markSize;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        FrigoLogo(size: markSize),
-        SizedBox(width: markSize * 0.32),
-        Text(
-          'Frigo',
-          style: GoogleFonts.inter(
-            fontSize: markSize * 0.72,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -1,
-            color: AppColors.textPrimary,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      FrigoLogo(size: markSize),
+      SizedBox(width: markSize * .12),
+      Text(
+        'Frigo',
+        style: AppTypography.display(
+          markSize * .95,
+          color: AppColors.primary,
+        ).copyWith(fontWeight: FontWeight.w700),
+      ),
+    ],
+  );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../shared/motion/motion.dart';
 import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
@@ -19,7 +20,7 @@ class AppTheme {
       onPrimary: AppColors.onPrimary,
       primaryContainer: AppColors.primarySoft,
       onPrimaryContainer: AppColors.primaryPressed,
-      secondary: AppColors.primary,
+      secondary: AppColors.clay,
       onSecondary: AppColors.onPrimary,
       error: AppColors.expired,
       onError: Colors.white,
@@ -32,14 +33,15 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: 'DM Sans',
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.background,
       textTheme: textTheme,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: InkRipple.splashFactory,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: _SmoothPageTransition(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: _SmoothPageTransition(),
         },
       ),
       dividerTheme: const DividerThemeData(
@@ -54,7 +56,7 @@ class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         systemOverlayStyle: SystemUiOverlayStyle.dark,
-        titleTextStyle: textTheme.titleLarge,
+        titleTextStyle: textTheme.headlineSmall,
         iconTheme: const IconThemeData(color: AppColors.textPrimary),
       ),
       cardTheme: const CardThemeData(
@@ -74,7 +76,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
           textStyle: textTheme.labelLarge,
           elevation: 0,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadii.cardMd),
+          shape: const StadiumBorder(),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -84,7 +86,7 @@ class AppTheme {
           side: const BorderSide(color: AppColors.dividerStrong),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
           textStyle: textTheme.labelLarge,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadii.cardMd),
+          shape: const StadiumBorder(),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -96,10 +98,14 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
-        hintStyle: textTheme.bodyMedium?.copyWith(color: AppColors.textTertiary),
+        hintStyle: textTheme.bodyMedium?.copyWith(
+          color: AppColors.textTertiary,
+        ),
         labelStyle: textTheme.labelMedium,
         contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg, vertical: AppSpacing.lg),
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.lg,
+        ),
         border: const OutlineInputBorder(
           borderRadius: AppRadii.cardMd,
           borderSide: BorderSide(color: AppColors.divider),
@@ -141,10 +147,13 @@ class AppTheme {
         checkmarkColor: AppColors.onPrimary,
         side: const BorderSide(color: AppColors.divider),
         labelStyle: textTheme.labelMedium!,
-        secondaryLabelStyle:
-            textTheme.labelMedium!.copyWith(color: AppColors.onPrimary),
+        secondaryLabelStyle: textTheme.labelMedium!.copyWith(
+          color: AppColors.onPrimary,
+        ),
         padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
         shape: const RoundedRectangleBorder(borderRadius: AppRadii.pillAll),
       ),
       listTileTheme: const ListTileThemeData(
@@ -173,6 +182,16 @@ class _SmoothPageTransition extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    if (reduceMotion(context)) return child;
+    if (Theme.of(context).platform == TargetPlatform.iOS) {
+      return const CupertinoPageTransitionsBuilder().buildTransitions(
+        route,
+        context,
+        animation,
+        secondaryAnimation,
+        child,
+      );
+    }
     final curved = CurvedAnimation(
       parent: animation,
       curve: AppMotion.enter,

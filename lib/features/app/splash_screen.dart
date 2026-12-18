@@ -30,20 +30,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const FrigoLogo(size: 92),
-            const SizedBox(height: 16),
-            Text('Frigo',
-                style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 4),
-            Text('Know what you have',
-                style: Theme.of(context).textTheme.labelMedium),
-          ],
-        ),
-      ),
+      body: const Center(child: FrigoWordmark(markSize: 64)),
     );
   }
 }
