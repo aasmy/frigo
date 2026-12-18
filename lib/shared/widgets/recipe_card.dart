@@ -7,11 +7,12 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../motion/motion.dart';
-import 'app_card.dart';
+import '../../core/services/ai/recipe_templates.dart';
 
 /// Shared photo box with an illustrated fallback.
-class _RecipePhoto extends StatelessWidget {
-  const _RecipePhoto({
+class RecipePhoto extends StatelessWidget {
+  const RecipePhoto({
+    super.key,
     required this.recipe,
     required this.height,
     this.width = double.infinity,
@@ -25,13 +26,18 @@ class _RecipePhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pixels =
+        ((width.isFinite ? width : MediaQuery.sizeOf(context).width) *
+                MediaQuery.devicePixelRatioOf(context))
+            .ceil();
+    final local = kRecipeTemplates.any((template) => template.id == recipe.id);
     final fallback = Image.asset(
-      'assets/illustrations/recipe_cover.webp',
-      cacheWidth: (height * 1.8 * MediaQuery.devicePixelRatioOf(context))
-          .round()
-          .clamp(1, 1200),
+      local
+          ? 'assets/illustrations/${recipe.id}.webp'
+          : 'assets/illustrations/recipe_cover.webp',
+      cacheWidth: pixels.clamp(1, 1200),
       fit: BoxFit.cover,
-      alignment: Alignment.topRight,
+      alignment: local ? Alignment.center : Alignment.topRight,
       excludeFromSemantics: true,
     );
     final url = AppConfig.networkImagesEnabled ? recipe.imageUrl : null;
@@ -49,11 +55,7 @@ class _RecipePhoto extends StatelessWidget {
                     ? Duration.zero
                     : AppMotion.base,
                 fadeOutDuration: Duration.zero,
-                // Cards are at most screen-width; never decode larger.
-                memCacheWidth:
-                    (MediaQuery.sizeOf(context).width *
-                            MediaQuery.devicePixelRatioOf(context))
-                        .round(),
+                memCacheWidth: pixels,
                 placeholder: (_, __) => fallback,
                 errorWidget: (_, __, ___) => fallback,
               ),
@@ -83,7 +85,7 @@ class RecipeHeroCard extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: _RecipePhoto(
+                child: RecipePhoto(
                   recipe: recipe,
                   height: 244,
                   radius: BorderRadius.zero,
@@ -163,44 +165,58 @@ class RecipeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return AppCard(
+    final need = recipe.missingIngredients.length;
+    return InkWell(
       onTap: onTap,
-      padding: const EdgeInsets.all(AppSpacing.sm),
-      child: Row(
-        children: [
-          _RecipePhoto(
-            recipe: recipe,
-            height: 64,
-            width: 64,
-            radius: AppRadii.cardSm,
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  recipe.title,
-                  style: text.titleSmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '${recipe.cookingMinutes} min  ·  ${recipe.availabilityPercent}% ready'
-                  '${recipe.missingIngredients.isEmpty ? '' : '  ·  need ${recipe.missingIngredients.length}'}',
-                  style: text.labelMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            RecipePhoto(
+              recipe: recipe,
+              height: 92,
+              width: 104,
+              radius: const BorderRadius.only(
+                topLeft: Radius.circular(16),
+                bottomRight: Radius.circular(26),
+                topRight: Radius.circular(16),
+                bottomLeft: Radius.circular(16),
+              ),
             ),
-          ),
-          const Padding(
-            padding: EdgeInsets.only(right: AppSpacing.sm),
-            child: Icon(Icons.chevron_right, color: AppColors.textTertiary),
-          ),
-        ],
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${recipe.cookingMinutes} MIN',
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.clay,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    recipe.title,
+                    style: AppTypography.display(21),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    need == 0
+                        ? 'Everything on hand'
+                        : '${recipe.availableIngredients.length} on hand, $need to buy',
+                    style: text.labelMedium?.copyWith(
+                      color: need == 0
+                          ? AppColors.primary
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

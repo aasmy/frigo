@@ -3,6 +3,7 @@ import '../../models/user_preferences.dart';
 /// A recipe blueprint the mock generator reconciles against inventory.
 class RecipeTemplate {
   const RecipeTemplate({
+    required this.id,
     required this.title,
     required this.emoji,
     required this.minutes,
@@ -11,10 +12,10 @@ class RecipeTemplate {
     required this.steps,
     required this.description,
     this.tags = const [],
-    this.diets = const {
-      DietPreference.none,
-    },
+    this.diets = const {DietPreference.none},
   });
+
+  final String id;
 
   final String title;
   final String emoji;
@@ -35,14 +36,26 @@ class RecipeTemplate {
 
 const List<RecipeTemplate> kRecipeTemplates = [
   RecipeTemplate(
+    id: 'local-chicken-avocado-rice-bowl',
     title: 'Chicken Avocado Rice Bowl',
     emoji: '🥑',
     minutes: 22,
     description: 'A fast, balanced bowl that uses up ripe avocado and chicken.',
     coreIngredients: ['chicken breast', 'avocado', 'rice'],
-    pantryIngredients: ['onion', 'garlic', 'olive oil', 'salt', 'pepper', 'lime'],
+    pantryIngredients: [
+      'onion',
+      'garlic',
+      'olive oil',
+      'salt',
+      'pepper',
+      'lime',
+    ],
     tags: ['High protein', 'One bowl'],
-    diets: {DietPreference.none, DietPreference.halal, DietPreference.pescatarian},
+    diets: {
+      DietPreference.none,
+      DietPreference.halal,
+      DietPreference.pescatarian,
+    },
     steps: [
       'Cook the rice and set aside.',
       'Season and sear the chicken breast until cooked through, then slice.',
@@ -52,12 +65,21 @@ const List<RecipeTemplate> kRecipeTemplates = [
     ],
   ),
   RecipeTemplate(
+    id: 'local-creamy-chicken-pasta',
     title: 'Creamy Chicken Pasta',
     emoji: '🍝',
     minutes: 25,
-    description: 'Weeknight pasta that leans on chicken and whatever cheese you have.',
+    description:
+        'Weeknight pasta that leans on chicken and whatever cheese you have.',
     coreIngredients: ['chicken breast', 'pasta', 'cheese'],
-    pantryIngredients: ['garlic', 'onion', 'olive oil', 'milk', 'salt', 'pepper'],
+    pantryIngredients: [
+      'garlic',
+      'onion',
+      'olive oil',
+      'milk',
+      'salt',
+      'pepper',
+    ],
     tags: ['Comfort', 'Family'],
     diets: {DietPreference.none, DietPreference.halal},
     steps: [
@@ -69,6 +91,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     ],
   ),
   RecipeTemplate(
+    id: 'local-vegetable-omelette',
     title: 'Vegetable Omelette',
     emoji: '🍳',
     minutes: 12,
@@ -90,6 +113,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     ],
   ),
   RecipeTemplate(
+    id: 'local-avocado-egg-toast',
     title: 'Avocado Egg Toast',
     emoji: '🥑',
     minutes: 8,
@@ -111,10 +135,12 @@ const List<RecipeTemplate> kRecipeTemplates = [
     ],
   ),
   RecipeTemplate(
+    id: 'local-one-pan-chicken-vegetables',
     title: 'One-Pan Chicken & Vegetables',
     emoji: '🍗',
     minutes: 35,
-    description: 'Sheet-pan dinner that flexes around whatever vegetables need using.',
+    description:
+        'Sheet-pan dinner that flexes around whatever vegetables need using.',
     coreIngredients: ['chicken thighs', 'carrots', 'onion'],
     pantryIngredients: ['garlic', 'olive oil', 'salt', 'pepper'],
     tags: ['Hands off', 'Family'],
@@ -127,12 +153,20 @@ const List<RecipeTemplate> kRecipeTemplates = [
     ],
   ),
   RecipeTemplate(
+    id: 'local-tomato-spinach-pasta',
     title: 'Tomato & Spinach Pasta',
     emoji: '🍅',
     minutes: 20,
     description: 'Meatless pasta built on crushed tomatoes and greens.',
     coreIngredients: ['pasta', 'tomatoes', 'spinach'],
-    pantryIngredients: ['garlic', 'onion', 'olive oil', 'salt', 'pepper', 'cheese'],
+    pantryIngredients: [
+      'garlic',
+      'onion',
+      'olive oil',
+      'salt',
+      'pepper',
+      'cheese',
+    ],
     tags: ['Vegetarian', 'Pantry'],
     diets: {
       DietPreference.none,
@@ -149,6 +183,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     ],
   ),
   RecipeTemplate(
+    id: 'local-greek-yogurt-breakfast-bowl',
     title: 'Greek Yogurt Breakfast Bowl',
     emoji: '🥣',
     minutes: 5,
@@ -169,6 +204,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     ],
   ),
   RecipeTemplate(
+    id: 'local-salmon-rice-bowl',
     title: 'Salmon Rice Bowl',
     emoji: '🍣',
     minutes: 25,

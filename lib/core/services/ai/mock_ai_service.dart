@@ -287,7 +287,7 @@ class MockAiService implements AiService {
         _ScoredRecipe(
           score: score,
           recipe: Recipe(
-            id: 'local-${t.title.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-')}',
+            id: t.id,
             title: t.title,
             description: t.description,
             cookingMinutes: t.minutes,

@@ -5,12 +5,26 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pantry_ai/core/services/ai/recipe_templates.dart';
 import 'package:pantry_ai/shared/motion/motion.dart';
 import 'package:pantry_ai/shared/widgets/frigo_illustration.dart';
 
 void main() {
   group('illustrations', () {
     TestWidgetsFlutterBinding.ensureInitialized();
+    test('each local recipe has its own cover at all three densities', () async {
+      final ids = kRecipeTemplates.map((t) => t.id).toSet();
+      expect(ids.length, kRecipeTemplates.length);
+      for (final id in ids) {
+        for (final scale in [1.0, 2.0, 3.0]) {
+          final config = ImageConfiguration(devicePixelRatio: scale);
+          final key = await AssetImage('assets/illustrations/$id.webp').obtainKey(config);
+          expect(key.scale, scale, reason: id);
+          expect((await rootBundle.load(key.name)).lengthInBytes, greaterThan(0));
+        }
+      }
+    });
+
     for (final scale in [1.0, 2.0, 3.0]) {
       test('every scene decodes at ${scale}x with its intended crop', () async {
         final config = ImageConfiguration(devicePixelRatio: scale);
