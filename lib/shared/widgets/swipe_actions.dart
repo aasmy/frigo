@@ -3,7 +3,7 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 
 import '../../core/theme/app_colors.dart';
 
-/// Wraps a list row so a left-swipe reveals Edit (blue) and Delete (red).
+/// Wraps a list row so a left-swipe reveals Edit and Delete.
 class SwipeActions extends StatelessWidget {
   const SwipeActions({
     super.key,

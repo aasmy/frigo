@@ -1,59 +1,88 @@
 import 'package:flutter/material.dart';
 
+import '../../core/models/enums.dart';
 import '../../core/models/inventory_item.dart';
-import '../../core/theme/app_spacing.dart';
-import 'expiration_badge.dart';
+import '../../core/theme/app_colors.dart';
 import 'food_image.dart';
 
-/// One row in the Kitchen list — photo, name, quantity + location, freshness.
 class InventoryItemTile extends StatelessWidget {
-  const InventoryItemTile({super.key, required this.item, this.onTap});
-
+  const InventoryItemTile({
+    super.key,
+    required this.item,
+    this.onTap,
+    this.showLocation = false,
+  });
   final InventoryItem item;
   final VoidCallback? onTap;
+  final bool showLocation;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: AppRadii.cardMd,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm, vertical: AppSpacing.md),
-        child: Row(
-          children: [
-            FoodImage(
-              name: item.displayName,
-              category: item.category,
-              imageUrl: item.imageUrl,
-              photoPath: item.photoPath,
-              size: 46,
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.displayName,
-                    style: text.titleSmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '${item.quantityLabel}  ·  ${item.storageLocation.label}',
-                    style: text.labelMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+    final status = item.status;
+    final urgent =
+        status == FreshnessStatus.useSoon || status == FreshnessStatus.expired;
+    final quantity = item.unit == 'piece' && item.quantity != 1
+        ? '${item.quantityLabel}s'
+        : item.quantityLabel;
+    final label = status == FreshnessStatus.expired
+        ? 'Past estimate'
+        : item.daysLeftLabel;
+    return Material(
+      color: urgent
+          ? status.softColor.withValues(alpha: .56)
+          : AppColors.background,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 20, 10),
+          child: Row(
+            children: [
+              FoodImage(
+                name: item.displayName,
+                category: item.category,
+                imageUrl: item.imageUrl,
+                photoPath: item.photoPath,
+                size: 52,
+                framed: false,
               ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            ExpirationBadge(item: item, dense: true),
-          ],
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.displayName,
+                      style: text.titleMedium,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      showLocation
+                          ? '$quantity · ${item.storageLocation.label}'
+                          : quantity,
+                      style: text.labelMedium,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * .28,
+                ),
+                child: Text(
+                  label,
+                  style: text.labelMedium?.copyWith(
+                    color: status.color,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  textAlign: TextAlign.end,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
