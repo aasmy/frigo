@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/utils/formatting.dart';
 import '../../shared/widgets/loading_receipt_state.dart';
 import '../../core/repositories/entitlement_repository.dart';
 import '../paywall/paywall_screen.dart';
@@ -30,6 +33,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final s = ref.read(scanControllerProvider);
       if (s is! ScanIdle) ref.read(scanControllerProvider.notifier).reset();
     });
@@ -43,23 +47,35 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: switch (state) {
+          ScanIdle() ||
+          ScanProcessing() ||
+          ScanError() => AppColors.useSoonSoft,
+          _ => AppColors.background,
+        },
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          tooltip: 'Close',
+          icon: const Icon(CupertinoIcons.xmark),
           onPressed: () {
             controller.reset();
-            context.pop();
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(Routes.home);
+            }
           },
         ),
         title: Text(switch (state) {
-          ScanReview() => 'Confirm groceries',
-          ScanComplete() => 'Done',
-          _ => 'Scan receipt',
-        }),
+          ScanReview() => 'CHECK YOUR RECEIPT',
+          ScanComplete() => 'RECEIPT SAVED',
+          _ => 'RECEIPT SCAN',
+        }, style: AppTypography.caption),
       ),
       body: SafeArea(
         child: AnimatedSwitcher(
           duration: reduceMotion(context) ? Duration.zero : AppMotion.base,
           switchInCurve: AppMotion.enter,
+          layoutBuilder: (current, _) => current ?? const SizedBox.shrink(),
           transitionBuilder: (child, anim) => FadeTransition(
             opacity: anim,
             child: SlideTransition(
@@ -73,43 +89,46 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           child: KeyedSubtree(
             key: ValueKey(state.runtimeType),
             child: switch (state) {
-          ScanIdle() => _IdleView(
-              onCamera: () => controller.start(ScanSource.camera),
-              onGallery: () => controller.start(ScanSource.gallery),
-              onDemo: () => controller.start(ScanSource.demo),
-            ),
-          ScanProcessing(:final message, :final progress) =>
-            LoadingReceiptState(message: message, progress: progress),
-          ScanReview() => const ReceiptConfirmationScreen(),
-          ScanError(:final message, :final canRetry) => _ErrorView(
-              message: message,
-              canRetry: canRetry,
-              onRetry: controller.retry,
-              onAnother: () => controller.start(ScanSource.gallery),
-              onManual: () {
-                controller.reset();
-                context.pushReplacement(Routes.manualAdd);
-              },
-            ),
-          ScanQuotaExhausted() => _QuotaView(
-              onUpgrade: () async {
-                final changed = await PaywallScreen.show(context,
-                    reason: PaywallReason.outOfScans);
-                if (!context.mounted) return;
-                if (changed || ref.read(entitlementProvider).rolled().canAiScan) {
-                  controller.retry();
-                }
-              },
-              onLocal: controller.readLocally,
-            ),
-          ScanComplete(:final addedCount, :final merchant) => _SuccessView(
-              addedCount: addedCount,
-              merchant: merchant,
-              onDone: () {
-                controller.reset();
-                context.go(Routes.kitchen);
-              },
-            ),
+              ScanIdle() => _IdleView(
+                onCamera: () => controller.start(ScanSource.camera),
+                onGallery: () => controller.start(ScanSource.gallery),
+                onDemo: () => controller.start(ScanSource.demo),
+              ),
+              ScanProcessing(:final message, :final progress) =>
+                LoadingReceiptState(message: message, progress: progress),
+              ScanReview() => const ReceiptConfirmationScreen(),
+              ScanError(:final message, :final canRetry) => _ErrorView(
+                message: message,
+                canRetry: canRetry,
+                onRetry: controller.retry,
+                onAnother: controller.reset,
+                onManual: () {
+                  controller.reset();
+                  context.pushReplacement(Routes.manualAdd);
+                },
+              ),
+              ScanQuotaExhausted() => _QuotaView(
+                onUpgrade: () async {
+                  final changed = await PaywallScreen.show(
+                    context,
+                    reason: PaywallReason.outOfScans,
+                  );
+                  if (!context.mounted) return;
+                  if (changed ||
+                      ref.read(entitlementProvider).rolled().canAiScan) {
+                    controller.retry();
+                  }
+                },
+                onLocal: controller.readLocally,
+              ),
+              ScanComplete(:final addedCount, :final merchant) => _SuccessView(
+                addedCount: addedCount,
+                merchant: merchant,
+                onDone: () {
+                  controller.reset();
+                  context.go(Routes.kitchen);
+                },
+              ),
             },
           ),
         ),
@@ -124,95 +143,46 @@ class _IdleView extends StatelessWidget {
     required this.onGallery,
     required this.onDemo,
   });
-
-  final VoidCallback onCamera;
-  final VoidCallback onGallery;
-  final VoidCallback onDemo;
+  final VoidCallback onCamera, onGallery, onDemo;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: AppSpacing.md),
-          Text('Scan a grocery receipt', style: text.headlineMedium),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'We read the items, tidy up the names and get them ready for your kitchen. '
-            'You confirm before anything is added.',
-            style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceTint,
-                    borderRadius: AppRadii.cardLg,
-                    border: Border.all(color: AppColors.divider),
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: constraints.maxWidth * 0.62,
-                      height: constraints.maxHeight * 0.72,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: AppRadii.cardMd,
-                        border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.5),
-                          width: 2,
-                        ),
-                      ),
-                      child: const Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.receipt_long_outlined,
-                              size: 44, color: AppColors.textTertiary),
-                          SizedBox(height: AppSpacing.sm),
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                                horizontal: AppSpacing.lg),
-                            child: Text(
-                              'Line the receipt up inside the frame',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: AppColors.textTertiary),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
+  Widget build(BuildContext context) => ListView(
+    children: [
+      const ReceiptGuide(),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(22, 30, 22, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Scan a receipt', style: AppTypography.display(39)),
+            const SizedBox(height: 12),
+            Text(
+              'Lay it flat in good light and fit the whole receipt in the photo. You can edit the items before saving.',
+              style: Theme.of(context).textTheme.bodyLarge,
             ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          PrimaryButton(
-            label: 'Take photo',
-            icon: Icons.camera_alt_outlined,
-            onPressed: onCamera,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          SecondaryButton(
-            label: 'Choose from library',
-            icon: Icons.photo_library_outlined,
-            onPressed: onGallery,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Center(
-            child: TextButton(
+            const SizedBox(height: 26),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.clay),
+              onPressed: onCamera,
+              icon: const Icon(CupertinoIcons.camera),
+              label: const Text('Take photo'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: onGallery,
+              icon: const Icon(CupertinoIcons.photo),
+              label: const Text('Choose from library'),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
               onPressed: onDemo,
-              child: const Text('Use a sample receipt'),
+              child: const Text('Try a sample receipt'),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    );
-  }
+    ],
+  );
 }
 
 class _ErrorView extends StatelessWidget {
@@ -223,91 +193,111 @@ class _ErrorView extends StatelessWidget {
     required this.onAnother,
     required this.onManual,
   });
-
   final String message;
   final bool canRetry;
-  final VoidCallback onRetry;
-  final VoidCallback onAnother;
-  final VoidCallback onManual;
+  final VoidCallback onRetry, onAnother, onManual;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Icon(Icons.image_not_supported_outlined,
-              size: 44, color: AppColors.textTertiary),
-          const SizedBox(height: AppSpacing.lg),
-          Text(message, style: text.titleMedium, textAlign: TextAlign.center),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'A clear, flat photo with good light works best.',
-            style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          if (canRetry) ...[
-            PrimaryButton(label: 'Try again', onPressed: onRetry),
-            const SizedBox(height: AppSpacing.md),
-          ],
-          SecondaryButton(label: 'Choose another photo', onPressed: onAnother),
-          const SizedBox(height: AppSpacing.sm),
-          Center(
-            child: TextButton(
-              onPressed: onManual,
-              child: const Text('Add items manually'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuotaView extends StatelessWidget {
-  const _QuotaView({required this.onUpgrade, required this.onLocal});
-  final VoidCallback onUpgrade;
-  final VoidCallback onLocal;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
+  Widget build(BuildContext context) => ListView(
+    children: [
+      const ReceiptGuide(),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(22, 28, 22, 20),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const FrigoIllustration(FrigoArt.emptyKitchen),
-            const SizedBox(height: AppSpacing.lg),
-            Text("That's this month's AI scans",
-                style: text.headlineMedium, textAlign: TextAlign.center),
-            const SizedBox(height: AppSpacing.sm),
             Text(
-              'AI scans reset on the 1st. You can still read receipts '
-              'on this device for free.',
-              style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
-              textAlign: TextAlign.center,
+              'Scan paused',
+              style: AppTypography.display(36, color: AppColors.clay),
             ),
-            const SizedBox(height: AppSpacing.xl),
-            PrimaryButton(label: 'See options', onPressed: onUpgrade),
-            const SizedBox(height: AppSpacing.sm),
-            SecondaryButton(
-              label: 'Read on this device',
-              onPressed: onLocal,
+            const SizedBox(height: 12),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ),
+            const SizedBox(height: 26),
+            if (canRetry) ...[
+              PrimaryButton(label: 'Try again', onPressed: onRetry),
+              const SizedBox(height: 12),
+            ],
+            OutlinedButton(
+              onPressed: onAnother,
+              child: const Text('Back to scan options'),
             ),
             TextButton(
-              onPressed: () => context.pushReplacement(Routes.manualAdd),
-              child: const Text('Add items manually'),
+              onPressed: onManual,
+              child: const Text('Add food manually'),
             ),
           ],
         ),
       ),
+    ],
+  );
+}
+
+class _QuotaView extends StatelessWidget {
+  const _QuotaView({required this.onUpgrade, required this.onLocal});
+  final VoidCallback onUpgrade, onLocal;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final reset = Fmt.shortDate(DateTime(now.year, now.month + 1));
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(22, 16, 22, 16),
+      children: [
+        Container(
+          decoration: const BoxDecoration(
+            color: AppColors.primarySoft,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(24),
+              bottomRight: Radius.circular(54),
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(22, 26, 22, 30),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('FREE AI SCANS', style: AppTypography.caption),
+              const SizedBox(height: 6),
+              Text(
+                '0 left',
+                style: AppTypography.display(58, color: AppColors.primary),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Your scans renew on $reset.',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 32),
+        Text('Keep scanning for free', style: AppTypography.display(33)),
+        const SizedBox(height: 12),
+        Text(
+          'Read the receipt on this device and check the items yourself. There’s no limit on these scans.',
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 28),
+        PrimaryButton(
+          label: 'Read on this device',
+          icon: CupertinoIcons.device_phone_portrait,
+          onPressed: onLocal,
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: onUpgrade,
+          child: const Text('Get more AI scans'),
+        ),
+        TextButton(
+          onPressed: () => context.pushReplacement(Routes.manualAdd),
+          child: const Text('Add food manually'),
+        ),
+      ],
     );
   }
 }
@@ -318,7 +308,6 @@ class _SuccessView extends StatelessWidget {
     required this.merchant,
     required this.onDone,
   });
-
   final int addedCount;
   final String merchant;
   final VoidCallback onDone;
@@ -326,52 +315,81 @@ class _SuccessView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ListView(
+      children: [
+        Stack(
           children: [
-            const FrigoIllustration(FrigoArt.scanSuccess),
-            const SizedBox(height: AppSpacing.lg),
-            FadeSlideIn(
-              index: 4,
-              child: Column(
-                children: [
-                  // The count ticks up, so the number is the thing you notice.
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const SuccessCheck(size: 28),
-                      const SizedBox(width: AppSpacing.sm),
-                      Flexible(
-                        child: AnimatedCounter(
-                          addedCount,
-                          suffix: ' item${addedCount == 1 ? '' : 's'} added',
-                          style: text.headlineMedium,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'From your $merchant receipt. Freshness estimates are in place.',
-                    style:
-                        text.bodyMedium?.copyWith(color: AppColors.textSecondary),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+            ClipRRect(
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(62),
+              ),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Image.asset(
+                  FrigoArt.scanSuccess.path,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                  cacheWidth:
+                      (MediaQuery.sizeOf(context).width *
+                              MediaQuery.devicePixelRatioOf(context))
+                          .ceil()
+                          .clamp(1, 1200),
+                ),
               ),
             ),
-            const SizedBox(height: AppSpacing.xl),
-            FadeSlideIn(
-              index: 7,
-              child: PrimaryButton(label: 'See my kitchen', onPressed: onDone),
+            const Positioned(
+              bottom: 0,
+              right: 0,
+              left: 0,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00FAF8F0), AppColors.background],
+                  ),
+                ),
+                child: SizedBox(height: 60),
+              ),
             ),
           ],
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const SuccessCheck(size: 26),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      merchant.trim().isEmpty
+                          ? 'RECEIPT SAVED'
+                          : merchant.toUpperCase(),
+                      style: AppTypography.caption,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              AnimatedCounter(
+                addedCount,
+                suffix: ' item${addedCount == 1 ? '' : 's'} added',
+                style: AppTypography.display(41),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'See what to use first and where everything is stored.',
+                style: text.bodyLarge,
+              ),
+              const SizedBox(height: 32),
+              PrimaryButton(label: 'See my kitchen', onPressed: onDone),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
