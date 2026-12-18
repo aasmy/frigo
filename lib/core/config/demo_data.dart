@@ -191,13 +191,6 @@ class DemoData {
         section: ShoppingSection.need,
         createdAt: _daysAgo(1),
       ),
-      ShoppingListItem(
-        id: _uuid.v4(),
-        name: 'Milk',
-        reason: 'You usually buy milk around this time.',
-        section: ShoppingSection.suggested,
-        createdAt: _daysAgo(0),
-      ),
     ];
   }
 }

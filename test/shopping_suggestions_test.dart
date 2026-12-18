@@ -1,8 +1,52 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pantry_ai/core/providers/service_providers.dart';
+import 'package:pantry_ai/core/repositories/shopping_repository.dart';
+import 'package:pantry_ai/core/services/local_store.dart';
+import 'package:pantry_ai/core/config/app_config.dart';
 import 'package:pantry_ai/core/config/demo_data.dart';
+import 'package:pantry_ai/core/models/enums.dart';
+import 'package:pantry_ai/core/models/receipt.dart';
+import 'package:pantry_ai/core/models/receipt_item.dart';
 import 'package:pantry_ai/core/services/shopping/shopping_suggestions.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'a completed suggestion stays cleared and undo restores it once',
+    () async {
+      AppConfig.networkImagesEnabled = false;
+      addTearDown(() => AppConfig.networkImagesEnabled = true);
+      SharedPreferences.setMockInitialValues({LocalStore.kSeeded: true});
+      final store = LocalStore(await SharedPreferences.getInstance());
+      await store.writeList(
+        LocalStore.kInventory,
+        DemoData.inventory().map((e) => e.toJson()).toList(),
+      );
+      final container = ProviderContainer(
+        overrides: [localStoreProvider.overrideWithValue(store)],
+      );
+      addTearDown(container.dispose);
+      final list = container.read(shoppingListProvider.notifier);
+      final idea = container.read(shoppingSuggestionsProvider).first;
+      expect(list.addNeed(idea.name), isTrue);
+      expect(list.addNeed(' ${idea.name.toUpperCase()} '), isFalse);
+      list.toggleComplete(container.read(shoppingListProvider).single.id);
+      final completed = container.read(shoppingListProvider);
+      list.clearCompleted();
+      expect(container.read(shoppingListProvider), isEmpty);
+      expect(
+        container.read(shoppingSuggestionsProvider).map((s) => s.name),
+        isNot(contains(idea.name)),
+      );
+      list.restore(completed);
+      expect(container.read(shoppingListProvider).single.completed, isTrue);
+      expect(list.addNeed(idea.name), isTrue);
+      expect(container.read(shoppingListProvider).single.completed, isFalse);
+    },
+  );
   test('an empty kitchen does not imply a list of missing staples', () {
     final suggestions = ShoppingSuggestionEngine.compute(
       inventory: const [],
@@ -24,4 +68,86 @@ void main() {
     expect(remaining, isNotEmpty);
     expect(remaining.map((s) => s.name), isNot(contains(first.name)));
   });
+
+  test(
+    'the sample kitchen uses quantities rather than invented missing staples',
+    () {
+      final ideas = ShoppingSuggestionEngine.compute(
+        inventory: DemoData.inventory(),
+        alreadyListed: {},
+      );
+      expect(ideas.map((i) => i.name), ['Baby Spinach', 'Garlic']);
+      expect(ideas.first.reason, contains('1 bag'));
+      expect(ideas.last.reason, contains('1 bulb'));
+      expect(ideas.map((i) => i.reason).toSet(), hasLength(ideas.length));
+    },
+  );
+
+  test('the cap and deduplication apply after excluding the shopping list', () {
+    final bulb = DemoData.inventory().firstWhere((i) => i.name == 'Garlic');
+    final items = [
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+      'f',
+    ].map((name) => bulb.copyWith(normalizedName: name)).toList();
+    final ideas = ShoppingSuggestionEngine.compute(
+      inventory: [...items, items.first],
+      alreadyListed: {' B '},
+    );
+    expect(ideas, hasLength(3));
+    expect(
+      ideas.map((i) => i.name),
+      isNot(anyOf(contains('a'), contains('b'))),
+    );
+  });
+
+  final today = DateTime(2026, 6, 1);
+  Receipt trip(int days, {bool included = true}) => Receipt(
+    id: '$days',
+    merchant: 'Market',
+    purchaseDate: today.subtract(Duration(days: days)),
+    createdAt: today,
+    items: [
+      ReceiptItem(
+        id: 'one',
+        rawName: 'BREAD',
+        normalizedName: 'Bread',
+        category: FoodCategory.bakery,
+        quantity: 1,
+        unit: 'loaf',
+        isFood: true,
+        included: included,
+        confidence: 1,
+      ),
+    ],
+  );
+  List<ShoppingSuggestion> compute(
+    List<Receipt> receipts, {
+    Set<String> listed = const {},
+  }) => ShoppingSuggestionEngine.compute(
+    inventory: DemoData.inventory(),
+    alreadyListed: listed,
+    receipts: receipts,
+    now: today,
+  ).where((s) => s.name == 'Bread').toList();
+
+  test('a regular purchase may be suggested when due and absent', () {
+    final receipts = [trip(42), trip(14), trip(28)];
+    expect(compute(receipts).single.reason, contains('every two weeks'));
+    expect(compute(receipts, listed: {'bread'}), isEmpty);
+  });
+
+  test(
+    'irregular, incomplete and stale receipts do not invent buying habits',
+    () {
+      expect(compute([trip(7), trip(7), trip(14)]), isEmpty);
+      expect(compute([trip(7), trip(14), trip(21, included: false)]), isEmpty);
+      expect(compute([trip(7), trip(14), trip(40)]), isEmpty);
+      expect(compute([trip(2), trip(9), trip(16)]), isEmpty);
+      expect(compute([trip(35), trip(42), trip(49)]), isEmpty);
+    },
+  );
 }

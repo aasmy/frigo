@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 
 import '../../models/enums.dart';
 import '../../models/inventory_item.dart';
+import '../../models/receipt.dart';
 
 class ShoppingSuggestion {
   const ShoppingSuggestion(this.name, this.reason);
@@ -9,83 +10,117 @@ class ShoppingSuggestion {
   final String reason;
 }
 
-/// Rule-based "you should probably buy this" list, derived from what's in the
-/// kitchen right now — staples you've run out of, things running low, and
-/// perishables that are past their best.
+/// Missing from the kitchen is not evidence that someone buys a particular food.
 class ShoppingSuggestionEngine {
   const ShoppingSuggestionEngine._();
 
-  static const _staples = <String>[
-    'milk', 'eggs', 'bread', 'butter', 'onion', 'garlic', 'rice', 'pasta',
-    'olive oil', 'salt', 'black pepper', 'sugar', 'flour', 'chicken', 'cheese',
-    'tomatoes', 'potatoes', 'coffee', 'yogurt', 'carrots',
-  ];
-  static const _perishableStaples = {'milk', 'eggs', 'bread', 'yogurt'};
-  static const _countUnits = {
-    'piece', 'pieces', 'bunch', 'bag', 'pack', 'loaf', 'bottle', 'can', 'jar',
-    'carton', 'box', 'head', 'bulb', 'tub', 'dozen', '',
+  static const limit = 3;
+  static const _singleUnits = {
+    'piece',
+    'pieces',
+    'bulb',
+    'head',
+    'slice',
+    'slices',
   };
+
+  static String _key(String name) =>
+      name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
   static List<ShoppingSuggestion> compute({
     required List<InventoryItem> inventory,
     required Set<String> alreadyListed,
+    List<Receipt> receipts = const [],
+    DateTime? now,
   }) {
-    // An unstocked kitchen gives us no evidence of what needs replacing.
     if (inventory.isEmpty) return const [];
-
-    final have = inventory.map((i) => i.displayName.toLowerCase()).toList();
-    bool inKitchen(String s) =>
-        have.any((h) => h.contains(s) || s.contains(h));
-    InventoryItem? find(String s) => inventory.firstWhereOrNull((i) {
-          final d = i.displayName.toLowerCase();
-          return d.contains(s) || s.contains(d);
-        });
-
-    final seen = <String>{...alreadyListed.map((e) => e.toLowerCase())};
-    final out = <ShoppingSuggestion>[];
+    final seen = alreadyListed.map(_key).toSet();
+    final stock = groupBy(inventory, (i) => _key(i.displayName));
+    final suggestions = <ShoppingSuggestion>[];
     void add(String name, String reason) {
-      if (seen.add(name.toLowerCase())) {
-        out.add(ShoppingSuggestion(name, reason));
+      if (suggestions.length < limit &&
+          name.trim().isNotEmpty &&
+          seen.add(_key(name))) {
+        suggestions.add(ShoppingSuggestion(name.trim(), reason));
       }
     }
 
-    // 1. Staples you're completely out of.
-    for (final s in _staples) {
-      if (!inKitchen(s)) add(_title(s), "A staple you're out of");
-    }
-
-    // 2. Staples that are running low or stale.
-    for (final s in _staples) {
-      final it = find(s);
-      if (it == null) continue;
-      final isCount = _countUnits.contains(it.unit.toLowerCase());
-      final low = isCount && it.quantity <= 1;
-      final stale = it.status == FreshnessStatus.expired ||
-          (it.status == FreshnessStatus.useSoon &&
-              _perishableStaples.contains(s));
-      if (stale) {
-        add(it.displayName, 'Yours is past its best');
-      } else if (low) {
-        add(it.displayName, 'Running low');
+    // Three separate grocery trips give two intervals to compare. Require
+    // a recent, consistent pattern before mentioning a repeat purchase.
+    int day(DateTime d) => DateTime.utc(
+      d.year,
+      d.month,
+      d.day,
+    ).difference(DateTime.utc(1970)).inDays;
+    final today = day(now ?? DateTime.now());
+    final trips = <String, Set<int>>{};
+    final names = <String, String>{};
+    for (final receipt in receipts) {
+      final bought = day(receipt.purchaseDate);
+      if (bought > today || today - bought > 190) continue;
+      for (final row in receipt.items) {
+        if (!row.included || !row.isFood) continue;
+        final key = _key(row.normalizedName);
+        if (stock.containsKey(key) || seen.contains(key)) continue;
+        (trips[key] ??= {}).add(bought);
+        names[key] = row.normalizedName;
       }
     }
-
-    // 3. Any perishable item that has expired — worth replacing.
-    for (final it in inventory) {
-      if (it.status != FreshnessStatus.expired) continue;
-      if (it.category != FoodCategory.produce &&
-          it.category != FoodCategory.dairy &&
-          it.category != FoodCategory.meat) {
+    for (final entry in trips.entries) {
+      if (entry.value.length < 3) continue;
+      final dates = entry.value.sorted((a, b) => b.compareTo(a));
+      final interval = dates[0] - dates[1];
+      final previous = dates[1] - dates[2];
+      final elapsed = today - dates.first;
+      if (interval < 3 ||
+          interval > 60 ||
+          (interval - previous).abs() > 2 ||
+          elapsed < interval - 1 ||
+          elapsed > interval + 4) {
         continue;
       }
-      add(it.displayName, 'Expired — replace it');
+      final cadence = interval == 7
+          ? 'week'
+          : interval == 14
+          ? 'two weeks'
+          : '$interval days';
+      add(
+        names[entry.key]!,
+        'Bought every $cadence or so · $elapsed days since your last purchase',
+      );
     }
 
-    return out.take(8).toList();
+    // Never suggest replacing an older batch while a second one is in stock.
+    final singles = stock.values
+        .where((items) => items.length == 1)
+        .map((items) => items.single)
+        .where((i) => i.status != FreshnessStatus.frozen && i.quantity > 0)
+        .sortedBy<num>((i) => i.daysUntilExpiration ?? double.infinity);
+    for (final item in singles) {
+      final days = item.daysUntilExpiration;
+      if (item.status == FreshnessStatus.expired && days != null && days < 0) {
+        add(
+          item.displayName,
+          'Past its estimate by ${-days} ${days == -1 ? 'day' : 'days'}',
+        );
+      } else if (item.status == FreshnessStatus.useSoon &&
+          days != null &&
+          item.quantity <= 1) {
+        add(
+          item.displayName,
+          '${item.quantityLabel} · ${days == 0
+              ? 'best today'
+              : days == 1
+              ? 'about a day left'
+              : 'about $days days left'}',
+        );
+      } else if (item.quantity <= 1 && _singleUnits.contains(_key(item.unit))) {
+        add(
+          item.displayName,
+          '${item.quantityLabel} left in your ${item.storageLocation.label.toLowerCase()}',
+        );
+      }
+    }
+    return suggestions;
   }
-
-  static String _title(String s) => s
-      .split(' ')
-      .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
-      .join(' ');
 }

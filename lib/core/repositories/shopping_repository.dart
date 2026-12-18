@@ -8,6 +8,7 @@ import '../providers/service_providers.dart';
 import '../services/local_store.dart';
 import '../services/shopping/shopping_suggestions.dart';
 import 'inventory_repository.dart';
+import 'receipt_repository.dart';
 
 class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
   late final LocalStore _store;
@@ -19,8 +20,12 @@ class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
     final raw = _store.readList(LocalStore.kShopping);
     if (raw.isEmpty && !_store.isSeeded) {
       final seeded = DemoData.shoppingList();
-      Future.microtask(() => _store.writeList(
-          LocalStore.kShopping, seeded.map((e) => e.toJson()).toList()));
+      Future.microtask(
+        () => _store.writeList(
+          LocalStore.kShopping,
+          seeded.map((e) => e.toJson()).toList(),
+        ),
+      );
       return List.unmodifiable(seeded);
     }
     return List.unmodifiable(raw.map(ShoppingListItem.fromJson));
@@ -28,14 +33,29 @@ class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
 
   void _write(List<ShoppingListItem> items) {
     state = List.unmodifiable(items);
-    _store.writeList(LocalStore.kShopping, items.map((e) => e.toJson()).toList());
+    _store.writeList(
+      LocalStore.kShopping,
+      items.map((e) => e.toJson()).toList(),
+    );
   }
 
-  bool _has(String name) =>
-      state.any((e) => e.name.toLowerCase().trim() == name.toLowerCase().trim());
+  ShoppingListItem? _existing(String name) => state.firstWhereOrNull(
+    (e) => e.name.toLowerCase().trim() == name.toLowerCase().trim(),
+  );
 
-  void addNeed(String name, {double? quantity, String? unit}) {
-    if (name.trim().isEmpty || _has(name)) return;
+  bool addNeed(String name, {double? quantity, String? unit}) {
+    if (name.trim().isEmpty) return false;
+    final existing = _existing(name);
+    if (existing != null) {
+      if (existing.section == ShoppingSection.need && !existing.completed) {
+        return false;
+      }
+      _write([
+        existing.copyWith(section: ShoppingSection.need, completed: false),
+        ...state.where((item) => item.id != existing.id),
+      ]);
+      return true;
+    }
     _write([
       ShoppingListItem(
         id: _uuid.v4(),
@@ -46,10 +66,11 @@ class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
       ),
       ...state,
     ]);
+    return true;
   }
 
   void addSuggestion(String name, String reason) {
-    if (_has(name)) return;
+    if (_existing(name) != null) return;
     _write([
       ...state,
       ShoppingListItem(
@@ -63,19 +84,34 @@ class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
   }
 
   void toggleComplete(String id) => _write([
-        for (final i in state)
-          if (i.id == id) i.copyWith(completed: !i.completed) else i,
-      ]);
+    for (final i in state)
+      if (i.id == id) i.copyWith(completed: !i.completed) else i,
+  ]);
 
-  /// Move a suggested item into the active "Need" list.
-  void promote(String id) => _write([
-        for (final i in state)
-          if (i.id == id) i.copyWith(section: ShoppingSection.need) else i,
-      ]);
+  void remove(String id) {
+    _dismiss(state.where((item) => item.id == id));
+    _write(state.where((e) => e.id != id).toList());
+  }
 
-  void remove(String id) => _write(state.where((e) => e.id != id).toList());
+  void _dismiss(Iterable<ShoppingListItem> items) {
+    final hidden = ref.read(_dismissedProvider.notifier);
+    hidden.state = {...hidden.state, ...items.map((item) => item.name)};
+  }
 
-  void clearCompleted() => _write(state.where((e) => !e.completed).toList());
+  void restore(Iterable<ShoppingListItem> removed) {
+    _write([
+      ...state,
+      ...removed.where((item) => _existing(item.name) == null),
+    ]);
+  }
+
+  void clearCompleted() {
+    final done = section(
+      ShoppingSection.need,
+    ).where((e) => e.completed).toList();
+    _dismiss(done);
+    _write(state.where((e) => !done.contains(e)).toList());
+  }
 
   List<ShoppingListItem> section(ShoppingSection s) =>
       state.where((e) => e.section == s).sorted((a, b) {
@@ -86,20 +122,28 @@ class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
 
 final shoppingListProvider =
     NotifierProvider<ShoppingListNotifier, List<ShoppingListItem>>(
-        ShoppingListNotifier.new);
+      ShoppingListNotifier.new,
+    );
 
-/// Live "you should probably buy this" list from the current kitchen state.
+// Keep dismissed and purchased groceries out of suggestions for this session.
+final _dismissedProvider = StateProvider<Set<String>>((ref) => {});
 final shoppingSuggestionsProvider = Provider<List<ShoppingSuggestion>>((ref) {
   final inventory = ref.watch(inventoryProvider);
   final list = ref.watch(shoppingListProvider);
   return ShoppingSuggestionEngine.compute(
     inventory: inventory,
-    alreadyListed: list.map((e) => e.name).toSet(),
+    receipts: ref.watch(receiptsProvider),
+    alreadyListed: {
+      ...list.map((e) => e.name),
+      ...ref.watch(_dismissedProvider),
+    },
   );
 });
 
 /// How many items are still to buy — handy for a nav badge.
-final shoppingNeedCountProvider = Provider<int>((ref) => ref
-    .watch(shoppingListProvider)
-    .where((e) => e.section == ShoppingSection.need && !e.completed)
-    .length);
+final shoppingNeedCountProvider = Provider<int>(
+  (ref) => ref
+      .watch(shoppingListProvider)
+      .where((e) => e.section == ShoppingSection.need && !e.completed)
+      .length,
+);

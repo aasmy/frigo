@@ -5,9 +5,9 @@ import '../../core/models/shopping_list_item.dart';
 import '../../core/repositories/shopping_repository.dart';
 import '../../core/services/shopping/shopping_suggestions.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/utils/haptics.dart';
-import '../../shared/widgets/empty_state.dart';
+import '../../shared/motion/motion.dart';
 import '../../shared/widgets/frigo_illustration.dart';
 
 class ShoppingListScreen extends ConsumerStatefulWidget {
@@ -19,114 +19,245 @@ class ShoppingListScreen extends ConsumerStatefulWidget {
 
 class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
   final _controller = TextEditingController();
+  final _scroll = ScrollController();
 
   @override
   void dispose() {
     _controller.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
-  void _add() {
-    final value = _controller.text.trim();
-    if (value.isEmpty) return;
-    ref.read(shoppingListProvider.notifier).addNeed(value);
-    _controller.clear();
+  void _show(String message, {VoidCallback? undo}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          action: undo == null
+              ? null
+              : SnackBarAction(
+                  label: 'Undo',
+                  textColor: AppColors.butter,
+                  onPressed: undo,
+                ),
+        ),
+      );
+  }
+
+  void _add([String? suggestion]) {
+    final name = (suggestion ?? _controller.text).trim();
+    if (name.isEmpty) return;
+    if (!ref.read(shoppingListProvider.notifier).addNeed(name)) {
+      _show('$name is already on your list.');
+      return;
+    }
+    Haptics.light();
+    if (suggestion == null) _controller.clear();
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(shoppingListProvider);
+    final entries = ref.watch(shoppingListProvider);
     final notifier = ref.read(shoppingListProvider.notifier);
-    final need = notifier.section(ShoppingSection.need);
-    final suggested = notifier.section(ShoppingSection.suggested);
-    final bought = notifier.section(ShoppingSection.recentlyBought);
-    final smart = ref.watch(shoppingSuggestionsProvider);
+    final needs = notifier.section(ShoppingSection.need);
+    final done = needs.where((i) => i.completed).toList();
+    final recent = notifier.section(ShoppingSection.recentlyBought);
+    final saved = notifier
+        .section(ShoppingSection.suggested)
+        .take(ShoppingSuggestionEngine.limit)
+        .toList();
+    final ideas = ref
+        .watch(shoppingSuggestionsProvider)
+        .take(ShoppingSuggestionEngine.limit - saved.length)
+        .toList();
     final text = Theme.of(context).textTheme;
-    final hasAnything = need.isNotEmpty ||
-        suggested.isNotEmpty ||
-        bought.isNotEmpty ||
-        smart.isNotEmpty;
+    final empty = entries.isEmpty && ideas.isEmpty;
+
+    void remove(ShoppingListItem item) {
+      notifier.remove(item.id);
+      _show('Removed ${item.name}', undo: () => notifier.restore([item]));
+    }
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Shopping list'),
         actions: [
-          if (need.any((e) => e.completed))
+          if (done.isNotEmpty)
             TextButton(
-              onPressed: notifier.clearCompleted,
+              onPressed: () {
+                notifier.clearCompleted();
+                _show(
+                  'Cleared ${done.length} completed',
+                  undo: () => notifier.restore(done),
+                );
+              },
               child: const Text('Clear done'),
             ),
         ],
       ),
       body: SafeArea(
-        child: Column(
+        top: false,
+        child: ListView(
+          controller: _scroll,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 36),
           children: [
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: TextField(
-                controller: _controller,
-                textCapitalization: TextCapitalization.sentences,
-                onSubmitted: (_) => _add(),
-                decoration: InputDecoration(
-                  hintText: 'Add an item',
-                  prefixIcon: const Icon(Icons.add),
-                  suffixIcon: TextButton(onPressed: _add, child: const Text('Add')),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Shopping list',
+                    style: AppTypography.display(36),
+                  ),
+                ),
+                if (needs.isNotEmpty)
+                  Semantics(
+                    label: '${done.length} of ${needs.length} bought',
+                    excludeSemantics: true,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedCounter(
+                          done.length,
+                          style: AppTypography.display(
+                            24,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        Text(' / ${needs.length}', style: text.labelLarge),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            if (needs.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: done.length / needs.length,
+                  minHeight: 5,
+                  color: AppColors.primary,
+                  backgroundColor: AppColors.surfaceSunken,
+                ),
+              ),
+            ],
+            const SizedBox(height: 22),
+            TextField(
+              controller: _controller,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _add(),
+              decoration: InputDecoration(
+                hintText: 'Add an item',
+                suffixIcon: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: IconButton.filled(
+                    tooltip: 'Add to list',
+                    onPressed: () => _add(),
+                    icon: const Icon(Icons.add_rounded),
+                    style: IconButton.styleFrom(
+                      foregroundColor: AppColors.onPrimary,
+                      backgroundColor: AppColors.primary,
+                    ),
+                  ),
                 ),
               ),
             ),
-            Expanded(
-              child: !hasAnything
-                  ? EmptyState(
-                      art: FrigoArt.emptyShopping,
-                      icon: Icons.shopping_cart_outlined,
-                      title: 'Your list is empty',
-                      message:
-                          'Type an item above to start your shopping list.',
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0,
-                          AppSpacing.lg, AppSpacing.xxxl),
-                      children: [
-                        if (need.isNotEmpty) ...[
-                          _Header('Need'),
-                          for (final i in need)
-                            _ShoppingRow(
-                              item: i,
-                              onToggle: () => notifier.toggleComplete(i.id),
-                              onRemove: () => notifier.remove(i.id),
-                            ),
-                        ],
-                        if (smart.isNotEmpty) ...[
-                          _Header('Suggested for you'),
-                          for (final s in smart)
-                            _SmartRow(
-                              suggestion: s,
-                              onAdd: () => notifier.addNeed(s.name),
-                            ),
-                        ],
-                        if (suggested.isNotEmpty) ...[
-                          _Header('From recipes'),
-                          for (final i in suggested)
-                            _SuggestedRow(
-                              item: i,
-                              onAdd: () => notifier.promote(i.id),
-                              onDismiss: () => notifier.remove(i.id),
-                            ),
-                        ],
-                        if (bought.isNotEmpty) ...[
-                          _Header('Recently bought'),
-                          for (final i in bought)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: AppSpacing.sm),
-                              child: Text(i.name,
-                                  style: text.bodyMedium?.copyWith(
-                                      color: AppColors.textTertiary)),
-                            ),
-                        ],
-                      ],
-                    ),
-            ),
+            if (empty) ...[
+              const SizedBox(height: 32),
+              ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(50),
+                  topRight: Radius.circular(18),
+                  bottomRight: Radius.circular(50),
+                  bottomLeft: Radius.circular(18),
+                ),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Image.asset(
+                    FrigoArt.emptyShopping.path,
+                    fit: BoxFit.cover,
+                    cacheWidth:
+                        (MediaQuery.sizeOf(context).width *
+                                MediaQuery.devicePixelRatioOf(context))
+                            .ceil()
+                            .clamp(1, 1200),
+                    excludeFromSemantics: true,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text('What’s on your list?', style: text.headlineMedium),
+              const SizedBox(height: 8),
+              Text(
+                'Type your first item above, then check it off as you shop.',
+                style: text.bodyLarge?.copyWith(color: AppColors.textSecondary),
+              ),
+            ],
+            if (needs.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              for (final item in needs)
+                _ListLine(
+                  key: ValueKey(item.id),
+                  item: item,
+                  toggle: () => notifier.toggleComplete(item.id),
+                  remove: () => remove(item),
+                ),
+            ],
+            if (saved.isNotEmpty || ideas.isNotEmpty) ...[
+              const SizedBox(height: 28),
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF6EAE2),
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(8),
+                    topRight: Radius.circular(32),
+                    bottomRight: Radius.circular(8),
+                    bottomLeft: Radius.circular(24),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _SuggestionHeader(),
+                      const SizedBox(height: 8),
+                      for (final item in saved)
+                        _Idea(
+                          name: item.name,
+                          reason: item.reason ?? 'Saved from a recipe',
+                          add: () => _add(item.name),
+                          dismiss: () => remove(item),
+                        ),
+                      for (final idea in ideas)
+                        _Idea(
+                          name: idea.name,
+                          reason: idea.reason,
+                          add: () => _add(idea.name),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            if (recent.isNotEmpty) ...[
+              const SizedBox(height: 26),
+              Text('Recently bought', style: text.headlineSmall),
+              for (final item in recent)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(item.name),
+                  trailing: IconButton(
+                    tooltip: 'Buy ${item.name} again',
+                    icon: const Icon(Icons.add_rounded),
+                    onPressed: () => _add(item.name),
+                  ),
+                ),
+            ],
           ],
         ),
       ),
@@ -134,29 +265,16 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header(this.label);
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, AppSpacing.lg, 0, AppSpacing.sm),
-      child: Text(label, style: Theme.of(context).textTheme.titleSmall),
-    );
-  }
-}
-
-class _ShoppingRow extends StatelessWidget {
-  const _ShoppingRow({
+class _ListLine extends StatelessWidget {
+  const _ListLine({
+    super.key,
     required this.item,
-    required this.onToggle,
-    required this.onRemove,
+    required this.toggle,
+    required this.remove,
   });
-
   final ShoppingListItem item;
-  final VoidCallback onToggle;
-  final VoidCallback onRemove;
+  final VoidCallback toggle;
+  final VoidCallback remove;
 
   @override
   Widget build(BuildContext context) {
@@ -164,46 +282,58 @@ class _ShoppingRow extends StatelessWidget {
     return Dismissible(
       key: ValueKey(item.id),
       direction: DismissDirection.endToStart,
-      onDismissed: (_) => onRemove(),
-      background: Container(
-        alignment: Alignment.centerRight,
+      onDismissed: (_) => remove(),
+      background: const ColoredBox(
         color: AppColors.expiredSoft,
-        padding: const EdgeInsets.only(right: AppSpacing.lg),
-        child: const Icon(Icons.delete_outline, color: AppColors.expired),
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: EdgeInsets.only(right: 18),
+            child: Icon(Icons.delete_outline_rounded, color: AppColors.expired),
+          ),
+        ),
       ),
-      child: InkWell(
-        onTap: () {
-          Haptics.tap();
-          onToggle();
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          child: Row(
-            children: [
-              Icon(
-                item.completed
-                    ? Icons.check_circle
-                    : Icons.radio_button_unchecked,
-                color: item.completed
-                    ? AppColors.primary
-                    : AppColors.textTertiary,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Text(
-                  item.quantityLabel == null
-                      ? item.name
-                      : '${item.name}  ·  ${item.quantityLabel}',
-                  style: text.bodyLarge?.copyWith(
-                    decoration:
-                        item.completed ? TextDecoration.lineThrough : null,
-                    color: item.completed
-                        ? AppColors.textTertiary
-                        : AppColors.textPrimary,
+      child: Semantics(
+        checked: item.completed,
+        child: InkWell(
+          onTap: () {
+            Haptics.tap();
+            toggle();
+          },
+          child: Container(
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppColors.divider)),
+            ),
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Row(
+              children: [
+                Icon(
+                  item.completed
+                      ? Icons.check_circle_rounded
+                      : Icons.circle_outlined,
+                  color: item.completed
+                      ? AppColors.primary
+                      : AppColors.textSecondary,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    item.name,
+                    style: text.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      decoration: item.completed
+                          ? TextDecoration.lineThrough
+                          : null,
+                      color: item.completed
+                          ? AppColors.textTertiary
+                          : AppColors.textPrimary,
+                    ),
                   ),
                 ),
-              ),
-            ],
+                if (item.quantityLabel != null)
+                  Text(item.quantityLabel!, style: text.labelMedium),
+              ],
+            ),
           ),
         ),
       ),
@@ -211,45 +341,48 @@ class _ShoppingRow extends StatelessWidget {
   }
 }
 
-class _SmartRow extends StatelessWidget {
-  const _SmartRow({required this.suggestion, required this.onAdd});
-  final ShoppingSuggestion suggestion;
-  final VoidCallback onAdd;
+class _Idea extends StatelessWidget {
+  const _Idea({
+    required this.name,
+    required this.reason,
+    required this.add,
+    this.dismiss,
+  });
+  final String name;
+  final String reason;
+  final VoidCallback add;
+  final VoidCallback? dismiss;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md, AppSpacing.sm, AppSpacing.sm, AppSpacing.sm),
-      decoration: BoxDecoration(
-        color: AppColors.primarySofter,
-        borderRadius: AppRadii.cardMd,
-        border: Border.all(color: AppColors.primaryBorder),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 7, 10, 7),
       child: Row(
         children: [
-          const Icon(Icons.lightbulb_outline,
-              size: 18, color: AppColors.primary),
-          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(suggestion.name, style: text.titleSmall),
-                Text(suggestion.reason, style: text.labelSmall),
+                Text(name, style: text.titleSmall),
+                const SizedBox(height: 2),
+                Text(reason, style: text.labelMedium),
               ],
             ),
           ),
-          FilledButton(
-            onPressed: onAdd,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              minimumSize: const Size(0, 36),
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          if (dismiss != null)
+            IconButton(
+              onPressed: dismiss,
+              tooltip: 'Dismiss $name',
+              icon: const Icon(Icons.close_rounded, size: 19),
             ),
-            child: const Text('Add'),
+          IconButton(
+            onPressed: add,
+            tooltip: 'Add $name',
+            icon: const Icon(
+              Icons.add_circle_outline_rounded,
+              color: AppColors.primary,
+            ),
           ),
         ],
       ),
@@ -257,48 +390,61 @@ class _SmartRow extends StatelessWidget {
   }
 }
 
-class _SuggestedRow extends StatelessWidget {
-  const _SuggestedRow({
-    required this.item,
-    required this.onAdd,
-    required this.onDismiss,
-  });
-
-  final ShoppingListItem item;
-  final VoidCallback onAdd;
-  final VoidCallback onDismiss;
+class _SuggestionHeader extends StatelessWidget {
+  const _SuggestionHeader();
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceTint,
-        borderRadius: AppRadii.cardMd,
+    const rose = Color(0xFFE7C7BB);
+    return ClipRRect(
+      borderRadius: const BorderRadius.only(
+        topLeft: Radius.circular(8),
+        topRight: Radius.circular(32),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(item.name, style: text.titleSmall),
-                if (item.reason != null)
-                  Text(item.reason!, style: text.labelSmall),
-              ],
+      child: ColoredBox(
+        color: rose,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (rect) => const LinearGradient(
+                    colors: [Colors.black, Colors.transparent],
+                    stops: [.48, .82],
+                  ).createShader(rect),
+                  child: Image.asset(
+                    FrigoArt.emptyShopping.path,
+                    height: double.infinity,
+                    width: 216,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topLeft,
+                    cacheWidth: (216 * MediaQuery.devicePixelRatioOf(context))
+                        .ceil()
+                        .clamp(1, 1200),
+                    excludeFromSemantics: true,
+                  ),
+                ),
+              ),
             ),
-          ),
-          TextButton(onPressed: onAdd, child: const Text('Add')),
-          GestureDetector(
-            onTap: onDismiss,
-            child: const Padding(
-              padding: EdgeInsets.all(AppSpacing.xs),
-              child: Icon(Icons.close, size: 16, color: AppColors.textTertiary),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 28, 8, 28),
+              child: Row(
+                children: [
+                  const Spacer(flex: 5),
+                  Expanded(
+                    flex: 6,
+                    child: Text(
+                      'Worth\nchecking',
+                      style: AppTypography.display(27),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
