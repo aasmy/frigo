@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -14,6 +13,23 @@ import '../../../core/services/ai/ai_service.dart';
 import '../../../core/services/ocr/ocr_service.dart';
 
 enum ScanSource { camera, gallery, demo }
+
+typedef ReceiptPicker = Future<String?> Function(ScanSource source);
+
+final receiptPickerProvider = Provider<ReceiptPicker>((ref) {
+  final picker = ImagePicker();
+  return (source) async {
+    final image = await picker.pickImage(
+      source: source == ScanSource.camera
+          ? ImageSource.camera
+          : ImageSource.gallery,
+      maxWidth: AppConfig.receiptMaxDimension.toDouble(),
+      maxHeight: AppConfig.receiptMaxDimension.toDouble(),
+      imageQuality: AppConfig.receiptJpegQuality,
+    );
+    return image?.path;
+  };
+});
 
 /// A purchased row that looks like something already in the kitchen.
 class DuplicateWarning {
@@ -37,12 +53,23 @@ class ScanProcessing extends ScanState {
 }
 
 class ScanReview extends ScanState {
-  const ScanReview({required this.draft, required this.duplicates});
+  const ScanReview({
+    required this.draft,
+    required this.duplicates,
+    required this.hosted,
+    required this.fellBack,
+  });
+  final bool hosted;
+  final bool fellBack;
   final Receipt draft;
   final List<DuplicateWarning> duplicates;
 
-  ScanReview copyWith({Receipt? draft}) =>
-      ScanReview(draft: draft ?? this.draft, duplicates: duplicates);
+  ScanReview copyWith({Receipt? draft}) => ScanReview(
+    draft: draft ?? this.draft,
+    duplicates: duplicates,
+    hosted: hosted,
+    fellBack: fellBack,
+  );
 }
 
 /// The free AI allowance is spent. Not an error: the scan simply needs either
@@ -65,58 +92,69 @@ class ScanComplete extends ScanState {
 
 /// Drives Scan → Processing → Confirmation → Kitchen.
 class ScanController extends Notifier<ScanState> {
-  final _picker = ImagePicker();
+  ScanSource? _source;
+  String? _path;
+  int _generation = 0;
+  bool _localOnly = false;
 
   @override
-  ScanState build() => const ScanIdle();
+  ScanState build() {
+    ref.onDispose(() => _generation++);
+    return const ScanIdle();
+  }
 
-  Future<void> start(ScanSource source) async {
-    // Checked before the camera opens, so the user is never asked to take a
-    // photo we are then unable to read.
-    if (ref.read(llmClientProvider) != null &&
-        !ref.read(entitlementProvider.notifier).consumeAiScan()) {
+  Future<void> start(ScanSource source) {
+    if (state is ScanProcessing) return Future.value();
+    _source = source;
+    _localOnly = source == ScanSource.demo;
+    _path = null;
+    return retry();
+  }
+
+  Future<void> readLocally() {
+    _localOnly = true;
+    return retry();
+  }
+
+  Future<void> retry() async {
+    final source = _source;
+    if (source == null || state is ScanProcessing) return;
+    final demo = source == ScanSource.demo;
+    final client = _localOnly ? null : ref.read(llmClientProvider);
+    if (client != null && !ref.read(entitlementProvider).rolled().canAiScan) {
       state = const ScanQuotaExhausted();
       return;
     }
 
-    String? imagePath;
-    if (source != ScanSource.demo) {
+    final generation = ++_generation;
+    state = const ScanProcessing(message: 'Opening receipt…', progress: 0.15);
+    if (!demo && _path == null) {
       try {
-        final picked = await _picker.pickImage(
-          source: source == ScanSource.camera
-              ? ImageSource.camera
-              : ImageSource.gallery,
-          maxWidth: AppConfig.receiptMaxDimension.toDouble(),
-          maxHeight: AppConfig.receiptMaxDimension.toDouble(),
-          imageQuality: AppConfig.receiptJpegQuality,
-        );
+        final picked = await ref.read(receiptPickerProvider)(source);
+        if (generation != _generation) return;
         if (picked == null) {
-          state = const ScanIdle();
+          reset();
           return;
         }
-        imagePath = picked.path;
-      } catch (e) {
-        // No camera (e.g. simulator) — fall through with the mock pipeline so
-        // the flow is always demoable.
-        debugPrint('image_picker unavailable: $e');
+        _path = picked;
+      } catch (_) {
+        if (generation != _generation) return;
+        state = ScanError(
+          message: source == ScanSource.camera
+              ? "Couldn't open the camera. Check camera access or choose a photo."
+              : "Couldn't open your photo library. Check photo access and try again.",
+        );
+        return;
       }
     }
-    await _runPipeline(imagePath);
-  }
-
-  Future<void> retry() => _runPipeline(null);
-
-  Future<void> _runPipeline(String? imagePath) async {
-    final ocr = ref.read(ocrServiceProvider);
-    final ai = ref.read(aiServiceProvider);
 
     try {
-      state = const ScanProcessing(message: 'Uploading receipt…', progress: 0.15);
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-
       state = const ScanProcessing(message: 'Reading items…', progress: 0.4);
-      final OcrResult ocrResult = await ocr.extractText(imagePath: imagePath);
-      if (!ocrResult.looksUsable) {
+      final ocr = await ref
+          .read(ocrServiceProvider)
+          .extractText(imagePath: _path);
+      if (generation != _generation) return;
+      if (!ocr.looksUsable && client?.supportsVision != true) {
         state = const ScanError(
           message: "We couldn't read enough of this receipt.",
         );
@@ -124,24 +162,34 @@ class ScanController extends Notifier<ScanState> {
       }
 
       state = const ScanProcessing(
-          message: 'Understanding groceries…', progress: 0.7);
-      final draft = await ai.parseReceipt(
-        ocrText: ocrResult.rawText,
-        imagePath: imagePath,
+        message: 'Understanding groceries…',
+        progress: 0.7,
       );
-
-      state = const ScanProcessing(
-          message: 'Organizing your kitchen…', progress: 0.92);
-      await Future<void>.delayed(const Duration(milliseconds: 400));
-
-      state = ScanReview(draft: draft, duplicates: _findDuplicates(draft));
+      final ai = ref.read(client == null ? localAiProvider : aiServiceProvider);
+      final read = await ai.parseReceipt(
+        ocrText: ocr.rawText,
+        imagePath: _path,
+      );
+      if (generation != _generation) return;
+      if (read.hosted) {
+        ref.read(entitlementProvider.notifier).consumeAiScan();
+      }
+      state = ScanReview(
+        draft: read.receipt,
+        duplicates: _findDuplicates(read.receipt),
+        hosted: read.hosted,
+        fellBack: client != null && !read.hosted,
+      );
     } on OcrException catch (e) {
-      state = ScanError(message: e.message);
+      if (generation == _generation) state = ScanError(message: e.message);
     } on AiException catch (e) {
-      state = ScanError(message: e.message, canRetry: e.recoverable);
-    } catch (e) {
+      if (generation == _generation) {
+        state = ScanError(message: e.message, canRetry: e.recoverable);
+      }
+    } catch (_) {
+      if (generation != _generation) return;
       state = const ScanError(
-        message: 'Something went wrong while reading the receipt.',
+        message: "Couldn't read this receipt. Try a clearer photo.",
       );
     }
   }
@@ -152,14 +200,13 @@ class ScanController extends Notifier<ScanState> {
     for (final item in draft.items.where((i) => i.isFood && i.included)) {
       final matches = inventory.matching(item.normalizedName);
       if (matches.isNotEmpty) {
-        final summary = matches
-            .map((m) => m.quantityLabel)
-            .take(2)
-            .join(' + ');
-        warnings.add(DuplicateWarning(
-          name: item.normalizedName,
-          existingSummary: 'You already have $summary',
-        ));
+        final summary = matches.map((m) => m.quantityLabel).take(2).join(' + ');
+        warnings.add(
+          DuplicateWarning(
+            name: item.normalizedName,
+            existingSummary: 'You already have $summary',
+          ),
+        );
       }
     }
     return warnings;
@@ -194,17 +241,30 @@ class ScanController extends Notifier<ScanState> {
     final draft = s.draft;
 
     state = const ScanProcessing(
-        message: 'Adding to your kitchen…', progress: 0.5);
+      message: 'Adding to your kitchen…',
+      progress: 0.9,
+    );
 
-    final added = await ref.read(inventoryProvider.notifier).addFromReceipt(draft);
-    ref.read(receiptsProvider.notifier).save(draft);
+    final generation = _generation;
+    final receipts = ref.read(receiptsProvider.notifier);
+    final added = await ref
+        .read(inventoryProvider.notifier)
+        .addFromReceipt(draft, hosted: s.hosted);
+    receipts.save(draft);
+    if (generation != _generation) return;
 
     Haptics.success();
     state = ScanComplete(addedCount: added, merchant: draft.merchant);
   }
 
-  void reset() => state = const ScanIdle();
+  void reset() {
+    _generation++;
+    _source = null;
+    _path = null;
+    state = const ScanIdle();
+  }
 }
 
-final scanControllerProvider =
-    NotifierProvider<ScanController, ScanState>(ScanController.new);
+final scanControllerProvider = NotifierProvider<ScanController, ScanState>(
+  ScanController.new,
+);

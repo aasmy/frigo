@@ -144,9 +144,10 @@ every success and fallback, so a silent downgrade is visible in Profile and as a
 #### Scan → text: real on-device OCR
 
 `MlKitOcrService` runs Google ML Kit text recognition on the captured photo —
-free, no key, fully offline. It falls back to `MockOcrService` (canned sample
-text) when there's no image (the "Use a sample receipt" button), on web/desktop,
-and in tests. Wired in `service_providers.dart`.
+on the phone. Only the explicit sample action uses canned text. Camera and
+recognition failures offer a retry with the original source or manual entry.
+Only a successful hosted read spends a scan. The sample and on-device paths
+also use local freshness estimates when confirming a receipt.
 
 > iOS: the ML Kit pod needs `platform :ios, '15.5'` in `ios/Podfile` and a
 > matching Xcode deployment target. Android works out of the box.

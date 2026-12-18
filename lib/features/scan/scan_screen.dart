@@ -88,8 +88,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
               onAnother: () => controller.start(ScanSource.gallery),
               onManual: () {
                 controller.reset();
-                context.pop();
-                context.push(Routes.manualAdd);
+                context.pushReplacement(Routes.manualAdd);
               },
             ),
           ScanQuotaExhausted() => _QuotaView(
@@ -97,15 +96,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 final changed = await PaywallScreen.show(context,
                     reason: PaywallReason.outOfScans);
                 if (!context.mounted) return;
-                controller.reset();
-                // Either a purchase or a rewarded ad can have topped the
-                // allowance up, so just re-check rather than assuming.
-                if (changed ||
-                    ref.read(entitlementProvider).canAiScan) {
-                  controller.start(ScanSource.camera);
+                if (changed || ref.read(entitlementProvider).rolled().canAiScan) {
+                  controller.retry();
                 }
               },
-              onDemo: () => controller.start(ScanSource.demo),
+              onLocal: controller.readLocally,
             ),
           ScanComplete(:final addedCount, :final merchant) => _SuccessView(
               addedCount: addedCount,
@@ -273,15 +268,14 @@ class _ErrorView extends StatelessWidget {
   }
 }
 
-class _QuotaView extends ConsumerWidget {
-  const _QuotaView({required this.onUpgrade, required this.onDemo});
+class _QuotaView extends StatelessWidget {
+  const _QuotaView({required this.onUpgrade, required this.onLocal});
   final VoidCallback onUpgrade;
-  final VoidCallback onDemo;
+  final VoidCallback onLocal;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final ent = ref.watch(entitlementProvider);
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.xl),
@@ -295,8 +289,8 @@ class _QuotaView extends ConsumerWidget {
                 style: text.headlineMedium, textAlign: TextAlign.center),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Your kitchen, reminders and recipes all keep working. '
-              'Scans reset on the 1st.',
+              'AI scans reset on the 1st. You can still read receipts '
+              'on this device for free.',
               style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
               textAlign: TextAlign.center,
             ),
@@ -304,15 +298,13 @@ class _QuotaView extends ConsumerWidget {
             PrimaryButton(label: 'See options', onPressed: onUpgrade),
             const SizedBox(height: AppSpacing.sm),
             SecondaryButton(
-              label: 'Add items by hand instead',
-              onPressed: () => context.pop(),
+              label: 'Read on this device',
+              onPressed: onLocal,
             ),
-            if (ent.bonusScans > 0)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.md),
-                child: Text('${ent.bonusScans} bonus scans available',
-                    style: text.labelMedium, textAlign: TextAlign.center),
-              ),
+            TextButton(
+              onPressed: () => context.pushReplacement(Routes.manualAdd),
+              child: const Text('Add items manually'),
+            ),
           ],
         ),
       ),

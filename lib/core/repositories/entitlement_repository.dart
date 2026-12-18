@@ -46,8 +46,7 @@ class EntitlementNotifier extends Notifier<Entitlements> {
     _store.writeMap(LocalStore.kEntitlements, next.toJson());
   }
 
-  /// Call before starting an AI scan. Returns false when the allowance is spent,
-  /// so the caller can offer the paywall instead of silently doing nothing.
+  /// Count a completed hosted read. Check availability before opening the camera.
   bool consumeAiScan() {
     final e = state.rolled();
     if (!e.canAiScan) {

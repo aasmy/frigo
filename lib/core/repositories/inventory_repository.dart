@@ -96,8 +96,8 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
   /// Convert the confirmed, food, included rows of a receipt into inventory
   /// items, estimating an expiration date for each (AI first, heuristic
   /// fallback).
-  Future<int> addFromReceipt(Receipt receipt) async {
-    final ai = ref.read(aiServiceProvider);
+  Future<int> addFromReceipt(Receipt receipt, {required bool hosted}) async {
+    final ai = ref.read(hosted ? aiServiceProvider : localAiProvider);
     final rows = receipt.items.where((i) => i.included && i.isFood).toList();
     final additions = <InventoryItem>[];
 

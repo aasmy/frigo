@@ -19,7 +19,7 @@ void main() {
 
   test('Walmart receipt: messy abbreviations become real foods', () async {
     final ocr = MockOcrService(latency: Duration.zero)..useSample(0);
-    final receipt =
+    final (:receipt, hosted: _) =
         await ai.parseReceipt(ocrText: (await ocr.extractText()).rawText);
 
     expect(receipt.merchant, 'Walmart');
@@ -47,7 +47,7 @@ void main() {
 
   test('Costco receipt: item codes + brands stripped', () async {
     final ocr = MockOcrService(latency: Duration.zero)..useSample(1);
-    final receipt =
+    final (:receipt, hosted: _) =
         await ai.parseReceipt(ocrText: (await ocr.extractText()).rawText);
 
     expect(receipt.merchant, 'Costco');
@@ -70,7 +70,7 @@ void main() {
 
   test('Save-On receipt: fuzzy matching survives dropped letters', () async {
     final ocr = MockOcrService(latency: Duration.zero)..useSample(2);
-    final receipt =
+    final (:receipt, hosted: _) =
         await ai.parseReceipt(ocrText: (await ocr.extractText()).rawText);
 
     expect(pick(receipt.items, 'wheat bread')?.normalizedName, 'Whole Wheat Bread');
@@ -130,7 +130,7 @@ void main() {
       '*** CUSTOMER COPY ***',
     ].join('\n');
 
-    final receipt = await ai.parseReceipt(ocrText: raw);
+    final (:receipt, hosted: _) = await ai.parseReceipt(ocrText: raw);
 
     expect(receipt.merchant, 'Real Canadian Superstore');
     expect(receipt.purchaseDate.year, 2026);
@@ -179,7 +179,7 @@ void main() {
       '4.79',
     ].join('\n');
 
-    final receipt = await ai.parseReceipt(ocrText: messy);
+    final (:receipt, hosted: _) = await ai.parseReceipt(ocrText: messy);
     final names = receipt.items.map((i) => i.normalizedName).toList();
     expect(names, contains('Bananas'));
     expect(names, contains('Chicken Breast'));

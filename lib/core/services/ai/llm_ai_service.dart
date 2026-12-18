@@ -75,7 +75,7 @@ Return JSON ONLY:
 }''';
 
   @override
-  Future<Receipt> parseReceipt({
+  Future<ReceiptRead> parseReceipt({
     required String ocrText,
     String? imagePath,
   }) async {
@@ -148,7 +148,7 @@ Return JSON ONLY:
       }
       AiHealth.instance.recordSuccess(AiTask.receipt);
 
-      return Receipt(
+      final receipt = Receipt(
         id: _uuid.v4(),
         merchant: (map['merchant'] as String?)?.trim().isNotEmpty == true
             ? (map['merchant'] as String).trim()
@@ -160,6 +160,7 @@ Return JSON ONLY:
         imagePath: imagePath,
         rawOcrText: ocrText,
       );
+      return (receipt: receipt, hosted: true);
     } catch (e) {
       AiHealth.instance.recordFailure(AiTask.receipt, e);
       return _fallback.parseReceipt(ocrText: ocrText, imagePath: imagePath);

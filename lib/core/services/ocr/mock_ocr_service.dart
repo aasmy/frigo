@@ -76,6 +76,11 @@ DEBIT              55.68
 
   @override
   Future<OcrResult> extractText({String? imagePath}) async {
+    if (imagePath != null) {
+      throw const OcrException(
+        'Open Frigo on your phone to read a photo, or use a sample receipt.',
+      );
+    }
     await Future<void>.delayed(latency);
     final text = _samples[_cursor % _samples.length];
     _cursor++;

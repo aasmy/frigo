@@ -33,7 +33,7 @@ class MockAiService implements AiService {
   // AI Task A + B — receipt parsing & normalization
   // ---------------------------------------------------------------------------
   @override
-  Future<Receipt> parseReceipt({
+  Future<ReceiptRead> parseReceipt({
     required String ocrText,
     String? imagePath,
   }) async {
@@ -50,7 +50,7 @@ class MockAiService implements AiService {
           "We couldn't find any groceries on this receipt.");
     }
 
-    return Receipt(
+    final receipt = Receipt(
       id: _uuid.v4(),
       merchant: parsed.merchant,
       purchaseDate: parsed.date ?? DateTime.now(),
@@ -60,6 +60,7 @@ class MockAiService implements AiService {
       imagePath: imagePath,
       rawOcrText: ocrText,
     );
+    return (receipt: receipt, hosted: false);
   }
 
   // ---------------------------------------------------------------------------

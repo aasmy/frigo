@@ -1,12 +1,12 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/receipt_item.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../core/services/ai/ai_health.dart';
 import '../../core/utils/formatting.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/receipt_item_row.dart';
@@ -35,7 +35,7 @@ class ReceiptConfirmationScreen extends ConsumerWidget {
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              if (draft.imagePath != null && File(draft.imagePath!).existsSync())
+              if (!kIsWeb && draft.imagePath != null && File(draft.imagePath!).existsSync())
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                       AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
@@ -43,6 +43,8 @@ class ReceiptConfirmationScreen extends ConsumerWidget {
                     borderRadius: AppRadii.cardMd,
                     child: Image.file(
                       File(draft.imagePath!),
+                      cacheWidth: (MediaQuery.sizeOf(context).width *
+                              MediaQuery.devicePixelRatioOf(context)).ceil(),
                       height: 140,
                       width: double.infinity,
                       fit: BoxFit.cover,
@@ -78,8 +80,7 @@ class ReceiptConfirmationScreen extends ConsumerWidget {
               ),
               // Falling back to the offline parser is silent by design; say so
               // here, because the user is about to trust this list.
-              if (AiHealth.instance.degraded &&
-                  AiHealth.instance.lastFailedTask == AiTask.receipt)
+              if (state.fellBack)
                 _OfflineBanner(onRetry: controller.retry),
               if (state.duplicates.isNotEmpty)
                 _DuplicateBanner(duplicates: state.duplicates),
@@ -204,8 +205,8 @@ class _OfflineBanner extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              'Read offline — ${AiHealth.shortReason(AiHealth.instance.lastError)}. '
-              'Names may need a tweak.',
+              'Read on this device. Check the names before adding. '
+              'No AI scan used.',
               style: text.labelMedium,
             ),
           ),

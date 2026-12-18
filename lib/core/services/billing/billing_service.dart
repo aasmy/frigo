@@ -16,7 +16,8 @@ class BillingService extends ChangeNotifier {
   BillingService._();
   static final BillingService instance = BillingService._();
 
-  final InAppPurchase _iap = InAppPurchase.instance;
+  // Reading local allowances must not start a store connection.
+  late final InAppPurchase _iap = InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _sub;
 
   bool _available = false;

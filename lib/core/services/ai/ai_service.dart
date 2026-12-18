@@ -53,15 +53,13 @@ class RecipeRequestItem {
       };
 }
 
-/// The four AI responsibilities from the spec, behind one interface.
-///
-/// Every method returns validated, structured data — never free text. The
-/// mock implementation fabricates plausible results; a server-backed
-/// implementation would call Edge Functions that enforce JSON schemas and
-/// keep API keys server-side.
+/// The source belongs to this particular read, even when another request
+/// finishes in the meantime. Only a successful hosted read uses a scan.
+typedef ReceiptRead = ({Receipt receipt, bool hosted});
+
 abstract interface class AiService {
   /// AI Task A + B: parse OCR text into a structured, normalized receipt.
-  Future<Receipt> parseReceipt({
+  Future<ReceiptRead> parseReceipt({
     required String ocrText,
     String? imagePath,
   });

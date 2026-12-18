@@ -26,7 +26,9 @@ final ocrServiceProvider = Provider<OcrService>((ref) {
   if (!kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS)) {
-    return MlKitOcrService();
+    final service = MlKitOcrService();
+    ref.onDispose(service.dispose);
+    return service;
   }
   return MockOcrService();
 });
@@ -56,10 +58,12 @@ final llmClientProvider = Provider<LlmClient?>((ref) {
   return api == null ? null : ProxyClient(api, choice);
 });
 
+final localAiProvider = Provider<AiService>((ref) => MockAiService());
+
 /// The four AI tasks. Always backed by the offline pipeline, with the selected
 /// LLM layered on top when one is available.
 final aiServiceProvider = Provider<AiService>((ref) {
-  final offline = MockAiService();
+  final offline = ref.watch(localAiProvider);
   final client = ref.watch(llmClientProvider);
   if (client == null) return offline;
   return LlmAiService(client: client, fallback: offline);
