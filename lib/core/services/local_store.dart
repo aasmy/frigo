@@ -17,7 +17,6 @@ class LocalStore {
   static const kShopping = 'shopping_list_items';
   static const kPreferences = 'user_preferences';
   static const kRecipeHistory = 'recipes_history';
-  static const kSeeded = 'demo_data_seeded';
   static const kImageCache = 'image_url_cache';
   static const kEntitlements = 'entitlements';
 
@@ -30,9 +29,6 @@ class LocalStore {
     _prefs.setString(key, id);
     return id;
   }
-
-  bool get isSeeded => _prefs.getBool(kSeeded) ?? false;
-  Future<void> markSeeded() => _prefs.setBool(kSeeded, true);
 
   List<Map<String, dynamic>> readList(String key) {
     final raw = _prefs.getString(key);

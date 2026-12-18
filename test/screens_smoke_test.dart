@@ -1,3 +1,4 @@
+import 'package:pantry_ai/core/config/demo_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,10 @@ Future<Widget> _host(Widget child) async {
   AppConfig.aiEnabled = false;
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
+  await LocalStore(prefs).writeList(
+    LocalStore.kInventory,
+    DemoData.inventory().map((e) => e.toJson()).toList(),
+  );
   return ProviderScope(
     overrides: [
       localStoreProvider.overrideWithValue(LocalStore(prefs)),

@@ -24,7 +24,7 @@ void main() {
     estimatedExpirationDate: now.add(Duration(days: days)),
   );
   setUp(() async {
-    SharedPreferences.setMockInitialValues({LocalStore.kSeeded: true});
+    SharedPreferences.setMockInitialValues({});
     final store = LocalStore(await SharedPreferences.getInstance());
     container = ProviderContainer(
       overrides: [localStoreProvider.overrideWithValue(store)],

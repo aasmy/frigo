@@ -13,7 +13,7 @@ import '../services/expiration/expiration_estimator.dart';
 import '../services/images/image_resolver.dart';
 import '../services/local_store.dart';
 
-/// Owns the kitchen inventory: the offline cache, demo seeding, and every
+/// Owns the kitchen inventory: the offline cache and every
 /// mutation (manual add, receipt import, cooking deductions).
 class InventoryNotifier extends Notifier<List<InventoryItem>> {
   late final LocalStore _store;
@@ -23,19 +23,6 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
   List<InventoryItem> build() {
     _store = ref.watch(localStoreProvider);
     final raw = _store.readList(LocalStore.kInventory);
-    if (raw.isEmpty && !_store.isSeeded) {
-      final seeded = DemoData.inventory();
-      // Persist after build completes — never assign `state` from build().
-      Future.microtask(() {
-        _store.writeList(
-          LocalStore.kInventory,
-          seeded.map((e) => e.toJson()).toList(),
-        );
-        _store.markSeeded();
-        _backfillImages();
-      });
-      return List.unmodifiable(seeded);
-    }
     Future.microtask(_backfillImages);
     return List.unmodifiable(raw.map(InventoryItem.fromJson));
   }

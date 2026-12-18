@@ -19,7 +19,7 @@ void main() {
     () async {
       AppConfig.networkImagesEnabled = false;
       addTearDown(() => AppConfig.networkImagesEnabled = true);
-      SharedPreferences.setMockInitialValues({LocalStore.kSeeded: true});
+      SharedPreferences.setMockInitialValues({});
       final store = LocalStore(await SharedPreferences.getInstance());
       await store.writeList(
         LocalStore.kInventory,

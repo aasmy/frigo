@@ -28,7 +28,7 @@ void main() {
       http.Response(jsonEncode({'text': text}), 200);
 
   Future<void> setup({bool online = true, int spent = 0}) async {
-    SharedPreferences.setMockInitialValues({LocalStore.kSeeded: true});
+    SharedPreferences.setMockInitialValues({});
     final store = LocalStore(await SharedPreferences.getInstance());
     await store.writeMap(
       LocalStore.kEntitlements,

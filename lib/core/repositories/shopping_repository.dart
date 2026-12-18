@@ -2,7 +2,6 @@ import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import '../config/demo_data.dart';
 import '../models/shopping_list_item.dart';
 import '../providers/service_providers.dart';
 import '../services/local_store.dart';
@@ -18,16 +17,6 @@ class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
   List<ShoppingListItem> build() {
     _store = ref.watch(localStoreProvider);
     final raw = _store.readList(LocalStore.kShopping);
-    if (raw.isEmpty && !_store.isSeeded) {
-      final seeded = DemoData.shoppingList();
-      Future.microtask(
-        () => _store.writeList(
-          LocalStore.kShopping,
-          seeded.map((e) => e.toJson()).toList(),
-        ),
-      );
-      return List.unmodifiable(seeded);
-    }
     return List.unmodifiable(raw.map(ShoppingListItem.fromJson));
   }
 

@@ -30,7 +30,7 @@ flutter analyze
   ever reappears: kill stray `java` / `KotlinCompileDaemon` processes, then
   `flutter clean` and delete `build/`, `android/.gradle/`, `.dart_tool/`.
 
-First launch seeds a realistic demo kitchen (see `core/config/demo_data.dart`).
+New kitchens start empty. Try a sample receipt from Scan, or load sample items under Profile → Manage local data in a debug build.
 
 ## Architecture
 
@@ -334,9 +334,7 @@ Profile → Ask Frigo. Available when a hosted provider is selected.
 
 Everything the user adds (inventory, receipts, shopping list, preferences,
 cooked-recipe history) is written to `SharedPreferences` via `LocalStore` on
-every mutation and reloaded on launch. The demo kitchen seeds **once** (a
-`demo_data_seeded` flag); after that the app never overwrites the user's data —
-clearing the kitchen and adding your own is permanent.
+every mutation and reloaded on launch. Clearing the kitchen leaves it empty.
 
 ## Shipping
 

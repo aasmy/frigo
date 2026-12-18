@@ -48,7 +48,7 @@ void main() {
     int used = 0,
     ReceiptPicker? picker,
   }) async {
-    SharedPreferences.setMockInitialValues({LocalStore.kSeeded: true});
+    SharedPreferences.setMockInitialValues({});
     final store = LocalStore(await SharedPreferences.getInstance());
     await store.writeMap(
       LocalStore.kEntitlements,
