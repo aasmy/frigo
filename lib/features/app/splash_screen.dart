@@ -18,9 +18,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await Future<void>.delayed(const Duration(milliseconds: 550));
-      if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       final onboarded = ref.read(preferencesProvider).onboardingComplete;
       context.go(onboarded ? Routes.home : Routes.onboarding);
     });
@@ -30,7 +29,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: const Center(child: FrigoWordmark(markSize: 64)),
+      body: const Center(child: FrigoLogo(size: 64)),
     );
   }
 }
