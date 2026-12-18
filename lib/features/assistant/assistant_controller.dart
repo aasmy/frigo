@@ -94,7 +94,11 @@ class AssistantController extends Notifier<List<ChatMessage>> {
 
     final conversation = _conversation;
     final history = _history();
-    final turns = [...state, user];
+    final retry =
+        state.length >= 3 &&
+        state.last.failed &&
+        state[state.length - 2].text == question;
+    final turns = [...(retry ? state.take(state.length - 2) : state), user];
     state = [
       ...turns,
       const ChatMessage(fromUser: false, text: '', pending: true),

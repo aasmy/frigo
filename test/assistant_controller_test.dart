@@ -108,6 +108,23 @@ void main() {
     },
   );
 
+  test(
+    'retry replaces a failed turn and spends only the delivered reply',
+    () async {
+      await setup();
+      reply = (_) async => http.Response('{}', 503);
+      await chat.send('lunch');
+      await chat.send('lunch');
+      expect(container.read(assistantProvider), hasLength(3));
+      expect(used(), 0);
+      reply = (_) async => ok('soup');
+      await chat.send(' lunch ');
+      expect(container.read(assistantProvider), hasLength(3));
+      expect(last().text, 'soup');
+      expect(used(), 1);
+    },
+  );
+
   test('only one pending question is sent and charged', () async {
     await setup();
     final delayed = Completer<http.Response>();
