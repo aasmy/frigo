@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/utils/haptics.dart';
 import '../paywall/paywall_screen.dart';
+import '../../shared/motion/motion.dart';
 import '../../shared/widgets/frigo_logo.dart';
 import 'assistant_controller.dart';
 
@@ -31,14 +32,21 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   void _send([String? preset]) {
     final t = (preset ?? _input.text).trim();
-    if (t.isEmpty) return;
+    if (t.isEmpty || ref.read(assistantProvider).last.pending) return;
     Haptics.light();
     _input.clear();
     ref.read(assistantProvider.notifier).send(t);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.animateTo(_scroll.position.maxScrollExtent + 240,
-            duration: AppMotion.base, curve: AppMotion.enter);
+      if (!mounted || !_scroll.hasClients) return;
+      final bottom = _scroll.position.maxScrollExtent;
+      if (reduceMotion(context)) {
+        _scroll.jumpTo(bottom);
+      } else {
+        _scroll.animateTo(
+          bottom,
+          duration: AppMotion.base,
+          curve: AppMotion.enter,
+        );
       }
     });
   }
@@ -56,7 +64,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         actions: [
           IconButton(
             tooltip: 'New chat',
-            onPressed: () => ref.read(assistantProvider.notifier).reset(),
+            onPressed: () {
+              _input.clear();
+              ref.read(assistantProvider.notifier).reset();
+            },
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -68,7 +79,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               child: ListView(
                 controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xl),
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.xl,
+                ),
                 children: [
                   for (final m in messages) _Bubble(message: m),
                   if (showPrompts) ...[
@@ -97,8 +112,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline,
-                        size: 16, color: AppColors.useSoon),
+                    const Icon(
+                      Icons.info_outline,
+                      size: 16,
+                      color: AppColors.useSoon,
+                    ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
@@ -143,13 +161,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           borderSide: BorderSide.none,
                         ),
                         contentPadding: EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.md,
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   IconButton.filled(
-                    onPressed: available ? () => _send() : null,
+                    tooltip: 'Send',
+                    onPressed: available && !messages.last.pending
+                        ? () => _send()
+                        : null,
                     style: IconButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       minimumSize: const Size(48, 48),
@@ -177,17 +200,20 @@ class _Bubble extends StatelessWidget {
 
     final bubble = Container(
       constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.78),
+        maxWidth: MediaQuery.of(context).size.width * 0.78,
+      ),
       padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md, vertical: AppSpacing.sm + 2),
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm + 2,
+      ),
       decoration: BoxDecoration(
         color: user
             ? AppColors.primary
             : message.failed
-                ? AppColors.expiredSoft
-                : message.quotaBlocked
-                    ? AppColors.primarySoft
-                    : AppColors.surface,
+            ? AppColors.expiredSoft
+            : message.quotaBlocked
+            ? AppColors.primarySoft
+            : AppColors.surface,
         borderRadius: BorderRadius.only(
           topLeft: const Radius.circular(16),
           topRight: const Radius.circular(16),
@@ -197,7 +223,9 @@ class _Bubble extends StatelessWidget {
         border: user ? null : Border.all(color: AppColors.divider),
       ),
       child: message.pending
-          ? const _Typing()
+          ? reduceMotion(context)
+                ? const Text('Waiting for a reply…')
+                : const _Typing()
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -217,8 +245,10 @@ class _Bubble extends StatelessWidget {
                         minimumSize: const Size(0, 32),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      onPressed: () => PaywallScreen.show(context,
-                          reason: PaywallReason.outOfAssistant),
+                      onPressed: () => PaywallScreen.show(
+                        context,
+                        reason: PaywallReason.outOfAssistant,
+                      ),
                       child: const Text('See Frigo Pro'),
                     ),
                   ),
@@ -229,8 +259,9 @@ class _Bubble extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
-        mainAxisAlignment:
-            user ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: user
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!user) ...[
@@ -251,9 +282,10 @@ class _Typing extends StatefulWidget {
 }
 
 class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
-        ..repeat();
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat();
 
   @override
   void dispose() {
@@ -276,7 +308,9 @@ class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
               child: Opacity(
                 opacity: 0.3 + 0.7 * (t < 0.5 ? t * 2 : (1 - t) * 2),
                 child: const CircleAvatar(
-                    radius: 3, backgroundColor: AppColors.textSecondary),
+                  radius: 3,
+                  backgroundColor: AppColors.textSecondary,
+                ),
               ),
             );
           }),

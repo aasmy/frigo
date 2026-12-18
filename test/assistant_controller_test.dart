@@ -1,0 +1,142 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:pantry_ai/core/config/app_config.dart';
+import 'package:pantry_ai/core/models/entitlements.dart';
+import 'package:pantry_ai/core/providers/service_providers.dart';
+import 'package:pantry_ai/core/repositories/entitlement_repository.dart';
+import 'package:pantry_ai/core/services/ai/llm_client.dart';
+import 'package:pantry_ai/core/services/ai/proxy_client.dart';
+import 'package:pantry_ai/core/services/frigo_api.dart';
+import 'package:pantry_ai/core/services/local_store.dart';
+import 'package:pantry_ai/features/assistant/assistant_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late ProviderContainer container;
+  late AssistantController chat;
+  late List<Map<String, dynamic>> requests;
+  late Future<http.Response> Function(String prompt) reply;
+  int used() => container.read(entitlementProvider).assistantRepliesUsed;
+  ChatMessage last() => container.read(assistantProvider).last;
+  http.Response ok(String text) =>
+      http.Response(jsonEncode({'text': text}), 200);
+
+  Future<void> setup({bool online = true, int spent = 0}) async {
+    SharedPreferences.setMockInitialValues({LocalStore.kSeeded: true});
+    final store = LocalStore(await SharedPreferences.getInstance());
+    await store.writeMap(
+      LocalStore.kEntitlements,
+      Entitlements(
+        assistantRepliesUsed: spent,
+        assistantDay: DateTime.now(),
+      ).toJson(),
+    );
+    requests = [];
+    reply = (question) async => ok('answer');
+    final api = FrigoApi(
+      Uri.parse('https://example.org'),
+      'install',
+      MockClient((request) {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        requests.add(body);
+        return reply(body['prompt'] as String);
+      }),
+    );
+    container = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        llmClientProvider.overrideWithValue(
+          online ? ProxyClient(api, AiProvider.gemini) : null,
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    chat = container.read(assistantProvider.notifier);
+  }
+
+  test(
+    'one successful reply spends the last allowance and blocks the next request',
+    () async {
+      const limit = AppConfig.freeAssistantRepliesPerDay;
+      await setup(spent: limit - 1);
+      await chat.send('  ');
+      await chat.send('Dinner?');
+      expect(used(), limit);
+      expect(last().text, 'answer');
+      await chat.send('Lunch?');
+      expect(last().quotaBlocked, isTrue);
+      expect(requests, hasLength(1));
+      expect(used(), limit);
+    },
+  );
+
+  test('offline chat spends nothing', () async {
+    await setup(online: false);
+    await chat.send('Dinner?');
+    expect(last().failed, isTrue);
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
+  test(
+    'failed questions stay out of later requests and cost no replies',
+    () async {
+      await setup();
+      reply = (prompt) async => switch (prompt) {
+        'failed' => http.Response('{}', 503),
+        'empty' => ok(' '),
+        _ => ok('answer'),
+      };
+      await chat.send('lunch');
+      await chat.send('failed');
+      expect(last().failed, isTrue);
+      await chat.send('empty');
+      expect(last().failed, isTrue);
+      expect(used(), 1);
+      await chat.send('dinner');
+      expect(used(), 2);
+      expect(requests.last['history'], [
+        {'role': 'user', 'text': 'lunch'},
+        {'role': 'model', 'text': 'answer'},
+      ]);
+    },
+  );
+
+  test('only one pending question is sent and charged', () async {
+    await setup();
+    final delayed = Completer<http.Response>();
+    reply = (_) => delayed.future;
+    final first = chat.send('lunch');
+    await chat.send('second');
+    expect(last().pending, isTrue);
+    expect(used(), 0);
+    delayed.complete(ok('soup'));
+    await first;
+    expect(requests, hasLength(1));
+    expect(last().text, 'soup');
+    expect(used(), 1);
+  });
+
+  for (final status in [200, 503]) {
+    test('reset ignores a late $status response in the next chat', () async {
+      await setup();
+      final delayed = Completer<http.Response>();
+      reply = (prompt) async =>
+          prompt == 'old' ? await delayed.future : ok('current');
+      final first = chat.send('old');
+      chat.reset();
+      await chat.send('new');
+      delayed.complete(http.Response('{"text":"old"}', status));
+      await first;
+      expect(last().text, 'current');
+      expect(container.read(assistantProvider), hasLength(3));
+      expect(used(), 1);
+    });
+  }
+}

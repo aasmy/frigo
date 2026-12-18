@@ -33,7 +33,8 @@ class ChatMessage {
 class AssistantController extends Notifier<List<ChatMessage>> {
   static const _greeting = ChatMessage(
     fromUser: false,
-    text: "Hi — I'm Frigo. Ask me what to cook, what's expiring, what to buy, "
+    text:
+        "Hi — I'm Frigo. Ask me what to cook, what's expiring, what to buy, "
         "or anything about the food in your kitchen.",
   );
 
@@ -44,77 +45,102 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     'Give me a 3-day dinner plan',
   ];
 
-  @override
-  List<ChatMessage> build() => const [_greeting];
+  int _conversation = 0;
 
-  void reset() => state = const [_greeting];
+  @override
+  List<ChatMessage> build() {
+    ref.onDispose(() => _conversation++);
+    return const [_greeting];
+  }
+
+  void reset() {
+    _conversation++;
+    state = const [_greeting];
+  }
 
   Future<void> send(String raw) async {
     final question = raw.trim();
-    if (question.isEmpty) return;
+    if (question.isEmpty || state.last.pending) return;
 
-    // The daily allowance is checked before the question is echoed, so a
-    // blocked message does not leave a dangling turn in the transcript.
-    if (!ref.read(entitlementProvider.notifier).consumeAssistantReply()) {
+    final user = ChatMessage(fromUser: true, text: question);
+    final client = ref.read(llmClientProvider);
+    if (client == null) {
       state = [
         ...state,
-        ChatMessage(fromUser: true, text: question),
+        user,
+        const ChatMessage(
+          fromUser: false,
+          failed: true,
+          text: 'Chat is unavailable in on-device mode.',
+        ),
+      ];
+      return;
+    }
+
+    if (!ref.read(entitlementProvider).rolled().canAskAssistant) {
+      state = [
+        ...state,
+        user,
         const ChatMessage(
           fromUser: false,
           quotaBlocked: true,
-          text: "That's today's free replies. They reset tomorrow, or Frigo "
+          text:
+              "That's today's free replies. They reset tomorrow, or Frigo "
               'Pro makes them unlimited.',
         ),
       ];
       return;
     }
 
+    final conversation = _conversation;
+    final history = _history();
+    final turns = [...state, user];
     state = [
-      ...state,
-      ChatMessage(fromUser: true, text: question),
+      ...turns,
       const ChatMessage(fromUser: false, text: '', pending: true),
     ];
 
-    final client = ref.read(llmClientProvider);
-    if (client == null) {
-      _replaceLast(const ChatMessage(
-        fromUser: false,
-        failed: true,
-        text: 'The AI assistant needs an AI provider. Pick one in Profile -> '
-            'AI assistant to start chatting.',
-      ));
-      return;
-    }
-
+    final String reply;
     try {
-      // Everything between the greeting and the just-added question + pending.
-      final prior = state.sublist(1, state.length - 2);
-      final history = <Map<String, String>>[
-        for (final m in prior.where((m) => !m.pending && !m.failed))
-          {'role': m.fromUser ? 'user' : 'model', 'text': m.text},
-      ];
-
-      final reply = await client.generateText(
+      reply = (await client.generateText(
         prompt: question,
         systemInstruction: _system(_kitchenContext()),
         history: history,
         timeout: const Duration(seconds: 40),
-      );
-      AiHealth.instance.recordSuccess(AiTask.assistant);
-      _replaceLast(ChatMessage(fromUser: false, text: reply));
+      )).trim();
+      if (reply.isEmpty) throw const FormatException('Empty reply.');
     } catch (e) {
+      if (conversation != _conversation) return;
       AiHealth.instance.recordFailure(AiTask.assistant, e);
-      _replaceLast(const ChatMessage(
-        fromUser: false,
-        failed: true,
-        text: "I couldn't reach the assistant just now. Try again in a moment.",
-      ));
+      state = [
+        ...turns,
+        const ChatMessage(
+          fromUser: false,
+          failed: true,
+          text:
+              "I couldn't reach the assistant. Try again in a moment. "
+              "This didn't count toward your daily replies.",
+        ),
+      ];
+      return;
     }
+
+    if (conversation != _conversation) return;
+    ref.read(entitlementProvider.notifier).consumeAssistantReply();
+    AiHealth.instance.recordSuccess(AiTask.assistant);
+    state = [...turns, ChatMessage(fromUser: false, text: reply)];
   }
 
-  void _replaceLast(ChatMessage m) {
-    if (state.isEmpty) return;
-    state = [...state.sublist(0, state.length - 1), m];
+  // Leave both sides of failed or blocked turns out of the next request.
+  List<Map<String, String>> _history() {
+    final history = <Map<String, String>>[];
+    for (var i = 2; i < state.length; i += 2) {
+      final answer = state[i];
+      if (answer.failed || answer.quotaBlocked || answer.pending) continue;
+      history.add({'role': 'user', 'text': state[i - 1].text});
+      history.add({'role': 'model', 'text': answer.text});
+    }
+    return history;
   }
 
   String _system(String context) => '''
@@ -135,9 +161,11 @@ $context''';
     final history = ref.read(recipeHistoryProvider);
 
     final b = StringBuffer();
-    b.writeln('Diet: ${prefs.diet.label}. '
-        'Avoids: ${prefs.excludedIngredients.isEmpty ? 'nothing' : prefs.excludedIngredients.join(', ')}. '
-        'Max cooking time: ${prefs.maxCookingTime.label}.');
+    b.writeln(
+      'Diet: ${prefs.diet.label}. '
+      'Avoids: ${prefs.excludedIngredients.isEmpty ? 'nothing' : prefs.excludedIngredients.join(', ')}. '
+      'Max cooking time: ${prefs.maxCookingTime.label}.',
+    );
     if (inv.isEmpty) {
       b.writeln('Inventory: empty.');
     } else {
@@ -147,12 +175,12 @@ $context''';
         final fresh = i.storageLocation.name == 'freezer'
             ? 'frozen'
             : days == null
-                ? 'no date'
-                : days < 0
-                    ? 'past its best'
-                    : days == 0
-                        ? 'use today'
-                        : '$days days left';
+            ? 'no date'
+            : days < 0
+            ? 'past its best'
+            : days == 0
+            ? 'use today'
+            : '$days days left';
         b.writeln('- ${i.displayName} — ${i.quantityLabel} — $fresh');
       }
     }
@@ -169,4 +197,5 @@ $context''';
 
 final assistantProvider =
     NotifierProvider<AssistantController, List<ChatMessage>>(
-        AssistantController.new);
+      AssistantController.new,
+    );
