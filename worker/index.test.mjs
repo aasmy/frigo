@@ -1,0 +1,102 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { handle } from './index.mjs'
+
+const id = '705656e8-81f4-44d0-8f41-787b11f4f7aa'
+const allowed = { limit: async () => ({ success: true }) }
+const env = {
+  INSTALL_LIMIT: allowed, NETWORK_LIMIT: allowed,
+  VISION_KEY: 'test-key', VISION_MODEL: 'vision',
+  TEXT_TOKEN: 'test-token', TEXT_MODEL: 'text',
+}
+const receipt = { prompt: 'eggs 2.50', format: 'json' }
+const image = { image: 'YWJj', mime: 'image/jpeg' }
+function request(path, input, install = id) {
+  return new Request('https://example.org/v1/' + path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json', 'X-Frigo-Install': install,
+      'CF-Connecting-IP': '192.0.2.1',
+    },
+    body: JSON.stringify(input),
+  })
+}
+
+test('sends only selected fields, with the secret in the upstream header', async () => {
+  for (const photo of [{}, image]) {
+    let sent
+    const result = await handle(request('vision', {
+      ...receipt, ...photo, url: 'https://other.example', tools: ['search'],
+    }), env, async (url, options) => {
+      sent = { url, ...options }
+      return Response.json({ candidates: [{ content: { parts: [{ text: '{}' }] } }] })
+    })
+    assert.deepEqual(await result.json(), { text: '{}' })
+    assert.equal(new URL(sent.url).hostname, 'generativelanguage.googleapis.com')
+    assert.equal(sent.headers['x-goog-api-key'], env.VISION_KEY)
+    assert.equal(sent.redirect, 'error')
+    assert.ok(!sent.url.includes(env.VISION_KEY))
+    assert.ok(!JSON.stringify(sent).includes(id))
+    const data = JSON.parse(sent.body)
+    assert.equal(data.tools, undefined)
+    const parts = data.contents[0].parts
+    assert.equal(parts.length, photo.image ? 2 : 1)
+    assert.equal(parts[1]?.inline_data.data, photo.image)
+  }
+})
+
+test('forwards chat turns and system context to the text provider', async () => {
+  const chat = { format: 'text', prompt: 'more', system: 'kitchen',
+    history: [{ role: 'user', text: 'hi' }, { role: 'model', text: 'hello' }] }
+  let sent
+  const result = await handle(request('text', chat), env, async (_, options) => {
+    sent = options
+    return Response.json({ choices: [{ message: { content: 'answer' } }] })
+  })
+  assert.equal(sent.headers.Authorization, 'Bearer ' + env.TEXT_TOKEN)
+  assert.deepEqual(JSON.parse(sent.body).messages.map(m => m.role),
+    ['system', 'user', 'assistant', 'user'])
+  assert.deepEqual(await result.json(), { text: 'answer' })
+})
+
+test('rejects unsupported routes, bodies, installation IDs and disabled providers', async () => {
+  let calls = 0
+  const send = () => { calls++ }
+  for (const [req, status] of [
+    [request('other', receipt), 404],
+    [request('vision', receipt, 'new'), 400],
+    [request('vision', { ...receipt, prompt: 'x'.repeat(65537) }), 400],
+    [request('text', { ...receipt, ...image }), 400],
+    [request('vision', { ...receipt, ...image, mime: 'text/html' }), 400],
+    [request('vision', { ...receipt, history: [{ role: 'system', text: 'x' }] }), 400],
+    [request('vision', null), 400],
+  ]) {
+    assert.equal((await handle(req, env, send)).status, status)
+  }
+  assert.equal((await handle(request('vision', receipt), {}, send)).status, 503)
+  assert.equal(calls, 0)
+})
+
+test('both providers share burst limits and neither can call upstream when blocked', async () => {
+  for (const [binding, key] of [['INSTALL_LIMIT', id], ['NETWORK_LIMIT', '192.0.2.1']]) {
+    const deny = { limit: async args => {
+      assert.equal(args.key, key)
+      return { success: false }
+    } }
+    for (const path of ['vision', 'text']) {
+      const result = await handle(request(path, receipt), { ...env, [binding]: deny },
+        () => { throw Error('unexpected request') })
+      assert.equal(result.status, 429)
+    }
+  }
+})
+
+test('upstream error bodies and failures stay private', async () => {
+  for (const status of [200, 403, 429, 500]) {
+    const result = await handle(request('vision', receipt), env,
+      async () => new Response('private upstream error', { status }))
+    assert.equal(result.status, status === 429 ? 429 : 502)
+    assert.equal(await result.text(), '{}')
+    assert.equal(result.headers.get('Cache-Control'), 'no-store')
+  }
+})

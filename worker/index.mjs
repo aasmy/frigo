@@ -1,0 +1,125 @@
+const maxImage = 8 * 1024 * 1024 // 6 MiB after base64 decoding
+const maxText = 64 * 1024
+const installId = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
+
+function reply(status, data = {}) {
+  return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
+}
+
+async function readInput(request, vision) {
+  const max = maxText + (vision ? maxImage : 0)
+  if (!request.body || Number(request.headers.get('content-length')) > max) return
+  let size = 0
+  let raw = ''
+  const decoder = new TextDecoder()
+  for await (const chunk of request.body) {
+    size += chunk.byteLength
+    if (size > max) return
+    raw += decoder.decode(chunk, { stream: true })
+  }
+  const { prompt, format, system = '', history = [], image, mime } =
+    JSON.parse(raw + decoder.decode())
+  if (!['json', 'text'].includes(format) || typeof prompt !== 'string' ||
+      !prompt.trim() || typeof system !== 'string') return
+  if (!Array.isArray(history) || history.length > 20 ||
+      !history.every(h => ['user', 'model'].includes(h?.role) && typeof h.text === 'string')) return
+  if (prompt.length + system.length + history.reduce((n, h) => n + h.text.length, 0) > maxText) return
+  if (image !== undefined && (!vision || format !== 'json' ||
+      !['image/jpeg', 'image/png', 'image/webp'].includes(mime) ||
+      typeof image !== 'string' || image.length > maxImage ||
+      !image.length || image.length % 4 || /[^A-Za-z0-9+/=]/.test(image))) return
+  return { prompt, system, history, image, mime, json: format === 'json' }
+}
+
+function visionRequest({ prompt, system, history, image, mime, json }, env) {
+  const parts = [{ text: prompt }]
+  if (image) parts.push({ inline_data: { mime_type: mime, data: image } })
+  return {
+    url: 'https://generativelanguage.googleapis.com/v1beta/models/' +
+      encodeURIComponent(env.VISION_MODEL) + ':generateContent',
+    headers: { 'x-goog-api-key': env.VISION_KEY },
+    body: {
+      contents: [
+        ...history.map(({ role, text }) => ({ role, parts: [{ text }] })),
+        { role: 'user', parts },
+      ],
+      ...(system && { systemInstruction: { parts: [{ text: system }] } }),
+      generationConfig: {
+        temperature: json ? 0.2 : 0.6,
+        maxOutputTokens: json ? 8192 : 2048,
+        ...(json && { responseMimeType: 'application/json' }),
+      },
+    },
+    extract: data => data.candidates?.[0]?.content?.parts
+      ?.filter(p => !p.thought).map(p => p.text).join(''),
+  }
+}
+
+function textRequest({ prompt, system, history, json }, env) {
+  return {
+    url: 'https://router.huggingface.co/v1/chat/completions',
+    headers: { Authorization: 'Bearer ' + env.TEXT_TOKEN },
+    body: {
+      model: env.TEXT_MODEL,
+      messages: [
+        ...(system ? [{ role: 'system', content: system }] : []),
+        ...history.map(h => ({
+          role: h.role === 'model' ? 'assistant' : 'user', content: h.text,
+        })),
+        { role: 'user', content: prompt },
+      ],
+      temperature: json ? 0.1 : 0.6,
+      max_tokens: json ? 4096 : 2048,
+      ...(json && { response_format: { type: 'json_object' } }),
+    },
+    extract: data => data.choices?.[0]?.message?.content,
+  }
+}
+
+export async function handle(request, env, send = fetch) {
+  const { pathname } = new URL(request.url)
+  const vision = pathname === '/v1/vision'
+  if (!vision && pathname !== '/v1/text') return reply(404)
+  if (request.method !== 'POST') return reply(405)
+  if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return reply(415)
+  const id = request.headers.get('x-frigo-install')
+  if (!installId.test(id)) return reply(400)
+  if (vision ? !env.VISION_KEY || !env.VISION_MODEL : !env.TEXT_TOKEN || !env.TEXT_MODEL) {
+    return reply(503)
+  }
+
+  // The installation ID can be reset. Also limit bursts from the same network.
+  const network = request.headers.get('CF-Connecting-IP') || 'unknown'
+  if (!(await env.NETWORK_LIMIT.limit({ key: network })).success ||
+      !(await env.INSTALL_LIMIT.limit({ key: id })).success) return reply(429)
+
+  let input
+  try {
+    input = await readInput(request, vision)
+  } catch {
+    return reply(400)
+  }
+  if (!input) return reply(400)
+  const upstream = vision ? visionRequest(input, env) : textRequest(input, env)
+  try {
+    const response = await send(upstream.url, {
+      method: 'POST',
+      redirect: 'error',
+      headers: { ...upstream.headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(upstream.body),
+      signal: AbortSignal.timeout(input.image ? 115000 : 38000),
+    })
+    if (!response.ok) return reply(response.status === 429 ? 429 : 502)
+    const text = upstream.extract(await response.json())
+    if (typeof text !== 'string' || !text.trim()) return reply(502)
+    return reply(200, { text })
+  } catch {
+    return reply(502)
+  }
+}
+
+export default {
+  fetch(request, env) {
+    return handle(request, env)
+  },
+}
