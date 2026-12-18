@@ -96,8 +96,6 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                   widget.reason == PaywallReason.outOfScans
                       ? FrigoArt.emptyKitchen
                       : FrigoArt.scanSuccess,
-                  height: 180,
-                  width: double.infinity,
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),

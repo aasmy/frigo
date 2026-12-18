@@ -327,19 +327,14 @@ reduce-motion setting on.
 
 ### Illustrations
 
-`assets/illustrations/` — eight scenes drawn for Frigo, composed the way
-editorial illustration is: a **full-bleed muted colour block with the character
-cropped by the frame**, not a small figure floating on white. One character
-system across the set, varied hair, skin tones and clothing, and a desaturated
-earthy palette (sage, clay, dusty blue, sand) rather than saturated UI colours.
+`assets/illustrations/` holds eight original scenes with the paper grain baked
+into each WebP. Onboarding uses 4:3 portraits. Empty states, scan success and
+the recipe connection error use wider 16:9 compositions. Each scene is 400
+logical pixels wide, with matching 2x and 3x assets for denser displays.
 
-Line work matters to the style — hair strands and fabric folds are drawn as
-thin strokes over the flat shapes, which is what stops it reading as clip art.
-
-**Grain:** `flutter_svg` cannot render SVG filters, so the paper texture is a
-128px tileable PNG composited over the SVG in `FrigoIllustration`, inside a
-`RepaintBoundary`. `test/motion_and_art_test.dart` asserts no scene uses a
-filter or a remote `xlink:href`, so the set stays renderable and offline-safe.
+`FrigoIllustration` keeps the aspect ratio and sizes the decode to the panel.
+`test/motion_and_art_test.dart` loads each density from the app bundle and
+checks the decoded dimensions.
 
 ### Reminders
 

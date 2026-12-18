@@ -191,13 +191,14 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     RecipeCardSkeleton(),
                   ],
                 ),
-                error: (e, _) => EmptyState(
-                  art: FrigoArt.emptyRecipes,
-                  icon: Icons.restaurant_menu_outlined,
-                  title: 'Nothing to suggest yet',
-                  message: '$e',
-                  actionLabel: 'Scan a receipt',
-                  onAction: () => context.push(Routes.scan),
+                error: (_, _) => EmptyState(
+                  art: FrigoArt.offline,
+                  icon: Icons.wifi_off_rounded,
+                  title: "Couldn't load recipes",
+                  message: 'Check your connection and try again. '
+                      'Your groceries are saved on this device.',
+                  actionLabel: 'Try again',
+                  onAction: () => ref.invalidate(recipeSuggestionsProvider),
                 ),
                 data: (all) {
                   final recipes = all.where(_filter.matches).toList();

@@ -49,6 +49,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   void _next() {
     if (_page < _slides.length) {
+      if (reduceMotion(context)) {
+        _pager.jumpToPage(_page + 1);
+        return;
+      }
       _pager.nextPage(
           duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
     }
@@ -92,7 +96,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               children: [
                 for (var i = 0; i < total; i++)
                   AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
+                    duration: reduceMotion(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 200),
                     margin: const EdgeInsets.all(3),
                     height: 6,
                     width: i == _page ? 20 : 6,
@@ -127,33 +133,35 @@ class _Slide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FadeSlideIn(
-            offset: 18,
-            child: FrigoIllustration(art, height: 260, width: double.infinity),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          FadeSlideIn(
-            index: 2,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: text.displaySmall),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  body,
-                  style:
-                      text.bodyLarge?.copyWith(color: AppColors.textSecondary),
-                ),
-              ],
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FadeSlideIn(
+              offset: 18,
+              child: FrigoIllustration(art),
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.xl),
+            FadeSlideIn(
+              index: 2,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: text.displaySmall),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    body,
+                    style:
+                        text.bodyLarge?.copyWith(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

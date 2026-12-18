@@ -81,7 +81,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                       icon: Icons.shopping_cart_outlined,
                       title: 'Your list is empty',
                       message:
-                          'Add items above, send missing recipe ingredients from a recipe, or scan a receipt to keep your kitchen up to date.',
+                          'Type an item above to start your shopping list.',
                     )
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0,

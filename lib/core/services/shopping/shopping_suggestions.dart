@@ -30,6 +30,9 @@ class ShoppingSuggestionEngine {
     required List<InventoryItem> inventory,
     required Set<String> alreadyListed,
   }) {
+    // An unstocked kitchen gives us no evidence of what needs replacing.
+    if (inventory.isEmpty) return const [];
+
     final have = inventory.map((i) => i.displayName.toLowerCase()).toList();
     bool inKitchen(String s) =>
         have.any((h) => h.contains(s) || s.contains(h));

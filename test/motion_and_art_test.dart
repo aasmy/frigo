@@ -1,37 +1,35 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pantry_ai/shared/motion/motion.dart';
 import 'package:pantry_ai/shared/widgets/frigo_illustration.dart';
 
 void main() {
   group('illustrations', () {
-    test('every FrigoArt has a file on disk', () {
-      for (final art in FrigoArt.values) {
-        expect(File(art.path).existsSync(), isTrue,
-            reason: 'missing asset: ${art.path}');
-      }
-    });
-
-    test('every illustration is valid, self-contained SVG', () {
-      for (final art in FrigoArt.values) {
-        final svg = File(art.path).readAsStringSync();
-        expect(svg.trimLeft(), startsWith('<svg'), reason: art.path);
-        expect(svg.trimRight(), endsWith('</svg>'), reason: art.path);
-        // flutter_svg cannot render filters, and a remote href would mean the
-        // scene silently breaks offline.
-        expect(svg, isNot(contains('<filter')), reason: art.path);
-        expect(svg, isNot(contains('http://www.w3.org/1999/xlink')),
-            reason: art.path);
-      }
-    });
-
-    test('assets/illustrations is declared in pubspec', () {
-      final pubspec = File('pubspec.yaml').readAsStringSync();
-      expect(pubspec, contains('assets/illustrations/'));
-    });
+    TestWidgetsFlutterBinding.ensureInitialized();
+    for (final scale in [1.0, 2.0, 3.0]) {
+      test('every scene decodes at ${scale}x with its intended crop', () async {
+        final config = ImageConfiguration(devicePixelRatio: scale);
+        for (final art in FrigoArt.values) {
+          final key = await AssetImage(art.path).obtainKey(config);
+          expect(key.scale, scale, reason: art.path);
+          final bytes = await rootBundle.load(key.name);
+          final codec = await ui.instantiateImageCodec(bytes.buffer.asUint8List(
+            bytes.offsetInBytes,
+            bytes.lengthInBytes,
+          ));
+          final image = (await codec.getNextFrame()).image;
+          expect(image.width, 400 * scale, reason: key.name);
+          expect(image.width / image.height, art.aspectRatio, reason: key.name);
+          image.dispose();
+          codec.dispose();
+        }
+      });
+    }
   });
 
   group('reduce motion', () {

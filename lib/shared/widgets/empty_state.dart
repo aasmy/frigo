@@ -34,7 +34,7 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.xxl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -42,7 +42,7 @@ class EmptyState extends StatelessWidget {
             FadeSlideIn(
               offset: 10,
               child: art != null
-                  ? FrigoIllustration(art!, height: 170)
+                  ? FrigoIllustration(art!)
                   : Container(
                       height: 72,
                       width: 72,

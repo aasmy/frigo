@@ -58,7 +58,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       ),
       body: SafeArea(
         child: AnimatedSwitcher(
-          duration: AppMotion.base,
+          duration: reduceMotion(context) ? Duration.zero : AppMotion.base,
           switchInCurve: AppMotion.enter,
           transitionBuilder: (child, anim) => FadeTransition(
             opacity: anim,
@@ -282,38 +282,39 @@ class _QuotaView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final ent = ref.watch(entitlementProvider);
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const FrigoIllustration(FrigoArt.emptyKitchen,
-              height: 190, width: double.infinity),
-          const SizedBox(height: AppSpacing.lg),
-          Text("That's this month's AI scans",
-              style: text.headlineMedium, textAlign: TextAlign.center),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Your kitchen, reminders and recipes all keep working. '
-            'Scans reset on the 1st.',
-            style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          PrimaryButton(label: 'See options', onPressed: onUpgrade),
-          const SizedBox(height: AppSpacing.sm),
-          SecondaryButton(
-            label: 'Add items by hand instead',
-            onPressed: () => context.pop(),
-          ),
-          if (ent.bonusScans > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.md),
-              child: Text('${ent.bonusScans} bonus scans available',
-                  style: text.labelMedium, textAlign: TextAlign.center),
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const FrigoIllustration(FrigoArt.emptyKitchen),
+            const SizedBox(height: AppSpacing.lg),
+            Text("That's this month's AI scans",
+                style: text.headlineMedium, textAlign: TextAlign.center),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Your kitchen, reminders and recipes all keep working. '
+              'Scans reset on the 1st.',
+              style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
+              textAlign: TextAlign.center,
             ),
-        ],
+            const SizedBox(height: AppSpacing.xl),
+            PrimaryButton(label: 'See options', onPressed: onUpgrade),
+            const SizedBox(height: AppSpacing.sm),
+            SecondaryButton(
+              label: 'Add items by hand instead',
+              onPressed: () => context.pop(),
+            ),
+            if (ent.bonusScans > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.md),
+                child: Text('${ent.bonusScans} bonus scans available',
+                    style: text.labelMedium, textAlign: TextAlign.center),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -333,40 +334,51 @@ class _SuccessView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Center(child: SuccessCheck(size: 84)),
-          const SizedBox(height: AppSpacing.lg),
-          FadeSlideIn(
-            index: 4,
-            child: Column(
-              children: [
-                // The count ticks up, so the number is the thing you notice.
-                AnimatedCounter(
-                  addedCount,
-                  suffix: ' item${addedCount == 1 ? '' : 's'} added',
-                  style: text.headlineMedium,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'From your $merchant receipt. Freshness estimates are in place.',
-                  style:
-                      text.bodyMedium?.copyWith(color: AppColors.textSecondary),
-                  textAlign: TextAlign.center,
-                ),
-              ],
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const FrigoIllustration(FrigoArt.scanSuccess),
+            const SizedBox(height: AppSpacing.lg),
+            FadeSlideIn(
+              index: 4,
+              child: Column(
+                children: [
+                  // The count ticks up, so the number is the thing you notice.
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const SuccessCheck(size: 28),
+                      const SizedBox(width: AppSpacing.sm),
+                      Flexible(
+                        child: AnimatedCounter(
+                          addedCount,
+                          suffix: ' item${addedCount == 1 ? '' : 's'} added',
+                          style: text.headlineMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'From your $merchant receipt. Freshness estimates are in place.',
+                    style:
+                        text.bodyMedium?.copyWith(color: AppColors.textSecondary),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          FadeSlideIn(
-            index: 7,
-            child: PrimaryButton(label: 'See my kitchen', onPressed: onDone),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.xl),
+            FadeSlideIn(
+              index: 7,
+              child: PrimaryButton(label: 'See my kitchen', onPressed: onDone),
+            ),
+          ],
+        ),
       ),
     );
   }

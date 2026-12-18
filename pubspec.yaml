@@ -46,7 +46,6 @@ dependencies:
   cached_network_image: ^3.4.1
   google_mlkit_text_recognition: ^0.17.1
   flutter_slidable: ^4.0.3
-  flutter_svg: ^2.2.1
   google_mobile_ads: ^9.1.0
   app_tracking_transparency: ^2.0.6
   in_app_purchase: ^3.2.4
