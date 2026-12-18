@@ -22,9 +22,7 @@ class InventoryItemTile extends StatelessWidget {
     final status = item.status;
     final urgent =
         status == FreshnessStatus.useSoon || status == FreshnessStatus.expired;
-    final quantity = item.unit == 'piece' && item.quantity != 1
-        ? '${item.quantityLabel}s'
-        : item.quantityLabel;
+    final quantity = item.quantityLabel;
     final label = status == FreshnessStatus.expired
         ? 'Past estimate'
         : item.daysLeftLabel;

@@ -48,6 +48,7 @@ class Fmt {
     final q = value != 0 && value.abs() < .001
         ? value.toString()
         : value.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
+    if (unit == 'piece' && value > 1) return '$q pieces';
     return unit.isEmpty ? q : '$q $unit';
   }
 }

@@ -1,135 +1,249 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/receipt_item.dart';
+import '../../core/repositories/inventory_repository.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/utils/formatting.dart';
-import '../../shared/widgets/primary_button.dart';
+import '../../shared/motion/motion.dart';
 import '../../shared/widgets/receipt_item_row.dart';
+import '../../shared/widgets/receipt_photo.dart';
+import '../inventory/edit_item_sheet.dart';
 import 'controller/scan_controller.dart';
 
-/// Editable review of what the AI pulled off the receipt. Nothing enters the
-/// kitchen until the user taps the button at the bottom.
-class ReceiptConfirmationScreen extends ConsumerWidget {
+class ReceiptConfirmationScreen extends ConsumerStatefulWidget {
   const ReceiptConfirmationScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ReceiptConfirmationScreen> createState() => _ReviewState();
+}
+
+class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
+  bool compare = false;
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(scanControllerProvider);
     if (state is! ScanReview) return const SizedBox.shrink();
-
     final controller = ref.read(scanControllerProvider.notifier);
     final draft = state.draft;
-    final foodRows = draft.items.where((i) => i.isFood).toList();
-    final nonFoodRows = draft.items.where((i) => !i.isFood).toList();
-    final addCount = foodRows.where((i) => i.included).length;
+    final food = draft.items.where((i) => i.isFood).toList();
+    final other = draft.items.where((i) => !i.isFood).toList();
+    final count = food.where((i) => i.included).length;
     final text = Theme.of(context).textTheme;
+    ref.watch(inventoryProvider);
+    final inventory = ref.read(inventoryProvider.notifier);
+
+    final matches = <String, String>{};
+    for (final item in food) {
+      final existing = inventory
+          .matching(item.normalizedName)
+          .take(2)
+          .map((match) => match.quantityLabel)
+          .join(' + ');
+      if (existing.isNotEmpty) matches[item.id] = existing;
+    }
+    Widget line(ReceiptItem item) {
+      return ReceiptItemRow(
+        key: ValueKey(item.id),
+        item: item,
+        existing: compare || matches.length <= 2 ? matches[item.id] : null,
+        onChanged: controller.updateItem,
+        onEdit: () async {
+          final result = await showModalBottomSheet<ReceiptItem>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            sheetAnimationStyle: reduceMotion(context)
+                ? AnimationStyle.noAnimation
+                : null,
+            builder: (context) => SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: ItemEditor.review(item, draft.purchaseDate),
+              ),
+            ),
+          );
+          if (result != null && context.mounted) controller.updateItem(result);
+        },
+      );
+    }
 
     return Column(
       children: [
         Expanded(
           child: ListView(
-            padding: EdgeInsets.zero,
+            padding: const EdgeInsets.only(bottom: 18),
             children: [
-              if (!kIsWeb && draft.imagePath != null && File(draft.imagePath!).existsSync())
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
-                  child: ClipRRect(
-                    borderRadius: AppRadii.cardMd,
-                    child: Image.file(
-                      File(draft.imagePath!),
-                      cacheWidth: (MediaQuery.sizeOf(context).width *
-                              MediaQuery.devicePixelRatioOf(context)).ceil(),
-                      height: 140,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 18, 12, 12),
+                decoration: const BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.only(
+                    bottomRight: Radius.circular(42),
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md,
-                    AppSpacing.lg, AppSpacing.sm),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Detected items · $addCount',
-                        style: text.headlineMedium),
-                    const SizedBox(height: AppSpacing.xs),
-                    GestureDetector(
-                      onTap: () => _editMerchant(context, controller, draft.merchant),
-                      child: Row(
-                        children: [
-                          Text(
-                            '${draft.merchant}  ·  ${Fmt.date(draft.purchaseDate)}',
-                            style: text.bodyMedium
-                                ?.copyWith(color: AppColors.textSecondary),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            onTap: () =>
+                                _store(context, controller, draft.merchant),
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    draft.merchant,
+                                    style: AppTypography.display(36),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                const Icon(CupertinoIcons.pencil, size: 20),
+                              ],
+                            ),
                           ),
-                          const SizedBox(width: 4),
-                          const Icon(Icons.edit_outlined,
-                              size: 14, color: AppColors.textTertiary),
-                        ],
-                      ),
+                        ),
+                        ReceiptPhoto(draft.imagePath),
+                      ],
+                    ),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                      onPressed: () async {
+                        final now = DateTime.now();
+                        final initial = draft.purchaseDate.isAfter(now)
+                            ? now
+                            : draft.purchaseDate;
+                        final date = await showDatePicker(
+                          context: context,
+                          helpText: 'Purchase date',
+                          initialDate: initial,
+                          firstDate: DateTime(initial.year - 10),
+                          lastDate: now,
+                        );
+                        if (context.mounted && date != null) {
+                          controller.setPurchaseDate(date);
+                        }
+                      },
+                      icon: const Icon(CupertinoIcons.calendar, size: 18),
+                      label: Text(Fmt.date(draft.purchaseDate)),
                     ),
                   ],
                 ),
               ),
-              // Falling back to the offline parser is silent by design; say so
-              // here, because the user is about to trust this list.
               if (state.fellBack)
-                _OfflineBanner(onRetry: controller.retry),
-              if (state.duplicates.isNotEmpty)
-                _DuplicateBanner(duplicates: state.duplicates),
-              const SizedBox(height: AppSpacing.sm),
-              _RowGroup(
-                rows: foodRows,
-                onChanged: controller.updateItem,
-                onDelete: controller.removeItem,
+                Container(
+                  color: AppColors.useSoonSoft,
+                  padding: const EdgeInsets.fromLTRB(20, 12, 16, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Read on this device. No AI scan used.',
+                          style: text.bodyMedium,
+                        ),
+                      ),
+                      if (!state.edited)
+                        TextButton(
+                          onPressed: controller.retry,
+                          child: const Text('Retry'),
+                        ),
+                    ],
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Groceries',
+                        style: AppTypography.display(26),
+                      ),
+                    ),
+                    AnimatedCounter(
+                      count,
+                      suffix: ' of ${food.length} selected',
+                      style: text.labelMedium,
+                    ),
+                  ],
+                ),
               ),
-              if (nonFoodRows.isNotEmpty) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.lg,
-                      AppSpacing.xl, AppSpacing.lg, AppSpacing.sm),
-                  child: Text('Not added — looks non-food',
-                      style: text.labelMedium),
+              if (matches.length > 2)
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                  ),
+                  icon: Icon(
+                    compare
+                        ? CupertinoIcons.chevron_up
+                        : CupertinoIcons.chevron_down,
+                    size: 14,
+                  ),
+                  onPressed: () => setState(() => compare = !compare),
+                  label: Text(
+                    compare
+                        ? 'Hide kitchen quantities'
+                        : '${matches.length} already in your kitchen',
+                  ),
                 ),
-                _RowGroup(
-                  rows: nonFoodRows,
-                  onChanged: controller.updateItem,
-                  onDelete: controller.removeItem,
+              for (final item in food) line(item),
+              if (other.isNotEmpty) ...[
+                const Divider(),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 20, 20, 2),
+                  child: Text(
+                    'LEFT OFF YOUR LIST',
+                    style: AppTypography.caption,
+                  ),
                 ),
+                for (final item in other) line(item),
               ],
-              const SizedBox(height: AppSpacing.xxl),
             ],
           ),
         ),
-        _BottomBar(
-          label: 'Add $addCount ${addCount == 1 ? 'item' : 'items'} to Kitchen',
-          enabled: addCount > 0,
-          onPressed: () => controller.confirm(),
+        const Divider(height: 1),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: count > 0 ? controller.confirm : null,
+              child: Text(
+                count == 0
+                    ? 'Select groceries'
+                    : 'Add $count ${count == 1 ? 'item' : 'items'} to kitchen',
+              ),
+            ),
+          ),
         ),
       ],
     );
   }
 
-  Future<void> _editMerchant(
+  Future<void> _store(
     BuildContext context,
     ScanController controller,
     String current,
   ) async {
-    final ctrl = TextEditingController(text: current);
+    var name = current;
     final result = await showDialog<String>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Store'),
-        content: TextField(
-          controller: ctrl,
+      animationStyle: reduceMotion(context) ? AnimationStyle.noAnimation : null,
+      builder: (context) => AlertDialog(
+        title: const Text('Store name'),
+        content: TextFormField(
+          initialValue: name,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'Store name'),
+          onChanged: (s) => name = s,
+          onFieldSubmitted: (s) => Navigator.pop(context, s.trim()),
         ),
         actions: [
           TextButton(
@@ -137,153 +251,14 @@ class ReceiptConfirmationScreen extends ConsumerWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, ctrl.text.trim()),
+            onPressed: () => Navigator.pop(context, name.trim()),
             child: const Text('Save'),
           ),
         ],
       ),
     );
-    if (result != null && result.isNotEmpty) controller.setMerchant(result);
-  }
-}
-
-class _RowGroup extends StatelessWidget {
-  const _RowGroup({
-    required this.rows,
-    required this.onChanged,
-    required this.onDelete,
-  });
-
-  final List<ReceiptItem> rows;
-  final ValueChanged<ReceiptItem> onChanged;
-  final ValueChanged<String> onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: AppSpacing.screenH,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadii.cardLg,
-        boxShadow: AppColors.cardShadow,
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: AppSpacing.lg),
-            ReceiptItemRow(
-              item: rows[i],
-              onChanged: onChanged,
-              onDelete: () => onDelete(rows[i].id),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _OfflineBanner extends StatelessWidget {
-  const _OfflineBanner({required this.onRetry});
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(
-          AppSpacing.lg, AppSpacing.xs, AppSpacing.lg, AppSpacing.xs),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.useSoonSoft,
-        borderRadius: AppRadii.cardMd,
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.cloud_off_outlined,
-              size: 18, color: AppColors.useSoon),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              'Read on this device. Check the names before adding. '
-              'No AI scan used.',
-              style: text.labelMedium,
-            ),
-          ),
-          TextButton(onPressed: onRetry, child: const Text('Retry')),
-        ],
-      ),
-    );
-  }
-}
-
-class _DuplicateBanner extends StatelessWidget {
-  const _DuplicateBanner({required this.duplicates});
-  final List<DuplicateWarning> duplicates;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Container(
-      margin: AppSpacing.screenH,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.useSoonSoft,
-        borderRadius: AppRadii.cardMd,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.info_outline, size: 16, color: AppColors.useSoon),
-              const SizedBox(width: AppSpacing.sm),
-              Text('Already in your kitchen', style: text.titleSmall),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          for (final d in duplicates)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text('${d.name} — ${d.existingSummary.toLowerCase()}',
-                  style: text.labelMedium),
-            ),
-          const SizedBox(height: AppSpacing.xs),
-          Text('That\'s fine — just so you know.', style: text.labelSmall),
-        ],
-      ),
-    );
-  }
-}
-
-class _BottomBar extends StatelessWidget {
-  const _BottomBar({
-    required this.label,
-    required this.enabled,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool enabled;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        AppSpacing.md + MediaQuery.of(context).padding.bottom,
-      ),
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.divider)),
-      ),
-      child: PrimaryButton(
-        label: label,
-        onPressed: enabled ? onPressed : null,
-      ),
-    );
+    if (context.mounted && result != null && result.isNotEmpty) {
+      controller.setMerchant(result);
+    }
   }
 }

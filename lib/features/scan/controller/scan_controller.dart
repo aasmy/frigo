@@ -31,13 +31,6 @@ final receiptPickerProvider = Provider<ReceiptPicker>((ref) {
   };
 });
 
-/// A purchased row that looks like something already in the kitchen.
-class DuplicateWarning {
-  const DuplicateWarning({required this.name, required this.existingSummary});
-  final String name;
-  final String existingSummary;
-}
-
 sealed class ScanState {
   const ScanState();
 }
@@ -55,25 +48,24 @@ class ScanProcessing extends ScanState {
 class ScanReview extends ScanState {
   const ScanReview({
     required this.draft,
-    required this.duplicates,
+    this.edited = false,
     required this.hosted,
     required this.fellBack,
   });
   final bool hosted;
   final bool fellBack;
   final Receipt draft;
-  final List<DuplicateWarning> duplicates;
+  final bool edited;
 
   ScanReview copyWith({Receipt? draft}) => ScanReview(
     draft: draft ?? this.draft,
-    duplicates: duplicates,
+    edited: true,
     hosted: hosted,
     fellBack: fellBack,
   );
 }
 
-/// The free AI allowance is spent. Not an error: the scan simply needs either
-/// a rewarded ad or Pro, and the UI offers both.
+/// On-device scanning remains available after the monthly limit.
 class ScanQuotaExhausted extends ScanState {
   const ScanQuotaExhausted();
 }
@@ -118,7 +110,12 @@ class ScanController extends Notifier<ScanState> {
 
   Future<void> retry() async {
     final source = _source;
-    if (source == null || state is ScanProcessing) return;
+    final current = state;
+    if (source == null ||
+        current is ScanProcessing ||
+        (current is ScanReview && current.edited)) {
+      return;
+    }
     final demo = source == ScanSource.demo;
     final client = _localOnly ? null : ref.read(llmClientProvider);
     if (client != null && !ref.read(entitlementProvider).rolled().canAiScan) {
@@ -176,7 +173,6 @@ class ScanController extends Notifier<ScanState> {
       }
       state = ScanReview(
         draft: read.receipt,
-        duplicates: _findDuplicates(read.receipt),
         hosted: read.hosted,
         fellBack: client != null && !read.hosted,
       );
@@ -194,25 +190,6 @@ class ScanController extends Notifier<ScanState> {
     }
   }
 
-  List<DuplicateWarning> _findDuplicates(Receipt draft) {
-    final inventory = ref.read(inventoryProvider.notifier);
-    final warnings = <DuplicateWarning>[];
-    for (final item in draft.items.where((i) => i.isFood && i.included)) {
-      final matches = inventory.matching(item.normalizedName);
-      if (matches.isNotEmpty) {
-        final summary = matches.map((m) => m.quantityLabel).take(2).join(' + ');
-        warnings.add(
-          DuplicateWarning(
-            name: item.normalizedName,
-            existingSummary: 'You already have $summary',
-          ),
-        );
-      }
-    }
-    return warnings;
-  }
-
-  // --- confirmation-screen editing --------------------------------------------
   void updateItem(ReceiptItem updated) {
     final s = state;
     if (s is! ScanReview) return;
@@ -222,11 +199,14 @@ class ScanController extends Notifier<ScanState> {
     state = s.copyWith(draft: s.draft.copyWith(items: items));
   }
 
-  void removeItem(String id) {
+  void setPurchaseDate(DateTime date) {
     final s = state;
-    if (s is! ScanReview) return;
-    final items = s.draft.items.where((i) => i.id != id).toList();
-    state = s.copyWith(draft: s.draft.copyWith(items: items));
+    if (s is! ScanReview || date.isAfter(DateTime.now())) return;
+    state = s.copyWith(
+      draft: s.draft.copyWith(
+        purchaseDate: DateTime(date.year, date.month, date.day),
+      ),
+    );
   }
 
   void setMerchant(String value) {

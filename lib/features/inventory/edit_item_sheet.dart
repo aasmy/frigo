@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/models/enums.dart';
 import '../../core/models/inventory_item.dart';
+import '../../core/models/receipt_item.dart';
 import '../../core/repositories/inventory_repository.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/services/images/image_resolver.dart';
@@ -38,7 +39,21 @@ Future<void> showEditItemSheet(
 );
 
 class ItemEditor extends ConsumerStatefulWidget {
-  const ItemEditor({super.key, this.item});
+  const ItemEditor({super.key, this.item}) : line = null;
+
+  ItemEditor.review(ReceiptItem row, DateTime bought, {super.key})
+    : line = row,
+      item = InventoryItem(
+        id: row.id,
+        name: row.normalizedName,
+        category: row.category,
+        quantity: row.quantity,
+        unit: row.unit,
+        storageLocation: row.effectiveStorage,
+        purchaseDate: bought,
+        imageUrl: ImageResolver.instance.quick(row.normalizedName),
+      );
+  final ReceiptItem? line;
   final InventoryItem? item;
   @override
   ConsumerState<ItemEditor> createState() => _ItemEditorState();
@@ -50,6 +65,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
   late final _amount = TextEditingController(
     text: Fmt.quantity(widget.item?.quantity ?? 1, ''),
   );
+  late bool _isFood = widget.line?.isFood ?? true;
   bool get editing => widget.item != null;
 
   @override
@@ -61,7 +77,12 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
   void _save() {
     if (!_form.currentState!.validate()) return;
     final inventory = ref.read(inventoryProvider.notifier);
-    final previous = editing ? inventory.byId(widget.item!.id) : null;
+    final row = widget.line;
+    final previous = row != null
+        ? widget.item
+        : editing
+        ? inventory.byId(widget.item!.id)
+        : null;
     final quantity =
         previous != null && _amount.text == Fmt.quantity(previous.quantity, '')
         ? previous.quantity
@@ -74,6 +95,22 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
         ? FreshnessStatus.frozen
         : null;
     final unit = draft.unit.trim().isEmpty ? 'piece' : draft.unit.trim();
+    if (row != null) {
+      Navigator.pop(
+        context,
+        row.copyWith(
+          normalizedName: draft.name,
+          quantity: quantity,
+          unit: unit,
+          category: draft.category,
+          storageLocation: draft.storage,
+          isFood: _isFood,
+          included: _isFood && (!row.isFood || row.included),
+          confidence: 1,
+        ),
+      );
+      return;
+    }
     if (previous != null) {
       inventory.updateItem(
         previous.copyWith(
@@ -208,8 +245,8 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'MY KITCHEN',
+                              Text(
+                                widget.line?.rawName ?? 'MY KITCHEN',
                                 style: AppTypography.caption,
                               ),
                               const SizedBox(height: 7),
@@ -329,7 +366,18 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                           },
                         ),
                         const SizedBox(height: 20),
-                        if (draft.name.isNotEmpty)
+                        if (widget.line != null)
+                          SwitchListTile.adaptive(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('This is food'),
+                            subtitle: const Text(
+                              'Only food goes into your kitchen.',
+                            ),
+                            value: _isFood,
+                            onChanged: (value) =>
+                                setState(() => _isFood = value),
+                          )
+                        else if (draft.name.isNotEmpty)
                           Text(
                             draft.storage == StorageLocation.freezer
                                 ? 'Frozen items stay out of freshness reminders.'

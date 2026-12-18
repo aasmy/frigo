@@ -182,6 +182,10 @@ void main() {
       await scan.start(ScanSource.camera);
       expect(hostedCalls, 1);
       final row = (state() as ScanReview).draft.items.single;
+      expect(
+        row.copyWith(unit: 'piece', quantity: 3).quantityLabel,
+        '3 pieces',
+      );
       scan.updateItem(row.copyWith(included: false));
       await scan.confirm();
       expect(state(), isA<ScanReview>());
@@ -228,6 +232,33 @@ void main() {
         isTrue,
       );
       expect(hostedCalls, 0);
+    },
+  );
+
+  test(
+    'an edited fallback keeps corrections and does not spend a retry',
+    () async {
+      await setup();
+      unavailable = true;
+      await scan.start(ScanSource.camera);
+      final today = DateTime.now();
+      final day = DateTime(today.year, today.month, today.day - 2);
+      scan.setPurchaseDate(day);
+      scan.setPurchaseDate(today.add(const Duration(days: 2)));
+      scan.setMerchant('Market');
+      unavailable = false;
+      await scan.retry();
+      final review = state() as ScanReview;
+      expect(review.edited, isTrue);
+      expect(review.draft.merchant, 'Market');
+      expect(review.draft.purchaseDate, day);
+      expect(hostedCalls, 1);
+      await scan.confirm();
+      expect(
+        container.read(inventoryProvider).every((i) => i.purchaseDate == day),
+        isTrue,
+      );
+      expect(used(), 0);
     },
   );
 
