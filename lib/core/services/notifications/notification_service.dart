@@ -1,3 +1,4 @@
+import '../../models/enums.dart';
 import '../../models/inventory_item.dart';
 
 /// MVP notification surface.
@@ -30,7 +31,7 @@ class NotificationCopy {
 
   static String? expirySummary(List<InventoryItem> inventory) {
     final soon = inventory
-        .where((i) => (i.daysUntilExpiration ?? 999) <= 2)
+        .where((i) => i.status == FreshnessStatus.useSoon)
         .toList();
     if (soon.isEmpty) return null;
     if (soon.length == 1) {
@@ -47,7 +48,7 @@ class NotificationCopy {
 
   static String cookIdea(List<InventoryItem> inventory) {
     final soon = inventory
-        .where((i) => (i.daysUntilExpiration ?? 999) <= 2)
+        .where((i) => i.status == FreshnessStatus.useSoon)
         .map((i) => i.displayName.toLowerCase())
         .take(2)
         .toList();

@@ -1,274 +1,403 @@
-import 'dart:async';
-
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../core/models/enums.dart';
 import '../../core/models/inventory_item.dart';
-import '../../core/providers/service_providers.dart';
 import '../../core/repositories/inventory_repository.dart';
-import '../../core/services/ai/food_knowledge_base.dart';
-import '../../core/services/ai/text_normalizer.dart';
+import '../../core/routing/route_names.dart';
 import '../../core/services/images/image_resolver.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/utils/formatting.dart';
+import '../../shared/motion/motion.dart';
 import '../../shared/widgets/food_image.dart';
 import '../../shared/widgets/unit_field.dart';
+import 'item_draft.dart';
 
-/// One editor for an inventory item — used from the Kitchen swipe action and
-/// from the item detail page. Rewrites category / unit / storage / image live
-/// as the name is edited (unless the user has touched that field).
 Future<void> showEditItemSheet(
   BuildContext context,
   WidgetRef ref,
   InventoryItem item,
-) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (_) => _EditItemSheet(item: item),
+) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  sheetAnimationStyle: reduceMotion(context)
+      ? AnimationStyle.noAnimation
+      : null,
+  builder: (context) => SafeArea(
+    top: false,
+    child: Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: ItemEditor(item: item),
+    ),
+  ),
+);
+
+class ItemEditor extends ConsumerStatefulWidget {
+  const ItemEditor({super.key, this.item});
+  final InventoryItem? item;
+  @override
+  ConsumerState<ItemEditor> createState() => _ItemEditorState();
+}
+
+class _ItemEditorState extends ConsumerState<ItemEditor> {
+  late final draft = ItemDraft(widget.item);
+  final _form = GlobalKey<FormState>();
+  late final _amount = TextEditingController(
+    text: Fmt.quantity(widget.item?.quantity ?? 1, ''),
   );
-}
-
-class _EditItemSheet extends ConsumerStatefulWidget {
-  const _EditItemSheet({required this.item});
-  final InventoryItem item;
-
-  @override
-  ConsumerState<_EditItemSheet> createState() => _EditItemSheetState();
-}
-
-class _EditItemSheetState extends ConsumerState<_EditItemSheet> {
-  late final _name = TextEditingController(text: widget.item.displayName);
-  late final _qty =
-      TextEditingController(text: Fmt.quantity(widget.item.quantity, ''));
-  late String _unit;
-  late FoodCategory _category;
-  late StorageLocation _storage;
-  late String? _imageUrl;
-
-  Timer? _debounce;
-  String _lastInferred = '';
-  bool _inferring = false;
-  bool _touchedCategory = false;
-  bool _touchedUnit = false;
-  bool _touchedStorage = false;
-  bool _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _unit = widget.item.unit;
-    _category = widget.item.category;
-    _storage = widget.item.storageLocation;
-    _imageUrl = widget.item.imageUrl;
-  }
+  bool get editing => widget.item != null;
 
   @override
   void dispose() {
-    _debounce?.cancel();
-    _name.dispose();
-    _qty.dispose();
+    _amount.dispose();
     super.dispose();
   }
 
-  StorageLocation _storageFor(FoodCategory c) => switch (c) {
-        FoodCategory.meat || FoodCategory.frozen => StorageLocation.freezer,
-        FoodCategory.dairy || FoodCategory.produce => StorageLocation.fridge,
-        FoodCategory.bakery => StorageLocation.counter,
-        _ => StorageLocation.pantry,
-      };
-
-  void _onNameChanged(String v) {
-    setState(() {});
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 450), _infer);
-  }
-
-  Future<void> _infer() async {
-    final name = _name.text.trim();
-    if (name.length < 3 || name == _lastInferred) return;
-    _lastInferred = name;
-
-    final expanded =
-        ReceiptTextTools.expand(ReceiptTextTools.tokenize(name));
-    final local = FoodKnowledgeBase.recognise(expanded);
-    if (local != null) {
-      setState(() {
-        if (!_touchedCategory) _category = local.entry.category;
-        if (!_touchedUnit) _unit = local.entry.unit;
-        if (!_touchedStorage) _storage = _storageFor(local.entry.category);
-      });
-    }
-
-    setState(() => _inferring = true);
-    try {
-      final r = await ref.read(aiServiceProvider).normalizeName(name);
-      if (!mounted || _name.text.trim() != name) return;
-      setState(() {
-        if (!_touchedCategory) _category = r.category;
-        if (!_touchedUnit && r.unit.trim().isNotEmpty) _unit = r.unit.trim();
-        if (!_touchedStorage) _storage = _storageFor(r.category);
-      });
-      final url = await ImageResolver.instance.resolve(name);
-      if (mounted && url != null) setState(() => _imageUrl = url);
-    } catch (_) {
-      // keep the local guess
-    } finally {
-      if (mounted) setState(() => _inferring = false);
-    }
-  }
-
-  Future<void> _save() async {
-    setState(() => _saving = true);
-    final newName = _name.text.trim();
-    final base = newName.isEmpty ? widget.item.displayName : newName;
-    final image = _imageUrl ??
-        (newName != widget.item.displayName
-            ? await ImageResolver.instance.resolve(base)
-            : widget.item.imageUrl);
-
-    ref.read(inventoryProvider.notifier).updateItem(
-          widget.item.copyWith(
-            normalizedName: base,
-            name: base,
-            quantity: double.tryParse(_qty.text.trim()) ?? widget.item.quantity,
-            unit: _unit.trim().isEmpty ? widget.item.unit : _unit.trim(),
-            category: _category,
-            storageLocation: _storage,
-            imageUrl: image,
-            manualStatus: _storage == StorageLocation.freezer
-                ? FreshnessStatus.frozen
-                : (widget.item.manualStatus == FreshnessStatus.frozen
-                    ? null
-                    : widget.item.manualStatus),
-          ),
+  void _save() {
+    if (!_form.currentState!.validate()) return;
+    final inventory = ref.read(inventoryProvider.notifier);
+    final previous = editing ? inventory.byId(widget.item!.id) : null;
+    final quantity =
+        previous != null && _amount.text == Fmt.quantity(previous.quantity, '')
+        ? previous.quantity
+        : ItemDraft.amount(_amount.text)!;
+    final now = DateTime.now();
+    final url = draft.sameFood
+        ? previous?.imageUrl
+        : ImageResolver.instance.quick(draft.name);
+    final status = draft.storage == StorageLocation.freezer
+        ? FreshnessStatus.frozen
+        : null;
+    final unit = draft.unit.trim().isEmpty ? 'piece' : draft.unit.trim();
+    if (previous != null) {
+      inventory.updateItem(
+        previous.copyWith(
+          name: draft.sameFood ? previous.name : draft.name,
+          normalizedName: draft.name,
+          category: draft.category,
+          quantity: quantity,
+          unit: unit,
+          storageLocation: draft.storage,
+          imageUrl: url,
+          manualStatus: status,
+          estimatedExpirationDate: draft.estimate(now),
+        ),
+      );
+    } else if (!editing) {
+      inventory.addItem(
+        InventoryItem(
+          id: const Uuid().v4(),
+          name: draft.name,
+          category: draft.category,
+          quantity: quantity,
+          unit: unit,
+          storageLocation: draft.storage,
+          purchaseDate: now,
+          imageUrl: url,
+          manualStatus: status,
+          estimatedExpirationDate: draft.estimate(now),
+        ),
+      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('Added ${draft.name} to your kitchen')),
         );
-    if (mounted) Navigator.pop(context);
+    }
+    if (editing) {
+      Navigator.pop(context);
+    } else if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(Routes.kitchen);
+    }
+  }
+
+  Future<void> _pickCategory() async {
+    FocusScope.of(context).unfocus();
+    final selection = await showModalBottomSheet<FoodCategory>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      sheetAnimationStyle: reduceMotion(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          children: [
+            Text('Category', style: AppTypography.display(30)),
+            const SizedBox(height: 10),
+            for (final category in FoodCategory.values)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: FoodImage(
+                  name: '',
+                  category: category,
+                  framed: false,
+                  size: 40,
+                ),
+                title: Text(category.label),
+                selected: category == draft.category,
+                trailing: category == draft.category
+                    ? const Icon(CupertinoIcons.checkmark_alt)
+                    : null,
+                onTap: () => Navigator.pop(context, category),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && selection != null) {
+      setState(() => draft.chosenCategory = selection);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: EdgeInsets.only(
-        left: AppSpacing.lg,
-        right: AppSpacing.lg,
-        top: AppSpacing.sm,
-        bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.xl,
+    final date = draft.estimate(DateTime.now());
+    final wide =
+        MediaQuery.sizeOf(context).width >= 370 &&
+        MediaQuery.textScalerOf(context).scale(14) <= 15;
+    final qty = TextFormField(
+      controller: _amount,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: const InputDecoration(
+        labelText: 'Quantity',
+        errorMaxLines: 2,
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                FoodImage(
-                  name: _name.text.trim().isEmpty
-                      ? widget.item.displayName
-                      : _name.text.trim(),
-                  category: _category,
-                  imageUrl: _imageUrl,
-                  size: 56,
-                  radius: 14,
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(child: Text('Edit item', style: text.titleLarge)),
-                if (_inferring)
-                  const SizedBox(
-                    height: 16,
-                    width: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      validator: (s) =>
+          ItemDraft.amount(s ?? '') == null ? 'Enter more than 0' : null,
+      onTapOutside: (_) => FocusScope.of(context).unfocus(),
+    );
+    final unit = UnitField(
+      value: draft.unit,
+      onChanged: (v) => setState(() => draft.chosenUnit = v),
+    );
+    return Column(
+      mainAxisSize: editing ? MainAxisSize.min : MainAxisSize.max,
+      children: [
+        Flexible(
+          fit: editing ? FlexFit.loose : FlexFit.tight,
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Form(
+              key: _form,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      color: editing ? null : AppColors.primarySoft,
+                      borderRadius: const BorderRadius.only(
+                        bottomRight: Radius.circular(56),
+                      ),
+                    ),
+                    padding: EdgeInsets.fromLTRB(20, 0, 20, editing ? 2 : 16),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'MY KITCHEN',
+                                style: AppTypography.caption,
+                              ),
+                              const SizedBox(height: 7),
+                              Text(
+                                editing ? 'Edit item' : 'Add food',
+                                style: AppTypography.display(editing ? 32 : 39),
+                              ),
+                            ],
+                          ),
+                        ),
+                        FoodImage(
+                          name: '',
+                          category: draft.category,
+                          imageUrl: draft.sameFood
+                              ? widget.item?.imageUrl
+                              : ImageResolver.instance.quick(draft.name),
+                          photoPath: draft.sameFood
+                              ? widget.item?.photoPath
+                              : null,
+                          framed: false,
+                          size: editing ? 72 : 104,
+                          radius: 28,
+                        ),
+                      ],
+                    ),
                   ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: _name,
-              textCapitalization: TextCapitalization.words,
-              onChanged: _onNameChanged,
-              decoration: const InputDecoration(labelText: 'Name'),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _qty,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'Quantity'),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextFormField(
+                          initialValue: draft.name,
+                          textCapitalization: TextCapitalization.sentences,
+                          textInputAction: TextInputAction.next,
+                          onChanged: (v) => setState(() => draft.rename(v)),
+                          validator: (s) => s == null || s.trim().isEmpty
+                              ? 'Enter a food name'
+                              : null,
+                          decoration: const InputDecoration(
+                            labelText: 'Food name',
+                            hintText: 'e.g. Baby spinach',
+                          ),
+                          onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                        ),
+                        const SizedBox(height: 18),
+                        if (MediaQuery.textScalerOf(context).scale(14) >
+                            18) ...[
+                          qty,
+                          const SizedBox(height: 16),
+                          unit,
+                        ] else
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: qty),
+                              const SizedBox(width: 12),
+                              Expanded(child: unit),
+                            ],
+                          ),
+                        const SizedBox(height: 10),
+                        InkWell(
+                          onTap: _pickCategory,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Category',
+                                    style: text.bodyMedium,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    draft.category.label,
+                                    textAlign: TextAlign.end,
+                                    style: text.titleMedium,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const Icon(
+                                  CupertinoIcons.chevron_down,
+                                  size: 16,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const Divider(height: 1),
+                        const SizedBox(height: 24),
+                        const Text('STORED IN', style: AppTypography.caption),
+                        const SizedBox(height: 10),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final columns = wide ? 4 : 2;
+                            return Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final shelf in StorageLocation.values)
+                                  SizedBox(
+                                    width:
+                                        (constraints.maxWidth -
+                                            6 * (columns - 1)) /
+                                        columns,
+                                    child: _ShelfButton(
+                                      shelf: shelf,
+                                      selected: draft.storage == shelf,
+                                      onTap: () => setState(
+                                        () => draft.chosenStorage = shelf,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 20),
+                        if (draft.name.isNotEmpty)
+                          Text(
+                            draft.storage == StorageLocation.freezer
+                                ? 'Frozen items stay out of freshness reminders.'
+                                : date == null
+                                ? 'No freshness estimate yet.'
+                                : 'Estimated freshness until ${Fmt.date(date)}',
+                            style: text.bodyMedium,
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: UnitField(
-                    value: _unit,
-                    onChanged: (u) => setState(() {
-                      _unit = u;
-                      _touchedUnit = true;
-                    }),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text('Category', style: text.labelMedium),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final c in FoodCategory.values)
-                  ChoiceChip(
-                    label: Text(c.label),
-                    selected: _category == c,
-                    onSelected: (_) => setState(() {
-                      _category = c;
-                      _touchedCategory = true;
-                    }),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text('Storage', style: text.labelMedium),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.sm,
-              children: [
-                for (final s in StorageLocation.values)
-                  ChoiceChip(
-                    label: Text(s.label),
-                    avatar: Icon(s.icon, size: 16),
-                    selected: _storage == s,
-                    onSelected: (_) => setState(() {
-                      _storage = s;
-                      _touchedStorage = true;
-                    }),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _saving ? null : _save,
-                style:
-                    FilledButton.styleFrom(backgroundColor: AppColors.primary),
-                child: _saving
-                    ? const SizedBox(
-                        height: 18,
-                        width: 18,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Text('Save changes'),
+                ],
               ),
             ),
-          ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _save,
+              child: Text(editing ? 'Save changes' : 'Add to kitchen'),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ShelfButton extends StatelessWidget {
+  const _ShelfButton({
+    required this.shelf,
+    required this.selected,
+    required this.onTap,
+  });
+  final StorageLocation shelf;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final ink = selected ? AppColors.onPrimary : AppColors.textSecondary;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? AppColors.primary : AppColors.surfaceSunken,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              children: [
+                Icon(shelf.icon, size: 22, color: ink),
+                const SizedBox(height: 6),
+                Text(
+                  shelf.label,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

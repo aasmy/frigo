@@ -47,7 +47,11 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
       final url = await ImageResolver.instance.resolve(item.displayName);
       if (url == null) continue;
       final idx = state.indexWhere((e) => e.id == item.id);
-      if (idx == -1) continue; // removed meanwhile
+      if (idx == -1 ||
+          state[idx].displayName != item.displayName ||
+          state[idx].imageUrl != null) {
+        continue;
+      }
       final next = [...state];
       next[idx] = next[idx].copyWith(imageUrl: url);
       _write(next);

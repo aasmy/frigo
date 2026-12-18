@@ -45,9 +45,9 @@ class Fmt {
   }
 
   static String quantity(double value, String unit) {
-    final q = value == value.roundToDouble()
-        ? value.toStringAsFixed(0)
-        : value.toStringAsFixed(1);
+    final q = value != 0 && value.abs() < .001
+        ? value.toString()
+        : value.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
     return unit.isEmpty ? q : '$q $unit';
   }
 }

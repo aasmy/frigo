@@ -1,3 +1,4 @@
+import '../utils/formatting.dart';
 import 'enums.dart';
 
 /// A single food item the user has at home.
@@ -119,12 +120,7 @@ class InventoryItem {
     return 'Fresh';
   }
 
-  String get quantityLabel {
-    final q = quantity == quantity.roundToDouble()
-        ? quantity.toStringAsFixed(0)
-        : quantity.toStringAsFixed(1);
-    return unit.isEmpty ? q : '$q $unit';
-  }
+  String get quantityLabel => Fmt.quantity(quantity, unit);
 
   InventoryItem copyWith({
     String? name,

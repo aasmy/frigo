@@ -44,15 +44,16 @@ class _UnitFieldState extends State<UnitField> {
   void didUpdateWidget(UnitField old) {
     super.didUpdateWidget(old);
     if (widget.value != old.value &&
-        !UnitField.common.contains(widget.value) &&
         widget.value != _custom.text) {
-      _isCustom = widget.value.trim().isNotEmpty;
+      _isCustom = !UnitField.common.contains(widget.value) &&
+          widget.value.trim().isNotEmpty;
       _custom.text = _isCustom ? widget.value : '';
     }
   }
 
   @override
   void dispose() {
+    _customFocus.dispose();
     _custom.dispose();
     super.dispose();
   }
@@ -84,8 +85,10 @@ class _UnitFieldState extends State<UnitField> {
             if (v == null) return;
             if (v == _customKey) {
               setState(() => _isCustom = true);
-              WidgetsBinding.instance.addPostFrameCallback(
-                  (_) => FocusScope.of(context).requestFocus(_customFocus));
+              widget.onChanged(_custom.text.trim());
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _customFocus.requestFocus();
+              });
             } else {
               setState(() => _isCustom = false);
               widget.onChanged(v);
