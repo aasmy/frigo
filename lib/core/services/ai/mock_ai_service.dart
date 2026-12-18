@@ -112,8 +112,6 @@ class MockAiService implements AiService {
     required StorageLocation storage,
     bool opened = false,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-
     if (storage == StorageLocation.freezer) {
       return const ShelfLifeEstimate(
         estimatedDays: 120,

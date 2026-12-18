@@ -239,6 +239,7 @@ class ScanController extends Notifier<ScanState> {
     final s = state;
     if (s is! ScanReview) return;
     final draft = s.draft;
+    if (!draft.items.any((row) => row.isFood && row.included)) return;
 
     state = const ScanProcessing(
       message: 'Adding to your kitchen…',
@@ -249,7 +250,7 @@ class ScanController extends Notifier<ScanState> {
     final receipts = ref.read(receiptsProvider.notifier);
     final added = await ref
         .read(inventoryProvider.notifier)
-        .addFromReceipt(draft, hosted: s.hosted);
+        .addFromReceipt(draft);
     receipts.save(draft);
     if (generation != _generation) return;
 

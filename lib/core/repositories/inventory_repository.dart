@@ -97,11 +97,10 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
 
   void removeItem(String id) => _write(state.where((e) => e.id != id).toList());
 
-  /// Convert the confirmed, food, included rows of a receipt into inventory
-  /// items, estimating an expiration date for each (AI first, heuristic
-  /// fallback).
-  Future<int> addFromReceipt(Receipt receipt, {required bool hosted}) async {
-    final ai = ref.read(hosted ? aiServiceProvider : localAiProvider);
+  /// Saving a reviewed receipt never waits on a remote lookup. The image
+  /// widget resolves catalog misses when the new items become visible.
+  Future<int> addFromReceipt(Receipt receipt) async {
+    final ai = ref.read(localAiProvider);
     final rows = receipt.items.where((i) => i.included && i.isFood).toList();
     final additions = <InventoryItem>[];
 
@@ -122,7 +121,7 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
             estimatedDays: estimate,
           ),
           receiptId: receipt.id,
-          imageUrl: await ImageResolver.instance.resolve(row.normalizedName),
+          imageUrl: ImageResolver.instance.quick(row.normalizedName),
           manualStatus: row.effectiveStorage == StorageLocation.freezer
               ? FreshnessStatus.frozen
               : null,

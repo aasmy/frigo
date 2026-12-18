@@ -1,3 +1,4 @@
+import '../utils/formatting.dart';
 import 'enums.dart';
 
 /// One line extracted from a receipt by the AI pipeline, before the user
@@ -43,12 +44,7 @@ class ReceiptItem {
   StorageLocation get effectiveStorage =>
       storageLocation ?? _defaultStorageFor(category);
 
-  String get quantityLabel {
-    final q = quantity == quantity.roundToDouble()
-        ? quantity.toStringAsFixed(0)
-        : quantity.toStringAsFixed(1);
-    return unit.isEmpty ? q : '$q $unit';
-  }
+  String get quantityLabel => Fmt.quantity(quantity, unit);
 
   ReceiptItem copyWith({
     String? normalizedName,
@@ -90,6 +86,7 @@ class ReceiptItem {
         'unit': unit,
         'price': price,
         'is_food': isFood,
+        'included': included,
         'confidence': confidence,
         'storage_location': storageLocation?.name,
       };
@@ -104,6 +101,7 @@ class ReceiptItem {
         unit: json['unit'] as String? ?? '',
         price: (json['price'] as num?)?.toDouble(),
         isFood: json['is_food'] as bool? ?? true,
+        included: json['included'] as bool? ?? true,
         confidence: (json['confidence'] as num?)?.toDouble() ?? 0.5,
         storageLocation: json['storage_location'] == null
             ? null

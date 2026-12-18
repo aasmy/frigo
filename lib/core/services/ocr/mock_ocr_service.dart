@@ -15,7 +15,7 @@ class MockOcrService implements OcrService {
 WALMART
 SUPERCENTER
 STORE 3284  MANAGER TANYA
-08/24/2026  14:32
+{date}  14:32
 
 BNN ORG           1.28 F
 MLK 2% 4L         6.49 F
@@ -36,7 +36,7 @@ VISA             55.96
     '''
 COSTCO WHOLESALE
 #128 SEATTLE
-08/28/2026
+{date}
 
 96716 ORG SPRING MIX     6.99
 40483 ROTISSERIE CHICK   4.99
@@ -55,7 +55,7 @@ TOTAL                  131.05
     '''
 SAVE-ON-FOODS
 #2241  BURNABY BC
-2026-08-17  6:14 PM
+{date}  6:14 PM
 
 WHL WHT BREAD        3.29
 BUTTER SLTD 454G     5.49
@@ -82,7 +82,7 @@ DEBIT              55.68
       );
     }
     await Future<void>.delayed(latency);
-    final text = _samples[_cursor % _samples.length];
+    final text = _sample(_cursor % _samples.length);
     _cursor++;
     return OcrResult(
       rawText: text.trim(),
@@ -93,5 +93,10 @@ DEBIT              55.68
   /// Test hook: force a specific sample.
   void useSample(int index) => _cursor = index;
 
-  static String randomSample() => _samples[Random().nextInt(_samples.length)];
+  static String _sample(int index) {
+    final today = DateTime.now().toIso8601String().split('T').first;
+    return _samples[index].replaceFirst('{date}', today);
+  }
+
+  static String randomSample() => _sample(Random().nextInt(_samples.length));
 }

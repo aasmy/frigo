@@ -10,6 +10,9 @@ import 'package:pantry_ai/core/config/app_config.dart';
 import 'package:pantry_ai/core/models/entitlements.dart';
 import 'package:pantry_ai/core/providers/service_providers.dart';
 import 'package:pantry_ai/core/repositories/entitlement_repository.dart';
+import 'package:pantry_ai/core/repositories/inventory_repository.dart';
+import 'package:pantry_ai/core/repositories/receipt_repository.dart';
+import 'package:pantry_ai/core/models/receipt_item.dart';
 import 'package:pantry_ai/core/services/ai/llm_client.dart';
 import 'package:pantry_ai/core/services/ai/mock_ai_service.dart';
 import 'package:pantry_ai/core/services/ai/proxy_client.dart';
@@ -169,6 +172,62 @@ void main() {
       expect(hostedCalls, 2);
       expect(picks, hasLength(1));
       expect(used(), 1);
+    },
+  );
+
+  test(
+    'confirming a hosted read once adds the food without another request',
+    () async {
+      await setup();
+      await scan.start(ScanSource.camera);
+      expect(hostedCalls, 1);
+      final row = (state() as ScanReview).draft.items.single;
+      scan.updateItem(row.copyWith(included: false));
+      await scan.confirm();
+      expect(state(), isA<ScanReview>());
+      expect(container.read(receiptsProvider), isEmpty);
+      scan.updateItem(row.copyWith(quantity: .25));
+      await Future.wait([scan.confirm(), scan.confirm()]);
+      expect(container.read(inventoryProvider).single.quantity, .25);
+      expect(
+        container.read(receiptsProvider).single.items.single.quantity,
+        .25,
+      );
+      expect(hostedCalls, 1);
+      expect(used(), 1);
+    },
+  );
+
+  test(
+    'a sample starts today and only selected groceries reach the kitchen',
+    () async {
+      await setup();
+      await scan.start(ScanSource.demo);
+      final receipt = (state() as ScanReview).draft;
+      final now = DateTime.now();
+      expect(receipt.purchaseDate, DateTime(now.year, now.month, now.day));
+      final row = receipt.items.firstWhere((r) => r.isFood);
+      scan.updateItem(row.copyWith(included: false));
+      await scan.confirm();
+      final saved = container
+          .read(receiptsProvider)
+          .single
+          .items
+          .firstWhere((r) => r.id == row.id);
+      expect(ReceiptItem.fromJson(saved.toJson()).included, isFalse);
+      expect(
+        ReceiptItem.fromJson(saved.toJson()..remove('included')).included,
+        isTrue,
+      );
+      final items = container.read(inventoryProvider);
+      expect(items.length, receipt.foodItemCount - 1);
+      expect(
+        items.every(
+          (i) => i.receiptId == receipt.id && i.daysUntilExpiration! >= 0,
+        ),
+        isTrue,
+      );
+      expect(hostedCalls, 0);
     },
   );
 
