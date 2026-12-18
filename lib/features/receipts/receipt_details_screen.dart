@@ -1,143 +1,227 @@
-import 'dart:io';
-
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+import '../../core/models/receipt_item.dart';
 import '../../core/repositories/receipt_repository.dart';
+import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/utils/formatting.dart';
-import '../../shared/widgets/confirm_dialog.dart';
+import '../../shared/widgets/receipt_photo.dart';
 
 class ReceiptDetailsScreen extends ConsumerWidget {
   const ReceiptDetailsScreen({super.key, required this.receiptId});
-
   final String receiptId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(receiptsProvider);
-    final receipt = ref.read(receiptsProvider.notifier).byId(receiptId);
+    final history = ref.read(receiptsProvider.notifier);
+    final receipt = history.byId(receiptId);
     final text = Theme.of(context).textTheme;
-
     if (receipt == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('This receipt was deleted.')),
+        body: Center(
+          child: TextButton(
+            onPressed: () => context.go(Routes.receiptHistory),
+            child: const Text('See receipt history'),
+          ),
+        ),
       );
     }
-
-    final image = receipt.imagePath;
-    final hasImage = image != null && File(image).existsSync();
-
+    final currency = receipt.currency.trim().toUpperCase();
+    final formatter = NumberFormat.currency(
+      name: currency,
+      symbol: currency == 'USD' ? r'$' : '$currency ',
+    );
+    final priced = receipt.items.where((i) => i.price != null).length;
+    final added = receipt.items.where((i) => i.isFood && i.included).length;
     return Scaffold(
       appBar: AppBar(
-        title: Text(receipt.merchant),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.delete_outline, color: AppColors.expired),
-            onPressed: () async {
-              final ok = await confirmDestructive(
-                context,
-                title: 'Delete this receipt?',
-                message:
-                    'The receipt image and its extracted data will be removed. Items already in your kitchen stay.',
-              );
-              if (ok) {
-                ref.read(receiptsProvider.notifier).delete(receipt.id);
-                if (context.mounted) context.pop();
-              }
-            },
-          ),
-        ],
+        backgroundColor: AppColors.primarySoft,
+        title: const Text('PURCHASE', style: AppTypography.caption),
+        actions: [ReceiptPhoto(receipt.imagePath)],
       ),
       body: SafeArea(
+        top: false,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.only(bottom: 24),
           children: [
             Container(
-              height: 180,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceTint,
-                borderRadius: AppRadii.cardLg,
-                image: hasImage
-                    ? DecorationImage(
-                        image: FileImage(File(image)), fit: BoxFit.cover)
-                    : null,
-              ),
-              alignment: Alignment.center,
-              child: hasImage
-                  ? null
-                  : const Icon(Icons.receipt_long_outlined,
-                      size: 40, color: AppColors.textTertiary),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text('${receipt.merchant} · ${Fmt.date(receipt.purchaseDate)}',
-                style: text.titleMedium),
-            if (receipt.total != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(
-                    'Approx. total \$${receipt.total!.toStringAsFixed(2)}',
-                    style: text.labelMedium),
-              ),
-            const SizedBox(height: AppSpacing.lg),
-            Text('Purchased items', style: text.titleSmall),
-            const SizedBox(height: AppSpacing.sm),
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: AppRadii.cardLg,
-                border: Border.all(color: AppColors.divider),
-              ),
+              color: AppColors.primarySoft,
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 26),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (var i = 0; i < receipt.items.length; i++) ...[
-                    if (i > 0) const Divider(height: 1, indent: AppSpacing.lg),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg, vertical: AppSpacing.md),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  receipt.items[i].normalizedName,
-                                  style: text.bodyMedium?.copyWith(
-                                    color: receipt.items[i].isFood
-                                        ? AppColors.textPrimary
-                                        : AppColors.textTertiary,
-                                  ),
-                                ),
-                                Text(
-                                  '${receipt.items[i].quantityLabel}'
-                                  '${receipt.items[i].isFood ? '' : '  ·  non-food'}',
-                                  style: text.labelSmall,
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (receipt.items[i].price != null)
-                            Text('\$${receipt.items[i].price!.toStringAsFixed(2)}',
-                                style: text.labelMedium),
-                        ],
-                      ),
-                    ),
-                  ],
+                  Text(receipt.merchant, style: AppTypography.display(38)),
+                  const SizedBox(height: 10),
+                  Text(
+                    '${Fmt.date(receipt.purchaseDate)}   ·   $added ${added == 1 ? 'item' : 'items'} added',
+                    style: text.bodyMedium,
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Receipt images are used only to pull out grocery items. You can delete them any time.',
-              style: text.labelSmall,
+            const _Edge(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final item in receipt.items)
+                    _Line(
+                      item: item,
+                      price: item.price == null
+                          ? null
+                          : formatter.format(item.price!),
+                    ),
+                  if (receipt.total != null) ...[
+                    const SizedBox(height: 8),
+                    const Divider(),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 14,
+                      children: [
+                        Text('Items subtotal', style: text.titleMedium),
+                        Text(
+                          formatter.format(receipt.total!),
+                          style: AppTypography.display(
+                            28,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Based on $priced of ${receipt.items.length} scanned prices. The checkout total may differ.',
+                      style: text.labelMedium,
+                    ),
+                  ],
+                  const SizedBox(height: 28),
+                  TextButton.icon(
+                    onPressed: () {
+                      final messenger = ScaffoldMessenger.of(context);
+                      history.delete(receipt.id);
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go(Routes.receiptHistory);
+                      }
+                      messenger
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: const Text(
+                              'Receipt removed. Your groceries are unchanged.',
+                            ),
+                            action: SnackBarAction(
+                              label: 'Undo',
+                              textColor: AppColors.butter,
+                              onPressed: () => history.save(receipt),
+                            ),
+                          ),
+                        );
+                    },
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.expired,
+                    ),
+                    icon: const Icon(CupertinoIcons.trash, size: 19),
+                    label: const Text('Remove from history'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _Line extends StatelessWidget {
+  const _Line({required this.item, required this.price});
+  final ReceiptItem item;
+  final String? price;
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final flag = !item.isFood
+        ? 'Non-food'
+        : !item.included
+        ? 'Skipped'
+        : item.effectiveStorage.label;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item.normalizedName, style: text.titleSmall),
+                const SizedBox(height: 2),
+                Text(
+                  '${item.quantityLabel}  ·  $flag',
+                  style: text.labelMedium,
+                ),
+              ],
+            ),
+          ),
+          if (price != null) ...[
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                price!,
+                textAlign: TextAlign.end,
+                style: text.bodyLarge?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Edge extends StatelessWidget {
+  const _Edge();
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => SizedBox(
+      height: 9,
+      child: ClipRect(
+        child: OverflowBox(
+          maxHeight: 18,
+          minHeight: 18,
+          alignment: Alignment.bottomCenter,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              for (int i = 0; i < (box.maxWidth / 18).floor(); i++)
+                const SizedBox.square(
+                  dimension: 18,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.primarySoft,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
