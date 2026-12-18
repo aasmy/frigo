@@ -231,14 +231,22 @@ class RecipeHistoryNotifier extends Notifier<List<RecipeHistoryEntry>> {
         .toList();
   }
 
-  void record(Recipe recipe) {
+  void Function() record(Recipe recipe, {required List<String> used}) {
+    final before = state;
     final entry = RecipeHistoryEntry(
       id: _uuid.v4(),
       recipeName: recipe.title,
-      ingredientsUsed: recipe.availableIngredients.map((e) => e.name).toList(),
+      ingredientsUsed: used,
       cookedAt: DateTime.now(),
     );
-    final next = [entry, ...state].take(50).toList();
+    _write([entry, ...before].take(50).toList());
+    return () {
+      if (state.isEmpty || state.first.id != entry.id) return;
+      _write(before);
+    };
+  }
+
+  void _write(List<RecipeHistoryEntry> next) {
     state = List.unmodifiable(next);
     _store.writeList(
       LocalStore.kRecipeHistory,

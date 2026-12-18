@@ -7,113 +7,159 @@ import '../../core/models/inventory_item.dart';
 import '../../core/models/recipe.dart';
 import '../../core/repositories/inventory_repository.dart';
 import '../../core/repositories/recipe_repository.dart';
+import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/utils/formatting.dart';
-import '../../shared/widgets/primary_button.dart';
+import '../../shared/motion/motion.dart';
+import '../../shared/widgets/food_image.dart';
+import '../../shared/widgets/recipe_card.dart';
 
-/// "Update your kitchen?" after cooking. Forgiving — quick actions, not exact
-/// measurements.
 class CookUpdateScreen extends ConsumerStatefulWidget {
   const CookUpdateScreen({super.key, required this.recipe});
-
   final Recipe? recipe;
-
   @override
-  ConsumerState<CookUpdateScreen> createState() => _CookUpdateScreenState();
+  ConsumerState<CookUpdateScreen> createState() => _CookState();
 }
 
-class _CookUpdateScreenState extends ConsumerState<CookUpdateScreen> {
-  final Map<String, ConsumptionAction> _choices = {};
-  late final List<InventoryItem> _matched;
+class _CookState extends ConsumerState<CookUpdateScreen> {
+  final _left = <String, double>{};
+  late final _matched = ref
+      .read(inventoryProvider.notifier)
+      .forCooking(
+        widget.recipe?.availableIngredients.map((i) => i.name) ??
+            const <String>[],
+      );
+  bool _saved = false;
 
-  @override
-  void initState() {
-    super.initState();
-    final notifier = ref.read(inventoryProvider.notifier);
-    final seen = <String>{};
-    _matched = [];
-    for (final ing in widget.recipe?.availableIngredients ?? const []) {
-      final match = notifier.matching(ing.name);
-      if (match.isNotEmpty && seen.add(match.first.id)) {
-        _matched.add(match.first);
-        _choices[match.first.id] = ConsumptionAction.usedSome;
-      }
-    }
+  void _save(Recipe recipe) {
+    if (_saved) return;
+    _saved = true;
+    final used = _matched
+        .where((item) => (_left[item.id] ?? item.quantity) < item.quantity)
+        .toList();
+    final restore = ref.read(inventoryProvider.notifier).applyConsumption([
+      for (final item in used)
+        ConsumptionChange(
+          itemId: item.id,
+          action: _left[item.id] == 0
+              ? ConsumptionAction.usedAll
+              : ConsumptionAction.usedSome,
+          remainingQuantity: _left[item.id],
+        ),
+    ]);
+    final forget = ref
+        .read(recipeHistoryProvider.notifier)
+        .record(recipe, used: used.map((i) => i.displayName).toList());
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            used.isEmpty
+                ? 'Meal recorded'
+                : 'Updated ${used.length} ${used.length == 1 ? 'item' : 'items'}',
+          ),
+          action: SnackBarAction(
+            label: 'Undo',
+            textColor: AppColors.butter,
+            onPressed: () {
+              restore();
+              forget();
+            },
+          ),
+        ),
+      );
+    context.go(Routes.home);
   }
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final r = widget.recipe;
-    if (r == null) {
+    final recipe = widget.recipe;
+    if (recipe == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('Recipe not available.')),
+        body: Center(
+          child: TextButton(
+            onPressed: () => context.go(Routes.recipes),
+            child: const Text('Browse recipes'),
+          ),
+        ),
       );
     }
-
+    final text = Theme.of(context).textTheme;
+    final count = _matched
+        .where((item) => (_left[item.id] ?? item.quantity) < item.quantity)
+        .length;
     return Scaffold(
-      appBar: AppBar(title: const Text('Update your kitchen?')),
+      appBar: AppBar(
+        title: const Text('AFTER COOKING', style: AppTypography.caption),
+      ),
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                 children: [
-                  Text('You cooked ${r.title}', style: text.titleLarge),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'Tell us roughly what changed. Exact amounts don\'t matter.',
-                    style: text.bodyMedium
-                        ?.copyWith(color: AppColors.textSecondary),
+                  Row(
+                    children: [
+                      RecipePhoto(
+                        recipe: recipe,
+                        width: 72,
+                        height: 72,
+                        radius: BorderRadius.circular(36),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(recipe.title, style: text.titleMedium),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  if (_matched.isEmpty)
-                    Text(
-                      'Nothing from this recipe is tracked in your kitchen, so there\'s nothing to update.',
-                      style: text.bodyMedium,
-                    ),
+                  const SizedBox(height: 24),
+                  Text(
+                    _matched.isEmpty ? 'Meal complete' : 'What’s left?',
+                    style: AppTypography.display(37),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    _matched.isEmpty
+                        ? 'None of these ingredients are tracked. Save the meal to your history.'
+                        : 'Only change what you used. Tap Some to set the amount left.',
+                    style: text.bodyMedium,
+                  ),
+                  const SizedBox(height: 14),
                   for (final item in _matched) ...[
-                    _ConsumptionCard(
+                    _Portion(
                       item: item,
-                      choice: _choices[item.id]!,
-                      onChanged: (c) => setState(() => _choices[item.id] = c),
+                      left: _left[item.id],
+                      onChange: (value) =>
+                          setState(() => _left[item.id] = value),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
+                    const Divider(height: 1),
                   ],
                 ],
               ),
             ),
-            Container(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.md,
-                AppSpacing.lg,
-                AppSpacing.md + MediaQuery.of(context).padding.bottom,
-              ),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.divider)),
-              ),
-              child: PrimaryButton(
-                label: 'Confirm',
-                onPressed: () {
-                  final changes = _matched
-                      .map((i) => ConsumptionChange(
-                            itemId: i.id,
-                            action: _choices[i.id]!,
-                          ))
-                      .toList();
-                  ref
-                      .read(inventoryProvider.notifier)
-                      .applyConsumption(changes);
-                  ref.read(recipeHistoryProvider.notifier).record(r);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Kitchen updated after ${r.title}')),
-                  );
-                  context.go('/home');
-                },
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => _save(recipe),
+                  child: count == 0
+                      ? const Text('Save meal only')
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('Update '),
+                            AnimatedCounter(
+                              count,
+                              suffix: count == 1 ? ' item' : ' items',
+                            ),
+                          ],
+                        ),
+                ),
               ),
             ),
           ],
@@ -123,54 +169,121 @@ class _CookUpdateScreenState extends ConsumerState<CookUpdateScreen> {
   }
 }
 
-class _ConsumptionCard extends StatelessWidget {
-  const _ConsumptionCard({
+class _Portion extends StatelessWidget {
+  const _Portion({
     required this.item,
-    required this.choice,
-    required this.onChanged,
+    required this.left,
+    required this.onChange,
   });
-
   final InventoryItem item;
-  final ConsumptionAction choice;
-  final ValueChanged<ConsumptionAction> onChanged;
+  final double? left;
+  final ValueChanged<double> onChange;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    const options = [
-      ConsumptionAction.usedSome,
-      ConsumptionAction.usedAll,
-      ConsumptionAction.stillHaveIt,
-    ];
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadii.cardMd,
-        border: Border.all(color: AppColors.divider),
-      ),
+    final amount = left ?? item.quantity;
+    final selected = amount == 0
+        ? 2
+        : amount == item.quantity
+        ? 0
+        : 1;
+    final pieces =
+        item.unit == 'piece' &&
+        item.quantity >= 2 &&
+        item.quantity <= 100 &&
+        item.quantity == item.quantity.roundToDouble();
+    final half = item.quantity / 2;
+    final values = [item.quantity, pieces ? half.ceilToDouble() : half, 0.0];
+    const options = ['Unchanged', 'Some', 'Finished'];
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
+              FoodImage(
+                name: item.displayName,
+                category: item.category,
+                imageUrl: item.imageUrl,
+                photoPath: item.photoPath,
+                size: 42,
+                framed: false,
+              ),
+              const SizedBox(width: 10),
               Expanded(child: Text(item.displayName, style: text.titleSmall)),
-              Text(Fmt.quantity(item.quantity, item.unit),
-                  style: text.labelMedium),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.sm,
-            children: [
-              for (final o in options)
-                ChoiceChip(
-                  label: Text(o.label),
-                  selected: choice == o,
-                  onSelected: (_) => onChanged(o),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  selected == 2
+                      ? 'None left'
+                      : '${Fmt.quantity(amount, item.unit)} left',
+                  textAlign: TextAlign.end,
+                  style: text.labelMedium?.copyWith(
+                    color: selected == 0
+                        ? AppColors.textSecondary
+                        : AppColors.clay,
+                  ),
                 ),
+              ),
             ],
           ),
+          const SizedBox(height: 12),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSunken,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                for (final (i, label) in options.indexed)
+                  Expanded(
+                    flex: i == 0 ? 5 : 4,
+                    child: Semantics(
+                      selected: selected == i,
+                      button: true,
+                      child: Material(
+                        color: selected != i
+                            ? Colors.transparent
+                            : i == 0
+                            ? AppColors.primary
+                            : AppColors.clay,
+                        borderRadius: BorderRadius.circular(18),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => onChange(values[i]),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 46),
+                            child: Center(
+                              child: Text(
+                                label,
+                                textAlign: TextAlign.center,
+                                style: text.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: selected == i
+                                      ? AppColors.onPrimary
+                                      : AppColors.ink,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (selected == 1)
+            Slider(
+              value: amount,
+              max: item.quantity,
+              divisions: pieces ? item.quantity.round() : 20,
+              semanticFormatterCallback: (value) =>
+                  '${Fmt.quantity(value, item.unit)} left',
+              onChanged: onChange,
+            ),
         ],
       ),
     );

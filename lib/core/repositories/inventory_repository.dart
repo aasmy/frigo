@@ -28,7 +28,9 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
       // Persist after build completes — never assign `state` from build().
       Future.microtask(() {
         _store.writeList(
-            LocalStore.kInventory, seeded.map((e) => e.toJson()).toList());
+          LocalStore.kInventory,
+          seeded.map((e) => e.toJson()).toList(),
+        );
         _store.markSeeded();
         _backfillImages();
       });
@@ -70,10 +72,16 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
   InventoryItem? byId(String id) => state.firstWhereOrNull((e) => e.id == id);
 
   List<InventoryItem> get useSoon => state
-      .where((i) =>
-          i.status == FreshnessStatus.useSoon || i.status == FreshnessStatus.expired)
-      .sorted((a, b) =>
-          (a.daysUntilExpiration ?? 999).compareTo(b.daysUntilExpiration ?? 999));
+      .where(
+        (i) =>
+            i.status == FreshnessStatus.useSoon ||
+            i.status == FreshnessStatus.expired,
+      )
+      .sorted(
+        (a, b) => (a.daysUntilExpiration ?? 999).compareTo(
+          b.daysUntilExpiration ?? 999,
+        ),
+      );
 
   /// Inventory items whose name resembles [name] (used for duplicate warnings
   /// and recipe reconciliation).
@@ -88,12 +96,42 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
     }).toList();
   }
 
+  /// Prefer the oldest usable lot and keep the same lot from being deducted
+  /// twice when a recipe lists the same ingredient in two steps.
+  List<InventoryItem> forCooking(Iterable<String> ingredients) {
+    final seen = <String>{};
+    final result = <InventoryItem>[];
+    for (final ingredient in ingredients) {
+      if (ingredient.trim().isEmpty) continue;
+      final candidates = matching(
+        ingredient,
+      ).where((item) => item.status != FreshnessStatus.expired).toList();
+      int order(InventoryItem item) => item.status == FreshnessStatus.frozen
+          ? 1000000
+          : item.daysUntilExpiration ?? 999999;
+      candidates.sort((a, b) {
+        final exactA = a.displayName.toLowerCase() == ingredient.toLowerCase();
+        final exactB = b.displayName.toLowerCase() == ingredient.toLowerCase();
+        if (exactA != exactB) return exactA ? -1 : 1;
+        return order(a).compareTo(order(b));
+      });
+      if (candidates.isNotEmpty && seen.add(candidates.first.id)) {
+        result.add(candidates.first);
+      }
+    }
+    return result;
+  }
+
   // --- mutations ---------------------------------------------------------------
   void addItem(InventoryItem item) => _write([item, ...state]);
 
   void updateItem(InventoryItem item) => _write(
-        state.map((e) => e.id == item.id ? item.copyWith(updatedAt: DateTime.now()) : e).toList(),
-      );
+    state
+        .map(
+          (e) => e.id == item.id ? item.copyWith(updatedAt: DateTime.now()) : e,
+        )
+        .toList(),
+  );
 
   void removeItem(String id) => _write(state.where((e) => e.id != id).toList());
 
@@ -155,10 +193,10 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
     }
   }
 
-  /// Apply a cooking deduction. [changes] maps inventory id -> action, with an
-  /// optional explicit remaining quantity for [ConsumptionAction.usedSome].
-  void applyConsumption(List<ConsumptionChange> changes) {
-    var next = [...state];
+  /// Returns a single-use undo. Later edits to a portion take precedence.
+  void Function() applyConsumption(List<ConsumptionChange> changes) {
+    final before = state;
+    final next = [...before];
     for (final change in changes) {
       final idx = next.indexWhere((e) => e.id == change.itemId);
       if (idx == -1) continue;
@@ -175,8 +213,13 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
             manualStatus: FreshnessStatus.frozen,
           );
         case ConsumptionAction.usedSome:
-          final remaining = change.remainingQuantity ??
-              (item.quantity * 0.6).clamp(0, item.quantity).toDouble();
+          final remaining = change.remainingQuantity;
+          if (remaining == null ||
+              !remaining.isFinite ||
+              remaining < 0 ||
+              remaining >= item.quantity) {
+            continue;
+          }
           if (remaining <= 0) {
             next.removeAt(idx);
           } else {
@@ -184,7 +227,26 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
           }
       }
     }
-    _write(next);
+    final touched = changes.map((change) => change.itemId).toSet();
+    if (touched.isNotEmpty) _write(next);
+    var restored = false;
+    return () {
+      if (restored || touched.isEmpty) return;
+      restored = true;
+      final updated = [...state];
+      for (final (index, original) in before.indexed) {
+        if (!touched.contains(original.id)) continue;
+        final expected = next.firstWhereOrNull((i) => i.id == original.id);
+        final current = byId(original.id);
+        if (!identical(current, expected)) continue;
+        if (current == null) {
+          updated.insert(index.clamp(0, updated.length), original);
+        } else {
+          updated[updated.indexOf(current)] = original;
+        }
+      }
+      _write(updated);
+    };
   }
 
   void resetToDemo() {
@@ -206,12 +268,12 @@ class ConsumptionChange {
 }
 
 final inventoryProvider =
-    NotifierProvider<InventoryNotifier, List<InventoryItem>>(InventoryNotifier.new);
+    NotifierProvider<InventoryNotifier, List<InventoryItem>>(
+      InventoryNotifier.new,
+    );
 
 /// Convenience: items that need attention, already sorted.
-final useSoonProvider = Provider<List<InventoryItem>>(
-  (ref) {
-    ref.watch(inventoryProvider);
-    return ref.read(inventoryProvider.notifier).useSoon;
-  },
-);
+final useSoonProvider = Provider<List<InventoryItem>>((ref) {
+  ref.watch(inventoryProvider);
+  return ref.read(inventoryProvider.notifier).useSoon;
+});
