@@ -16,13 +16,6 @@ class LocalNotificationService implements NotificationService {
   LocalNotificationService._();
   static final LocalNotificationService instance = LocalNotificationService._();
 
-  static const _expiryId = 1001;
-  static const _cookId = 1002;
-
-  /// 5:30pm and 6:00pm local — after work, before dinner is decided.
-  static const _expiryHour = 17, _expiryMinute = 30;
-  static const _cookHour = 18, _cookMinute = 0;
-
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
   bool _permitted = false;
@@ -31,15 +24,7 @@ class LocalNotificationService implements NotificationService {
 
   Future<void> init() async {
     if (_ready) return;
-    try {
-      tzdata.initializeTimeZones();
-      tz.setLocalLocation(
-        tz.getLocation(await FlutterTimezone.getLocalTimezone()),
-      );
-    } catch (_) {
-      // Unknown zone name — fall back to UTC so scheduling still works.
-    }
-
+    tzdata.initializeTimeZones();
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const darwin = DarwinInitializationSettings(
       requestAlertPermission: false,
@@ -60,8 +45,8 @@ class LocalNotificationService implements NotificationService {
   /// launch, so the prompt always has visible context.
   @override
   Future<bool> requestPermission() async {
-    await init();
     try {
+      await init();
       final android = _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
@@ -86,116 +71,90 @@ class LocalNotificationService implements NotificationService {
       }
     } catch (e) {
       debugPrint('notification permission: $e');
+      return false;
     }
     _permitted = true; // desktop / test platforms
     return _permitted;
   }
 
   @override
-  Future<void> scheduleExpirySummary(String body, AppLocalizations strings) =>
-      _daily(
-        _expiryId,
-        strings.useTheseSoon,
-        body,
-        _expiryHour,
-        _expiryMinute,
-        channel: 'expiry',
-        channelName: strings.expiryChannel,
-        channelDescription: strings.expirySummaryNote,
-      );
-
-  @override
-  Future<void> scheduleDailyCookIdea(String body, AppLocalizations strings) =>
-      _daily(
-        _cookId,
-        strings.tonightIdea,
-        body,
-        _cookHour,
-        _cookMinute,
-        channel: 'cook_idea',
-        channelName: strings.dinnerChannel,
-        channelDescription: strings.dinnerChannelNote,
-      );
-
-  @override
-  Future<void> cancelExpirySummary() => _cancel(_expiryId);
-  @override
-  Future<void> cancelDailyCookIdea() => _cancel(_cookId);
-
-  @override
-  Future<void> cancelAll() async {
+  Future<void> replace(
+    List<Reminder> reminders,
+    AppLocalizations strings,
+  ) async {
     await init();
+    var zone = tz.local;
     try {
-      await _plugin.cancelAll();
-    } catch (e) {
-      debugPrint('cancelAll: $e');
+      zone = tz.getLocation(await FlutterTimezone.getLocalTimezone());
+      tz.setLocalLocation(zone);
+    } catch (_) {
+      // Keep the last resolved location if the platform reports an unknown zone.
     }
-  }
-
-  // ---------------------------------------------------------------------------
-
-  Future<void> _cancel(int id) async {
-    await init();
-    try {
-      await _plugin.cancel(id);
-    } catch (e) {
-      debugPrint('cancel $id: $e');
+    // Keep stable slots from one launch to the next. Stop the former
+    // repeating alarms (1001 and 1002) on the first sync after upgrading.
+    final pending = await _plugin.pendingNotificationRequests();
+    int slot(Reminder reminder) {
+      final date = reminder.when;
+      final day = DateTime.utc(
+        date.year,
+        date.month,
+        date.day,
+      ).difference(DateTime.utc(1970)).inDays;
+      return 10000000 + day * 2 + (reminder.dinner ? 1 : 0);
     }
-  }
 
-  Future<void> _daily(
-    int id,
-    String title,
-    String body,
-    int hour,
-    int minute, {
-    required String channel,
-    required String channelName,
-    required String channelDescription,
-  }) async {
-    await init();
-    final details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        channel,
-        channelName,
-        channelDescription: channelDescription,
-        importance: Importance.defaultImportance,
-        priority: Priority.defaultPriority,
-        styleInformation: BigTextStyleInformation(body),
-      ),
-      iOS: const DarwinNotificationDetails(),
-      macOS: const DarwinNotificationDetails(),
-    );
-
-    try {
+    final slots = <int, Reminder>{
+      for (final reminder in reminders) slot(reminder): reminder,
+    };
+    String signature(Reminder r) =>
+        '${zone.name}|${r.when.toIso8601String()}|${strings.localeName}|${r.dinner}';
+    for (final request in pending) {
+      final id = request.id;
+      if (id != 1001 && id != 1002 && (id < 10000000 || id >= 11000000)) {
+        continue;
+      }
+      final next = slots[id];
+      if (next != null &&
+          request.payload == signature(next) &&
+          request.body == next.body) {
+        slots.remove(id);
+      } else {
+        await _plugin.cancel(id);
+      }
+    }
+    for (final entry in slots.entries) {
+      final reminder = entry.value;
+      final t = reminder.when;
+      final when = tz.TZDateTime(
+        zone,
+        t.year,
+        t.month,
+        t.day,
+        t.hour,
+        t.minute,
+      );
+      if (!when.isAfter(tz.TZDateTime.now(zone))) continue;
+      final dinner = reminder.dinner;
       await _plugin.zonedSchedule(
-        id,
-        title,
-        body,
-        _nextOccurrence(hour, minute),
-        details,
-        // Inexact keeps us off the SCHEDULE_EXACT_ALARM permission, which
-        // Android 14 gates behind a settings screen. A reminder does not need
-        // to land on the exact second.
+        entry.key,
+        dinner ? strings.tonightIdea : strings.useTheseSoon,
+        reminder.body,
+        when,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            dinner ? 'cook_idea' : 'expiry',
+            dinner ? strings.dinnerChannel : strings.expiryChannel,
+            channelDescription: dinner
+                ? strings.dinnerChannelNote
+                : strings.expirySummaryNote,
+            styleInformation: BigTextStyleInformation(reminder.body),
+          ),
+          iOS: const DarwinNotificationDetails(),
+          macOS: const DarwinNotificationDetails(),
+        ),
+        payload: signature(reminder),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
       );
-    } catch (e) {
-      debugPrint('schedule $id: $e');
     }
-  }
-
-  tz.TZDateTime _nextOccurrence(int hour, int minute) {
-    final now = tz.TZDateTime.now(tz.local);
-    var next = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      hour,
-      minute,
-    );
-    if (!next.isAfter(now)) next = next.add(const Duration(days: 1));
-    return next;
   }
 }

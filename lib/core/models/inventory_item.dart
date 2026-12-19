@@ -57,26 +57,27 @@ class InventoryItem {
       : name;
 
   /// Whole days until the estimate elapses. Negative when already past.
-  int? get daysUntilExpiration {
+  int? get daysUntilExpiration => daysRemainingOn(DateTime.now());
+
+  static DateTime _calendarDate(DateTime value) =>
+      DateTime.utc(value.year, value.month, value.day);
+
+  int? daysRemainingOn(DateTime date) {
     final exp = estimatedExpirationDate;
     if (exp == null) return null;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final target = DateTime(exp.year, exp.month, exp.day);
-    return target.difference(today).inDays;
+    return _calendarDate(exp).difference(_calendarDate(date)).inDays;
   }
 
-  int get daysSincePurchase {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final p = DateTime(purchaseDate.year, purchaseDate.month, purchaseDate.day);
-    return today.difference(p).inDays;
-  }
+  int get daysSincePurchase => _calendarDate(DateTime.now())
+      .difference(_calendarDate(purchaseDate))
+      .inDays;
 
-  FreshnessStatus get status {
+  FreshnessStatus get status => statusOn(DateTime.now());
+
+  FreshnessStatus statusOn(DateTime date) {
     if (manualStatus != null) return manualStatus!;
     if (storageLocation == StorageLocation.freezer) return FreshnessStatus.frozen;
-    final days = daysUntilExpiration;
+    final days = daysRemainingOn(date);
     if (days == null) return FreshnessStatus.unknown;
     if (days < 0) return FreshnessStatus.expired;
     if (days <= 2) return FreshnessStatus.useSoon;

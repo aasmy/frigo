@@ -6,45 +6,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../models/enums.dart';
 import '../models/inventory_item.dart';
 import '../repositories/inventory_repository.dart';
+import 'use_soon_calendar.dart';
 
 /// Three dates per item allow the launcher to refresh without waking the app.
 Map<String, Map<String, Object>> kitchenSchedule(List<InventoryItem> items) {
-  final sorted =
-      items
-          .where(
-            (item) =>
-                item.estimatedExpirationDate != null &&
-                item.storageLocation != StorageLocation.freezer &&
-                (item.manualStatus == null ||
-                    item.manualStatus == FreshnessStatus.useSoon),
-          )
-          .toList()
-        ..sort(
-          (a, b) =>
-              a.estimatedExpirationDate!.compareTo(b.estimatedExpirationDate!),
-        );
-  final days = <String, List<String>>{};
-  for (final item in sorted) {
-    final end = item.estimatedExpirationDate!;
-    for (var offset = 0; offset <= 2; offset++) {
-      final date = DateTime.utc(
-        end.year,
-        end.month,
-        end.day - offset,
-      ).toIso8601String().split('T').first;
-      (days[date] ??= []).add(item.displayName);
-    }
-  }
+  final days = useSoonCalendar(items);
   return {
     for (final day in days.entries)
-      day.key: {
+      day.key.toIso8601String().split('T').first: {
         'count': day.value.length,
         'names': day.value
             .take(3)
-            .map((name) => name.characters.take(40).toString())
+            .map((item) => item.displayName.characters.take(40).toString())
             .join(' · '),
       },
   };
