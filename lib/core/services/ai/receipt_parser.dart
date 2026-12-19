@@ -130,15 +130,9 @@ class ReceiptParser {
       if (debugTrace) debugPrint('ITEM(${item?.normalizedName ?? "null"})  $line');
       if (item == null) continue;
 
-      final dupe = items.indexWhere((e) =>
-          e.normalizedName.toLowerCase() == item.normalizedName.toLowerCase() &&
-          e.unit == item.unit);
-      if (dupe >= 0) {
-        items[dupe] =
-            items[dupe].copyWith(quantity: items[dupe].quantity + item.quantity);
-      } else {
-        items.add(item);
-      }
+      // Each printed row owns its price, package date and any following
+      // weight or quantity lines, even when an earlier item has the same name.
+      items.add(item);
     }
 
     // 3. Final sanity filter — drop rows that are only units / noise words.
@@ -368,7 +362,11 @@ class ReceiptParser {
     if (nAt != null) {
       qty = double.tryParse(nAt.group(1)!);
       final each = double.tryParse(nAt.group(2)!.replaceAll(',', '.'));
-      if (price == null && qty != null && each != null) price = qty * each;
+      // The unit price belongs to the expression, not the line total.
+      price = _priceOf(line.substring(nAt.end));
+      if (price == null && qty != null && each != null) {
+        price = _round(qty * each);
+      }
     } else {
       // Prefer the number attached to "Net", else the first weight on the line.
       final netM = RegExp(r'(-?\d*\.?\d+)\s*(kg|lb|g)\s*net',

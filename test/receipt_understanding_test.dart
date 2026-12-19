@@ -17,6 +17,36 @@ void main() {
     return null;
   }
 
+  test('a repeated item keeps its own count and receipt price', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'APPLES 1.50',
+      'CARROTS 2.50',
+      'APPLES 1.25',
+      '3 @ 1.25 3.75',
+      'TOTAL 7.75',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.normalizedName), ['Apples', 'Carrots', 'Apples']);
+    expect(rows.map((r) => r.quantity), [1, 1, 3]);
+    expect(rows.map((r) => r.price), [1.50, 2.50, 3.75]);
+    expect(read.receipt.total, 7.75);
+    expect(rows.first.id, isNot(rows.last.id));
+  });
+
+  test('unit rates are multiplied only without a printed total', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'MANGO',
+      '3 @ 1.25',
+      'MANGO',
+      '2 @ 1.25 2.40',
+      'TOTAL 6.15',
+    ].join('\n'));
+    expect(read.receipt.items.map((r) => r.price), [3.75, 2.40]);
+    expect(read.receipt.total, closeTo(6.15, 0.001));
+  });
+
   test('Walmart receipt: messy abbreviations become real foods', () async {
     final ocr = MockOcrService(latency: Duration.zero)..useSample(0);
     final (:receipt, hosted: _) =
