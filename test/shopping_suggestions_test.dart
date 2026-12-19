@@ -50,6 +50,32 @@ void main() {
   );
 
   test(
+    'remove and undo preserve a checked row without duplicating a new need',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = LocalStore(await SharedPreferences.getInstance());
+      final container = ProviderContainer(
+        overrides: [localStoreProvider.overrideWithValue(store)],
+      );
+      addTearDown(container.dispose);
+      final list = container.read(shoppingListProvider.notifier);
+      ShoppingListItem row() => container.read(shoppingListProvider).single;
+      list.addNeed('Milk', recipeMeasure: '2 L');
+      list.toggleComplete(row().id);
+      final checked = row();
+      list.remove(checked.id);
+      expect(container.read(shoppingListProvider), isEmpty);
+      list.restore([checked]);
+      expect(row().toJson(), checked.toJson());
+      list.remove(checked.id);
+      list.addNeed('Leche', recipeMeasure: '1 L');
+      list.restore([checked]);
+      expect(row().recipeMeasure, '1 L');
+      expect(row().completed, isFalse);
+    },
+  );
+
+  test(
     'a completed suggestion stays cleared and undo restores it once',
     () async {
       AppConfig.networkImagesEnabled = false;

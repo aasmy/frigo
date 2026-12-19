@@ -277,6 +277,8 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
   }
 }
 
+enum _ShoppingAction { remove }
+
 class _ListLine extends StatelessWidget {
   const _ListLine({
     super.key,
@@ -294,7 +296,14 @@ class _ListLine extends StatelessWidget {
     final measure = item.quantity == null
         ? item.recipeMeasure
         : context.strings.quantityLabel(item.quantity!, item.unit ?? '');
+    final strings = context.strings;
+    final name = strings.productName(item.name);
+    final motion = !reduceMotion(context);
     return Dismissible(
+      movementDuration: motion
+          ? const Duration(milliseconds: 200)
+          : Duration.zero,
+      resizeDuration: motion ? const Duration(milliseconds: 300) : null,
       key: ValueKey(item.id),
       direction: DismissDirection.endToStart,
       onDismissed: (_) => remove(),
@@ -308,57 +317,97 @@ class _ListLine extends StatelessWidget {
           ),
         ),
       ),
-      child: Semantics(
-        checked: item.completed,
-        child: InkWell(
-          onTap: () {
-            Haptics.tap();
-            toggle();
-          },
-          child: Container(
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: AppColors.divider)),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.divider)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                checked: item.completed,
+                child: InkWell(
+                  onTap: () {
+                    Haptics.tap();
+                    toggle();
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Row(
+                      children: [
+                        Icon(
+                          item.completed
+                              ? Icons.check_circle_rounded
+                              : Icons.circle_outlined,
+                          color: item.completed
+                              ? AppColors.primary
+                              : AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                name,
+                                style: text.bodyLarge?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  decoration: item.completed
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                  color: item.completed
+                                      ? AppColors.textTertiary
+                                      : AppColors.textPrimary,
+                                ),
+                              ),
+                              if (measure != null)
+                                Text(
+                                  strings.productName(measure),
+                                  style: text.labelMedium,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Row(
-              children: [
-                Icon(
-                  item.completed
-                      ? Icons.check_circle_rounded
-                      : Icons.circle_outlined,
-                  color: item.completed
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    context.strings.productName(item.name),
-                    style: text.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      decoration: item.completed
-                          ? TextDecoration.lineThrough
-                          : null,
-                      color: item.completed
-                          ? AppColors.textTertiary
-                          : AppColors.textPrimary,
-                    ),
-                  ),
-                ),
-                if (measure != null)
-                  Flexible(
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 12),
-                      child: Text(
-                        context.strings.productName(measure),
-                        style: text.labelMedium,
-                        textAlign: TextAlign.end,
+            PopupMenuButton<_ShoppingAction>(
+              tooltip:
+                  '${MaterialLocalizations.of(context).showMenuTooltip} · $name',
+              popUpAnimationStyle: motion ? null : AnimationStyle.noAnimation,
+              icon: const Icon(
+                Icons.more_horiz_rounded,
+                color: AppColors.textSecondary,
+              ),
+              onSelected: (action) => remove(),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: _ShoppingAction.remove,
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.delete_outline_rounded,
+                        color: AppColors.expired,
+                        size: 20,
                       ),
-                    ),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          strings.delete,
+                          style: text.labelLarge?.copyWith(
+                            color: AppColors.expired,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
+                ),
               ],
             ),
-          ),
+          ],
         ),
       ),
     );
