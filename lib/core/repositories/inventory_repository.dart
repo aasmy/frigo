@@ -12,6 +12,7 @@ import '../services/ai/ai_service.dart';
 import '../services/expiration/expiration_estimator.dart';
 import '../services/images/image_resolver.dart';
 import '../services/local_store.dart';
+import '../services/recipes/ingredients.dart';
 
 /// Owns the kitchen inventory: the offline cache and every
 /// mutation (manual add, receipt import, cooking deductions).
@@ -70,8 +71,7 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
         ),
       );
 
-  /// Inventory items whose name resembles [name] (used for duplicate warnings
-  /// and recipe reconciliation).
+  /// Inventory items whose name resembles [name] (used for duplicate warnings).
   List<InventoryItem> matching(String name) {
     final n = name.toLowerCase().trim();
     final words = n.split(' ').where((w) => w.length > 2).toSet();
@@ -89,16 +89,21 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
     final seen = <String>{};
     final result = <InventoryItem>[];
     for (final ingredient in ingredients) {
-      if (ingredient.trim().isEmpty) continue;
-      final candidates = matching(
-        ingredient,
-      ).where((item) => item.status != FreshnessStatus.expired).toList();
+      final key = recipeFoodKey(ingredient);
+      if (key.isEmpty) continue;
+      final candidates = state
+          .where(
+            (item) =>
+                item.status != FreshnessStatus.expired &&
+                suppliedIngredients(item.displayName).contains(key),
+          )
+          .toList();
       int order(InventoryItem item) => item.status == FreshnessStatus.frozen
           ? 1000000
           : item.daysUntilExpiration ?? 999999;
       candidates.sort((a, b) {
-        final exactA = a.displayName.toLowerCase() == ingredient.toLowerCase();
-        final exactB = b.displayName.toLowerCase() == ingredient.toLowerCase();
+        final exactA = ingredientKey(a.displayName) == key;
+        final exactB = ingredientKey(b.displayName) == key;
         if (exactA != exactB) return exactA ? -1 : 1;
         return order(a).compareTo(order(b));
       });

@@ -5,6 +5,7 @@ import 'package:pantry_ai/core/models/inventory_item.dart';
 import 'package:pantry_ai/core/models/enums.dart';
 import 'package:pantry_ai/core/models/recipe.dart';
 import 'package:pantry_ai/core/services/ai/recipe_templates.dart';
+import 'package:pantry_ai/core/services/recipes/ingredients.dart';
 import 'package:pantry_ai/l10n/recipe_strings.dart';
 import 'package:pantry_ai/l10n/strings.dart';
 
@@ -24,6 +25,9 @@ void main() {
         );
         final steps = strings.stepsFor(recipe);
         expect(steps, hasLength(t.steps.length));
+        for (final name in t.allIngredients) {
+          expect(ingredientKey(strings.ingredientFor(recipe, name)), name);
+        }
         if (code == 'en') {
           expect(steps, t.steps);
           expect(strings.descriptionFor(recipe), t.description);

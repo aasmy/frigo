@@ -7,6 +7,7 @@ import '../../core/models/recipe.dart';
 import '../../core/models/shopping_list_item.dart';
 import '../../core/repositories/shopping_repository.dart';
 import '../../core/routing/route_names.dart';
+import '../../core/services/recipes/ingredients.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../l10n/recipe_strings.dart';
@@ -49,11 +50,10 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
     final onList = ref
         .watch(shoppingListProvider)
         .where((i) => !i.completed && i.section == ShoppingSection.need)
-        .map((i) => i.name.trim().toLowerCase())
+        .map((i) => ingredientKey(i.name))
         .toSet();
     bool needed(RecipeIngredient ing) =>
-        !onList.contains(ing.name.trim().toLowerCase()) &&
-        !onList.contains(nameOf(ing).trim().toLowerCase());
+        !onList.contains(ingredientKey(ing.name));
     final missing = recipe.missingIngredients;
     final pending = missing.where(needed).toList();
     final have = recipe.availableIngredients;

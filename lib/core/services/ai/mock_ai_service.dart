@@ -8,6 +8,7 @@ import '../../models/receipt.dart';
 import '../../models/recipe.dart';
 import '../../models/shelf_life_estimate.dart';
 import '../../models/user_preferences.dart';
+import '../recipes/ingredients.dart';
 import '../recipes/recipe_api_service.dart';
 import 'ai_service.dart';
 import 'food_knowledge_base.dart';
@@ -219,15 +220,17 @@ class MockAiService implements AiService {
     List<String> excludedIngredients = const [],
     List<String> avoidTitles = const [],
   }) {
-    final invNames = inventory.map((i) => i.name.toLowerCase()).toList();
-    final soon = <String>{
-      ...prioritiseNames.map((e) => e.toLowerCase()),
+    final available = recipeStock(inventory.map((i) => i.name));
+    final soon = recipeStock([
+      ...prioritiseNames,
       ...inventory
           .where((i) => (i.expiresInDays ?? 999) <= 2)
-          .map((i) => i.name.toLowerCase()),
-    };
-
-    final excluded = excludedIngredients.map((e) => e.toLowerCase()).toList();
+          .map((i) => i.name),
+    ]);
+    final excluded = excludedIngredients
+        .map(ingredientKey)
+        .where((e) => e.isNotEmpty)
+        .toList();
     final avoid = avoidTitles.map((e) => e.toLowerCase()).toSet();
 
     final scored = <_ScoredRecipe>[];
@@ -245,8 +248,8 @@ class MockAiService implements AiService {
       var coreHave = 0;
       var soonHits = 0;
       for (final ing in t.coreIngredients) {
-        final have = _inventoryHas(invNames, ing);
-        final useSoon = have && _matchesSoon(soon, ing);
+        final have = available.contains(ing);
+        final useSoon = have && soon.contains(ing);
         if (have) coreHave++;
         if (useSoon) soonHits++;
         ingredients.add(
@@ -258,8 +261,8 @@ class MockAiService implements AiService {
         );
       }
       for (final ing in t.pantryIngredients) {
-        final have = _inventoryHas(invNames, ing);
-        final useSoon = have && _matchesSoon(soon, ing);
+        final have = available.contains(ing);
+        final useSoon = have && soon.contains(ing);
         if (useSoon) soonHits++;
         ingredients.add(
           RecipeIngredient(
@@ -308,29 +311,6 @@ class MockAiService implements AiService {
   // ---------------------------------------------------------------------------
   // helpers
   // ---------------------------------------------------------------------------
-  static bool _inventoryHas(List<String> invNames, String ingredient) {
-    final ing = ingredient.toLowerCase();
-    final ingWords = ing.split(' ').where((w) => w.length > 2).toList();
-    for (final inv in invNames) {
-      if (inv.contains(ing) || ing.contains(inv)) return true;
-      final invWords = inv.split(' ').where((w) => w.length > 2).toSet();
-      final shared = ingWords.where(invWords.contains).length;
-      if (ingWords.isNotEmpty && shared >= ingWords.length) return true;
-      if (shared >= 1 && ingWords.length == 1) return true;
-    }
-    return false;
-  }
-
-  static bool _matchesSoon(Set<String> soon, String ingredient) {
-    final ing = ingredient.toLowerCase();
-    return soon.any(
-      (s) =>
-          s.contains(ing) ||
-          ing.contains(s) ||
-          ing.split(' ').any((w) => w.length > 2 && s.contains(w)),
-    );
-  }
-
   String _defaultUnitFor(FoodCategory category) => switch (category) {
     FoodCategory.meat => 'package',
     FoodCategory.dairy => 'piece',

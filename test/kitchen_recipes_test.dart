@@ -11,6 +11,7 @@ import 'package:pantry_ai/core/services/ai/mock_ai_service.dart';
 
 import 'package:pantry_ai/core/services/ai/recipe_templates.dart';
 import 'package:pantry_ai/core/services/recipes/recipe_diet.dart';
+import 'package:pantry_ai/core/services/recipes/ingredients.dart';
 
 class _Delayed extends MockAiService {
   final result = Completer<List<Recipe>>();
@@ -34,6 +35,60 @@ Recipe _idea(String title, {int minutes = 12}) => Recipe(
 );
 
 void main() {
+  test(
+    'Spanish and Arabic groceries count for the same local meal and Rescue',
+    () async {
+      final items = [
+        for (final name in [
+          'سَبَانِخ',
+          'Tomates',
+          'معكرونة',
+          'Aceite de oliva',
+        ])
+          DemoData.inventory().first.copyWith(
+            normalizedName: name,
+            manualStatus: FreshnessStatus.useSoon,
+          ),
+      ];
+      final meals = await kitchenRecipes(
+        inventory: items,
+        prefs: const UserPreferences(diet: DietPreference.vegan),
+        service: _Delayed()..result.complete([]),
+      ).first;
+      final recipe = meals.single;
+      expect(
+        recipe.useSoonIngredients.map((i) => i.name),
+        unorderedEquals(['Spinach', 'Tomatoes', 'Pasta', 'Olive Oil']),
+      );
+      expect(rescueMatches(recipe, items), items);
+      expect(ingredientKey('Salmón'), ingredientKey('سلمون'));
+    },
+  );
+  test('different foods and cuts never supply a recipe by substring', () {
+    final stock = recipeStock([
+      'Eggplant',
+      'Rice vinegar',
+      'Buttermilk',
+      'صدور الدجاج',
+      'Pineapple',
+      'Red pepper',
+      '',
+    ]);
+    expect(stock, contains('chicken breast'));
+    expect(stock, contains('chicken'));
+    for (final name in [
+      'eggs',
+      'rice',
+      'milk',
+      'butter',
+      'apples',
+      'pepper',
+      'chicken thighs',
+      '',
+    ]) {
+      expect(stock, isNot(contains(name)));
+    }
+  });
   test('every built-in diet label agrees with the recipe filter', () {
     for (final recipe in kRecipeTemplates) {
       final text = [

@@ -6,7 +6,10 @@ import '../core/models/inventory_item.dart';
 import '../core/models/recipe.dart';
 import '../core/utils/formatting.dart';
 import '../core/models/user_preferences.dart';
+import '../core/utils/search_key.dart';
 import 'generated/app_localizations.dart';
+
+export '../core/utils/search_key.dart';
 
 export 'generated/app_localizations.dart';
 
@@ -123,24 +126,3 @@ extension InventoryLabels on AppLocalizations {
     return '$amount × $label';
   }
 }
-
-final _optionalMarks = RegExp(r'[\u0301\u0308\u0640\u064B-\u0652\u0670]');
-final _vowels = RegExp('[áéíóúüأإآ]');
-const _plain = {
-  'á': 'a',
-  'é': 'e',
-  'í': 'i',
-  'ó': 'o',
-  'ú': 'u',
-  'ü': 'u',
-  'أ': 'ا',
-  'إ': 'ا',
-  'آ': 'ا',
-};
-
-/// Fold common keyboard variants only for searching. Keep stored names intact.
-String kitchenSearchKey(String value) => value
-    .trim()
-    .toLowerCase()
-    .replaceAll(_optionalMarks, '')
-    .replaceAllMapped(_vowels, (match) => _plain[match[0]]!);

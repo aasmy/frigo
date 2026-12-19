@@ -9,6 +9,7 @@ import '../providers/service_providers.dart';
 import '../services/ai/ai_service.dart';
 import '../services/ai/mock_ai_service.dart';
 import '../services/local_store.dart';
+import '../services/recipes/ingredients.dart';
 import '../services/recipes/recipe_api_service.dart';
 import '../services/recipes/recipe_diet.dart';
 import 'inventory_repository.dart';
@@ -150,26 +151,16 @@ final discoverMoreProvider =
 
 /// Keep only dishes with a matching ingredient that needs using now.
 List<InventoryItem> rescueMatches(Recipe recipe, List<InventoryItem> items) {
-  Set<String> tokens(String name) => name
-      .toLowerCase()
-      .split(RegExp(r'[^a-z0-9]+'))
-      .where((w) => w.isNotEmpty)
-      .map(
-        (w) =>
-            w.length > 3 && w.endsWith('s') ? w.substring(0, w.length - 1) : w,
-      )
+  final ingredients = recipe.availableIngredients
+      .map((i) => recipeFoodKey(i.name))
       .toSet();
-  final ingredients = recipe.availableIngredients.map((i) => tokens(i.name));
-  return items.where((item) {
-    if (item.status != FreshnessStatus.useSoon) return false;
-    final words = tokens(item.displayName);
-    return words.isNotEmpty &&
-        ingredients.any(
-          (ing) =>
-              ing.isNotEmpty &&
-              (ing.containsAll(words) || words.containsAll(ing)),
-        );
-  }).toList();
+  return items
+      .where(
+        (item) =>
+            item.status == FreshnessStatus.useSoon &&
+            suppliedIngredients(item.displayName).any(ingredients.contains),
+      )
+      .toList();
 }
 
 final rescueRecipesProvider = StreamProvider.autoDispose<List<Recipe>>((ref) {

@@ -35,6 +35,14 @@ void main() {
     kitchen.addItem(milk('second', 4));
     kitchen.addItem(milk('past', -2));
   });
+  test('translated ingredients select the earliest matching lot only', () {
+    kitchen.addItem(milk('almond', 0).copyWith(normalizedName: 'Almond milk'));
+    kitchen.addItem(milk('tomato', 1).copyWith(normalizedName: 'طماطم'));
+    expect(kitchen.forCooking(['Leche', 'حليب', 'Tomates']).map((i) => i.id), [
+      'first',
+      'tomato',
+    ]);
+  });
   test('one grocery lot per ingredient, ignoring past estimates', () {
     expect(kitchen.forCooking(['milk', 'Milk']).single.id, 'first');
   });
