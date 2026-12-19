@@ -177,6 +177,11 @@ class QuantityGuess {
 
 final _numericToken = RegExp(r'(?<![A-Za-z])[\$OolIiSB\d][\dOolIiSB.,]{2,}(?![A-Za-z])');
 final _barePrice = RegExp(r'^\$?\d{1,4}[.,]\d{2}$');
+// Some receipt fonts use slashed zeros. Require a leading digit and a
+// measurement unit so names, item codes and prices stay untouched.
+final _misreadSize = RegExp(
+    r'(?<![\w.])\d[\dOØ]{1,4}(?=\s*(?:ml|l|g|kg|oz|lbs?)\b)',
+    caseSensitive: false);
 
 class ReceiptTextTools {
   const ReceiptTextTools._();
@@ -239,6 +244,8 @@ class ReceiptTextTools {
   });
 
   static String _fixNumericTokens(String line) {
+    line = line.replaceAllMapped(_misreadSize,
+        (m) => m[0]!.replaceAll(RegExp('[OoØø]'), '0'));
     return line.replaceAllMapped(_numericToken, (m) {
       final t = m[0]!;
       final digits = t.replaceAll(RegExp(r'[.,\$]'), '');

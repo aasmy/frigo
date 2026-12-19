@@ -5,6 +5,7 @@ import 'package:pantry_ai/core/models/receipt_item.dart';
 import 'package:pantry_ai/core/models/user_preferences.dart';
 import 'package:pantry_ai/core/services/ai/mock_ai_service.dart';
 import 'package:pantry_ai/core/services/ai/receipt_parser.dart';
+import 'package:pantry_ai/core/services/ai/text_normalizer.dart';
 import 'package:pantry_ai/core/services/ocr/mock_ocr_service.dart';
 import 'package:pantry_ai/core/services/recipes/ingredients.dart';
 import 'package:pantry_ai/core/services/recipes/recipe_diet.dart';
@@ -385,6 +386,24 @@ void main() {
     expect(rows[3].quantity, 12);
     expect(rows[3].category, FoodCategory.dairy);
     expect(rows.first.category, FoodCategory.grains);
+  });
+
+  test('slashed and round zeros are repaired only inside measured sizes', () {
+    final read = ReceiptParser().parse([
+      'GREEN MARKET',
+      'OLIVE OIL 5ØOML 9.95',
+      'MILK 5OOML 2.00',
+      'RICE 2 x 5ø0g 3.50',
+      'COCOA 5OZ 4.00',
+      'TOTAL 19.45',
+    ].join('\n'));
+    expect(read.items.take(3).map((i) => i.quantity), [0.5, 0.5, 1000]);
+    expect(read.items.take(3).map((i) => i.unit), ['L', 'L', 'g']);
+    expect(read.items.last.quantity, 142);
+    expect(read.items.last.unit, 'g');
+    expect(read.items.map((i) => i.price), [9.95, 2, 3.50, 4]);
+    const label = 'BØNNER OIL A5ØOML 5ØO 2.50';
+    expect(ReceiptTextTools.preprocessOcr(label), label);
   });
 
   test('pack multipliers work before or after a size without changing price', () async {
