@@ -852,3 +852,16 @@ before loading and checks power, system memory and temperature before
 each answer. One prompt at a time, greedy decoding, identical conversation
 text, stop limit and grading. The two tokenizers and base training histories
 differ. Use the result only as a comparison on those prompts.
+
+Measure reuse of the frozen prefix on a previously completed language
+checkpoint. Compare the answer loss and every trainable gradient with
+ordinary CPU fitting on six instruction batches. Alternate the timing order.
+The prefix calculation runs once per batch and is timed separately.
+
+```
+python -B training/frozen_layers.py COURSE COMPLETED_BASE NEW_REPORT
+```
+
+The report estimates storage for unpadded training states. This benchmark
+does not persist those states or perform an optimizer update. It excludes
+file I/O and cannot predict a full training speedup.
