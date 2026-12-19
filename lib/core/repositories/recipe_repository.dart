@@ -98,11 +98,18 @@ final recipeSuggestionsProvider = StreamProvider.autoDispose<List<Recipe>>(
   ),
 );
 
+final recipeLibraryProvider = Provider<RecipeApiService>(
+  (ref) => RecipeApiService.instance,
+);
+
 /// "Discover more" — a bigger, browsable feed of real recipes from TheMealDB,
 /// still respecting diet + allergies. Appends a fresh batch each call.
 class DiscoverMoreNotifier extends AutoDisposeAsyncNotifier<List<Recipe>> {
+  int _generation = 0;
+
   @override
   Future<List<Recipe>> build() {
+    ref.onDispose(() => _generation++);
     ref.watch(preferencesProvider);
     ref.watch(inventoryProvider);
     return _load([]);
@@ -110,9 +117,15 @@ class DiscoverMoreNotifier extends AutoDisposeAsyncNotifier<List<Recipe>> {
 
   Future<void> loadMore() async {
     if (state.isLoading) return;
-    final current = state.valueOrNull ?? [];
-    state = const AsyncLoading<List<Recipe>>().copyWithPrevious(state);
-    state = await AsyncValue.guard(() => _load(current));
+    final generation = _generation;
+    final previous = state;
+    state = const AsyncLoading<List<Recipe>>().copyWithPrevious(previous);
+    final result = await AsyncValue.guard(
+      () => _load(previous.valueOrNull ?? []),
+    );
+    // Discard a late batch after leaving or changing food preferences.
+    if (generation != _generation) return;
+    state = result.hasError ? result.copyWithPrevious(previous) : result;
   }
 
   Future<List<Recipe>> _load(List<Recipe> existing) async {
@@ -122,12 +135,14 @@ class DiscoverMoreNotifier extends AutoDisposeAsyncNotifier<List<Recipe>> {
         .where((item) => item.status != FreshnessStatus.expired);
     final seen = existing.map((e) => e.title.toLowerCase()).toSet();
 
-    final batch = await RecipeApiService.instance.random(
-      count: 8,
-      diet: prefs.diet,
-      exclude: prefs.excludedIngredients,
-      inventoryNames: inventory.map((i) => i.displayName).toList(),
-    );
+    final batch = await ref
+        .read(recipeLibraryProvider)
+        .random(
+          count: 8,
+          diet: prefs.diet,
+          exclude: prefs.excludedIngredients,
+          inventoryNames: inventory.map((i) => i.displayName).toList(),
+        );
     final limit = prefs.maxCookingTime.minutes;
     final merged = [
       ...existing,

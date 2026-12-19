@@ -1,5 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pantry_ai/core/providers/service_providers.dart';
+import 'package:pantry_ai/core/repositories/preferences_repository.dart';
+import 'package:pantry_ai/core/repositories/recipe_repository.dart';
+import 'package:pantry_ai/core/services/local_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -65,6 +72,67 @@ void main() {
       expect(requests, 6);
     },
   );
+
+  Future<ProviderContainer> library(http.Client client) async {
+    SharedPreferences.setMockInitialValues({});
+    final store = LocalStore(await SharedPreferences.getInstance());
+    final container = ProviderContainer(
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        recipeLibraryProvider.overrideWithValue(RecipeApiService(client)),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(discoverMoreProvider, (_, _) {});
+    await container.read(discoverMoreProvider.future);
+    return container;
+  }
+
+  test('retry keeps earlier dishes and appends new results once', () async {
+    var phase = 0;
+    final container = await library(
+      MockClient((_) async {
+        if (phase == 1) return http.Response('', 503);
+        return http.Response(
+          phase == 0 ? bowl : bowl.replaceFirst('Bowl', 'Soup'),
+          200,
+        );
+      }),
+    );
+    final notifier = container.read(discoverMoreProvider.notifier);
+    phase = 1;
+    await notifier.loadMore();
+    final failed = container.read(discoverMoreProvider);
+    expect(failed.hasError, isTrue);
+    expect(failed.valueOrNull!.single.title, 'Bowl');
+    phase = 2;
+    await notifier.loadMore();
+    final retried = container.read(discoverMoreProvider);
+    expect(retried.hasError, isFalse);
+    expect(retried.requireValue.map((r) => r.title), ['Bowl', 'Soup']);
+  });
+
+  test('a pending batch cannot overwrite a new exclusion', () async {
+    final pending = Completer<http.Response>();
+    var paused = false;
+    final container = await library(
+      MockClient((_) async {
+        if (paused) return pending.future;
+        return http.Response(bowl, 200);
+      }),
+    );
+    paused = true;
+    final old = container.read(discoverMoreProvider.notifier).loadMore();
+    await Future<void>.delayed(Duration.zero);
+    paused = false;
+    container
+        .read(preferencesProvider.notifier)
+        .update((p) => p.copyWith(excludedIngredients: ['Spinach']));
+    expect(await container.read(discoverMoreProvider.future), isEmpty);
+    pending.complete(http.Response(bowl, 200));
+    await old;
+    expect(container.read(discoverMoreProvider).requireValue, isEmpty);
+  });
 
   test('a hosted recipe cannot mark missing food as available', () async {
     final api = FrigoApi(

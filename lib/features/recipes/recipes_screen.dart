@@ -331,7 +331,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 const SizedBox(height: 6),
                 for (final recipe in extras)
                   RecipeCard(recipe: recipe, onTap: () => open(recipe)),
-              ] else if (more != null && !more.isLoading)
+              ],
+              if (more != null &&
+                  !more.isLoading &&
+                  (more.hasError || extras.isEmpty))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
@@ -354,6 +357,8 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 child: Text(
                   more?.isLoading == true
                       ? context.strings.lookingRecipes
+                      : more?.hasError == true
+                      ? context.strings.tryAgain
                       : _discover
                       ? context.strings.moreResults
                       : context.strings.discoverRecipes,
