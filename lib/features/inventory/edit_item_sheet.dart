@@ -58,6 +58,7 @@ class ItemEditor extends ConsumerStatefulWidget {
         unit: row.unit,
         storageLocation: row.effectiveStorage,
         purchaseDate: bought,
+        packageDate: row.packageDate,
         imageUrl: ImageResolver.instance.quick(row.normalizedName),
       );
   final ValueChanged<String>? onAdded;
@@ -201,6 +202,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
           category: draft.category,
           storageLocation: draft.storage,
           isFood: _isFood,
+          packageDate: _isFood ? _packageDate : null,
           included: _isFood && (!row.isFood || row.included),
           confidence: 1,
         ),
@@ -498,15 +500,20 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                             value: _isFood,
                             onChanged: (value) =>
                                 setState(() => _isFood = value),
-                          )
-                        else if (draft.name.isNotEmpty)
+                          ),
+                        if (_isFood && draft.name.isNotEmpty)
                           if (draft.storage == StorageLocation.freezer)
                             Text(
                               context.strings.noFrozenReminders,
                               style: text.bodyMedium,
                             )
                           else ...[
-                            if (_packageDate == null)
+                            if (_packageDate != null)
+                              Text(
+                                context.strings.packageDate,
+                                style: text.labelMedium,
+                              )
+                            else if (widget.line == null)
                               Text(
                                 date == null
                                     ? context.strings.noEstimate
@@ -514,11 +521,6 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                                         context.strings.dateLabel(date),
                                       ),
                                 style: text.bodyMedium,
-                              )
-                            else
-                              Text(
-                                context.strings.packageDate,
-                                style: text.labelMedium,
                               ),
                             Wrap(
                               crossAxisAlignment: WrapCrossAlignment.center,

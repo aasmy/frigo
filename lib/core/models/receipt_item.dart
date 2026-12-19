@@ -17,6 +17,7 @@ class ReceiptItem {
     this.brand,
     this.price,
     this.storageLocation,
+    this.packageDate,
     this.included = true,
   });
 
@@ -35,6 +36,9 @@ class ReceiptItem {
 
   /// Chosen on the confirmation screen; defaults are inferred from category.
   final StorageLocation? storageLocation;
+
+  /// Entered by the shopper for this package, independently of purchase day.
+  final DateTime? packageDate;
 
   /// Whether this row will be added to the kitchen.
   final bool included;
@@ -56,6 +60,7 @@ class ReceiptItem {
     Object? brand = _sentinel,
     Object? price = _sentinel,
     Object? storageLocation = _sentinel,
+    Object? packageDate = _sentinel,
     bool? included,
   }) {
     return ReceiptItem(
@@ -72,6 +77,9 @@ class ReceiptItem {
       storageLocation: storageLocation == _sentinel
           ? this.storageLocation
           : storageLocation as StorageLocation?,
+      packageDate: packageDate == _sentinel
+          ? this.packageDate
+          : packageDate as DateTime?,
       included: included ?? this.included,
     );
   }
@@ -89,6 +97,7 @@ class ReceiptItem {
         'included': included,
         'confidence': confidence,
         'storage_location': storageLocation?.name,
+        if (packageDate != null) 'package_date': packageDate!.toIso8601String(),
       };
 
   factory ReceiptItem.fromJson(Map<String, dynamic> json) => ReceiptItem(
@@ -103,6 +112,7 @@ class ReceiptItem {
         isFood: json['is_food'] as bool? ?? true,
         included: json['included'] as bool? ?? true,
         confidence: (json['confidence'] as num?)?.toDouble() ?? 0.5,
+        packageDate: DateTime.tryParse(json['package_date'] as String? ?? ''),
         storageLocation: json['storage_location'] == null
             ? null
             : StorageLocation.fromName(json['storage_location'] as String?),

@@ -89,6 +89,15 @@ class ReceiptItemRow extends StatelessWidget {
                                 : context.strings.notFood,
                             style: text.labelMedium,
                           ),
+                          if (selected && item.packageDate != null) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              '${context.strings.packageDate} · ${context.strings.dateLabel(item.packageDate!)}',
+                              style: text.labelMedium?.copyWith(
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
                           if (selected && caption != null) ...[
                             const SizedBox(height: 3),
                             Text(

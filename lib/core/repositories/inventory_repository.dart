@@ -149,6 +149,7 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
           unit: row.unit,
           storageLocation: row.effectiveStorage,
           purchaseDate: receipt.purchaseDate,
+          packageDate: row.packageDate,
           estimatedExpirationDate: ExpirationEstimator.expirationDate(
             purchaseDate: receipt.purchaseDate,
             estimatedDays: estimate,

@@ -279,6 +279,36 @@ void main() {
     },
   );
 
+  test(
+    'a reviewed package date stays separate from the purchase and estimate',
+    () async {
+      await setup();
+      await scan.start(ScanSource.demo);
+      final row = (state() as ScanReview).draft.items.firstWhere(
+        (i) => i.isFood,
+      );
+      final printed = DateTime(2027, 5, 12);
+      final edited = row.copyWith(packageDate: printed);
+      expect(ReceiptItem.fromJson(edited.toJson()).packageDate, printed);
+      expect(edited.copyWith(packageDate: null).packageDate, isNull);
+      scan.updateItem(edited.copyWith(quantity: 3));
+      scan.setPurchaseDate(DateTime(2026, 1, 1));
+      await scan.confirm();
+      final receipt = container.read(receiptsProvider).single;
+      expect(
+        receipt.items.singleWhere((i) => i.id == row.id).packageDate,
+        printed,
+      );
+      final stock = container.read(inventoryProvider);
+      final food = stock.singleWhere((i) => i.packageDate != null);
+      expect(food.trackedDate, printed);
+      expect(food.purchaseDate, DateTime(2026, 1, 1));
+      expect(food.estimatedExpirationDate, isNotNull);
+      expect(food.quantity, 3);
+      expect(used(), 0);
+    },
+  );
+
   test('closing the scanner ignores a late picker result', () async {
     final picked = Completer<String?>();
     await setup(picker: (_) => picked.future);
