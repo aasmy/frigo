@@ -165,6 +165,18 @@ extension InventoryLabels on AppLocalizations {
     return localeName == 'es' ? number.replaceFirst('.', ',') : number;
   }
 
+  /// Count all matching batches. Only sum identical units so a carton is
+  /// never treated as a litre or a package as a fixed weight.
+  String stockQuantities(Iterable<InventoryItem> batches) {
+    final totals = <String, double>{};
+    for (final item in batches) {
+      totals[item.unit] = (totals[item.unit] ?? 0) + item.quantity;
+    }
+    return totals.entries
+        .map((entry) => quantityLabel(entry.value, entry.key))
+        .join(' + ');
+  }
+
   String quantityLabel(double value, String unit) {
     final amount = amountLabel(value);
     if (unit.isEmpty) return amount;

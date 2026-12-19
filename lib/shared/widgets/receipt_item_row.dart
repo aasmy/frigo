@@ -25,11 +25,6 @@ class ReceiptItemRow extends StatelessWidget {
     final selected = item.isFood && item.included;
     final check = item.isFood && item.isLowConfidence;
     final owned = existing;
-    final caption = check
-        ? context.strings.checkRaw(item.rawName)
-        : owned == null
-        ? null
-        : context.strings.alreadyHave(owned);
     return Material(
       color: check && selected ? AppColors.useSoonSoft : AppColors.background,
       child: Row(
@@ -98,14 +93,21 @@ class ReceiptItemRow extends StatelessWidget {
                               ),
                             ),
                           ],
-                          if (selected && caption != null) ...[
+                          if (selected && check) ...[
                             const SizedBox(height: 3),
                             Text(
-                              caption,
+                              context.strings.checkRaw(item.rawName),
                               style: text.labelMedium?.copyWith(
-                                color: check
-                                    ? AppColors.useSoon
-                                    : AppColors.primary,
+                                color: AppColors.useSoon,
+                              ),
+                            ),
+                          ],
+                          if (selected && owned != null) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              context.strings.alreadyHave(owned),
+                              style: text.labelMedium?.copyWith(
+                                color: AppColors.primary,
                               ),
                             ),
                           ],

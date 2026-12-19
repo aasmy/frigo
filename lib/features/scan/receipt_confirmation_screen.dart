@@ -37,14 +37,9 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
 
     final matches = <String, String>{};
     for (final item in food) {
-      final existing = inventory
-          .matching(item.normalizedName)
-          .take(2)
-          .map(
-            (match) =>
-                context.strings.quantityLabel(match.quantity, match.unit),
-          )
-          .join(' + ');
+      final existing = context.strings.stockQuantities(
+        inventory.matching(item.normalizedName),
+      );
       if (existing.isNotEmpty) matches[item.id] = existing;
     }
     Future<void> editLine([ReceiptItem? item]) async {

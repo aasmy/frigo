@@ -180,6 +180,40 @@ void main() {
       expect(en.quantityLabel(0.25, 'kg'), '0.25 kg');
     },
   );
+  test(
+    'receipt comparisons include every batch and keep units separate',
+    () async {
+      final en = await AppLocalizations.delegate.load(const Locale('en'));
+      final es = await AppLocalizations.delegate.load(const Locale('es'));
+      final ar = await AppLocalizations.delegate.load(const Locale('ar'));
+      InventoryItem batch(double amount, String unit) => InventoryItem(
+        id: '$amount $unit',
+        name: 'Milk',
+        category: FoodCategory.dairy,
+        quantity: amount,
+        unit: unit,
+        storageLocation: StorageLocation.fridge,
+        purchaseDate: DateTime(2026),
+      );
+      final rows = [batch(1, 'L'), batch(4, 'L'), batch(1.5, 'L')];
+      expect(en.stockQuantities([]), isEmpty);
+      expect(en.stockQuantities(rows), '6.5 L');
+      expect(
+        es.stockQuantities([...rows, batch(2, 'carton')]),
+        '6,5 L + 2 cartones',
+      );
+      expect(ar.stockQuantities(rows), '6.5 لتر');
+      expect(
+        en.stockQuantities([
+          batch(500, 'g'),
+          batch(1, 'package'),
+          batch(250, 'g'),
+        ]),
+        '750 g + 1 package',
+      );
+    },
+  );
+
   test('recipe labels find receipt products without renaming them', () async {
     final ar = await AppLocalizations.delegate.load(const Locale('ar'));
     final es = await AppLocalizations.delegate.load(const Locale('es'));
