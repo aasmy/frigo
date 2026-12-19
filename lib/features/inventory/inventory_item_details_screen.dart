@@ -249,7 +249,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                     ),
                   if (facts != null) ...[
                     const SizedBox(height: 24),
-                    _Nutrition(facts),
+                    _Nutrition(facts, key: ValueKey(facts.id)),
                   ],
                   const SizedBox(height: 18),
                   const Divider(),
@@ -485,9 +485,17 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-class _Nutrition extends StatelessWidget {
-  const _Nutrition(this.facts);
+class _Nutrition extends StatefulWidget {
+  const _Nutrition(this.facts, {super.key});
   final FoodFacts facts;
+
+  @override
+  State<_Nutrition> createState() => _NutritionState();
+}
+
+class _NutritionState extends State<_Nutrition> {
+  bool _open = false;
+  FoodFacts get facts => widget.facts;
 
   @override
   Widget build(BuildContext context) {
@@ -498,41 +506,77 @@ class _Nutrition extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(strings.perHundredGrams, style: text.titleMedium),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 22,
-          runSpacing: 10,
-          children: [
-            for (final (label, value) in [
-              (strings.foodEnergy, '${facts.energy} kcal'),
-              (strings.foodProtein, grams(facts.protein)),
-              (strings.foodCarbs, grams(facts.carbs)),
-              (strings.foodFat, grams(facts.fat)),
-            ])
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        Semantics(
+          expanded: _open,
+          child: InkWell(
+            onTap: () => setState(() => _open = !_open),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(
                 children: [
-                  Text(
-                    value,
-                    style: text.titleMedium?.copyWith(color: AppColors.primary),
+                  Expanded(
+                    child: Text(
+                      strings.perHundredGrams,
+                      style: text.titleMedium,
+                    ),
                   ),
-                  Text(label, style: text.bodySmall),
+                  const SizedBox(width: 10),
+                  Icon(
+                    _open
+                        ? CupertinoIcons.chevron_up
+                        : CupertinoIcons.chevron_down,
+                    size: 18,
+                  ),
                 ],
               ),
-          ],
+            ),
+          ),
         ),
-        const SizedBox(height: 10),
-        Text(
-          [
-            if (facts.id == 171077)
-              strings.rawChickenReference
-            else if (facts.raw)
-              strings.rawReference,
-            'USDA · FDC ${facts.id}',
-          ].join(' · '),
-          style: text.bodySmall,
-        ),
+        if (_open) ...[
+          Table(
+            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+            border: const TableBorder(
+              horizontalInside: BorderSide(color: AppColors.divider),
+            ),
+            children: [
+              for (final (label, value) in [
+                (
+                  strings.foodEnergy,
+                  strings.recipeText('${facts.energy} kcal'),
+                ),
+                (strings.foodProtein, grams(facts.protein)),
+                (strings.foodCarbs, grams(facts.carbs)),
+                (strings.foodFat, grams(facts.fat)),
+              ])
+                TableRow(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Text(label, style: text.bodyMedium),
+                    ),
+                    Text(
+                      value,
+                      textAlign: TextAlign.end,
+                      style: text.titleMedium?.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            [
+              if (facts.id == 171077)
+                strings.rawChickenReference
+              else if (facts.raw)
+                strings.rawReference,
+              'USDA · FDC ${facts.id}',
+            ].join(' · '),
+            style: text.bodySmall,
+          ),
+        ],
       ],
     );
   }
