@@ -991,3 +991,22 @@ The binary loss supplements standard vocabulary prediction only at this
 position. A shorter answer can compete via its stop token. Shared words
 stay in the prefix. No evaluation prompts or negatives from other
 kitchens are used. The inventory command does not train the decoder.
+
+Freeze original short conversations before generating any replies.
+
+```
+python -B training/seal_turns.py PRIVATE_TEXT VOCAB NEW_DIR COURSE [COURSE ...]
+```
+
+Supply adjacent English and Arabic lines with eight pipe-separated
+fields. Use task (choice, stock or weight), language, opening, first
+update, alternative update, shared question and the two corresponding
+answers. Leave out headers and personal data. Use one pair per scenario
+and keep both languages in the same order. Review the meaning of each
+translation and missing answer manually. Mechanical checks cannot prove
+that an item is the right choice or a measurement really is absent.
+
+The audit rejects whole user turns repeated in any provided split after
+normalization. It records familiar training answers separately. Keep the
+manifest digest outside the evaluation directory before running a
+candidate. The private cases must never enter a training course.
