@@ -38,7 +38,6 @@ class SettingsScreen extends ConsumerWidget {
     final selected = aiOn ? prefs.aiProvider : AiProvider.offline;
     final ent = ref.watch(entitlementProvider).rolled();
     final count = ref.watch(shoppingNeedCountProvider);
-    final hosted = AiProvider.values.where(providerConfigured).length > 1;
     final name = prefs.displayName;
     final compact =
         MediaQuery.sizeOf(context).width - 40 <
@@ -103,7 +102,7 @@ class SettingsScreen extends ConsumerWidget {
         if (!ent.isPro)
           Flexible(
             child: Text(
-              context.strings.seePro,
+              context.strings.seeFrigoPro,
               style: text.labelLarge?.copyWith(color: AppColors.butter),
             ),
           ),
@@ -256,7 +255,7 @@ class SettingsScreen extends ConsumerWidget {
                   .update((p) => p.copyWith(dailyCookIdea: v)),
             ),
             _Section(context.strings.privacyData.toUpperCase()),
-            if (hosted)
+            if (hasHostedProvider)
               _Link(
                 icon: CupertinoIcons.doc_text_viewfinder,
                 label: context.strings.readingMode,

@@ -737,7 +737,6 @@
   "proHosted": "Unlimited scans and replies · No ads",
   "proOffline": "Unlimited on-device scans · No ads",
   "offlineScans": "Unlimited on-device scans",
-  "seePro": "See Pro",
   "reminders": "Reminders",
   "summaryAt": "{time} · Freshness summary",
   "@summaryAt": {
@@ -866,7 +865,6 @@
   },
   "refillScans": "Your free AI scans refill next month. You can still scan on this device.",
   "refillReplies": "Your free replies refill tomorrow. Recipes and shopping stay free.",
-  "proSummary": "Track groceries, get reminders and cook from your kitchen for free. Pro adds unlimited AI and removes ads.",
   "planBenefits": "Your plan is active. You have unlimited AI scans and replies, with no ads.",
   "loadingAd": "Loading ad…",
   "rewardScans": "Watch an ad for {count} more scans",
@@ -889,7 +887,6 @@
   "yourPlan": "Your plan",
   "membership": "Membership",
   "tierFree": "Free",
-  "smartScans": "AI scans",
   "monthlyAllowance": "{count} / month",
   "@monthlyAllowance": {
     "placeholders": {
@@ -907,7 +904,6 @@
     }
   },
   "unlimited": "Unlimited",
-  "chatReplies": "Chat replies",
   "bannerAds": "Banner ads",
   "adsYes": "Yes",
   "noAds": "None",
@@ -929,8 +925,6 @@
   },
   "done": "Done",
   "close": "Close",
-  "offlinePlanIntro": "Scan receipts on this device, track groceries and get reminders for free. Pro removes ads.",
-  "localScanRow": "On-device scans",
   "oldIos": "Frigo Pro requires iOS 15 or later.",
   "storeDisconnected": "The store lost connection. Try restoring purchases.",
   "storeUnavailable": "Could not connect to the store. Try again later.",
@@ -966,6 +960,11 @@
   "shortPlan": "These are the dinners that match so far. Add more groceries for more ideas.",
   "planNight": "Night {number}",
   "@planNight": {"placeholders":{"number":{"type":"int"}}},
+  "proSummary": "On-device scans and quick answers are free and unlimited. Pro removes ads and lifts the limits on online features.",
+  "onlineUnavailable": "AI scans and Ask Frigo chat are unavailable in this version on either plan.",
+  "onlineFeaturesOff": "AI scans and Ask Frigo chat are off. Change the reading mode in Profile to use them.",
+  "smartScans": "AI receipt scans",
+  "chatReplies": "Ask Frigo chat",
   "askDinner": "What can I cook tonight?",
   "askSoon": "What’s expiring soon?",
   "askShopping": "What should I buy?",

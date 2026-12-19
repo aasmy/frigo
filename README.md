@@ -252,7 +252,7 @@ suggestions, and recipes from TheMealDB - is unlimited on both tiers.
 | | Free | Pro |
 |---|---|---|
 | AI receipt scans | **10 / month** (+3 per rewarded ad) | unlimited |
-| Ask Frigo replies | **5 / day** | unlimited |
+| Ask Frigo online chat replies | **5 / day** | unlimited |
 | Ads | banner | none |
 | Everything else | unlimited | unlimited |
 
@@ -262,9 +262,9 @@ read - there is no timer to miss. `EntitlementNotifier` is the only writer, and
 spends bonus scans before the monthly allowance so a rewarded ad pays off
 immediately. Covered by `test/entitlements_test.dart`.
 
-The paywall opens from three places, and each says *why*: out of scans, out of
-assistant replies, or the Profile banner. Running out is framed as a pause, not
-a wall - the copy names what still works.
+Compare plans from Profile, the Ask Frigo header or the scan limit screen.
+The comparison explains when online features are unavailable. Purchase options
+appear only when the store returns an offer.
 
 **Frigo Pro** requires an HTTPS origin and `--dart-define=FRIGO_BILLING_ENABLED=true`.
 Enable it only after testing the [store verification route](worker/README.md).

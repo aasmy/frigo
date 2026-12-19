@@ -43,6 +43,10 @@ bool providerConfigured(AiProvider provider) => switch (provider) {
     AppConfig.aiEnabled && _origin != null && AppConfig.textProviderEnabled,
 };
 
+bool get hasHostedProvider => AiProvider.values.any(
+  (p) => p != AiProvider.offline && providerConfigured(p),
+);
+
 final apiProvider = Provider<FrigoApi?>((ref) {
   final origin = _origin;
   if (origin == null) return null;

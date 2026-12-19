@@ -73,22 +73,52 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final first = messages.isEmpty;
     final busy = messages.isNotEmpty && messages.last.pending;
     final blocked = !ent.canAskAssistant;
+    final compact =
+        MediaQuery.sizeOf(context).width <
+        MediaQuery.textScalerOf(context).scale(first ? 350 : 400);
     return Scaffold(
       appBar: AppBar(
         leading: const RouteBackButton(Routes.home),
+        titleSpacing: 4,
         title: Text(
           context.strings.askFrigo.toUpperCase(),
+          maxLines: 2,
           style: AppTypography.caption,
         ),
         actions: [
           if (available && !ent.isPro && !blocked)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 12),
-              child: AnimatedCounter(
-                left,
-                format: context.strings.repliesLeft,
-                style: text.labelMedium,
+            Tooltip(
+              message: [
+                context.strings.repliesLeft(left),
+                context.strings.seeFrigoPro,
+              ].join(' · '),
+              child: TextButton.icon(
+                onPressed: () => PaywallScreen.show(context),
+                iconAlignment: compact
+                    ? IconAlignment.start
+                    : IconAlignment.end,
+                icon: Icon(
+                  compact
+                      ? CupertinoIcons.chat_bubble_text
+                      : Icons.chevron_right_rounded,
+                  size: 16,
+                ),
+                label: AnimatedCounter(
+                  left,
+                  format: compact ? null : context.strings.repliesLeft,
+                  style: text.labelMedium,
+                ),
               ),
+            )
+          else
+            TextButton(
+              onPressed: () => PaywallScreen.show(
+                context,
+                reason: available && blocked
+                    ? PaywallReason.outOfAssistant
+                    : PaywallReason.browse,
+              ),
+              child: const Text('Frigo Pro'),
             ),
           if (!first)
             IconButton(
@@ -140,16 +170,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     const SizedBox(height: 12),
                     Text(context.strings.spentReplies, style: text.bodyLarge),
                     const SizedBox(height: 22),
-                    if (ref.watch(
-                      billingProvider.select((billing) => billing.hasPlans),
-                    ))
-                      TextButton(
-                        onPressed: () => PaywallScreen.show(
-                          context,
-                          reason: PaywallReason.outOfAssistant,
-                        ),
-                        child: Text(context.strings.seeFrigoPro),
-                      ),
                   ],
                   if (!available || blocked || (!first && messages.last.failed))
                     _Welcome(showIntro: first && !available),

@@ -138,14 +138,23 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                             ? (online
                                   ? context.strings.planBenefits
                                   : context.strings.proOffline)
-                            : online
-                            ? widget.reason.body(context)
-                            : context.strings.offlinePlanIntro,
+                            : widget.reason.body(context),
                         style: text.bodyLarge,
                       ),
+                      if (!online) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          hasHostedProvider
+                              ? context.strings.onlineFeaturesOff
+                              : context.strings.onlineUnavailable,
+                          style: text.bodyMedium?.copyWith(
+                            color: AppColors.clay,
+                          ),
+                        ),
+                      ],
                       if (!ent.isPro) ...[
-                        const SizedBox(height: 20),
-                        _Comparison(online: online),
+                        const SizedBox(height: 14),
+                        const _Comparison(),
                       ],
                       if (canEarn) ...[
                         const SizedBox(height: 16),
@@ -332,8 +341,7 @@ class _Header extends StatelessWidget {
 }
 
 class _Comparison extends StatelessWidget {
-  const _Comparison({required this.online});
-  final bool online;
+  const _Comparison();
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -350,26 +358,18 @@ class _Comparison extends StatelessWidget {
       children: [
         for (final (label, free, pro) in [
           ('', context.strings.tierFree.toUpperCase(), 'PRO'),
-          if (online)
-            (
-              context.strings.smartScans,
-              context.strings.monthlyAllowance(AppConfig.freeAiScansPerMonth),
-              context.strings.unlimited,
+          (
+            context.strings.smartScans,
+            context.strings.monthlyAllowance(AppConfig.freeAiScansPerMonth),
+            context.strings.unlimited,
+          ),
+          (
+            context.strings.chatReplies,
+            context.strings.dailyAllowance(
+              AppConfig.freeAssistantRepliesPerDay,
             ),
-          if (online)
-            (
-              context.strings.chatReplies,
-              context.strings.dailyAllowance(
-                AppConfig.freeAssistantRepliesPerDay,
-              ),
-              context.strings.unlimited,
-            ),
-          if (!online)
-            (
-              context.strings.localScanRow,
-              context.strings.unlimited,
-              context.strings.unlimited,
-            ),
+            context.strings.unlimited,
+          ),
           (
             context.strings.bannerAds,
             context.strings.adsYes,
