@@ -116,6 +116,16 @@ receipt contents and chat messages are excluded. We use a temporary session
 key and network address to limit reports. Neither goes into the diagnostics
 dataset.
 
+### 7. Receipt scan statistics
+
+In mobile builds with scan statistics enabled, Frigo reports the platform,
+build number, camera or library choice, how the scan ended, which reader
+returned a result and whether you made changes. We use these counts to
+find where scans fail. This report excludes receipt contents, images,
+edits themselves and persistent identifiers. A temporary session key and
+network address limit requests and are excluded from the statistics.
+Sample scans are excluded.
+
 ## What we never do
 
 - Sell or rent your data

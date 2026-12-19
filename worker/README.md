@@ -83,3 +83,31 @@ WHERE timestamp > NOW() - INTERVAL '1' DAY
 GROUP BY platform, build, source, category, location
 ORDER BY reports DESC
 ```
+
+## Optional scan metrics
+
+To count real camera and gallery attempts, configure a separate dataset.
+
+```toml
+[[analytics_engine_datasets]]
+binding = "SCAN_METRICS"
+dataset = "frigo_scans"
+```
+
+`POST /v1/scan-metrics` accepts one summary per completed attempt. A retry
+starts another attempt. A quota stop precedes the picker. A reader of
+`none` means review was never reached. A fallback is a local result after a
+hosted attempt. Demo scans are excluded. Reports are best effort, so offline
+use, force quits and dropped requests will be undercounted. These figures
+measure attempts, not unique people. Keep request logging off.
+
+```sql
+SELECT blob1 AS platform, double1 AS build, blob2 AS source,
+       blob3 AS outcome, blob4 AS reader,
+       SUM(_sample_interval) AS attempts,
+       SUM(double2 * _sample_interval) AS edited
+FROM frigo_scans
+WHERE timestamp > NOW() - INTERVAL '7' DAY
+GROUP BY platform, build, source, outcome, reader
+ORDER BY attempts DESC
+```

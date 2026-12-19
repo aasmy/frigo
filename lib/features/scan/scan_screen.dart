@@ -44,6 +44,21 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final state = ref.watch(scanControllerProvider);
     final controller = ref.read(scanControllerProvider.notifier);
 
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && ref.read(scanControllerProvider) is! ScanIdle) {
+          controller.reset();
+        }
+      },
+      child: _page(context, state, controller),
+    );
+  }
+
+  Widget _page(
+    BuildContext context,
+    ScanState state,
+    ScanController controller,
+  ) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(

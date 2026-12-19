@@ -131,3 +131,32 @@ test('rejects messages, raw stacks, invalid builds and extra fields', async () =
     assert.equal((await handle(request('diagnostics', {...report, ...change}), target)).status, 400)
   }
 })
+
+const scan = {
+  platform: 'ios', build: 8, source: 'gallery',
+  outcome: 'saved', reader: 'fallback', edited: true,
+}
+
+test('scan metrics are optional, rate limited and independent of inference', async () => {
+  const rows = []
+  const target = { INSTALL_LIMIT: allowed, NETWORK_LIMIT: allowed,
+    SCAN_METRICS: { writeDataPoint: row => rows.push(row) } }
+  const send = () => handle(request('scan-metrics', scan), target, () => assert.fail())
+  assert.equal((await handle(request('scan-metrics', scan), env)).status, 503)
+  assert.equal((await send()).status, 200)
+  target.NETWORK_LIMIT = { limit: async () => ({success: false}) }
+  assert.equal((await send()).status, 429)
+  assert.deepEqual(rows, [{
+    indexes: ['ios'], doubles: [8, 1],
+    blobs: ['ios', 'gallery', 'saved', 'fallback'],
+  }])
+})
+
+test('scan metrics reject free text and inconsistent outcomes', async () => {
+  const target = {...env, SCAN_METRICS: { writeDataPoint: () => assert.fail() }}
+  for (const change of [{merchant:'private'}, {outcome:'Milk'}, {source:'demo'},
+    {platform:'tablet'}, {build:0}, {reader:'none'}, {edited:1},
+    {outcome:'cancelled'}, {outcome:'quota', reader:'none'}]) {
+    assert.equal((await handle(request('scan-metrics', {...scan, ...change}), target)).status, 400)
+  }
+})

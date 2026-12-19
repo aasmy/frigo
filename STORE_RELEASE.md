@@ -199,3 +199,11 @@ Worth adding before or soon after launch:
 
 - **Analytics** on the scan funnel, which is where users will drop off
 - **Cloud sync**, the top request once people have a full kitchen on one device
+
+### Optional scan statistics
+
+After reviewing store disclosures, configure the [scan dataset](worker/README.md#optional-scan-metrics)
+and enable `--dart-define=FRIGO_SCAN_METRICS=true` with the hosted origin and
+`--dart-define=FRIGO_BUILD=1` matching the release build number. Check that
+a cancelled picker, discarded review and edited save each add one row in
+staging. Verify that a sample receipt adds none. Leave disabled otherwise.

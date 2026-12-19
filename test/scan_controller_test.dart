@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:pantry_ai/core/services/scan_metrics.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,6 +45,7 @@ void main() {
   late List<ScanSource> picks;
   late int hostedCalls;
   late bool unavailable;
+  late List<ScanMetric> reports;
 
   Future<void> setup({
     bool connected = true,
@@ -54,6 +58,7 @@ void main() {
       LocalStore.kEntitlements,
       Entitlements(aiScansUsed: used, periodStart: DateTime.now()).toJson(),
     );
+    reports = [];
     ocr = _Ocr();
     picks = [];
     hostedCalls = 0;
@@ -72,6 +77,7 @@ void main() {
     );
     container = ProviderContainer(
       overrides: [
+        scanReporterProvider.overrideWithValue(reports.add),
         localStoreProvider.overrideWithValue(store),
         llmClientProvider.overrideWithValue(
           connected ? ProxyClient(api, AiProvider.gemini) : null,
@@ -97,6 +103,7 @@ void main() {
     await setup(picker: (_) async => null);
     await scan.start(ScanSource.camera);
     expect(state(), isA<ScanIdle>());
+    expect(reports.single.outcome, ScanOutcome.cancelled);
     expect(used(), 0);
     expect(ocr.paths, isEmpty);
   });
@@ -105,6 +112,7 @@ void main() {
     await setup(picker: (_) async => throw StateError('unavailable'));
     await scan.start(ScanSource.camera);
     expect(state(), isA<ScanError>());
+    expect(reports.single.outcome, ScanOutcome.pickerError);
     expect(ocr.paths, isEmpty);
     expect(used(), 0);
     await expectLater(
@@ -132,6 +140,12 @@ void main() {
       await scan.readLocally();
       expect(picks, [ScanSource.gallery]);
       expect((state() as ScanReview).fellBack, isFalse);
+      scan.reset();
+      expect(reports.map((e) => e.outcome), [
+        ScanOutcome.quota,
+        ScanOutcome.discarded,
+      ]);
+      expect(reports.last.reader, ScanReader.local);
       expect(hostedCalls, 0);
       expect(used(), AppConfig.freeAiScansPerMonth);
     },
@@ -224,6 +238,7 @@ void main() {
         isTrue,
       );
       final items = container.read(inventoryProvider);
+      expect(reports, isEmpty);
       expect(items.length, receipt.foodItemCount - 1);
       expect(
         items.every(
@@ -269,8 +284,84 @@ void main() {
     scan.reset();
     picked.complete('late.jpg');
     await pending;
+    expect(reports.single.outcome, ScanOutcome.interrupted);
     expect(state(), isA<ScanIdle>());
     expect(ocr.paths, isEmpty);
     expect(used(), 0);
   });
+  test('each completed review has one summary even after closing', () async {
+    await setup();
+    unavailable = true;
+    await scan.start(ScanSource.gallery);
+    expect(reports, isEmpty);
+    unavailable = false;
+    await scan.retry();
+    scan.setMerchant('Private');
+    await scan.confirm();
+    scan.reset();
+    expect(reports, [
+      (
+        camera: false,
+        outcome: ScanOutcome.retried,
+        reader: ScanReader.fallback,
+        edited: false,
+      ),
+      (
+        camera: false,
+        outcome: ScanOutcome.saved,
+        reader: ScanReader.hosted,
+        edited: true,
+      ),
+    ]);
+  });
+
+  test('failed reads are separate from the next attempt', () async {
+    await setup();
+    ocr.fail = true;
+    await scan.start(ScanSource.camera);
+    ocr.fail = false;
+    await scan.retry();
+    scan.reset();
+    scan.reset();
+    expect(reports.map((r) => r.outcome), [
+      ScanOutcome.readError,
+      ScanOutcome.discarded,
+    ]);
+    expect(reports.first.camera, isTrue);
+  });
+
+  test(
+    'metrics send only the six fixed fields and never retry offline',
+    () async {
+      final requests = <http.Request>[];
+      final api = FrigoApi(
+        Uri.parse('https://example.org'),
+        'session',
+        MockClient((request) async {
+          requests.add(request);
+          throw http.ClientException('offline');
+        }),
+      );
+      await sendScanMetric(
+        api,
+        (
+          camera: true,
+          outcome: ScanOutcome.saved,
+          reader: ScanReader.local,
+          edited: false,
+        ),
+        9,
+        'android',
+      );
+      expect(requests.single.url.path, '/v1/scan-metrics');
+      expect(jsonDecode(requests.single.body), {
+        'build': 9,
+        'platform': 'android',
+        'source': 'camera',
+        'outcome': 'saved',
+        'reader': 'local',
+        'edited': false,
+      });
+    },
+  );
 }

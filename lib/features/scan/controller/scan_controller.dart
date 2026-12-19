@@ -11,6 +11,7 @@ import '../../../core/repositories/receipt_repository.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/services/ai/ai_service.dart';
 import '../../../core/services/ocr/ocr_service.dart';
+import '../../../core/services/scan_metrics.dart';
 
 enum ScanSource { camera, gallery, demo }
 
@@ -95,8 +96,25 @@ class ScanController extends Notifier<ScanState> {
     return const ScanIdle();
   }
 
+  void _report(ScanOutcome outcome, [ScanReview? review]) {
+    final source = _source;
+    if (source == null || source == ScanSource.demo) return;
+    ref.read(scanReporterProvider)((
+      camera: source == ScanSource.camera,
+      outcome: outcome,
+      reader: switch (review) {
+        null => ScanReader.none,
+        ScanReview(hosted: true) => ScanReader.hosted,
+        ScanReview(fellBack: true) => ScanReader.fallback,
+        _ => ScanReader.local,
+      },
+      edited: review?.edited ?? false,
+    ));
+  }
+
   Future<void> start(ScanSource source) {
     if (state is ScanProcessing) return Future.value();
+    if (state is ScanReview) reset();
     _source = source;
     _localOnly = source == ScanSource.demo;
     _path = null;
@@ -116,9 +134,11 @@ class ScanController extends Notifier<ScanState> {
         (current is ScanReview && current.edited)) {
       return;
     }
+    if (current is ScanReview) _report(ScanOutcome.retried, current);
     final demo = source == ScanSource.demo;
     final client = _localOnly ? null : ref.read(llmClientProvider);
     if (client != null && !ref.read(entitlementProvider).rolled().canAiScan) {
+      _report(ScanOutcome.quota);
       state = const ScanQuotaExhausted();
       return;
     }
@@ -130,12 +150,14 @@ class ScanController extends Notifier<ScanState> {
         final picked = await ref.read(receiptPickerProvider)(source);
         if (generation != _generation) return;
         if (picked == null) {
-          reset();
+          _report(ScanOutcome.cancelled);
+          _clear();
           return;
         }
         _path = picked;
       } catch (_) {
         if (generation != _generation) return;
+        _report(ScanOutcome.pickerError);
         state = ScanError(
           message: source == ScanSource.camera
               ? "Couldn't open the camera. Check camera access or choose a photo."
@@ -152,6 +174,7 @@ class ScanController extends Notifier<ScanState> {
           .extractText(imagePath: _path);
       if (generation != _generation) return;
       if (!ocr.looksUsable && client?.supportsVision != true) {
+        _report(ScanOutcome.unreadable);
         state = const ScanError(
           message: "We couldn't read enough of this receipt.",
         );
@@ -174,13 +197,17 @@ class ScanController extends Notifier<ScanState> {
         fellBack: client != null && !read.hosted,
       );
     } on OcrException catch (e) {
-      if (generation == _generation) state = ScanError(message: e.message);
+      if (generation != _generation) return;
+      _report(ScanOutcome.readError);
+      state = ScanError(message: e.message);
     } on AiException catch (e) {
       if (generation == _generation) {
+        _report(ScanOutcome.readError);
         state = ScanError(message: e.message, canRetry: e.recoverable);
       }
     } catch (_) {
       if (generation != _generation) return;
+      _report(ScanOutcome.readError);
       state = const ScanError(
         message: "Couldn't read this receipt. Try a clearer photo.",
       );
@@ -231,11 +258,19 @@ class ScanController extends Notifier<ScanState> {
     receipts.save(draft);
     if (generation != _generation) return;
 
+    _report(ScanOutcome.saved, s);
     Haptics.success();
     state = ScanComplete(addedCount: added, merchant: draft.merchant);
   }
 
   void reset() {
+    final current = state;
+    if (current is ScanReview) _report(ScanOutcome.discarded, current);
+    if (current is ScanProcessing) _report(ScanOutcome.interrupted);
+    _clear();
+  }
+
+  void _clear() {
     _generation++;
     _source = null;
     _path = null;
