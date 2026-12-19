@@ -715,3 +715,23 @@ cannot establish privacy, safety, rights or launch readiness.
 ```
 python -B training/instruction_check.py NEW_REPORT COURSE [COURSE ...]
 ```
+
+For the bounded CPU comparison, use a completed independent language base
+and a screened course. Train the last two blocks and final normalization
+only. The output shares the frozen embedding matrix. Compare development
+loss against the unmodified base and keep the lowest loss for at most three
+passes. If no epoch improves, no candidate is selected. This path performs
+no generation or serving.
+
+```
+python -B training/focused_fit.py COURSE COMPLETED_BASE NEW_DIRECTORY
+```
+
+Use two CPU threads on a plugged-in host with a readable GPU temperature
+sensor. The process saves a partial checkpoint and stops on low memory,
+power loss, missing telemetry, high GPU temperature or a PAUSE file.
+After the reason is resolved and the previous process has exited, remove
+any manual PAUSE file and use the identical command with `--resume`.
+An abrupt interruption can leave log entries beyond the saved update.
+Use the saved state to identify the replayed interval. Do not modify a
+running output directory or load training states from unknown sources.
