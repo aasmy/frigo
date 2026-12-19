@@ -154,6 +154,36 @@ void main() {
     expect(rows.map((r) => r.price), [null, null, 2.51]);
   });
 
+  test('use explicit receipt currencies without guessing from the language', () async {
+    for (final (item, total, currency) in [
+      ('LECHE 1,60 €', 'TOTAL 1,60', 'EUR'),
+      ('LECHE 1,60', 'TOTAL 1,60', 'USD'),
+      ('MILK £1.60', 'TOTAL 1.60', 'GBP'),
+      (r'MILK CAD$1.60', r'TOTAL $1.60', 'CAD'),
+      (r'MILK $1.60', 'TOTAL MXN 1.60', 'MXN'),
+      ('حليب ١٫٦٠ ر.س', 'المجموع ١٫٦٠', 'SAR'),
+      ('حليب ١٫٦٠', 'الإجمالي: ١٫٦٠ د.إ', 'AED'),
+    ]) {
+      final read = await ai.parseReceipt(ocrText: 'GROCERY\n$item\n$total');
+      expect(read.receipt.currency, currency, reason: item);
+      expect(read.receipt.items.single.price, 1.60, reason: item);
+      expect(read.receipt.items.single.category, FoodCategory.dairy);
+    }
+  });
+
+  test('currency marks do not interrupt detached prices or rate math', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'LECHE',
+      '€1,50',
+      'APPLES 2 @ €1,25',
+      'TOTAL EUR 4,00',
+      'CREDIT USD 4.50',
+    ].join('\n'));
+    expect(read.receipt.currency, 'EUR');
+    expect(read.receipt.items.map((i) => i.price), [1.50, 2.50]);
+  });
+
   test('Spanish grocery names retain accents, quantities and storage', () async {
     final read = await ai.parseReceipt(ocrText: [
       'GROCERY',
@@ -331,6 +361,7 @@ void main() {
     final (:receipt, hosted: _) = await ai.parseReceipt(ocrText: raw);
 
     expect(receipt.merchant, 'Real Canadian Superstore');
+    expect(receipt.currency, 'CAD');
     expect(receipt.purchaseDate.year, 2026);
     expect(receipt.purchaseDate.month, 8);
     expect(receipt.purchaseDate.day, 29);

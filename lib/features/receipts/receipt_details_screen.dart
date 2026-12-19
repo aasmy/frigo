@@ -38,7 +38,12 @@ class ReceiptDetailsScreen extends ConsumerWidget {
     final formatter = NumberFormat.currency(
       locale: context.strings.localeName,
       name: currency,
-      symbol: currency == 'USD' ? r'$' : currency,
+      symbol: switch (currency) {
+        'USD' => r'$',
+        'EUR' => '€',
+        'GBP' => '£',
+        _ => currency,
+      },
     );
     final priced = receipt.items.where((i) => i.price != null).length;
     final added = receipt.items.where((i) => i.isFood && i.included).length;

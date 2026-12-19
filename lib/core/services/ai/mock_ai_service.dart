@@ -61,7 +61,7 @@ class MockAiService implements AiService {
       id: _uuid.v4(),
       merchant: parsed.merchant,
       purchaseDate: parsed.date ?? DateTime.now(),
-      currency: 'USD',
+      currency: parsed.currency,
       items: parsed.items,
       createdAt: DateTime.now(),
       imagePath: imagePath,

@@ -13,11 +13,13 @@ class ReceiptParseResult {
   const ReceiptParseResult({
     required this.merchant,
     required this.date,
+    required this.currency,
     required this.items,
   });
 
   final String merchant;
   final DateTime? date;
+  final String currency;
   final List<ReceiptItem> items;
 }
 
@@ -62,7 +64,7 @@ class ReceiptParser {
     'CUSTOMER COPY', 'THANK', 'APPROVED', 'TRANS.', 'TRANS ', 'ACCOUNT:',
     'ACCOUNT ', 'CARD TYPE', 'CARD NUMBER', 'CARD #', 'DATETIME', 'DATE:',
     'DATE ', 'TIME:', 'REF #', 'REF#', 'REF.', 'REF:', 'AUTH #', 'AUTH#',
-    'AUTH:', 'AUTH.', 'CAD\$', 'CAD ', 'GST', 'PST', 'HST', 'QST',
+    'AUTH:', 'AUTH.', 'GST', 'PST', 'HST', 'QST',
     'ENTRY METHOD', 'CONTACTLESS', ' PIN', 'TERMINAL', 'MERCHANT',
     'STORE #', 'STORE#', 'ST#', 'OP#', 'MANAGER', 'CASHIER', 'PHONE', 'TEL:',
     'TEL ', 'WWW', 'HTTP', '.COM', '.CA', 'SURVEY', 'ITEMS SOLD', '# ITEMS',
@@ -100,7 +102,8 @@ class ReceiptParser {
   static final RegExp _nAt = RegExp(r'(?<![\d.,])\(?(\d+)\)?\s*@');
 
   ReceiptParseResult parse(String rawOcr) {
-    final text = ReceiptTextTools.preprocessOcr(rawOcr);
+    final currency = _detectCurrency(rawOcr);
+    final text = ReceiptTextTools.preprocessOcr(rawOcr.replaceAll(_currencyMark, ' '));
     final lines =
         text.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
 
@@ -148,7 +151,9 @@ class ReceiptParser {
     // 3. Final sanity filter — drop rows that are only units / noise words.
     final cleaned = items.where(_isPlausibleItem).toList();
 
-    return ReceiptParseResult(merchant: merchant, date: date, items: cleaned);
+    return ReceiptParseResult(
+      merchant: merchant, date: date, currency: currency, items: cleaned,
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -258,7 +263,7 @@ class ReceiptParser {
     work = work
         .replaceAll(_rate, ' ')
         .replaceAll(_price, ' ')
-        .replaceAll(RegExp(r'[€£$]'), ' ')
+        .replaceAll(r'$', ' ')
         .replaceAll(RegExp(r'\s{2,}'), ' ')
         .trim();
     work = _stripTrailingTaxCodes(work);
@@ -415,6 +420,34 @@ class ReceiptParser {
   // ---------------------------------------------------------------------------
   // merchant + date
   // ---------------------------------------------------------------------------
+  static final RegExp _currencyMark = RegExp(
+    r'(?<![A-Za-z])(?:USD|CAD|AUD|NZD|EUR|GBP|MXN|SAR|AED|EGP)(?![A-Za-z])'
+    r'|€|£|ر\.س\.?|د\.إ\.?|ج\.م\.?',
+    caseSensitive: false,
+  );
+
+  // Prefer the checkout total to a secondary currency on a payment slip.
+  // A bare dollar sign or the language of a receipt is ambiguous.
+  String _detectCurrency(String raw) {
+    String? first;
+    for (final line in raw.split(RegExp(r'[\r\n]'))) {
+      if (!RegExp(r'[0-9٠-٩۰-۹]').hasMatch(line)) continue;
+      final mark = _currencyMark.firstMatch(line)?[0]?.toUpperCase();
+      if (mark == null) continue;
+      final code = switch (mark) {
+        '€' => 'EUR',
+        '£' => 'GBP',
+        'ر.س' || 'ر.س.' => 'SAR',
+        'د.إ' || 'د.إ.' => 'AED',
+        'ج.م' || 'ج.م.' => 'EGP',
+        _ => mark,
+      };
+      if (_footer.hasMatch(line.trim())) return code;
+      first ??= code;
+    }
+    return first ?? 'USD';
+  }
+
   static const Map<String, String> _merchants = {
     'REAL CANADIAN SUPERSTORE': 'Real Canadian Superstore',
     'REAL CANADIAN': 'Real Canadian Superstore',
