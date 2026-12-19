@@ -981,6 +981,7 @@
   "suggestCategory": "Use {category} as category",
   "@suggestCategory": {"placeholders":{"category":{"type":"String"}}},
   "perHundredGrams": "Nutrition per 100 g",
+  "portionFruitChoice": "Do you mean a plum or a yellow peach? Reply “plum” or “yellow peach” to keep the same weight.",
   "portionUnknown": "I couldn’t match that to one raw ingredient. Try “Calories in 150 g of apple”. For a prepared dish, check the recipe or label.",
   "foodEnergy": "Energy",
   "foodProtein": "Protein",

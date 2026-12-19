@@ -25,6 +25,7 @@ class ChatMessage {
     this.quotaBlocked = false,
     this.portion,
     this.weightRequest,
+    this.fruitChoice,
     this.caution,
     this.local = false,
   });
@@ -36,6 +37,7 @@ class ChatMessage {
   final bool offline;
   final PortionQuestion? portion;
   final WeightRequest? weightRequest;
+  final PortionQuestion? fruitChoice;
   final KitchenCaution? caution;
   final bool local;
 
@@ -74,6 +76,9 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         : ref.read(nutritionProvider).asData?.value;
     final pendingWeight = state.isEmpty ? null : state.last.weightRequest;
     final portion =
+        (state.isEmpty
+            ? null
+            : state.last.fruitChoice?.chooseFruit(question)) ??
         pendingWeight?.complete(question) ??
         PortionQuestion.parse(
           question,
@@ -94,6 +99,19 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           text: caution.answer(question, language),
           local: true,
           caution: caution,
+        ),
+      ];
+      return;
+    }
+    if (portion != null && portion.needsFruitChoice) {
+      state = [
+        ...state,
+        user,
+        ChatMessage(
+          fromUser: false,
+          text: portion.fruitPrompt,
+          local: true,
+          fruitChoice: portion,
         ),
       ];
       return;

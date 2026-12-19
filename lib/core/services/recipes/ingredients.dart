@@ -140,6 +140,13 @@ const _plainNames = <String, List<String>>{
   'okra': ['quimbombó', 'بامية', 'باميا', 'البامية', 'الباميا'],
   'purslane': ['verdolaga', 'رجلة', 'الرجلة', 'بقلة', 'البقلة'],
   // An unqualified خوخ can mean a peach or a plum depending on dialect.
+  'yellow peaches': [
+    'yellow peach',
+    'melocotón amarillo',
+    'durazno amarillo',
+    'دراق أصفر',
+    'الدراق الأصفر',
+  ],
   'plums': ['plum', 'ciruela', 'ciruelas', 'برقوق', 'البرقوق'],
   'watercress': ['berro', 'berros', 'جرجير الماء', 'جرجير مائي'],
   'turnips': ['turnip', 'nabo', 'nabos', 'لفت', 'اللفت'],

@@ -508,6 +508,7 @@
   "suggestCategory": "اختيار فئة {category}",
   "@suggestCategory": {"placeholders":{"category":{"type":"String"}}},
   "perHundredGrams": "القيم الغذائية لكل 100 غ",
+  "portionFruitChoice": "تقصد برقوق ولا دراق أصفر؟ اكتب «برقوق» أو «دراق أصفر» حتى أحسب لنفس الوزن.",
   "portionUnknown": "لم أجد تطابقًا مع مكوّن نيّئ واحد. جرّب «كم سعرة في 150 غ تفاح؟». للأطباق المحضّرة، راجع الوصفة أو الملصق.",
   "foodEnergy": "الطاقة",
   "foodProtein": "بروتين",

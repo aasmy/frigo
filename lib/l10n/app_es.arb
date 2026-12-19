@@ -508,6 +508,7 @@
   "suggestCategory": "Usar la categoría {category}",
   "@suggestCategory": {"placeholders":{"category":{"type":"String"}}},
   "perHundredGrams": "Nutrientes por 100 g",
+  "portionFruitChoice": "¿Te refieres a una ciruela o a un melocotón amarillo? Escribe «ciruela» o «melocotón amarillo» para mantener el mismo peso.",
   "portionUnknown": "No encuentro un ingrediente crudo que coincida. Prueba «Calorías en 150 g de manzana». Para un plato preparado, consulta la receta o la etiqueta.",
   "foodEnergy": "Energía",
   "foodProtein": "Proteínas",

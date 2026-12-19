@@ -758,6 +758,27 @@ void main() {
   );
 
   test(
+    'regional fruit name needs a specific answer before calculating',
+    () async {
+      await setup();
+      for (final (choice, id) in [('برقوق', 169949), ('دراق أصفر', 169928)]) {
+        await chat.send('كم بروتين ودهون في ١٥٠ غ خوخ؟');
+        expect(last().text, contains('برقوق'));
+        expect(last().text, isNot(contains('≈')));
+        expect(last().portion, isNull);
+        expect(last().fruitChoice?.chooseFruit('عصير برقوق'), isNull);
+        await chat.send(choice);
+        expect(last().text, contains('USDA FDC $id'));
+        expect(last().portion?.grams, 150);
+        expect(last().portion?.nutrients, hasLength(2));
+        expect(last().fruitChoice, isNull);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'a named food change keeps the last exact weight and nutrient list',
     () async {
       await setup();

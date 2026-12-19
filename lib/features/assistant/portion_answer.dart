@@ -1,6 +1,7 @@
 import 'dart:ui' show Locale;
 
 import '../../core/services/nutrition.dart';
+import '../../core/services/recipes/ingredients.dart';
 import '../../core/utils/search_key.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -296,6 +297,21 @@ class PortionQuestion {
     if (food.isEmpty || RegExp(r'[0-9]').hasMatch(food)) return null;
     return PortionQuestion._(food, grams, nutrients, language);
   }
+
+  bool get needsFruitChoice =>
+      const {'خوخ', 'الخوخ'}.contains(kitchenSearchKey(food));
+
+  PortionQuestion? chooseFruit(String input) {
+    final name = _clean(input);
+    if (!needsFruitChoice ||
+        !const {'plums', 'yellow peaches'}.contains(receiptLookupName(name))) {
+      return null;
+    }
+    return PortionQuestion._(name, grams, nutrients, language);
+  }
+
+  String get fruitPrompt =>
+      lookupAppLocalizations(Locale(language)).portionFruitChoice;
 
   String get unavailable =>
       lookupAppLocalizations(Locale(language)).portionUnknown;
