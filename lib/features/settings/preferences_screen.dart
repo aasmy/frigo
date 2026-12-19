@@ -6,6 +6,7 @@ import '../../core/models/user_preferences.dart';
 import '../../core/repositories/preferences_repository.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../l10n/strings.dart';
 import '../../shared/widgets/kitchen_choices.dart';
 
 class PreferencesScreen extends ConsumerWidget {
@@ -18,7 +19,10 @@ class PreferencesScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('FOOD PREFERENCES', style: AppTypography.caption),
+        title: Text(
+          context.strings.foodPreferences.toUpperCase(),
+          style: AppTypography.caption,
+        ),
       ),
       body: SafeArea(
         child: ListView(
@@ -28,7 +32,10 @@ class PreferencesScreen extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text('Your recipes', style: AppTypography.display(38)),
+                  child: Text(
+                    context.strings.yourRecipes,
+                    style: AppTypography.display(38),
+                  ),
                 ),
                 Image.asset(
                   'assets/categories/produce.webp',
@@ -40,24 +47,21 @@ class PreferencesScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            Text(
-              'Suggestions update as you make changes.',
-              style: text.bodyMedium,
-            ),
+            Text(context.strings.changesApply, style: text.bodyMedium),
             const SizedBox(height: 26),
             KitchenChoices(
-              title: 'Diet',
+              title: context.strings.diet,
               options: DietPreference.values,
               selection: prefs.diet,
-              label: (d) => d.label,
+              label: context.strings.dietLabel,
               select: (d) => notifier.update((p) => p.copyWith(diet: d)),
             ),
             const SizedBox(height: 24),
             KitchenChoices(
-              title: 'Cooking time limit',
+              title: context.strings.timeLimit,
               options: MaxCookingTime.values,
               selection: prefs.maxCookingTime,
-              label: (t) => t.minutes == null ? 'Any' : '${t.minutes} min',
+              label: context.strings.cookingLimit,
               select: (t) =>
                   notifier.update((p) => p.copyWith(maxCookingTime: t)),
             ),
@@ -99,9 +103,9 @@ class _ExcludedEditorState extends State<_ExcludedEditor> {
     if (next.length > widget.values.length) {
       widget.onChanged(next);
     } else if (_controller.text.trim().isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No new ingredients to add.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.strings.nothingNew)));
     }
     _controller.clear();
   }
@@ -123,20 +127,23 @@ class _ExcludedEditorState extends State<_ExcludedEditor> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Ingredients to avoid', style: AppTypography.display(24)),
+          Text(
+            context.strings.ingredientsAvoid,
+            style: AppTypography.display(24),
+          ),
           const SizedBox(height: 6),
-          Text('Separate names with commas.', style: text.bodyMedium),
+          Text(context.strings.separateIngredients, style: text.bodyMedium),
           const SizedBox(height: 14),
           TextField(
             controller: _controller,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _add(),
             decoration: InputDecoration(
-              hintText: 'e.g. olives, mushrooms',
+              hintText: context.strings.exclusionExample,
               fillColor: AppColors.surface,
               suffixIcon: IconButton(
                 onPressed: _add,
-                tooltip: 'Add ingredients',
+                tooltip: context.strings.addIngredients,
                 icon: const Icon(
                   CupertinoIcons.plus_circle_fill,
                   color: AppColors.primary,
@@ -148,19 +155,24 @@ class _ExcludedEditorState extends State<_ExcludedEditor> {
           for (final value in widget.values)
             Row(
               children: [
-                Expanded(child: Text(value, style: text.titleSmall)),
+                Expanded(
+                  child: Text(
+                    context.strings.productName(value),
+                    style: text.titleSmall,
+                  ),
+                ),
                 IconButton(
                   onPressed: () => widget.onChanged(
                     widget.values.where((e) => e != value).toList(),
                   ),
                   icon: const Icon(CupertinoIcons.xmark, size: 16),
-                  tooltip: 'Remove $value',
+                  tooltip: context.strings.removeExclusion(value),
                 ),
               ],
             ),
           const SizedBox(height: 10),
           Text(
-            'Frigo filters by name. Check each recipe for allergens.',
+            context.strings.nameFilterHint,
             style: text.bodySmall?.copyWith(color: AppColors.useSoon),
           ),
         ],

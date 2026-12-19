@@ -354,5 +354,16 @@
   "portionSome": "Una parte",
   "usedAll": "Todo",
   "finishedFood": "No queda",
-  "quantityLeft": "Restante · {amount}"
+  "quantityLeft": "Restante · {amount}",
+  "foodPreferences": "Preferencias alimentarias",
+  "yourRecipes": "Tus recetas",
+  "changesApply": "Las sugerencias se actualizan con cada cambio.",
+  "timeLimit": "Tiempo máximo de cocina",
+  "nothingNew": "No hay ingredientes nuevos que añadir.",
+  "ingredientsAvoid": "Ingredientes que evitas",
+  "separateIngredients": "Separa los nombres con comas.",
+  "exclusionExample": "Ej. aceitunas, champiñones",
+  "addIngredients": "Añadir ingredientes",
+  "removeExclusion": "Quitar {name}",
+  "nameFilterHint": "Frigo filtra por nombre. Revisa los alérgenos de cada receta."
 }

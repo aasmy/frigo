@@ -690,5 +690,23 @@
         "type": "String"
       }
     }
-  }
+  },
+  "foodPreferences": "Food preferences",
+  "yourRecipes": "Your recipes",
+  "changesApply": "Suggestions update as you make changes.",
+  "timeLimit": "Cooking time limit",
+  "nothingNew": "No new ingredients to add.",
+  "ingredientsAvoid": "Ingredients to avoid",
+  "separateIngredients": "Separate names with commas.",
+  "exclusionExample": "e.g. olives, mushrooms",
+  "addIngredients": "Add ingredients",
+  "removeExclusion": "Remove {name}",
+  "@removeExclusion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nameFilterHint": "Frigo filters by name. Check each recipe for allergens."
 }

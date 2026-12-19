@@ -354,5 +354,16 @@
   "portionSome": "جزء",
   "usedAll": "انتهى",
   "finishedFood": "لم يتبقّ شيء",
-  "quantityLeft": "تبقّى {amount}"
+  "quantityLeft": "تبقّى {amount}",
+  "foodPreferences": "تفضيلات الطعام",
+  "yourRecipes": "وصفاتك",
+  "changesApply": "تتحدّث الاقتراحات مع كل تغيير.",
+  "timeLimit": "أقصى وقت للطهي",
+  "nothingNew": "لا توجد مكونات جديدة لإضافتها.",
+  "ingredientsAvoid": "مكونات تريد تجنّبها",
+  "separateIngredients": "افصل بين الأسماء بفواصل.",
+  "exclusionExample": "مثلًا زيتون، فطر",
+  "addIngredients": "إضافة مكونات",
+  "removeExclusion": "إزالة {name}",
+  "nameFilterHint": "يستبعد فريغو المكونات حسب الاسم. تحقّق من مسببات الحساسية في كل وصفة."
 }
