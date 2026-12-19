@@ -65,6 +65,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('base', type=Path)
     parser.add_argument('adapter', type=Path)
+    parser.add_argument('--compact', action='store_true')
     parser.add_argument('--survey', type=Path)
     parser.add_argument('--preview', action='store_true')
     args = parser.parse_args()
@@ -72,7 +73,7 @@ def main():
     if not args.preview and len(token) < 32:
         parser.error('A private service token is required.')
     survey = Survey(read_survey(args.survey)) if args.survey else None
-    tokenizer, base = load_base(args.base)
+    tokenizer, base = load_base(args.base, compact=args.compact)
     model = PeftModel.from_pretrained(base, args.adapter, is_trainable=False).eval()
 
     def reply(messages):

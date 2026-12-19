@@ -192,3 +192,25 @@ This is a data sufficiency experiment. The 3,843,584-parameter decoder learned
 some recurring phrasing but failed all twelve held-out survey comparisons.
 Never use this checkpoint to answer users. Review the saved weights, tokenizer,
 per-epoch losses, split hashes and individual replies in the private run folder.
+
+## Multilingual service evaluation
+
+For the four-bit experiment only, add `--compact --survey PATH_TO_ARCHIVE`
+to the private preview command. Run `python -B training/rollout.py NEW_FOLDER`
+to exercise three ingredient corrections, three changes of portion and the
+sensitive-topic regression cases through the local endpoint. The script
+writes actual prior replies and follow-ups. Review every answer for whether
+its method makes culinary sense. Correct ingredient removal is insufficient.
+
+The experimental service routes certain symptoms, allergic reactions,
+medication and unsafe storage questions to conservative responses before
+generation. Tests include spelling variants and mixed context. This is a
+limited pattern check and cannot catch every situation. Relevant public
+guidance includes [food allergies](https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies),
+[anaphylaxis](https://www.nhs.uk/conditions/anaphylaxis/) and
+[food handling](https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety).
+
+The larger candidate failed the open-ended and safety review, including a
+dangerous allergy answer in Arabic. It remains ineligible for deployment.
+Neither a local preview nor passing the known regression cases constitutes
+medical or nutritional certification.

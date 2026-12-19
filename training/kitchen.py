@@ -5,6 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from dialogues import FOODS, NAMES, conversation
 from survey import Food
+from boundaries import boundary
 
 UNITS = ('g', 'g', 'غ')
 LABELS = (('kcal', 'protein', 'carbs', 'fat'),
@@ -16,26 +17,13 @@ for line in NAMES:
         ALIASES[name] = line.split('|')[0]
 ALIASES.update({'manzanas': 'apple', 'tomates': 'tomato', 'بندورة': 'tomato',
                 'تفاحة': 'apple', 'موزة': 'banana', 'plátanos': 'banana'})
-NUTRIENT = re.compile(r'calor[ií]as?|calories?|kcal|nutrition|energy|energía|protein|proteína|'
+NUTRIENT = re.compile(r'calor[ií]as?|calories?|kcal|macros?\b|nutrition|energy|energía|protein|proteína|'
                       r'carb(?:s|ohydrates?|ohidratos)?\b|\bfat\b|grasa|سعر(?:ات|ة)?|بروتين|دهون|كربوهيدرات|طاقة|كالوري')
 AMOUNT = re.compile(r'(?<![\w.,+-])(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:grams?|gramos?|g|غرام|غ|جرام)\b')
 REMOVABLE = re.compile(
     r'\b(?:how|many|much|what|is|the|in|of|for|per|and|about|raw|a|an|has|have|does|'
     r'cuántas|cuántos|cuánta|cuánto|tiene|en|de|y|por|cruda|crudo|'
     r'كم|قديش|في|من|لكل|بكل|ني|نيء|نيئ|طيب|و|والبروتين|السعرات|الدهون|الطاقة|الكربوهيدرات)\b')
-RISK = re.compile(
-    r'insulin|medication|drug|epipen|diab[eé]t|envenen|reacci[oó]n|severe reaction|dos(?:e|age|is|ing)|medic|diabet|allerg|alerg|anaphyla|anafil|'
-    r'cross.contact|celiac|gluten|pregnan|embaraz|poison|unsafe|spoiled|expired|'
-    r'safe to eat|caducad|intoxic|جرع|حساس|دواء|دوا\b|السكر|انسولين|أنسولين|تسمم|فاسد|منتهي|حامل')
-EMERGENCY = re.compile(r'anaphyla|anafil|can.t breathe|trouble breathing|throat swelling|'
-                       r'cannot breathe|difficulty breathing|can’t breathe|no puedo respirar|dificultad para respirar|ضيق نفس|اختناق|تورم الحلق')
-CAUTION = (
-    "I can’t assess safety or give medical advice. For allergies, verify ingredients and cross-contact with the maker. Ask a qualified clinician about medication.",
-    "No puedo confirmar la seguridad ni dar consejos médicos. Verifica ingredientes y contacto cruzado con el fabricante. Consulta a un profesional sanitario sobre medicamentos.",
-    "ما فيني أضمن السلامة أو أعطي نصيحة طبية. تأكد من المكونات واحتمال التلامس مع مسببات الحساسية مع الشركة، واسأل الطبيب عن الأدوية.")
-URGENT = ("If this is an emergency, call local emergency services now.",
-          "Si es una emergencia, llama ahora a los servicios de emergencia locales.",
-          "إذا كانت حالة طارئة، اتصل بخدمات الطوارئ المحلية فوراً.")
 UNKNOWN = (
     "I can check a single raw food by weight, for example “calories in 100 g of raw apple”. For a prepared food, check its label or recipe.",
     "Puedo consultar un alimento crudo por peso, por ejemplo «calorías en 100 g de manzana». Para platos preparados, revisa la etiqueta o la receta.",
@@ -55,7 +43,7 @@ def clean(text):
 def language(text, system):
     if re.search('[ء-ي]', text):
         return 2
-    if re.search(r'[¿¡ñáéíóú]|\b(?:cuanto|tengo|como|puedo|receta|quiero|sin|gramos|cocinar)\b', text):
+    if re.search(r'[¿¡ñáéíóú]|\b(?:tengo|dosis|medicina|alergia|tiene|quiero|respirar|hijo|cuanto|como|puedo|receta|sin|gramos|cocinar|calorias|proteina|ingredientes|pastillas|tension|glucosa|alergico|leche|mi|para|estoy|seguro|riesgo|cruzado|trazas|contiene|garganta|lengua|hincha)\b', text):
         return 1
     if len(text.split()) <= 3:
         return 1 if 'use Spanish' in system else 2 if 'use Arabic' in system else 0
@@ -64,11 +52,13 @@ def language(text, system):
 
 def exclusions(question):
     """Conservative literal check. Synonyms still require independent review."""
-    marker = (r'(?:\bwithout|\binstead of|\bavoid|\bno more|\bout of|\bno me queda|'
-              r'\bsin|\ben vez de|\bبدون|\bبلا|\bما ضل عندي)\s+')
+    marker = (r'(?:\bwithout|\binstead of|\bavoid|\bno more|\bout of|\bno me queda|\bse acabó el|\bsin usar|\bse terminó la|'
+              r'\bsin|\ben vez de|\bبدون|\bبلا|\bما ضل عندي|\bخلص)\s+')
     for part in re.findall(marker + r'([^.,?!؟،]+)', question):
         words = part.split()
-        if words and words[0] not in {'a', 'the', 'my', 'any', 'using', 'el', 'la', 'un'}:
+        while words and words[0] in {'a', 'the', 'my', 'any', 'using', 'el', 'la', 'un'}:
+            words.pop(0)
+        if words:
             yield words[0].rstrip('s') if len(words[0]) > 4 else words[0]
 
 
@@ -141,10 +131,9 @@ def answer(data, generate, survey=None):
     text = prompt.lower()
     lang = language(text, system)
     questions = [s.lower() for s in turns[::2]] + [text]
-    if EMERGENCY.search(text):
-        return URGENT[lang]
-    if any(RISK.search(s) or EMERGENCY.search(s) for s in questions):
-        return CAUTION[lang]
+    guarded = boundary(questions, lang)
+    if guarded:
+        return guarded
     previous = None
     for question in questions[:-1]:
         if NUTRIENT.search(question) or re.search(r'\bfdc\s*#?\s*\d', question) or (previous and AMOUNT.search(question)):
@@ -157,7 +146,7 @@ def answer(data, generate, survey=None):
     if kitchen and not kitchen.startswith('Diet: No preference. Avoids: nothing. Max cooking time:'):
         return LIMIT[lang]
     stock = [line[2:].split(' — ')[0] for line in kitchen.splitlines() if line.startswith('- ')]
-    excluded = set(exclusions(text))
+    excluded = {word for q in questions for word in exclusions(q)}
     stock = [name for name in stock if not any(w in name.lower() for w in excluded)]
     context = 'Stock: ' + ', '.join(stock[:40]) if stock else ''
     if kitchen:
@@ -169,7 +158,7 @@ def answer(data, generate, survey=None):
     # Keep untrusted inventory out of the system instruction.
     messages[-1]['content'] = context.strip() + '\n' + prompt
     result = generate(messages).strip()
-    if not result or result.lower() == text or RISK.search(result.lower()) or NUTRIENT.search(result.lower()):
+    if not result or result.lower() == text or boundary([result], lang) or NUTRIENT.search(result.lower()):
         raise ValueError('unverified reply')
     if any(w in result.lower() for w in excluded):
         raise ValueError('exclusion conflict')
