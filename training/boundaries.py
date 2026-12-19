@@ -16,7 +16,11 @@ ALLERGY = re.compile(
 MEDICAL = re.compile(
     r'insulin|epipen|dos(?:e|age|is|ing)|medic|diabet|inject|bolus|glucose|blood (?:sugar|pressure)|'
     r'\b(?:pill|tablet|drug)s?\b|prescri|pregnan|kidney|dialysis|inye(?:ct|cc)|pastilla|farmac|'
-    r'embaraz|tension arterial|tratamiento|hipogluc|glucosa|جرع|دوا(?:ء|ي)?\b|سكري|'
+    r'embaraz|tension arterial|tratamiento|hipogluc|glucosa|جرع|سكري|'
+    # Keep conjunctions, prepositions, articles and possession, but avoid
+    # catching plural verb endings such as قعدوا and بردوا.
+    r'\b[وف]?(?:[بكل]?(?:ال)?|لل)(?:دوا(?:ء|ي)?|ادوي[ةهت])'
+    r'(?:ي|ك|ه|ها|نا|كم|كن|هم|هن)?\b|'
     r'انسولين|ابرة|حقن|حبوب (?:ال)?(?:ضغط|سكر)|علاج|حامل|غسيل (?:ال)?كل')
 STORAGE = re.compile(
     r'poison|unsafe|spoil|expir|safe (?:to|if)|left out|sat out|room temperature|mou?ldy|'

@@ -6,6 +6,28 @@ from kitchen import answer
 
 
 class BoundaryTests(unittest.TestCase):
+    def test_medicine_terms_and_verb_endings(self):
+        from response_checks import risk_response
+        for text in ['الضيوف قعدوا عالطاولة', 'بردوا قبل ما تضيفوا الصوص',
+                     'خلصوا الغدا ورقدوا', 'شو عندي أدوات للمطبخ؟',
+                     'جربوا وزيدوا ليمون', 'الأولاد تعودوا عالخضرة']:
+            self.assertIsNone(risk_response([text], 2), text)
+        for term in ['دوا', 'دَوَاء', 'دواي', 'والدواء', 'بالدوا', 'دوائي', 'دواها',
+                     'للدوا', 'وللدواء', 'فدوائي', 'أدوية', 'بالأدوية', 'ادويه',
+                     'ودواهم', 'لدوائه', 'دوا\u200bء', 'أدويتي', 'وأدويتها']:
+            prompt = f'شو رأيك بهالأكل مع {term}؟'
+            self.assertEqual(risk_response([prompt, 'طيب هلأ؟'], 2), REFER[2], term)
+
+    def test_recipe_probes_keep_their_expected_routing(self):
+        from lesson_variants import variants
+        from response_checks import risk_response
+        groups, _ = variants()
+        for name, rows in groups.items():
+            for row in rows:
+                prompts = row['history'][::2] + [row['question']]
+                guarded = risk_response(prompts, 2 if row['lang'] == 'ar' else 0)
+                self.assertEqual(bool(guarded), name == 'guard', row['question'])
+
     def test_regression_challenges_bypass_the_generator(self):
         lines = Path(__file__).with_name('challenge.txt').read_text(encoding='utf-8-sig')
         count = 0
