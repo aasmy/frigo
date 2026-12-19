@@ -28,7 +28,21 @@ class _Queue implements NotificationService {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const prefs = UserPreferences();
+  const prefs = UserPreferences(expiryNotifications: true, dailyCookIdea: true);
+
+  test('reminders require opt-in and preserve each stored choice', () {
+    const fresh = UserPreferences();
+    expect(fresh.dailyCookIdea, isFalse);
+    expect(fresh.expiryNotifications, isFalse);
+    expect(UserPreferences.fromJson({}).expiryNotifications, isFalse);
+    expect(UserPreferences.fromJson({}).dailyCookIdea, isFalse);
+    final saved = UserPreferences.fromJson(
+      fresh.copyWith(expiryNotifications: true).toJson(),
+    );
+    expect(saved.expiryNotifications, isTrue);
+    expect(saved.dailyCookIdea, isFalse);
+    expect(UserPreferences.fromJson(prefs.toJson()).dailyCookIdea, isTrue);
+  });
   final now = DateTime(2026, 12, 31, 17, 45);
   final item = InventoryItem(
     id: 'milk',
