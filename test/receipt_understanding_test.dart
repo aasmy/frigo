@@ -126,6 +126,28 @@ void main() {
     expect(rows.map((r) => r.unit), ['g', 'L', 'g', 'g', 'L']);
   });
 
+  test('plain staples stay generic unless the receipt names a variety', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'RICE 1KG 2.99',
+      'JSMN RICE 1KG 3.99',
+      'BROWN RICE 500G 2.99',
+      'EGGS 12CT 2.50',
+      'EGGS LG 12PK 3.00',
+      'PASTA 1KG 2.00',
+      'PENNE 500G 1.50',
+      'PASTA SAUCE 3.00',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.normalizedName), [
+      'Rice', 'Jasmine Rice', 'Brown Rice', 'Eggs', 'Large Eggs',
+      'Pasta', 'Penne Pasta', 'Pasta Sauce',
+    ]);
+    expect(rows[3].quantity, 12);
+    expect(rows[3].category, FoodCategory.dairy);
+    expect(rows.first.category, FoodCategory.grains);
+  });
+
   test('pack multipliers work before or after a size without changing price', () async {
     final read = await ai.parseReceipt(ocrText: [
       'GROCERY',
