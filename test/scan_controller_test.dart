@@ -7,6 +7,8 @@ import 'package:pantry_ai/core/services/receipt_photos.dart';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pantry_ai/features/app/splash_screen.dart';
+import 'package:pantry_ai/core/repositories/preferences_repository.dart';
 import 'package:pantry_ai/features/scan/scan_screen.dart';
 import 'package:pantry_ai/l10n/strings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,6 +64,7 @@ void main() {
     bool connected = true,
     int used = 0,
     ReceiptPicker? picker,
+    Future<String?> Function()? recover,
     ReceiptPhotos? photos,
     String? result,
   }) async {
@@ -93,6 +96,10 @@ void main() {
     );
     container = ProviderContainer(
       overrides: [
+        if (recover != null)
+          receiptRecoveryProvider.overrideWithValue(
+            ReceiptRecovery(store, recover),
+          ),
         if (photos != null) receiptPhotosProvider.overrideWithValue(photos),
         scanReporterProvider.overrideWithValue(reports.add),
         localStoreProvider.overrideWithValue(store),
@@ -115,6 +122,97 @@ void main() {
 
   int used() => container.read(entitlementProvider).aiScansUsed;
   ScanState state() => container.read(scanControllerProvider);
+
+  test('only an interrupted receipt can recover a picker result', () async {
+    var reads = 0;
+    await setup(
+      recover: () async {
+        reads++;
+        return 'recovered.jpg';
+      },
+    );
+    final recovery = container.read(receiptRecoveryProvider)!;
+    final store = container.read(localStoreProvider);
+    expect(await recovery.take(), isNull);
+    await store.setPendingReceipt('barcode');
+    expect(await recovery.take(), isNull);
+    await recovery.pick(ScanSource.camera, () async {
+      expect(store.pendingReceipt, 'camera');
+      return null;
+    });
+    expect(await recovery.take(), isNull);
+    await expectLater(
+      recovery.pick(ScanSource.gallery, () async => throw StateError('picker')),
+      throwsStateError,
+    );
+    expect(await recovery.take(), isNull);
+    expect(reads, 0);
+    await store.setPendingReceipt('gallery');
+    expect(await recovery.take(), (
+      source: ScanSource.gallery,
+      path: 'recovered.jpg',
+    ));
+    expect(await recovery.take(), isNull);
+    expect(reads, 1);
+  });
+
+  test('failed recovery clears its marker and allows normal startup', () async {
+    await setup(recover: () async => throw StateError('picker'));
+    final store = container.read(localStoreProvider);
+    await store.setPendingReceipt('camera');
+    expect(await container.read(receiptRecoveryProvider)!.take(), isNull);
+    expect(store.pendingReceipt, isNull);
+  });
+
+  testWidgets('launch resumes a receipt locally once with Home underneath', (
+    tester,
+  ) async {
+    var attempts = 0;
+    await setup(recover: () async => ++attempts == 1 ? null : 'returned.jpg');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    container.read(preferencesProvider.notifier).completeOnboarding();
+    await container.read(localStoreProvider).setPendingReceipt('camera');
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const SplashScreen()),
+        GoRoute(path: '/home', builder: (_, _) => const Text('My home')),
+        GoRoute(
+          path: '/scan',
+          builder: (_, route) =>
+              ScanScreen(recovered: route.extra as RecoveredReceipt?),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(attempts, 0);
+    expect(find.byType(SplashScreen), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+    expect(attempts, 2);
+    expect(state(), isA<ScanReview>());
+    expect(ocr.paths, ['returned.jpg']);
+    expect(hostedCalls, 0);
+    expect(used(), 0);
+    expect(picks, isEmpty);
+    expect(container.read(receiptsProvider), isEmpty);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('My home'), findsOneWidget);
+    expect(reports.single.camera, isTrue);
+  });
 
   Future<({ReceiptPhotos photos, File source, Directory root})>
   photoSetup() async {

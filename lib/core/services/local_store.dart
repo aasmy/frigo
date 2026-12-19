@@ -20,6 +20,13 @@ class LocalStore {
   static const kRecipeHistory = 'recipes_history';
   static const kImageCache = 'image_url_cache';
   static const kEntitlements = 'entitlements';
+  static const _pendingReceipt = 'pending_receipt_source';
+
+  String? get pendingReceipt => _prefs.getString(_pendingReceipt);
+
+  Future<void> setPendingReceipt(String? source) => source == null
+      ? _prefs.remove(_pendingReceipt)
+      : _prefs.setString(_pendingReceipt, source);
 
   /// Random per install, independent of advertising and hardware identifiers.
   String get installId {

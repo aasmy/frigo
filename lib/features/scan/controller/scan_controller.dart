@@ -1,7 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 
-import '../../../core/config/app_config.dart';
 import '../../../core/models/receipt.dart';
 import '../../../core/models/receipt_item.dart';
 import '../../../core/providers/service_providers.dart';
@@ -13,26 +11,9 @@ import '../../../core/services/ai/ai_service.dart';
 import '../../../core/services/ocr/ocr_service.dart';
 import '../../../core/services/receipt_photos.dart';
 import '../../../core/services/scan_metrics.dart';
+import 'receipt_picker.dart';
 
-enum ScanSource { camera, gallery, demo }
-
-typedef ReceiptPicker = Future<String?> Function(ScanSource source);
-
-final receiptPickerProvider = Provider<ReceiptPicker>((ref) {
-  final picker = ImagePicker();
-  return (source) async {
-    final image = await picker.pickImage(
-      source: source == ScanSource.camera
-          ? ImageSource.camera
-          : ImageSource.gallery,
-      maxWidth: AppConfig.receiptMaxDimension.toDouble(),
-      maxHeight: AppConfig.receiptMaxDimension.toDouble(),
-      imageQuality: AppConfig.receiptJpegQuality,
-      requestFullMetadata: false,
-    );
-    return image?.path;
-  };
-});
+export 'receipt_picker.dart';
 
 sealed class ScanState {
   const ScanState();
@@ -146,6 +127,14 @@ class ScanController extends Notifier<ScanState> {
   Future<void> readLocally() {
     _localOnly = true;
     return retry();
+  }
+
+  /// A restart must never initiate a hosted request or consume allowance.
+  Future<void> resumePick(RecoveredReceipt pick) {
+    if (state is! ScanIdle) return Future.value();
+    _source = pick.source;
+    _path = pick.path;
+    return readLocally();
   }
 
   Future<void> retry() async {

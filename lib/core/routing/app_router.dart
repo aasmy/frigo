@@ -15,6 +15,7 @@ import '../../features/recipes/rescue_screen.dart';
 import '../../features/receipts/receipt_details_screen.dart';
 import '../../features/receipts/receipt_history_screen.dart';
 import '../../features/scan/scan_screen.dart';
+import '../../features/scan/controller/receipt_picker.dart';
 import '../../features/settings/preferences_screen.dart';
 import '../../features/assistant/assistant_screen.dart';
 import '../../features/settings/settings_screen.dart';
@@ -61,8 +62,11 @@ final appRouter = GoRouter(
     GoRoute(
       path: Routes.scan,
       parentNavigatorKey: _rootKey,
-      pageBuilder: (context, state) =>
-          _fade(context, const ScanScreen(), state),
+      pageBuilder: (context, state) => _fade(
+        context,
+        ScanScreen(recovered: state.extra as RecoveredReceipt?),
+        state,
+      ),
     ),
     GoRoute(
       path: Routes.manualAdd,

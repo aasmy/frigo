@@ -24,7 +24,8 @@ import 'receipt_confirmation_screen.dart';
 /// driven entirely by [scanControllerProvider], so there are no navigation
 /// races between async steps.
 class ScanScreen extends ConsumerStatefulWidget {
-  const ScanScreen({super.key});
+  const ScanScreen({super.key, this.recovered});
+  final RecoveredReceipt? recovered;
 
   @override
   ConsumerState<ScanScreen> createState() => _ScanScreenState();
@@ -37,7 +38,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final s = ref.read(scanControllerProvider);
-      if (s is! ScanIdle) ref.read(scanControllerProvider.notifier).reset();
+      final controller = ref.read(scanControllerProvider.notifier);
+      if (s is! ScanIdle) controller.reset();
+      final pick = widget.recovered;
+      if (pick != null) controller.resumePick(pick);
     });
   }
 
