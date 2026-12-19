@@ -34,7 +34,7 @@ class ReceiptDetailsScreen extends ConsumerWidget {
       );
     }
     final formatter = context.strings.receiptMoney(receipt.currency);
-    final priced = receipt.items.where((i) => i.price != null).length;
+    final priced = receipt.pricedItemCount;
     final added = receipt.items.where((i) => i.isFood && i.included).length;
     return Scaffold(
       appBar: AppBar(
@@ -86,7 +86,9 @@ class ReceiptDetailsScreen extends ConsumerWidget {
                       spacing: 14,
                       children: [
                         Text(
-                          context.strings.itemsSubtotal,
+                          receipt.hasPartialTotal
+                              ? context.strings.partialSubtotal
+                              : context.strings.itemsSubtotal,
                           style: text.titleMedium,
                         ),
                         Text(

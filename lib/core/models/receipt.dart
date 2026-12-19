@@ -24,6 +24,13 @@ class Receipt {
 
   int get foodItemCount => items.where((i) => i.isFood).length;
 
+  int get pricedItemCount => items.where((i) => i.price != null).length;
+
+  bool get hasPartialTotal {
+    final count = pricedItemCount;
+    return count > 0 && count < items.length;
+  }
+
   double? get total {
     final priced = items.where((i) => i.price != null);
     if (priced.isEmpty) return null;

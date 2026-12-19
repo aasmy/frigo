@@ -387,7 +387,8 @@
   "seeHistory": "See receipt history",
   "purchase": "PURCHASE",
   "itemsSubtotal": "Items subtotal",
-  "priceNote": "Based on {count} of {total} scanned prices. The checkout total may differ.",
+  "partialSubtotal": "Partial subtotal",
+  "priceNote": "Includes prices for {count} of {total} items. The checkout total may differ.",
   "@priceNote": {
     "placeholders": {
       "count": {

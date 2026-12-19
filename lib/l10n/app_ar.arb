@@ -203,6 +203,7 @@
   "seeHistory": "عرض سجل الفواتير",
   "purchase": "تفاصيل الشراء",
   "itemsSubtotal": "المجموع الفرعي",
+  "partialSubtotal": "مجموع غير مكتمل",
   "priceNote": "حُسب المجموع من {count} من أصل {total} سعرًا. قد يختلف المبلغ المدفوع.",
   "receiptRemoved": "حُذفت الفاتورة. لم تتغيّر محتويات مطبخك.",
   "removeHistory": "حذف من السجل",

@@ -129,6 +129,22 @@ void main() {
     expect(rows.map((r) => r.unit), ['g', 'L', 'g', 'g', 'L']);
   });
 
+  test('partial subtotals count zero and include non-food purchases', () async {
+    final read = await ai.parseReceipt(ocrText: 'GROCERY\nMILK 2.00\nSOAP 1.00\nTOTAL 3.00');
+    final receipt = read.receipt;
+    expect(receipt.total, 3);
+    expect(receipt.pricedItemCount, 2);
+    expect(receipt.hasPartialTotal, isFalse);
+    final cleared = receipt.items.first.copyWith(price: null);
+    final free = receipt.items.last.copyWith(price: 0);
+    final partial = receipt.copyWith(items: [cleared, free]);
+    expect(partial.total, 0);
+    expect(partial.hasPartialTotal, isTrue);
+    final missing = receipt.copyWith(items: [cleared]);
+    expect(missing.total, isNull);
+    expect(missing.hasPartialTotal, isFalse);
+  });
+
   test('seasonings keep their variety and stay separate from peppers', () async {
     final read = await ai.parseReceipt(ocrText: [
       'GROCERY',

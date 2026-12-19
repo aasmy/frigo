@@ -73,7 +73,7 @@ class ReceiptItem {
       isFood: isFood ?? this.isFood,
       confidence: confidence ?? this.confidence,
       brand: brand == _sentinel ? this.brand : brand as String?,
-      price: price == _sentinel ? this.price : price as double?,
+      price: price == _sentinel ? this.price : (price as num?)?.toDouble(),
       storageLocation: storageLocation == _sentinel
           ? this.storageLocation
           : storageLocation as StorageLocation?,

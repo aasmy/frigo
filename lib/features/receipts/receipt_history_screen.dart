@@ -110,6 +110,7 @@ class _Trip extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final date = receipt.purchaseDate;
+    final total = receipt.total;
     final groceries = receipt.items
         .where((i) => i.isFood && i.included)
         .toList();
@@ -142,6 +143,29 @@ class _Trip extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(receipt.merchant, style: text.titleMedium),
+                  if (total != null) ...[
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          context.strings
+                              .receiptMoney(receipt.currency)
+                              .format(total),
+                          style: text.titleSmall?.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        Text(
+                          receipt.hasPartialTotal
+                              ? context.strings.partialSubtotal
+                              : context.strings.itemsSubtotal,
+                          style: text.labelMedium,
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 3),
                   Text(
                     context.strings.itemsAdded(groceries.length),
