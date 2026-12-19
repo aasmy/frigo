@@ -9,6 +9,8 @@ import '../../core/repositories/inventory_repository.dart';
 import '../../core/repositories/receipt_repository.dart';
 import '../../core/repositories/shopping_repository.dart';
 import '../../core/routing/route_names.dart';
+import '../../core/services/expiration/expiration_estimator.dart';
+import '../../core/services/recipes/ingredients.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
@@ -66,6 +68,21 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
     }
 
     final shelf = strings.storage(item.storageLocation);
+    final category = strings.foodCategory(item.category);
+    final undated = !frozen && estimate == null;
+    final warm = ExpirationEstimator.unchilledMeat(
+      item.category,
+      item.storageLocation,
+    );
+    final note = switch (status) {
+      _ when warm => strings.keepMeatCold,
+      _ when undated && needsCanLabel(item.displayName) =>
+        strings.coconutCanNote,
+      _ when undated => null,
+      _ when frozen || item.packageDate == null => strings.freshnessNote,
+      FreshnessStatus.expired => strings.pastLabelNote,
+      _ => strings.trackingLabelDate,
+    };
     return Scaffold(
       appBar: AppBar(
         leading: const RouteBackButton(Routes.kitchen),
@@ -135,7 +152,11 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '${strings.quantityLabel(item.quantity, item.unit)}   ·   $shelf   ·   ${strings.foodCategory(item.category)}',
+                      [
+                        strings.quantityLabel(item.quantity, item.unit),
+                        shelf,
+                        if (category != shelf) category,
+                      ].join('   ·   '),
                       style: text.bodyMedium,
                     ),
                   ],
@@ -194,14 +215,12 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                     label: strings.purchased,
                     value: strings.dateLabel(item.purchaseDate),
                   ),
-                  if (!frozen)
+                  if (!frozen && estimate != null)
                     _InfoRow(
                       label: item.packageDate == null
                           ? strings.estimatedFreshness
                           : strings.packageDate,
-                      value: estimate == null
-                          ? strings.noDate
-                          : strings.dateLabel(estimate),
+                      value: strings.dateLabel(estimate),
                     ),
                   if (receipt != null)
                     _InfoRow(
@@ -210,15 +229,19 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                       onTap: () =>
                           context.push(Routes.receiptDetails(receipt.id)),
                     ),
-                  const SizedBox(height: 10),
-                  Text(
-                    item.packageDate == null || frozen
-                        ? strings.freshnessNote
-                        : status == FreshnessStatus.expired
-                        ? strings.pastLabelNote
-                        : strings.trackingLabelDate,
-                    style: text.labelMedium,
-                  ),
+                  if (note != null) ...[
+                    const SizedBox(height: 10),
+                    Text(note, style: text.labelMedium),
+                  ],
+                  if (undated && !warm)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        icon: const Icon(CupertinoIcons.calendar, size: 18),
+                        label: Text(strings.usePackageDate),
+                        onPressed: () => _addPackageDate(context, notifier),
+                      ),
+                    ),
                   const SizedBox(height: 18),
                   const Divider(),
                   if (notifier.canMoveToFreezer(item))
@@ -298,6 +321,35 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _addPackageDate(
+    BuildContext context,
+    InventoryNotifier notifier,
+  ) async {
+    final date = await pickPackageDate(context);
+    if (!context.mounted || date == null) return;
+    final current = notifier.byId(itemId);
+    if (current == null || current.trackedDate != null) return;
+    notifier.updateItem(current.copyWith(packageDate: date));
+    final strings = context.strings;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${strings.packageDate} · ${strings.dateLabel(date)}'),
+          action: SnackBarAction(
+            label: strings.undo,
+            textColor: AppColors.butter,
+            onPressed: () {
+              final latest = notifier.byId(itemId);
+              if (latest != null && latest.packageDate == date) {
+                notifier.updateItem(latest.copyWith(packageDate: null));
+              }
+            },
+          ),
+        ),
+      );
   }
 
   Future<void> _usedSome(

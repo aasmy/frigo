@@ -13,12 +13,16 @@ import 'package:pantry_ai/core/services/ai/mock_ai_service.dart';
 import 'package:pantry_ai/core/services/local_store.dart';
 import 'package:pantry_ai/core/theme/app_theme.dart';
 import 'package:pantry_ai/features/inventory/kitchen_screen.dart';
+import 'package:pantry_ai/features/inventory/inventory_item_details_screen.dart';
+import 'package:pantry_ai/core/repositories/inventory_repository.dart';
+import 'package:pantry_ai/core/models/enums.dart';
+import 'package:pantry_ai/core/models/inventory_item.dart';
 import 'package:pantry_ai/features/home/home_screen.dart';
 import 'package:pantry_ai/features/recipes/recipes_screen.dart';
 import 'package:pantry_ai/core/models/user_preferences.dart';
 import 'package:pantry_ai/core/repositories/preferences_repository.dart';
 
-Future<Widget> _host(Widget child) async {
+Future<Widget> _host(Widget child, {List<InventoryItem>? stock}) async {
   AppConfig.networkImagesEnabled = false;
   AppConfig.notificationsEnabled = false;
   AdsConfig.enabled = false;
@@ -27,7 +31,7 @@ Future<Widget> _host(Widget child) async {
   final prefs = await SharedPreferences.getInstance();
   await LocalStore(prefs).writeList(
     LocalStore.kInventory,
-    DemoData.inventory().map((e) => e.toJson()).toList(),
+    (stock ?? DemoData.inventory()).map((e) => e.toJson()).toList(),
   );
   return ProviderScope(
     overrides: [
@@ -46,6 +50,46 @@ Future<Widget> _host(Widget child) async {
 }
 
 void main() {
+  testWidgets('add and undo a date on an undated can without losing edits', (
+    tester,
+  ) async {
+    final can = InventoryItem(
+      id: 'can',
+      name: 'Canned Tuna',
+      category: FoodCategory.pantry,
+      quantity: 2,
+      unit: 'can',
+      storageLocation: StorageLocation.pantry,
+      purchaseDate: DateTime.now(),
+    );
+    await tester.pumpWidget(
+      await _host(InventoryItemDetailsScreen(itemId: can.id), stock: [can]),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(InventoryItemDetailsScreen));
+    final kitchen = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(inventoryProvider.notifier);
+    final add = find.text(context.strings.usePackageDate);
+    await tester.ensureVisible(add);
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text(MaterialLocalizations.of(context).okButtonLabel),
+    );
+    await tester.pumpAndSettle();
+    final updated = kitchen.byId(can.id)!;
+    expect(updated.packageDate, isNotNull);
+    kitchen.updateItem(updated.copyWith(quantity: 1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(context.strings.undo));
+    await tester.pumpAndSettle();
+    expect(kitchen.byId(can.id)!.trackedDate, isNull);
+    expect(kitchen.byId(can.id)!.quantity, 1);
+  });
+
   testWidgets('Home screen renders with demo data', (tester) async {
     await tester.pumpWidget(await _host(const HomeScreen()));
     await tester.pumpAndSettle();

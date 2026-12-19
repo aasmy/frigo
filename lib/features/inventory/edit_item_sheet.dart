@@ -22,6 +22,21 @@ import '../../shared/widgets/unit_field.dart';
 import 'item_draft.dart';
 import 'item_heading.dart';
 
+Future<DateTime?> pickPackageDate(BuildContext context, [DateTime? date]) {
+  FocusScope.of(context).unfocus();
+  final initial = date ?? DateTime.now();
+  return showDialog<DateTime>(
+    context: context,
+    animationStyle: reduceMotion(context) ? AnimationStyle.noAnimation : null,
+    builder: (context) => DatePickerDialog(
+      helpText: context.strings.packageDate,
+      initialDate: initial,
+      firstDate: DateTime(initial.year - 20),
+      lastDate: DateTime(initial.year + 30),
+    ),
+  );
+}
+
 Future<void> showEditItemSheet(
   BuildContext context,
   WidgetRef ref,
@@ -308,19 +323,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
   }
 
   Future<void> _pickDate(DateTime? estimate) async {
-    FocusScope.of(context).unfocus();
-    final now = DateTime.now();
-    final initial = _packageDate ?? estimate ?? now;
-    final date = await showDialog<DateTime>(
-      context: context,
-      animationStyle: reduceMotion(context) ? AnimationStyle.noAnimation : null,
-      builder: (context) => DatePickerDialog(
-        helpText: context.strings.packageDate,
-        initialDate: initial,
-        firstDate: DateTime(initial.year - 20),
-        lastDate: DateTime(initial.year + 30),
-      ),
-    );
+    final date = await pickPackageDate(context, _packageDate ?? estimate);
     if (mounted && date != null) setState(() => _packageDate = date);
   }
 
