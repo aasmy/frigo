@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pantry_ai/core/models/user_preferences.dart';
+import 'package:pantry_ai/core/models/inventory_item.dart';
+import 'package:pantry_ai/core/models/enums.dart';
 import 'package:pantry_ai/l10n/strings.dart';
 
 void main() {
@@ -40,6 +42,41 @@ void main() {
     expect(es.ingredientCounts(3, 1), 'Tienes 3, falta 1');
     expect(es.ingredientCounts(3, 2), 'Tienes 3, faltan 2');
   });
+  test(
+    'translated shelves and categories match the same stored food',
+    () async {
+      final item = InventoryItem(
+        id: '1',
+        name: 'MILK',
+        quantity: 1.5,
+        unit: 'L',
+        category: FoodCategory.dairy,
+        storageLocation: StorageLocation.fridge,
+        purchaseDate: DateTime(2026),
+      );
+      final ar = await AppLocalizations.delegate.load(const Locale('ar'));
+      final es = await AppLocalizations.delegate.load(const Locale('es'));
+      for (final query in ['ثلاجة', 'ألبان', 'milk', 'dairy', 'fridge']) {
+        expect(ar.matchesFood(item, kitchenSearchKey(query)), isTrue);
+      }
+      expect(es.matchesFood(item, 'nevera'), isTrue);
+      expect(es.matchesFood(item, 'lacteos'), isTrue);
+      expect(
+        ar.matchesFood(
+          item.copyWith(storageLocation: StorageLocation.freezer),
+          'المجمد',
+        ),
+        isTrue,
+      );
+      expect(kitchenSearchKey('  Piña  '), 'piña');
+      expect(kitchenSearchKey('تُفَّاح'), 'تفاح');
+      expect(es.matchesFood(item, 'congelador'), isFalse);
+      expect(es.quantityLabel(1.5, 'kg'), '1,5 kg');
+      expect(ar.unitName('piece'), 'قطعة');
+      expect(es.unitName('custom tray'), 'custom tray');
+      expect(ar.itemCount(2), 'صنفان');
+    },
+  );
   test('unsupported locales use English', () {
     expect(
       basicLocaleListResolution(const [

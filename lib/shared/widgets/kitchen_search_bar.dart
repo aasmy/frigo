@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../l10n/strings.dart';
 import '../../core/theme/app_spacing.dart';
 
 class KitchenSearchBar extends StatelessWidget {
   const KitchenSearchBar({
     super.key,
     required this.controller,
-    this.hintText = 'Search your kitchen',
+    this.hintText,
     this.onChanged,
     this.autofocus = false,
   });
 
   final TextEditingController controller;
-  final String hintText;
+  final String? hintText;
   final ValueChanged<String>? onChanged;
   final bool autofocus;
 
@@ -28,11 +29,14 @@ class KitchenSearchBar extends StatelessWidget {
           onChanged: onChanged,
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
-            hintText: hintText,
+            hintText: hintText ?? context.strings.searchKitchen,
             prefixIcon: const Icon(Icons.search, color: AppColors.textTertiary),
             suffixIcon: value.text.isEmpty
                 ? null
                 : IconButton(
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).clearButtonTooltip,
                     icon: const Icon(Icons.close, size: 18),
                     color: AppColors.textTertiary,
                     onPressed: () {
@@ -42,8 +46,7 @@ class KitchenSearchBar extends StatelessWidget {
                   ),
             filled: true,
             fillColor: AppColors.surfaceTint,
-            contentPadding:
-                const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
             border: const OutlineInputBorder(
               borderRadius: AppRadii.cardMd,
               borderSide: BorderSide.none,

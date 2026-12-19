@@ -10,6 +10,7 @@ import '../../core/repositories/inventory_repository.dart';
 import '../../core/repositories/shopping_repository.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/strings.dart';
 import '../../core/theme/app_typography.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/frigo_illustration.dart';
@@ -43,9 +44,9 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('Removed ${item.displayName}'),
+          content: Text(context.strings.removedItem(item.displayName)),
           action: SnackBarAction(
-            label: 'Undo',
+            label: context.strings.undo,
             textColor: AppColors.butter,
             onPressed: () => inventory.addItem(item),
           ),
@@ -68,7 +69,8 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
   Widget build(BuildContext context) {
     final all = ref.watch(inventoryProvider);
     final need = ref.watch(shoppingNeedCountProvider);
-    final query = _search.text.toLowerCase().trim();
+    final query = kitchenSearchKey(_search.text);
+    final strings = context.strings;
     final counts = <FreshnessStatus, int>{};
     for (final item in all) {
       counts.update(item.status, (n) => n + 1, ifAbsent: () => 1);
@@ -80,13 +82,7 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
             .where(
               (item) =>
                   (selected == null || item.status == selected) &&
-                  (query.isEmpty ||
-                      [
-                        item.displayName,
-                        item.name,
-                        item.category.label,
-                        item.storageLocation.label,
-                      ].any((value) => value.toLowerCase().contains(query))),
+                  strings.matchesFood(item, query),
             )
             .toList()
           ..sort((a, b) {
@@ -118,14 +114,14 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'My Kitchen',
+                        context.strings.myKitchen,
                         style: AppTypography.display(
                           MediaQuery.sizeOf(context).width < 370 ? 27 : 32,
                         ),
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Shopping list',
+                      tooltip: strings.shoppingList,
                       icon: Badge.count(
                         count: need,
                         isLabelVisible: need > 0,
@@ -134,12 +130,12 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
                       onPressed: () => context.push(Routes.shoppingList),
                     ),
                     IconButton(
-                      tooltip: 'Receipt history',
+                      tooltip: context.strings.receiptHistory,
                       icon: const Icon(CupertinoIcons.doc_text),
                       onPressed: () => context.push(Routes.receiptHistory),
                     ),
                     IconButton.filled(
-                      tooltip: 'Add an item',
+                      tooltip: context.strings.addItem,
                       icon: const Icon(Icons.add_rounded),
                       style: IconButton.styleFrom(
                         backgroundColor: AppColors.primary,
@@ -202,8 +198,8 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
                         Expanded(
                           child: Text(
                             matches.isEmpty
-                                ? 'No matches'
-                                : '${matches.length} ${matches.length == 1 ? 'item' : 'items'}',
+                                ? context.strings.noMatches
+                                : strings.itemCount(matches.length),
                             style: AppTypography.display(24),
                           ),
                         ),
@@ -212,17 +208,15 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
                             _status = null;
                             _search.clear();
                           }),
-                          child: const Text('Clear filters'),
+                          child: Text(context.strings.clearFilters),
                         ),
                       ],
                     ),
                   ),
                   if (matches.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 20),
-                      child: Text(
-                        'Try the item name, category or storage location.',
-                      ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Text(context.strings.searchHint),
                     ),
                   for (final item in matches) _row(item, location: true),
                 ] else
@@ -252,8 +246,8 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
                             }),
                             label: Text(
                               _expanded.contains(entry.key)
-                                  ? 'Show less'
-                                  : 'Show ${entry.value.length - 4} more',
+                                  ? context.strings.showLess
+                                  : strings.showMore(entry.value.length - 4),
                             ),
                             icon: Icon(
                               _expanded.contains(entry.key)
@@ -310,7 +304,9 @@ class _Count extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  status?.label ?? 'All food',
+                  status == null
+                      ? context.strings.allFood
+                      : context.strings.freshness(status!),
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     color: color,
                     fontWeight: FontWeight.w700,
@@ -334,7 +330,10 @@ class _ShelfTitle extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(20, 24, 20, 6),
     child: Row(
       children: [
-        Text(location.label, style: AppTypography.display(24)),
+        Text(
+          context.strings.storage(location),
+          style: AppTypography.display(24),
+        ),
         const SizedBox(width: 12),
         const Expanded(child: Divider()),
         const SizedBox(width: 12),
@@ -356,17 +355,14 @@ class _EmptyKitchen extends StatelessWidget {
         children: [
           const FrigoIllustration(FrigoArt.emptyKitchen),
           const SizedBox(height: 26),
-          Text('Make room for your first shop', style: text.headlineLarge),
+          Text(context.strings.firstShop, style: text.headlineLarge),
           const SizedBox(height: 12),
-          Text(
-            'Scan a receipt to sort groceries into the fridge, freezer and pantry.',
-            style: text.bodyLarge,
-          ),
+          Text(context.strings.firstShopHint, style: text.bodyLarge),
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed: () => context.push(Routes.scan),
             icon: const Icon(CupertinoIcons.viewfinder),
-            label: const Text('Scan a receipt'),
+            label: Text(context.strings.scanAReceipt),
           ),
         ],
       ),

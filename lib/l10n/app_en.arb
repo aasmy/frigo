@@ -128,5 +128,67 @@
   "roastChicken": "One-Pan Chicken & Vegetables",
   "tomatoPasta": "Tomato & Spinach Pasta",
   "yogurtBowl": "Greek Yogurt Breakfast Bowl",
-  "salmonRice": "Salmon Rice Bowl"
+  "salmonRice": "Salmon Rice Bowl",
+  "myKitchen": "My Kitchen",
+  "undo": "Undo",
+  "removedItem": "Removed {name}",
+  "@removedItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptHistory": "Receipt history",
+  "addItem": "Add an item",
+  "noMatches": "No matches",
+  "itemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@itemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clearFilters": "Clear filters",
+  "searchHint": "Try the item name, category or storage location.",
+  "showLess": "Show less",
+  "showMore": "Show {count} more",
+  "@showMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allFood": "All food",
+  "firstShop": "Make room for your first shop",
+  "firstShopHint": "Scan a receipt to sort groceries into the fridge, freezer and pantry.",
+  "searchKitchen": "Search your kitchen",
+  "edit": "Edit",
+  "delete": "Delete",
+  "fridge": "Fridge",
+  "freezer": "Freezer",
+  "pantry": "Pantry",
+  "counter": "Counter",
+  "produce": "Produce",
+  "meat": "Meat",
+  "dairy": "Dairy",
+  "grains": "Grains",
+  "snacks": "Snacks",
+  "frozenFood": "Frozen",
+  "bakery": "Bakery",
+  "other": "Other",
+  "unitName": "{unit, select, piece{piece} g{g} kg{kg} mL{mL} L{L} oz{oz} lb{lb} dozen{dozen} bunch{bunch} bag{bag} box{box} can{can} jar{jar} bottle{bottle} carton{carton} pack{pack} package{package} loaf{loaf} bulb{bulb} head{head} block{block} tub{tub} stick{stick} clove{clove} slice{slice} cup{cup} other{{unit}}}",
+  "@unitName": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "unit": "Unit",
+  "custom": "Custom…",
+  "customUnit": "Custom unit",
+  "customHint": "e.g. sachet, tray, punnet"
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../l10n/strings.dart';
 import '../../core/theme/app_spacing.dart';
 
 /// A unit picker: a dropdown of the common grocery units plus a "Custom…" entry
@@ -10,17 +11,40 @@ class UnitField extends StatefulWidget {
     super.key,
     required this.value,
     required this.onChanged,
-    this.label = 'Unit',
+    this.label,
   });
 
   final String value;
   final ValueChanged<String> onChanged;
-  final String label;
+  final String? label;
 
   static const common = <String>[
-    'piece', 'g', 'kg', 'mL', 'L', 'oz', 'lb', 'dozen', 'bunch', 'bag', 'box',
-    'can', 'jar', 'bottle', 'carton', 'pack', 'package', 'loaf', 'bulb', 'head',
-    'block', 'tub', 'stick', 'clove', 'slice', 'cup',
+    'piece',
+    'g',
+    'kg',
+    'mL',
+    'L',
+    'oz',
+    'lb',
+    'dozen',
+    'bunch',
+    'bag',
+    'box',
+    'can',
+    'jar',
+    'bottle',
+    'carton',
+    'pack',
+    'package',
+    'loaf',
+    'bulb',
+    'head',
+    'block',
+    'tub',
+    'stick',
+    'clove',
+    'slice',
+    'cup',
   ];
 
   @override
@@ -35,7 +59,8 @@ class _UnitFieldState extends State<UnitField> {
   @override
   void initState() {
     super.initState();
-    _isCustom = !UnitField.common.contains(widget.value) &&
+    _isCustom =
+        !UnitField.common.contains(widget.value) &&
         widget.value.trim().isNotEmpty;
     _custom = TextEditingController(text: _isCustom ? widget.value : '');
   }
@@ -43,9 +68,9 @@ class _UnitFieldState extends State<UnitField> {
   @override
   void didUpdateWidget(UnitField old) {
     super.didUpdateWidget(old);
-    if (widget.value != old.value &&
-        widget.value != _custom.text) {
-      _isCustom = !UnitField.common.contains(widget.value) &&
+    if (widget.value != old.value && widget.value != _custom.text) {
+      _isCustom =
+          !UnitField.common.contains(widget.value) &&
           widget.value.trim().isNotEmpty;
       _custom.text = _isCustom ? widget.value : '';
     }
@@ -71,14 +96,22 @@ class _UnitFieldState extends State<UnitField> {
         DropdownButtonFormField<String>(
           initialValue: dropdownValue,
           isExpanded: true,
-          decoration: InputDecoration(labelText: widget.label),
+          decoration: InputDecoration(
+            labelText: widget.label ?? context.strings.unit,
+          ),
           borderRadius: AppRadii.cardMd,
           items: [
             for (final u in UnitField.common)
-              DropdownMenuItem(value: u, child: Text(u)),
-            const DropdownMenuItem(
+              DropdownMenuItem(
+                value: u,
+                child: Text(context.strings.unitName(u)),
+              ),
+            DropdownMenuItem(
               value: _customKey,
-              child: Text('Custom…', style: TextStyle(color: AppColors.primary)),
+              child: Text(
+                context.strings.custom,
+                style: const TextStyle(color: AppColors.primary),
+              ),
             ),
           ],
           onChanged: (v) {
@@ -101,9 +134,9 @@ class _UnitFieldState extends State<UnitField> {
             controller: _custom,
             focusNode: _customFocus,
             textCapitalization: TextCapitalization.none,
-            decoration: const InputDecoration(
-              labelText: 'Custom unit',
-              hintText: 'e.g. sachet, tray, punnet',
+            decoration: InputDecoration(
+              labelText: context.strings.customUnit,
+              hintText: context.strings.customHint,
             ),
             onChanged: (v) => widget.onChanged(v.trim()),
           ),

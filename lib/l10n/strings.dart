@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../core/models/enums.dart';
 import '../core/models/inventory_item.dart';
 import '../core/models/recipe.dart';
+import '../core/utils/formatting.dart';
 import '../core/models/user_preferences.dart';
 import 'generated/app_localizations.dart';
 
@@ -67,3 +68,68 @@ extension KitchenLabels on AppLocalizations {
     _ => recipe.title,
   };
 }
+
+extension InventoryLabels on AppLocalizations {
+  String storage(StorageLocation location) => switch (location) {
+    StorageLocation.fridge => fridge,
+    StorageLocation.pantry => pantry,
+    StorageLocation.freezer => freezer,
+    StorageLocation.counter => counter,
+  };
+
+  String foodCategory(FoodCategory category) => switch (category) {
+    FoodCategory.produce => produce,
+    FoodCategory.dairy => dairy,
+    FoodCategory.grains => grains,
+    FoodCategory.meat => meat,
+    FoodCategory.snacks => snacks,
+    FoodCategory.frozen => frozenFood,
+    FoodCategory.bakery => bakery,
+    FoodCategory.pantry => pantry,
+    FoodCategory.other => other,
+  };
+
+  bool matchesFood(InventoryItem item, String query) {
+    if (query.isEmpty) return true;
+    return [
+      item.displayName,
+      item.name,
+      item.category.label,
+      item.storageLocation.label,
+      foodCategory(item.category),
+      storage(item.storageLocation),
+    ].any((label) => kitchenSearchKey(label).contains(query));
+  }
+
+  String quantityLabel(double value, String unit) {
+    if (localeName == 'en' || unit.isEmpty) return Fmt.quantity(value, unit);
+    final number = Fmt.quantity(value, '');
+    final amount = localeName == 'es' ? number.replaceFirst('.', ',') : number;
+    final label = unitName(unit);
+    if (const {'g', 'kg', 'mL', 'L', 'oz', 'lb'}.contains(unit)) {
+      return '$amount $label';
+    }
+    return '$amount × $label';
+  }
+}
+
+final _optionalMarks = RegExp(r'[\u0301\u0308\u0640\u064B-\u0652\u0670]');
+final _vowels = RegExp('[áéíóúüأإآ]');
+const _plain = {
+  'á': 'a',
+  'é': 'e',
+  'í': 'i',
+  'ó': 'o',
+  'ú': 'u',
+  'ü': 'u',
+  'أ': 'ا',
+  'إ': 'ا',
+  'آ': 'ا',
+};
+
+/// Fold common keyboard variants only for searching. Keep stored names intact.
+String kitchenSearchKey(String value) => value
+    .trim()
+    .toLowerCase()
+    .replaceAll(_optionalMarks, '')
+    .replaceAllMapped(_vowels, (match) => _plain[match[0]]!);

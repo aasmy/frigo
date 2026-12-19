@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../l10n/strings.dart';
 
-/// Wraps a list row so a left-swipe reveals Edit and Delete.
+/// Wraps a list row so a swipe reveals Edit and Delete.
 class SwipeActions extends StatelessWidget {
   const SwipeActions({
     super.key,
@@ -31,14 +32,14 @@ class SwipeActions extends StatelessWidget {
             backgroundColor: AppColors.primary,
             foregroundColor: AppColors.onPrimary,
             icon: Icons.edit_outlined,
-            label: 'Edit',
+            label: context.strings.edit,
           ),
           SlidableAction(
             onPressed: (_) => onDelete(),
             backgroundColor: AppColors.expired,
             foregroundColor: Colors.white,
             icon: Icons.delete_outline,
-            label: 'Delete',
+            label: context.strings.delete,
           ),
         ],
       ),

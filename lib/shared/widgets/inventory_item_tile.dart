@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/inventory_item.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/strings.dart';
 import 'food_image.dart';
 
 class InventoryItemTile extends StatelessWidget {
@@ -22,10 +23,10 @@ class InventoryItemTile extends StatelessWidget {
     final status = item.status;
     final urgent =
         status == FreshnessStatus.useSoon || status == FreshnessStatus.expired;
-    final quantity = item.quantityLabel;
+    final quantity = context.strings.quantityLabel(item.quantity, item.unit);
     final label = status == FreshnessStatus.expired
-        ? 'Past estimate'
-        : item.daysLeftLabel;
+        ? context.strings.pastEstimate
+        : context.strings.remaining(item);
     return Material(
       color: urgent
           ? status.softColor.withValues(alpha: .56)
@@ -58,7 +59,7 @@ class InventoryItemTile extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       showLocation
-                          ? '$quantity · ${item.storageLocation.label}'
+                          ? '$quantity · ${context.strings.storage(item.storageLocation)}'
                           : quantity,
                       style: text.labelMedium,
                     ),
