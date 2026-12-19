@@ -222,3 +222,31 @@ and grains are mixed, vegetables are cut or grated, and dressing goes on last.
 Unknown ingredients, complex requests and unsupported combinations do not
 use this shortcut. The rollout covers six such pairs of turns. Keep these
 results separate from free-form quality scores.
+
+## Bilingual language corpus
+
+The large pretraining run uses a private manifest. For each file record its
+relative path, source label, kind, language, publisher URL, revision, byte
+count, license and SHA256. Keep the source and attribution files with the
+private experiment. Do not bundle them in the app or upload the checkpoints.
+The local training notebook lists exact inputs and their licenses.
+
+```
+python -B training/corpus.py MANIFEST NEW_CORPUS_DIRECTORY
+python -B training/encode_corpus.py CORPUS_DIRECTORY NEW_TOKEN_DIRECTORY
+```
+
+For articles, keep the page ID, language and an excerpt. For community
+dialogue, retain only accepted human message pairs and the record key.
+Original multilingual annotations use a normalized prompt key. Cooking
+question and answer text uses a sidecar index for source attribution.
+Only the final public answer is used. Training and development partitioning
+is deterministic. The separate cooking benchmark is reserved before exact
+prompt deduplication. It is excluded from the vocabulary and binary streams.
+
+The byte vocabulary uses up to 9,000 training excerpts per language plus
+training question and answer pairs. Token files are little-endian unsigned
+16-bit integers, separated by split, language and topic. Topic matching is
+heuristic. Contact and content screening does not prove privacy, accuracy or
+license compliance. Keep this material restricted pending source and output
+review before any commercial use.
