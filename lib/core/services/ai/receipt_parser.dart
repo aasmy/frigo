@@ -84,8 +84,13 @@ class ReceiptParser {
   static final RegExp _leadingParenQty = RegExp(r'^\s*\((\d{1,3})\)\s*');
   static final RegExp _leadingCode = RegExp(r'^\s*#?\d{3,}\s+');
   static final RegExp _trailingPrice = RegExp(r'(\d+[.,]\d{2})\s*$');
+  // A decimal weight can look like a price, including the first two
+  // digits of a three-place scale reading.
+  static final RegExp _price = RegExp(
+      r'\d+[.,]\d{2}(?!\d|\s*(?:kg|g|lbs?|oz|ml|l|gal|pt|qt)\b)',
+      caseSensitive: false);
   static final RegExp _weight =
-      RegExp(r'(-?\d*\.?\d+)\s*(kg|lb|g)\b', caseSensitive: false);
+      RegExp(r'(-?\d*\.?\d+)\s*(kg|lbs?|g)\b', caseSensitive: false);
   static final RegExp _rate =
       RegExp(r'@\s*\$?(\d+[.,]\d{2})\s*/\s*(kg|lb|ea)', caseSensitive: false);
   static final RegExp _nAt =
@@ -188,13 +193,13 @@ class ReceiptParser {
   bool _isContinuation(String line) {
     final u = line.toUpperCase();
     if (_arabic.hasMatch(line)) return false;
-    final hasWeight = RegExp(r'\d\s*(KG|LB|G)\b').hasMatch(u);
+    final hasWeight = RegExp(r'\d\s*(KG|LBS?|G)\b').hasMatch(u);
     final hasAtPrice = RegExp(r'@\s*\$?\d').hasMatch(line);
     final hasGrossTareNet = RegExp(r'\b(GROSS|TARE|NET)\b').hasMatch(u);
     if (!hasWeight && !hasAtPrice && !hasGrossTareNet) return false;
 
     var s = ' $u ';
-    for (final w in ['KG', 'LB', 'ML', 'EA', 'NET', 'GROSS', 'TARE']) {
+    for (final w in ['KG', 'LB', 'LBS', 'ML', 'EA', 'NET', 'GROSS', 'TARE']) {
       s = s.replaceAll(RegExp('\\b$w\\b'), ' ');
     }
     // No real word left → it's just math for the item above.
@@ -248,8 +253,9 @@ class ReceiptParser {
     // Drop every price token and the "@ 1.29" unit-price clause, then any
     // trailing tax-code flags ("F", "MRJ").
     work = work
-        .replaceAll(RegExp(r'@\s*\$?\d+[.,]\d{2}'), ' ')
-        .replaceAll(RegExp(r'\d+[.,]\d{2}'), ' ')
+        .replaceAll(RegExp(r'@\s*\$?\d+[.,]\d{2}(?:\s*/\s*(?:kg|g|lbs?|ea)\b)?',
+            caseSensitive: false), ' ')
+        .replaceAll(_price, ' ')
         .replaceAll(RegExp(r'\s{2,}'), ' ')
         .trim();
     work = _stripTrailingTaxCodes(work);
@@ -296,13 +302,13 @@ class ReceiptParser {
       double quantity;
       if (qtyGuess.explicit && qtyGuess.unit != 'piece') {
         unit = qtyGuess.unit;
-        quantity = _round(qtyGuess.quantity);
+        quantity = qtyGuess.quantity;
       } else if (_massUnits.contains(entry.unit)) {
         unit = 'package';
         quantity = parenQty ?? 1;
       } else {
         unit = entry.unit;
-        quantity = _round(baseQty);
+        quantity = baseQty.toDouble();
       }
       return ReceiptItem(
         id: _uuid.v4(),
@@ -334,7 +340,7 @@ class ReceiptParser {
         normalizedName: displayName,
         brand: brand,
         category: FoodCategory.other,
-        quantity: _round(baseQty),
+        quantity: baseQty.toDouble(),
         unit: qtyGuess.explicit ? qtyGuess.unit : 'piece',
         isFood: false,
         confidence: 0.9,
@@ -350,7 +356,7 @@ class ReceiptParser {
       normalizedName: displayName,
       brand: brand,
       category: category,
-      quantity: _round(baseQty),
+      quantity: baseQty.toDouble(),
       unit: qtyGuess.explicit ? qtyGuess.unit : _defaultUnitFor(category),
       isFood: true,
       confidence: 0.55,
@@ -383,36 +389,31 @@ class ReceiptParser {
       }
     } else {
       // Prefer the number attached to "Net", else the first weight on the line.
-      final netM = RegExp(r'(-?\d*\.?\d+)\s*(kg|lb|g)\s*net',
+      final netM = RegExp(r'(-?\d*\.?\d+)\s*(kg|lbs?|g)\s*net',
               caseSensitive: false)
           .firstMatch(line);
       final wM = netM ?? _weight.firstMatch(line);
       if (wM != null) {
         final value = double.tryParse(wM.group(1)!) ?? 0;
         final u2 = wM.group(2)!.toLowerCase();
-        final grams = switch (u2) {
-          'kg' => value * 1000,
-          'lb' => value * 453.592,
-          _ => value,
-        };
-        if (grams > 0 && grams < 1000) {
-          qty = double.parse(grams.toStringAsFixed(0));
-          unit = 'g';
-        } else if (grams >= 1000) {
-          qty = double.parse((grams / 1000).toStringAsFixed(2));
-          unit = 'kg';
+        if (value > 0) {
+          final mass = ReceiptTextTools.metricMass(value, u2);
+          qty = mass.quantity;
+          unit = mass.unit;
         }
         if (price == null) {
           final rateM = _rate.firstMatch(line);
           final rate =
               rateM == null ? null : double.tryParse(rateM.group(1)!.replaceAll(',', '.'));
-          if (rate != null) price = (grams / 1000) * rate;
+          if (rate != null && qty != null) {
+            price = (unit == 'g' ? qty / 1000 : qty) * rate;
+          }
         }
       }
     }
 
     items[items.length - 1] = last.copyWith(
-      quantity: qty != null ? _round(qty) : last.quantity,
+      quantity: qty ?? last.quantity,
       unit: unit ?? last.unit,
       price: price ?? last.price,
     );
@@ -533,9 +534,9 @@ class ReceiptParser {
   static const _massUnits = {'g', 'kg', 'mL', 'L'};
 
   double? _priceOf(String line) {
-    final m = RegExp(r'(\d+[.,]\d{2})').allMatches(line).toList();
+    final m = _price.allMatches(line).toList();
     if (m.isEmpty) return null;
-    return double.tryParse(m.last.group(1)!.replaceAll(',', '.'));
+    return double.tryParse(m.last[0]!.replaceAll(',', '.'));
   }
 
   double _round(double v) => (v * 100).round() / 100;

@@ -150,7 +150,7 @@ final _payment = RegExp(
     r'\bCASH\b|^CHIP(?:$|\s*(?:[&/:#]|\d)|\s+(?:READ|CARD|PIN|TRANSACTION|APPROVED)\b)');
 final _storeHeader = RegExp(r'^\s*#\s?\d');
 final _weightAt = RegExp(
-    r'(\d+(?:\.\d+)?)\s*(?:lb|lbs|kg|g)\b\s*@', caseSensitive: false);
+    r'(\d+(?:\.\d+)?)\s*(lbs?|kg|g)\b\s*@', caseSensitive: false);
 final _nAtPrice = RegExp(r'(\d+(?:\.\d+)?)\s*@\s*\$?\d+\.\d{2}');
 final _nForPrice =
     RegExp(r'(\d+)\s*(?:for|/)\s*\$?\d+\.\d{2}', caseSensitive: false);
@@ -182,6 +182,7 @@ class ReceiptTextTools {
     final lines = raw
         .replaceAll(RegExp(r'[\u200e\u200f\u061c]'), '')
         .replaceAll('٫', '.')
+        .replaceAll(RegExp(r'(?<=\d),(?=\d)'), '.')
         .replaceAllMapped(RegExp('[٠-٩۰-۹]'), (match) {
           final code = match[0]!.codeUnitAt(0);
           return (code - (code >= 0x06f0 ? 0x06f0 : 0x0660)).toString();
@@ -253,13 +254,12 @@ class ReceiptTextTools {
   /// Pull a quantity + unit from the raw line (before noise stripping so the
   /// "@", "for" and weight cues are still present).
   static QuantityGuess quantity(String rawLine) {
-    final lower = rawLine.toLowerCase();
+    final lower = rawLine.toLowerCase().replaceAll(',', '.');
 
     final weight = _weightAt.firstMatch(lower);
     if (weight != null) {
       final value = double.tryParse(weight.group(1)!) ?? 1;
-      final unit = lower.contains('kg') ? 'kg' : (lower.contains(' g') ? 'g' : 'lb');
-      return _toMetricMass(value, unit);
+      return metricMass(value, weight.group(2)!);
     }
 
     final nAt = _nAtPrice.firstMatch(lower);
@@ -288,8 +288,8 @@ class ReceiptTextTools {
         'pt' => QuantityGuess(value * 0.473, 'L', explicit: true),
         'kg' => QuantityGuess(value, 'kg', explicit: true),
         'g' => QuantityGuess(value, 'g', explicit: true),
-        'lb' || 'lbs' => _toMetricMass(value, 'lb'),
-        'oz' => _toMetricMass(value, 'oz'),
+        'lb' || 'lbs' => metricMass(value, 'lb'),
+        'oz' => metricMass(value, 'oz'),
         _ => const QuantityGuess(1, 'piece'),
       };
     }
@@ -305,16 +305,16 @@ class ReceiptTextTools {
     return const QuantityGuess(1, 'piece');
   }
 
-  static QuantityGuess _toMetricMass(double value, String unit) {
+  static QuantityGuess metricMass(double value, String unit) {
     final grams = switch (unit) {
-      'lb' => value * 453.592,
+      'lb' || 'lbs' => value * 453.592,
       'oz' => value * 28.35,
       'kg' => value * 1000,
       _ => value,
     };
     if (grams >= 1000) {
       return QuantityGuess(
-          double.parse((grams / 1000).toStringAsFixed(2)), 'kg', explicit: true);
+          double.parse((grams / 1000).toStringAsFixed(3)), 'kg', explicit: true);
     }
     return QuantityGuess(
         double.parse(grams.toStringAsFixed(0)), 'g', explicit: true);

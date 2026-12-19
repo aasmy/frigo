@@ -66,6 +66,36 @@ void main() {
     expect(read.receipt.total, 9);
   });
 
+  test('the printed weight controls the unit even with a different rate', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'GROUND BEEF 500G @ 0.02 10.00',
+      'PORK 250G @ 8.00/kg 2.00',
+      'CHICKEN 0,75kg 4.75',
+      'BANANAS 2lbs @ 2.00/lb 4.00',
+      'MILK 125ML 1.00',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.unit), ['g', 'g', 'kg', 'g', 'L']);
+    expect(rows.map((r) => r.quantity), [500, 250, 0.75, 907, 0.125]);
+    expect(rows[1].normalizedName, 'Pork');
+    expect(rows[1].rawName, 'PORK 250G');
+    expect(rows[2].rawName, 'CHICKEN 0.75kg');
+  });
+
+  test('scale readings retain gram precision and never become prices', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'APPLES',
+      '1.234 kg',
+      'GROUND BEEF 0.50 kg',
+      'CARROTS 1.255kg @ 2.00/kg 2.51',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.quantity), [1.234, 0.50, 1.255]);
+    expect(rows.map((r) => r.price), [null, null, 2.51]);
+  });
+
   test('known Arabic products keep their names and numeric prices', () async {
     final read = await ai.parseReceipt(ocrText: [
       'متجر المدينة',
