@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/enums.dart';
 import '../../models/receipt_item.dart';
+import '../../utils/search_key.dart';
 import '../recipes/ingredients.dart';
 import 'food_knowledge_base.dart';
 import 'text_normalizer.dart';
@@ -257,23 +258,26 @@ class ReceiptParser {
     work = work
         .replaceAll(_rate, ' ')
         .replaceAll(_price, ' ')
+        .replaceAll(RegExp(r'[€£$]'), ' ')
         .replaceAll(RegExp(r'\s{2,}'), ' ')
         .trim();
     work = _stripTrailingTaxCodes(work);
 
-    // Keep known Arabic names for display. Only pass an exact translation
-    // to the catalog so an unfamiliar header cannot become a grocery.
-    String? arabicName;
-    if (_arabic.hasMatch(work)) {
-      final label = work.replaceFirst(
-          RegExp(r'\s+\d+(?:\.\d+)?\s*(?:kg|g|ml|l)\s*$', caseSensitive: false), '').trim();
-      if (!_arabic.hasMatch(ingredientKey(label))) {
-        arabicName = label;
-      } else if (!RegExp(r'[A-Za-z]{3,}').hasMatch(work)) {
-        return null;
-      }
+    // Match translated products before tokenization can split accented
+    // words. Only use a whole label, without its package size or count.
+    final label = work
+        .replaceFirst(RegExp(r'^\d{1,2}\s+'), '')
+        .replaceFirst(RegExp(
+            r'\s+\d+(?:\.\d+)?\s*(?:kg|g|ml|l|ct|pk|lbs?|oz)\s*$',
+            caseSensitive: false), '')
+        .trim();
+    final key = receiptLookupName(label);
+    final translated = key != kitchenSearchKey(label);
+    final arabic = _arabic.hasMatch(label);
+    if (arabic && _arabic.hasMatch(key) && !RegExp(r'[A-Za-z]{3,}').hasMatch(work)) {
+      return null;
     }
-    final lookup = arabicName == null ? work : groceryLookupName(arabicName);
+    final lookup = translated ? key : work;
     if (!RegExp(r'[A-Za-z]{2,}').hasMatch(lookup)) return null;
     final brand = ReceiptTextTools.extractBrand(work.toLowerCase());
     var tokens = ReceiptTextTools.tokenize(lookup);
@@ -286,8 +290,7 @@ class ReceiptParser {
     if (tokens.isEmpty) return null;
 
     // Read the plant source before brand filtering can strip "almond".
-    final drink = plantDrink(work);
-    final key = groceryLookupName(lookup);
+    final drink = plantDrink(label);
     final canned = key == 'canned tuna' || key == 'canned coconut milk';
     final recognized = drink ?? freshProteinKey(key) ?? (canned ? key : null);
     final expanded = recognized?.split(' ') ?? ReceiptTextTools.expand(tokens);
@@ -309,7 +312,9 @@ class ReceiptParser {
       return ReceiptItem(
         id: _uuid.v4(),
         rawName: work.isEmpty ? rawLine.trim() : work,
-        normalizedName: arabicName ?? entry.name,
+        normalizedName: arabic || (translated && recognized == null)
+            ? label[0].toUpperCase() + label.substring(1).toLowerCase()
+            : entry.name,
         brand: brand,
         category: entry.category,
         quantity: baseQty,
@@ -321,7 +326,7 @@ class ReceiptParser {
       );
     }
 
-    if (arabicName != null) return null;
+    if (arabic) return null;
     final meaningful = expanded
         .where((t) => !kStopwords.contains(t) && !RegExp(r'^\d').hasMatch(t))
         .toList();

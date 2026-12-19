@@ -154,6 +154,29 @@ void main() {
     expect(rows.map((r) => r.price), [null, null, 2.51]);
   });
 
+  test('Spanish grocery names retain accents, quantities and storage', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'LECHE ENTERA 1L 1,60 €',
+      'PECHUGA DE POLLO 500G 4,00 €',
+      'HUEVOS 12CT 3,00 €',
+      'ESPINACAS 125G 2,50 €',
+      'TOMATES 1,90 €',
+      'PLÁTANOS 2,00 €',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.normalizedName), [
+      'Leche entera', 'Pechuga de pollo', 'Huevos', 'Espinacas',
+      'Tomates', 'Plátanos',
+    ]);
+    expect(rows.map((r) => r.quantity), [1, 500, 12, 125, 1, 1]);
+    expect(rows.map((r) => r.unit), ['L', 'g', 'piece', 'g', 'piece', 'bunch']);
+    expect(rows[1].category, FoodCategory.meat);
+    expect(rows[2].category, FoodCategory.dairy);
+    expect(rows.take(4).every((r) => r.effectiveStorage == StorageLocation.fridge), isTrue);
+    expect(rows.skip(4).every((r) => r.effectiveStorage == StorageLocation.counter), isTrue);
+  });
+
   test('known Arabic products keep their names and numeric prices', () async {
     final read = await ai.parseReceipt(ocrText: [
       'متجر المدينة',

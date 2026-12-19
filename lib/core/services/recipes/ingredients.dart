@@ -356,6 +356,12 @@ final _shoppingNames = {
       for (final name in group) kitchenSearchKey(name): group.first,
 };
 
+/// Keep the specific variety when translating a receipt for catalog lookup.
+String receiptLookupName(String name) {
+  final folded = kitchenSearchKey(name);
+  return _translatedProducts[folded] ?? shoppingKey(folded);
+}
+
 String shoppingKey(String name) {
   final folded = kitchenSearchKey(name).replaceAll(RegExp(r'\s+'), ' ');
   return _shoppingNames[folded] ?? folded;
