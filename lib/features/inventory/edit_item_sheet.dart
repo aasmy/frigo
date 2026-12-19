@@ -360,6 +360,24 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final reader = inSheet ? null : ref.watch(barcodeReaderProvider);
+    final purchase = widget.purchase;
+    String? listAmount;
+    String? stock;
+    if (purchase != null) {
+      ref.watch(inventoryProvider);
+      final batches = ref.read(inventoryProvider.notifier).matching(draft.name);
+      if (batches.isNotEmpty) {
+        stock = context.strings.stockQuantities(batches);
+      }
+      if (shoppingKey(purchase.name) == shoppingKey(draft.name)) {
+        listAmount = purchase.quantity == null
+            ? purchase.recipeMeasure
+            : context.strings.quantityLabel(
+                purchase.quantity!,
+                purchase.unit ?? '',
+              );
+      }
+    }
     final date = draft.estimate(widget.reviewDate ?? DateTime.now());
     final wide =
         MediaQuery.sizeOf(context).width >= 370 &&
@@ -461,6 +479,28 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                           ),
                           onTapOutside: (_) => FocusScope.of(context).unfocus(),
                         ),
+                        if (listAmount != null || stock != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Wrap(
+                              spacing: 16,
+                              runSpacing: 4,
+                              children: [
+                                if (listAmount != null)
+                                  Text(
+                                    '${context.strings.shoppingList} · ${context.strings.productName(listAmount)}',
+                                    style: text.bodySmall,
+                                  ),
+                                if (stock != null)
+                                  Text(
+                                    context.strings.alreadyHave(stock),
+                                    style: text.labelMedium?.copyWith(
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         const SizedBox(height: 18),
                         if (MediaQuery.textScalerOf(context).scale(14) >
                             18) ...[

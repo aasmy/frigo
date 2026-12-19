@@ -65,5 +65,19 @@ void main() {
     expect(saved.storageLocation, StorageLocation.fridge);
     expect(container.read(shoppingListProvider).single.completed, isTrue);
     expect(appRouter.state.uri.path, Routes.shoppingList);
+
+    // Keep a free-form recipe note visible without converting it into stock.
+    list.editNeed(id, 'Milk', measure: '½ cup');
+    await tester.pumpAndSettle();
+    await review();
+    expect(find.textContaining('½ cup'), findsOneWidget);
+    expect(find.textContaining('Already have 1.125'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, 'Carrots');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('½ cup'), findsNothing);
+    expect(find.textContaining('Already have'), findsNothing);
+    appRouter.pop();
+    await tester.pumpAndSettle();
+    expect(container.read(inventoryProvider).single.quantity, 1.125);
   });
 }
