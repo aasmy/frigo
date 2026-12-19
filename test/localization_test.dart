@@ -130,6 +130,39 @@ void main() {
       expect(ar.itemCount(2), 'صنفان');
     },
   );
+  test('recipe labels find receipt products without renaming them', () async {
+    final ar = await AppLocalizations.delegate.load(const Locale('ar'));
+    final es = await AppLocalizations.delegate.load(const Locale('es'));
+    final milk = InventoryItem(
+      id: 'a',
+      name: 'MLK 2%',
+      normalizedName: '2% Milk',
+      quantity: 1,
+      unit: 'L',
+      category: FoodCategory.dairy,
+      storageLocation: StorageLocation.fridge,
+      purchaseDate: DateTime(2026),
+    );
+    expect(ar.matchesFood(milk, kitchenSearchKey('حَلِيب')), isTrue);
+    expect(es.matchesFood(milk, 'lech'), isTrue);
+    expect(es.matchesFood(milk, 'mlk'), isTrue);
+    expect(milk.displayName, '2% Milk');
+    expect(
+      ar.matchesFood(milk.copyWith(normalizedName: 'Oat Milk'), 'حليب'),
+      isFalse,
+    );
+    final tomatoes = milk.copyWith(normalizedName: 'Roma Tomatoes');
+    expect(es.matchesFood(tomatoes, 'tomate'), isTrue);
+    expect(ar.matchesFood(tomatoes, 'طما'), isTrue);
+    expect(
+      es.matchesFood(milk.copyWith(normalizedName: 'Salmon Fillet'), 'salmon'),
+      isTrue,
+    );
+    expect(
+      ar.matchesFood(milk.copyWith(normalizedName: 'Tomato Paste'), 'طماطم'),
+      isFalse,
+    );
+  });
   test('selection and saved counts use the current quantity', () async {
     final ar = await AppLocalizations.delegate.load(const Locale('ar'));
     final es = await AppLocalizations.delegate.load(const Locale('es'));

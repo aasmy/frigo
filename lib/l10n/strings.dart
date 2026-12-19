@@ -6,6 +6,7 @@ import '../core/models/inventory_item.dart';
 import '../core/models/recipe.dart';
 import '../core/utils/formatting.dart';
 import '../core/models/user_preferences.dart';
+import '../core/services/recipes/ingredients.dart';
 import '../core/utils/search_key.dart';
 import 'generated/app_localizations.dart';
 
@@ -97,16 +98,52 @@ extension InventoryLabels on AppLocalizations {
     FoodCategory.other => other,
   };
 
+  String ingredientName(String name) => switch (name.toLowerCase()) {
+    'chicken breast' => foodChickenBreast,
+    'avocado' => foodAvocado,
+    'rice' => foodRice,
+    'onion' => foodOnion,
+    'garlic' => foodGarlic,
+    'olive oil' => foodOliveOil,
+    'salt' => foodSalt,
+    'pepper' => foodPepper,
+    'lime' => foodLime,
+    'pasta' => foodPasta,
+    'cheese' => foodCheese,
+    'milk' => foodMilk,
+    'eggs' => foodEggs,
+    'spinach' => foodSpinach,
+    'tomatoes' => foodTomatoes,
+    'butter' => foodButter,
+    'bread' => foodBread,
+    'lemon' => foodLemon,
+    'chicken thighs' => foodChickenThighs,
+    'carrots' => foodCarrots,
+    'greek yogurt' => foodGreekYogurt,
+    'bananas' => foodBananas,
+    'apples' => foodApples,
+    'salmon' => foodSalmon,
+    _ => name,
+  };
+
   bool matchesFood(InventoryItem item, String query) {
     if (query.isEmpty) return true;
-    return [
+    if ([
       item.displayName,
       item.name,
       item.category.label,
       item.storageLocation.label,
       foodCategory(item.category),
       storage(item.storageLocation),
-    ].any((label) => kitchenSearchKey(label).contains(query));
+    ].any((label) => kitchenSearchKey(label).contains(query))) {
+      return true;
+    }
+    final requested = ingredientKey(query);
+    return suppliedIngredients(item.displayName).any(
+      (key) =>
+          key == requested ||
+          kitchenSearchKey(ingredientName(key)).contains(query),
+    );
   }
 
   String dateLabel(DateTime date) => DateFormat.yMMMd(localeName).format(date);

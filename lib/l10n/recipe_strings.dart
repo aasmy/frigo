@@ -64,35 +64,7 @@ extension RecipeLabels on AppLocalizations {
   };
 
   String ingredientFor(Recipe recipe, String name) =>
-      recipe.id.startsWith('local-') ? _ingredientName(name) : name;
-
-  String _ingredientName(String name) => switch (name.toLowerCase()) {
-    'chicken breast' => foodChickenBreast,
-    'avocado' => foodAvocado,
-    'rice' => foodRice,
-    'onion' => foodOnion,
-    'garlic' => foodGarlic,
-    'olive oil' => foodOliveOil,
-    'salt' => foodSalt,
-    'pepper' => foodPepper,
-    'lime' => foodLime,
-    'pasta' => foodPasta,
-    'cheese' => foodCheese,
-    'milk' => foodMilk,
-    'eggs' => foodEggs,
-    'spinach' => foodSpinach,
-    'tomatoes' => foodTomatoes,
-    'butter' => foodButter,
-    'bread' => foodBread,
-    'lemon' => foodLemon,
-    'chicken thighs' => foodChickenThighs,
-    'carrots' => foodCarrots,
-    'greek yogurt' => foodGreekYogurt,
-    'bananas' => foodBananas,
-    'apples' => foodApples,
-    'salmon' => foodSalmon,
-    _ => name,
-  };
+      recipe.id.startsWith('local-') ? ingredientName(name) : name;
 
   String recipeTag(String tag) => switch (tag) {
     'One bowl' => oneBowl,
