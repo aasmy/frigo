@@ -5,25 +5,43 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/repositories/entitlement_repository.dart';
+import '../../core/providers/service_providers.dart';
 import '../../core/services/ads/ads_service.dart';
 import '../../core/services/ads/rewarded_ad_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/services/billing/billing_service.dart';
+import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
+
+extension on BillingNotice {
+  String label(AppLocalizations strings) => switch (this) {
+    BillingNotice.oldIos => strings.oldIos,
+    BillingNotice.storeDisconnected => strings.storeDisconnected,
+    BillingNotice.storeUnavailable => strings.storeUnavailable,
+    BillingNotice.pricesFailed => strings.pricesFailed,
+    BillingNotice.startFailed => strings.startFailed,
+    BillingNotice.noSubscription => strings.noSubscription,
+    BillingNotice.restoreFailed => strings.restoreFailed,
+    BillingNotice.pendingApproval => strings.pendingApproval,
+    BillingNotice.purchaseFailed => strings.purchaseFailed,
+    BillingNotice.expiredPlan => strings.expiredPlan,
+    BillingNotice.activePlan => strings.activePlan,
+    BillingNotice.verifyFailed => strings.verifyFailed,
+    BillingNotice.finishFailed => strings.finishFailed,
+  };
+}
 
 enum PaywallReason {
   outOfScans,
   outOfAssistant,
   browse;
 
-  String get body => switch (this) {
-    PaywallReason.outOfScans =>
-      'Your free AI scans refill next month. You can still scan on this device.',
-    PaywallReason.outOfAssistant =>
-      'Your free replies refill tomorrow. Recipes and shopping stay free.',
-    PaywallReason.browse =>
-      'Track groceries, get reminders and cook from your kitchen for free. Pro adds unlimited AI and removes ads.',
+  String body(BuildContext context) => switch (this) {
+    PaywallReason.outOfScans => context.strings.refillScans,
+    PaywallReason.outOfAssistant => context.strings.refillReplies,
+    PaywallReason.browse => context.strings.proSummary,
   };
 }
 
@@ -64,7 +82,7 @@ class PaywallScreen extends ConsumerStatefulWidget {
 
 class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   bool _rewardPending = false;
-  String? _adError;
+  bool _adError = false;
 
   @override
   void initState() {
@@ -89,6 +107,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       }
     });
 
+    final online = ref.watch(assistantAvailableProvider);
+    final notice = billing.message?.label(context.strings);
     final offers = [?billing.monthly, ?billing.yearly];
     final busy = billing.busy || _rewardPending;
     final canBuy =
@@ -98,6 +118,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         !billing.needsRestore &&
         offers.isNotEmpty;
     final canEarn =
+        online &&
         !ent.isPro &&
         widget.reason == PaywallReason.outOfScans &&
         AdsService.instance.canRequestAds;
@@ -119,13 +140,17 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     children: [
                       Text(
                         ent.isPro
-                            ? 'Your plan is active. You have unlimited AI scans and replies, with no ads.'
-                            : widget.reason.body,
+                            ? (online
+                                  ? context.strings.planBenefits
+                                  : context.strings.proOffline)
+                            : online
+                            ? widget.reason.body(context)
+                            : context.strings.offlinePlanIntro,
                         style: text.bodyLarge,
                       ),
                       if (!ent.isPro) ...[
                         const SizedBox(height: 20),
-                        const _Comparison(),
+                        _Comparison(online: online),
                       ],
                       if (canEarn) ...[
                         const SizedBox(height: 16),
@@ -133,14 +158,16 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                           icon: const Icon(CupertinoIcons.play_circle),
                           label: Text(
                             _rewardPending
-                                ? 'Loading ad…'
-                                : 'Watch an ad for ${AppConfig.rewardedScanBonus} more scans',
+                                ? context.strings.loadingAd
+                                : context.strings.rewardScans(
+                                    AppConfig.rewardedScanBonus,
+                                  ),
                           ),
                           onPressed: busy ? null : _earnScans,
                         ),
-                        if (_adError != null)
+                        if (_adError)
                           Text(
-                            _adError!,
+                            context.strings.adUnavailable,
                             style: text.bodyMedium?.copyWith(
                               color: AppColors.expired,
                             ),
@@ -148,21 +175,15 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                       ],
                       const SizedBox(height: 20),
                       if (billing.starting)
-                        const _Notice('Checking the store…')
+                        _Notice(context.strings.checkingStore)
                       else if (!ent.isPro && billing.needsRestore)
-                        _Notice(
-                          billing.message ??
-                              'Restore purchases to check your subscription.',
-                        )
+                        _Notice(notice ?? context.strings.restoreCheck)
                       else if (!ent.isPro && !canBuy)
-                        _Notice(
-                          billing.message ??
-                              'Subscriptions are not available yet. Your free plan stays active.',
-                        )
+                        _Notice(notice ?? context.strings.noPlans)
                       else ...[
                         if (canBuy) ...[
-                          const Text(
-                            'CHOOSE A PLAN',
+                          Text(
+                            context.strings.choosePlan.toUpperCase(),
                             style: AppTypography.caption,
                           ),
                           const SizedBox(height: 10),
@@ -180,19 +201,19 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                               ),
                             ),
                         ],
-                        if (billing.message != null && !ent.isPro)
-                          _Notice(billing.message!)
+                        if (notice != null && !ent.isPro)
+                          _Notice(notice)
                         else if (billing.busy)
-                          const _Notice('Waiting for the store…'),
+                          _Notice(context.strings.waitingStore),
                       ],
                       if (billing.available && !ent.isPro)
                         TextButton(
                           onPressed: busy ? null : () => billing.restore(),
-                          child: const Text('Restore purchases'),
+                          child: Text(context.strings.restorePurchases),
                         ),
                       if (canBuy || ent.isPro)
                         Text(
-                          'Subscriptions renew automatically. Manage or cancel in your store account.',
+                          context.strings.autoRenew,
                           textAlign: TextAlign.center,
                           style: text.bodySmall,
                         ),
@@ -208,7 +229,11 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               width: double.infinity,
               child: TextButton(
                 onPressed: () => Navigator.pop(context, ent.isPro),
-                child: Text(ent.isPro ? 'Done' : 'Continue for free'),
+                child: Text(
+                  ent.isPro
+                      ? context.strings.done
+                      : context.strings.continueFree,
+                ),
               ),
             ),
           ),
@@ -220,7 +245,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   Future<void> _earnScans() async {
     setState(() {
       _rewardPending = true;
-      _adError = null;
+      _adError = false;
     });
     bool ok;
     try {
@@ -238,7 +263,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     }
     setState(() {
       _rewardPending = false;
-      if (!ok) _adError = 'No ad available right now. Try again later.';
+      if (!ok) _adError = true;
     });
   }
 }
@@ -254,6 +279,7 @@ class _Header extends StatelessWidget {
           'assets/illustrations/recipe_cover.webp',
           fit: BoxFit.cover,
           alignment: Alignment.centerRight,
+          matchTextDirection: true,
           cacheWidth:
               (MediaQuery.sizeOf(context).width *
                       MediaQuery.devicePixelRatioOf(context))
@@ -266,6 +292,8 @@ class _Header extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
+              begin: AlignmentDirectional.centerStart,
+              end: AlignmentDirectional.centerEnd,
               colors: [Color(0xF015392B), Color(0xCC15392B), Color(0x0015392B)],
               stops: [0, .42, .88],
             ),
@@ -273,12 +301,14 @@ class _Header extends StatelessWidget {
         ),
       ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(21, 53, 60, 23),
+        padding: const EdgeInsetsDirectional.fromSTEB(21, 53, 60, 23),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              active ? 'YOUR PLAN' : 'MEMBERSHIP',
+              active
+                  ? context.strings.yourPlan.toUpperCase()
+                  : context.strings.membership.toUpperCase(),
               style: AppTypography.caption.copyWith(color: AppColors.butter),
             ),
             const SizedBox(height: 5),
@@ -289,9 +319,9 @@ class _Header extends StatelessWidget {
           ],
         ),
       ),
-      Positioned(
+      PositionedDirectional(
         top: 8,
-        right: 10,
+        end: 10,
         child: IconButton.filled(
           style: IconButton.styleFrom(
             backgroundColor: AppColors.background,
@@ -299,7 +329,7 @@ class _Header extends StatelessWidget {
           ),
           onPressed: () => Navigator.pop(context, active),
           icon: const Icon(CupertinoIcons.xmark, size: 18),
-          tooltip: 'Close',
+          tooltip: context.strings.close,
         ),
       ),
     ],
@@ -307,7 +337,8 @@ class _Header extends StatelessWidget {
 }
 
 class _Comparison extends StatelessWidget {
-  const _Comparison();
+  const _Comparison({required this.online});
+  final bool online;
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -322,15 +353,33 @@ class _Comparison extends StatelessWidget {
         horizontalInside: BorderSide(color: AppColors.divider),
       ),
       children: [
-        for (final (label, free, pro) in const [
-          ('', 'FREE', 'PRO'),
-          ('AI scans', '${AppConfig.freeAiScansPerMonth} / month', 'Unlimited'),
+        for (final (label, free, pro) in [
+          ('', context.strings.tierFree.toUpperCase(), 'PRO'),
+          if (online)
+            (
+              context.strings.smartScans,
+              context.strings.monthlyAllowance(AppConfig.freeAiScansPerMonth),
+              context.strings.unlimited,
+            ),
+          if (online)
+            (
+              context.strings.chatReplies,
+              context.strings.dailyAllowance(
+                AppConfig.freeAssistantRepliesPerDay,
+              ),
+              context.strings.unlimited,
+            ),
+          if (!online)
+            (
+              context.strings.localScanRow,
+              context.strings.unlimited,
+              context.strings.unlimited,
+            ),
           (
-            'Chat replies',
-            '${AppConfig.freeAssistantRepliesPerDay} / day',
-            'Unlimited',
+            context.strings.bannerAds,
+            context.strings.adsYes,
+            context.strings.noAds,
           ),
-          ('Banner ads', 'Yes', 'None'),
         ])
           TableRow(
             children: [
@@ -364,7 +413,7 @@ class _Offer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final period = product.id == AppConfig.proYearlyId ? 'year' : 'month';
+    final price = context.strings.productName(product.price);
     return FilledButton(
       onPressed: onTap,
       style: FilledButton.styleFrom(
@@ -375,7 +424,9 @@ class _Offer extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'Subscribe for ${product.price} / $period',
+              product.id == AppConfig.proYearlyId
+                  ? context.strings.subscribeYear(price)
+                  : context.strings.subscribeMonth(price),
               style: text.titleSmall?.copyWith(
                 color: onTap == null
                     ? AppColors.textSecondary
@@ -384,7 +435,7 @@ class _Offer extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          const Icon(CupertinoIcons.arrow_right, size: 18),
+          const Icon(Icons.arrow_forward_rounded, size: 18),
         ],
       ),
     );

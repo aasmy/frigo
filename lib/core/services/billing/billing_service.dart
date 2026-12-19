@@ -7,6 +7,22 @@ import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
 import '../../config/app_config.dart';
 import '../frigo_api.dart';
 
+enum BillingNotice {
+  oldIos,
+  storeDisconnected,
+  storeUnavailable,
+  pricesFailed,
+  startFailed,
+  noSubscription,
+  restoreFailed,
+  pendingApproval,
+  purchaseFailed,
+  expiredPlan,
+  activePlan,
+  verifyFailed,
+  finishFailed,
+}
+
 /// Purchases and restores share a single, ordered verification queue.
 class BillingService extends ChangeNotifier {
   BillingService(this._api, this._grant, [this._store])
@@ -25,14 +41,14 @@ class BillingService extends ChangeNotifier {
   bool _needsRestore = false;
   bool _restoring = false;
   int _checking = 0;
-  String? _message;
+  BillingNotice? _message;
   List<ProductDetails> _products = const [];
 
   bool get starting => _starting;
   bool get available => _available;
   bool get needsRestore => _needsRestore;
   bool get busy => _starting || _buying || _restoring || _checking > 0;
-  String? get message => _message;
+  BillingNotice? get message => _message;
   List<ProductDetails> get products => _products;
 
   ProductDetails? get monthly => _byId(AppConfig.proMonthlyId);
@@ -55,7 +71,7 @@ class BillingService extends ChangeNotifier {
       // Older Apple stores return a legacy receipt instead of a JWS.
       if (defaultTargetPlatform == TargetPlatform.iOS &&
           !await SKRequestMaker.supportsStoreKit2()) {
-        _message = 'Frigo Pro requires iOS 15 or later.';
+        _message = BillingNotice.oldIos;
         return;
       }
       if (_disposed) return;
@@ -63,7 +79,7 @@ class BillingService extends ChangeNotifier {
         _enqueue,
         onError: (Object _) {
           _buying = false;
-          _message = 'The store lost connection. Try restoring purchases.';
+          _message = BillingNotice.storeDisconnected;
           _changed();
         },
       );
@@ -73,7 +89,7 @@ class BillingService extends ChangeNotifier {
       // Play queries owned products and StoreKit 2 reads current entitlements.
       await Future.wait([restore(silent: true), _loadProducts()]);
     } catch (_) {
-      _message = 'Could not connect to the store. Try again later.';
+      _message = BillingNotice.storeUnavailable;
     } finally {
       _starting = false;
       _changed();
@@ -86,7 +102,7 @@ class BillingService extends ChangeNotifier {
         .where((p) => AppConfig.proProductIds.contains(p.id))
         .toList();
     if (response.error != null) {
-      _message ??= 'Could not load prices. Check your connection.';
+      _message ??= BillingNotice.pricesFailed;
     }
   }
 
@@ -107,7 +123,7 @@ class BillingService extends ChangeNotifier {
       // Store errors can contain purchase data. Keep them out of logs and UI.
     }
     _buying = false;
-    _message = 'Could not start the purchase. Please try again.';
+    _message = BillingNotice.startFailed;
     _changed();
   }
 
@@ -122,10 +138,9 @@ class BillingService extends ChangeNotifier {
       await Future<void>.delayed(Duration.zero);
       await _queue;
       if (!silent && _message == null) _needsRestore = false;
-      if (!silent) _message ??= 'No active subscription found on this account.';
+      if (!silent) _message ??= BillingNotice.noSubscription;
     } catch (_) {
-      _message =
-          'Could not restore purchases. Check your store account and try again.';
+      _message = BillingNotice.restoreFailed;
     } finally {
       _restoring = false;
       _changed();
@@ -154,10 +169,10 @@ class BillingService extends ChangeNotifier {
     _buying = false;
     switch (purchase.status) {
       case PurchaseStatus.pending:
-        _message = 'Waiting for approval from the store.';
+        _message = BillingNotice.pendingApproval;
         return;
       case PurchaseStatus.error:
-        _message = 'The store could not complete your purchase.';
+        _message = BillingNotice.purchaseFailed;
       case PurchaseStatus.canceled:
         _message = null;
       case PurchaseStatus.purchased:
@@ -176,7 +191,7 @@ class BillingService extends ChangeNotifier {
           if (_disposed) return;
           if (result['active'] == false && result['expiresAt'] == null) {
             _needsRestore = false;
-            _message = 'This subscription is no longer active.';
+            _message = BillingNotice.expiredPlan;
             return;
           }
           final expiry = result['expiresAt'];
@@ -190,13 +205,11 @@ class BillingService extends ChangeNotifier {
           if (!until.isAfter(DateTime.now())) throw const FormatException();
           _needsRestore = false;
           _grant(until);
-          _message = 'Frigo Pro is active.';
+          _message = BillingNotice.activePlan;
         } catch (_) {
           _needsRestore = true;
           // Leave undelivered transactions open for a retry.
-          _message =
-              'Could not verify your purchase. Reconnect and tap Restore '
-              'purchases before trying to buy again.';
+          _message = BillingNotice.verifyFailed;
           return;
         }
     }
@@ -205,8 +218,7 @@ class BillingService extends ChangeNotifier {
       try {
         await _iap.completePurchase(purchase);
       } catch (_) {
-        _message =
-            'The store could not finish this purchase. Tap Restore purchases.';
+        _message = BillingNotice.finishFailed;
       }
     }
   }

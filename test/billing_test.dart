@@ -141,7 +141,7 @@ void main() {
       respond = () async => http.Response('private error', 503);
       await billing.init();
       expect(grants, isEmpty);
-      expect(billing.message, isNot(contains('private')));
+      expect(billing.message, BillingNotice.verifyFailed);
       expect(billing.needsRestore, isTrue);
       expect(store.completed, isEmpty);
       await billing.buy(store.monthly);

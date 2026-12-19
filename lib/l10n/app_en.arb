@@ -860,5 +860,85 @@
         "type": "String"
       }
     }
-  }
+  },
+  "refillScans": "Your free AI scans refill next month. You can still scan on this device.",
+  "refillReplies": "Your free replies refill tomorrow. Recipes and shopping stay free.",
+  "proSummary": "Track groceries, get reminders and cook from your kitchen for free. Pro adds unlimited AI and removes ads.",
+  "planBenefits": "Your plan is active. You have unlimited AI scans and replies, with no ads.",
+  "loadingAd": "Loading ad…",
+  "rewardScans": "Watch an ad for {count} more scans",
+  "@rewardScans": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "checkingStore": "Checking the store…",
+  "restoreCheck": "Restore purchases to check your subscription.",
+  "noPlans": "Subscriptions are not available yet. Your free plan stays active.",
+  "choosePlan": "Choose a plan",
+  "waitingStore": "Waiting for the store…",
+  "restorePurchases": "Restore purchases",
+  "autoRenew": "Subscriptions renew automatically. Manage or cancel in your store account.",
+  "continueFree": "Continue for free",
+  "adUnavailable": "No ad available right now. Try again later.",
+  "yourPlan": "Your plan",
+  "membership": "Membership",
+  "tierFree": "Free",
+  "smartScans": "AI scans",
+  "monthlyAllowance": "{count} / month",
+  "@monthlyAllowance": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyAllowance": "{count} / day",
+  "@dailyAllowance": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unlimited": "Unlimited",
+  "chatReplies": "Chat replies",
+  "bannerAds": "Banner ads",
+  "adsYes": "Yes",
+  "noAds": "None",
+  "subscribeYear": "Subscribe for {amount} / year",
+  "@subscribeYear": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "subscribeMonth": "Subscribe for {amount} / month",
+  "@subscribeMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "done": "Done",
+  "close": "Close",
+  "offlinePlanIntro": "Scan receipts on this device, track groceries and get reminders for free. Pro removes ads.",
+  "localScanRow": "On-device scans",
+  "oldIos": "Frigo Pro requires iOS 15 or later.",
+  "storeDisconnected": "The store lost connection. Try restoring purchases.",
+  "storeUnavailable": "Could not connect to the store. Try again later.",
+  "pricesFailed": "Could not load prices. Check your connection.",
+  "startFailed": "Could not start the purchase. Please try again.",
+  "noSubscription": "No active subscription found on this account.",
+  "restoreFailed": "Could not restore purchases. Check your store account and try again.",
+  "pendingApproval": "Waiting for approval from the store.",
+  "purchaseFailed": "The store could not complete your purchase.",
+  "expiredPlan": "This subscription is no longer active.",
+  "activePlan": "Frigo Pro is active.",
+  "verifyFailed": "Could not verify your purchase. Reconnect and tap Restore purchases before trying to buy again.",
+  "finishFailed": "The store could not finish this purchase. Tap Restore purchases."
 }
