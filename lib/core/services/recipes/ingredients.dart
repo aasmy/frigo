@@ -264,6 +264,26 @@ const _plainNames = <String, List<String>>{
     'تونة معلبة',
     'علبة تونة',
   ],
+  'canned salmon': [
+    'tinned salmon',
+    'cnd salmon',
+    'salmon can',
+    'can of salmon',
+    'salmón en lata',
+    'salmón en conserva',
+    'سلمون معلب',
+    'علبة سلمون',
+  ],
+  'canned chicken': [
+    'tinned chicken',
+    'cnd chicken',
+    'chicken can',
+    'can of chicken',
+    'pollo en lata',
+    'pollo en conserva',
+    'دجاج معلب',
+    'علبة دجاج',
+  ],
   'cod': ['cod fillet', 'bacalao fresco', 'سمك القد'],
   'walnut': ['walnuts', 'nuez', 'nueces', 'جوز', 'الجوز'],
   'chicken breast': [
@@ -474,6 +494,28 @@ const _supplies = <String, String>{
   'white bread': 'bread',
 };
 
+final _proteinCans = {
+  for (final key in ['canned salmon', 'canned chicken', 'canned tuna'])
+    for (final label in [key, ..._plainNames[key]!]) _drinkWords(label): key,
+};
+
+String? cannedProteinKey(String name) {
+  final words = _drinkWords(name);
+  for (final label in _proteinCans.entries) {
+    if (words.contains(label.key)) return label.value;
+  }
+  return null;
+}
+
+bool needsCanLabel(String name) =>
+    isCannedCoconutMilk(name) || cannedProteinKey(name) != null;
+
+// Some seafood cans explicitly require refrigeration even before opening.
+// https://ask.fsis.usda.gov/article/What-does-shelf-stable-mean
+bool keepRefrigerated(String name) => RegExp(
+  r'keep refrigerated|mantener refrigerad[oa]|يحفظ مبرد|يحفظ في الثلاجة',
+).hasMatch(kitchenSearchKey(name));
+
 /// Require a full food name. "Ground" alone can also describe coffee or spices.
 String? freshProteinKey(String name) {
   final key = recipeFoodKey(name);
@@ -506,6 +548,8 @@ String? freshProteinKey(String name) {
 /// English lookup for local storage and freshness suggestions only.
 /// Keep specific product names when they already have a catalog entry.
 String groceryLookupName(String name) {
+  final canned = cannedProteinKey(name);
+  if (canned != null) return canned;
   final protein = freshProteinKey(name);
   if (protein != null) return protein;
   if (isCookedRice(name)) return 'cooked rice';

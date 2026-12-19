@@ -290,7 +290,7 @@ class ReceiptParser {
 
     // Read the plant source before brand filtering can strip "almond".
     final drink = plantDrink(label);
-    final canned = key == 'canned tuna' || key == 'canned coconut milk';
+    final canned = needsCanLabel(key);
     final recognized = drink ?? freshProteinKey(key) ?? (canned ? key : null);
     final expanded = recognized?.split(' ') ?? ReceiptTextTools.expand(tokens);
     final nonFoodHint = ReceiptTextTools.looksNonFood(upper);
@@ -321,7 +321,7 @@ class ReceiptParser {
         isFood: true,
         confidence: match.confidence,
         price: price,
-        storageLocation: entry.storage,
+        storageLocation: keepRefrigerated(rawLine) ? StorageLocation.fridge : entry.storage,
       );
     }
 

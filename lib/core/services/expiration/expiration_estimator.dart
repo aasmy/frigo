@@ -54,7 +54,7 @@ class ExpirationEstimator {
       );
     }
 
-    if (isCannedCoconutMilk(name)) {
+    if (needsCanLabel(name)) {
       return const ShelfLifeEstimate(
         estimatedDays: 0,
         confidence: EstimateConfidence.low,

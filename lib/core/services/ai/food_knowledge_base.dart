@@ -60,6 +60,14 @@ class FoodKnowledgeBase {
   static FoodMatch? recognise(List<String> expandedTokens) {
     if (expandedTokens.isEmpty) return null;
     final label = expandedTokens.join(' ');
+    final canned = cannedProteinKey(label);
+    if (canned != null) {
+      return FoodMatch(
+        FoodEntry(ReceiptTextTools.titleCase(canned), FoodCategory.pantry,
+            'can', StorageLocation.pantry, 0, [canned]),
+        0.95,
+      );
+    }
     final protein = freshProteinKey(label);
     if (protein != null) {
       return FoodMatch(
@@ -228,8 +236,6 @@ class FoodKnowledgeBase {
         ['shrimp', 'prawn']),
     FoodEntry('Tilapia Fillet', FoodCategory.meat, 'g', StorageLocation.fridge, 2,
         ['tilapia']),
-    FoodEntry('Canned Tuna', FoodCategory.pantry, 'can', StorageLocation.pantry,
-        720, ['canned tuna', 'tinned tuna']),
 
     // ---- Dairy & eggs ----
     FoodEntry('Milk', FoodCategory.dairy, 'L', StorageLocation.fridge,

@@ -311,6 +311,40 @@ void main() {
     },
   );
 
+  test(
+    'a hosted read cannot discard printed can and refrigeration cues',
+    () async {
+      await setup(
+        result: jsonEncode({
+          'items': [
+            {'raw_name': 'CANNED SALMON KEEP REFRIGERATED', 'name': 'Salmon'},
+            {'raw_name': 'CANNED CHICKEN', 'name': 'Chicken'},
+            {'raw_name': 'FRESH SALMON', 'name': 'Canned Salmon'},
+          ],
+        }),
+      );
+      await scan.start(ScanSource.camera);
+      final printed = DateTime(2027, 3, 1);
+      final first = (state() as ScanReview).draft.items.first;
+      scan.updateItem(first.copyWith(packageDate: printed));
+      await scan.confirm();
+      final saved = container.read(inventoryProvider);
+      expect(saved, hasLength(3));
+      for (final item in saved.take(2)) {
+        expect(item.category, FoodCategory.pantry);
+        expect(item.unit, 'can');
+        expect(item.estimatedExpirationDate, isNull);
+      }
+      expect(saved.first.trackedDate, printed);
+      expect(saved[1].trackedDate, isNull);
+      expect(saved.first.storageLocation, StorageLocation.fridge);
+      expect(saved[1].storageLocation, StorageLocation.pantry);
+      expect(saved.last.storageLocation, StorageLocation.fridge);
+      expect(saved.last.category, FoodCategory.meat);
+      expect(saved.last.trackedDate, isNotNull);
+    },
+  );
+
   test('a cancelled picker does not spend an allowance', () async {
     await setup(picker: (_) async => null);
     await scan.start(ScanSource.camera);

@@ -437,7 +437,8 @@ void main() {
         );
       }
     }
-    expect((ItemDraft(null)..rename('Canned tuna')).estimate(now), isNotNull);
+    expect((ItemDraft(null)..rename('Canned tuna')).estimate(now), isNull);
+    expect((ItemDraft(null)..rename('Rice')).estimate(now), isNotNull);
   });
 
   test(
@@ -585,6 +586,51 @@ void main() {
     ]);
     expect(result.receipt.items.map((row) => row.unit), ['L', 'can']);
   });
+
+  test(
+    'protein cans use the printed date and keep storage directions',
+    () async {
+      final service = MockAiService(latency: Duration.zero);
+      for (final name in [
+        'Canned Salmon',
+        'Salmón en lata',
+        'سلمون معلب',
+        'Canned Chicken',
+        'Pollo en conserva',
+        'دجاج معلب',
+        'Canned Tuna',
+      ]) {
+        final draft = ItemDraft(null)..rename(name);
+        expect(draft.unit, 'can', reason: name);
+        expect(draft.storage, StorageLocation.pantry, reason: name);
+        expect(draft.estimate(DateTime(2026)), isNull, reason: name);
+      }
+      final cold = ItemDraft(null)..rename('Canned salmon keep refrigerated');
+      expect(cold.storage, StorageLocation.fridge);
+      final result = await service.parseReceipt(
+        ocrText: [
+          'GROCERY',
+          'CANNED SALMON KEEP REFRIGERATED 4.00',
+          'CANNED CHICKEN 3.00',
+          'SALMÓN EN LATA 4.00',
+          'دجاج معلب 3.00',
+          'FRESH SALMON 500G 7.00',
+        ].join('\n'),
+      );
+      final rows = result.receipt.items;
+      expect(rows.map((row) => row.normalizedName), [
+        'Canned Salmon',
+        'Canned Chicken',
+        'Canned Salmon',
+        'دجاج معلب',
+        'Salmon',
+      ]);
+      expect(rows.first.effectiveStorage, StorageLocation.fridge);
+      expect(rows[1].effectiveStorage, StorageLocation.pantry);
+      expect(rows.take(4).every((row) => row.unit == 'can'), isTrue);
+      expect(rows.last.category, FoodCategory.meat);
+    },
+  );
 
   test('fresh fish and explicitly canned tuna get distinct storage', () async {
     final service = MockAiService(latency: Duration.zero);

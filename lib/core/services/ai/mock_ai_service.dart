@@ -134,7 +134,7 @@ class MockAiService implements AiService {
         category == FoodCategory.produce ||
         freshProteinKey(lookup) != null ||
         lookup == 'cooked rice' ||
-        isCannedCoconutMilk(lookup) ||
+        needsCanLabel(lookup) ||
         plantDrink(lookup) != null ||
         lookup == 'chocolate milk' ||
         suppliedIngredients(lookup).contains('milk')) {

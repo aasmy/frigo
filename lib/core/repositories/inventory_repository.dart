@@ -144,7 +144,7 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
 
     for (final row in rows) {
       final estimate =
-          isCannedCoconutMilk(row.normalizedName) ||
+          needsCanLabel(row.normalizedName) ||
               ExpirationEstimator.unchilledMeat(
                 row.category,
                 row.effectiveStorage,

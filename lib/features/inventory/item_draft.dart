@@ -51,6 +51,7 @@ class ItemDraft {
     if (sameFood && original!.category == category) {
       return original!.storageLocation;
     }
+    if (keepRefrigerated(name)) return StorageLocation.fridge;
     if (_suggestion?.category == category) return _suggestion!.storage;
     return switch (category) {
       FoodCategory.frozen => StorageLocation.freezer,
@@ -116,7 +117,7 @@ class ItemDraft {
   }
 
   DateTime? estimate(DateTime now) {
-    if (unchilledMeat || isCannedCoconutMilk(name)) return null;
+    if (unchilledMeat || needsCanLabel(name)) return null;
     if (sameFood &&
         original!.category == category &&
         original!.storageLocation == storage) {

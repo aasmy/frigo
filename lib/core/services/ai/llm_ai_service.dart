@@ -128,25 +128,29 @@ Return JSON ONLY:
         final drink = plantDrink(raw ?? '') ?? plantDrink(name);
         final rawKey = groceryLookupName(raw ?? '');
         final nameKey = groceryLookupName(name);
-        const tunaLabels = {'tuna', 'tuna steak', 'canned tuna'};
+        const proteinLabels = {
+          'tuna', 'tuna steak', 'salmon', 'salmon fillet', 'salmon steak',
+          'canned salmon', 'canned chicken', 'canned tuna',
+        };
         var label = name;
         if (rawKey == 'canned coconut milk') {
           label = 'Canned Coconut Milk';
-        } else if (tunaLabels.contains(rawKey) && rawKey != nameKey) {
+        } else if ((proteinLabels.contains(rawKey) ||
+            (rawKey == 'chicken' && nameKey == 'canned chicken')) && rawKey != nameKey) {
           label = raw ?? name;
         } else if (drink != null && plantDrink(name) != drink) {
           label = drink;
         } else if (cooked && !isCookedRice(name)) {
           label = 'Cooked Rice';
         }
-        final coconutCan = isCannedCoconutMilk(label);
-        final canned = coconutCan || groceryLookupName(label) == 'canned tuna';
+        final canned = needsCanLabel(label);
         final protein = freshProteinKey(label);
         final chilled = cooked || drink != null || protein != null;
         var storage = StorageLocation.fromName(
             (m['storage'] as String?)?.toLowerCase());
         if (canned) {
-          storage = StorageLocation.pantry;
+          storage = keepRefrigerated(raw ?? label)
+              ? StorageLocation.fridge : StorageLocation.pantry;
         } else if (chilled && storage != StorageLocation.freezer) {
           storage = StorageLocation.fridge;
         }
@@ -165,7 +169,7 @@ Return JSON ONLY:
           quantity: _num(m['quantity'], 1),
           unit: (m['unit'] as String?)?.trim().isNotEmpty == true
               ? (m['unit'] as String).trim()
-              : coconutCan ? 'can' : 'piece',
+              : canned ? 'can' : 'piece',
           price: m['price'] == null ? null : _num(m['price'], 0),
           isFood: m['is_food'] as bool? ?? true,
           confidence: _num(m['confidence'], 0.8).clamp(0, 1).toDouble(),
@@ -264,7 +268,7 @@ INPUT: "$rawName"''',
     required StorageLocation storage,
     bool opened = false,
   }) async {
-    if (!_live || isCookedRice(productName) || isCannedCoconutMilk(productName) ||
+    if (!_live || isCookedRice(productName) || needsCanLabel(productName) ||
         freshProteinKey(productName) != null || plantDrink(productName) != null) {
       return _fallback.estimateShelfLife(
         productName: productName,
