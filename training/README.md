@@ -541,3 +541,13 @@ These small authored sets are diagnostic and cannot estimate live traffic.
 ```
 python -B training/request_shift.py PAIRED_REQUESTS BASELINE NEW_CHECK
 ```
+
+Compare the original decision rule with a fresh fit adding training-only
+ingredient prompts. Keep the original threshold. Reproduce all original test
+decisions before reporting the comparison. Count a matched group as correct
+only if the recipe and different request about the same food both work in
+both languages. The earlier diagnostic pairs remain regression checks.
+
+```
+python -B training/request_transfer.py PAIRED_REQUESTS BASELINE NEW_COMPARISON
+```

@@ -1,0 +1,31 @@
+# Task|English|Levantine Arabic. Rotate ingredients for training only.
+recipe|Teach me a simple dish with {main}.|علمني طبخة سهلة فيها {main}.
+recipe|What could I cook for dinner with {main}?|شو فيني اطبخ عالعشا مع {main}؟
+recipe|Could you share a recipe using {main}?|فيك تعطيني وصفة ب{main}؟
+recipe|I want to prepare {main} at home, how?|بدي حضر {main} بالبيت كيف؟
+recipe|Any quick way to make a snack out of {main}?|شو في طريقة ساوي فيها سناك سريع من {main}؟
+recipe|Show me the first step for {main}.|فرجيني كيف ببلش ب{main}.
+recipe|I'm out of ideas. What should I do with all this {main}?|خلصت أفكاري، شو بعمل بكل هالكمية من {main}؟
+recipe|We have {main} and not much else. Suggest a meal.|ما عنا شي غير {main} اقترحلي أكلة.
+recipe|How would you turn {main} into a light lunch?|شلون منعمل غدا خفيف من {main}؟
+recipe|Give me some instructions for preparing {main}.|خبرني بالخطوات كيف بيجهزوا {main}.
+recipe|I have some {main}. Walk me through a dish.|معي شوي {main} قللي شو بطبخ فيه خطوة خطوة.
+recipe|I'd like to make something with leftover {main}.|عبالي اعمل شي باللي ضل عندي من {main}.
+nutrition|How much protein in 50 g of {main}?|قديش بروتين بخمسين غرام {main}؟
+nutrition|How many calories does {main} have?|كم سعرة حرارية في {main}؟
+nutrition|Give me the fiber and fat for {main}.|بدي كمية الألياف والدهون ب{main}.
+nutrition|Help me work out the carbs for my {main} recipe.|ساعدني احسب الكاربوهيدرات بوصفة {main}.
+nutrition|Does raw {main} contain any sugar?|في سكر بالني من {main}؟
+nutrition|What's the nutritional value of {main}?|شو القيمة الغذائية لكل مية غ من {main}؟
+shopping|Can you add {main} to my grocery list?|ممكن تضيف {main} ع لستة المقاضي؟
+shopping|Please delete {main} from the shopping list.|امسح {main} من قايمة المشتريات لو سمحت.
+shopping|Did I buy enough {main} for that recipe?|يا ترى اشتريت {main} بيكفي لهالوصفة؟
+shopping|How much {main} have we got left?|قديش بقي عنا {main}؟
+shopping|What do I still need to buy for the {main} dish?|شو لسه لازم جيب لطبخة {main}؟
+shopping|Check the price of {main} at my store.|شفلي سعر {main} بالمحل.
+other|Set a kitchen timer for the {main}.|زبطلي تايمر لطبخة {main}.
+other|Translate the word {main} to French.|ترجملي كلمة {main} للفرنسي.
+other|Can you rename the {main} recipe?|فيك تبدل اسم وصفة {main}؟
+other|Where is {main} grown?|وين بيزرعوا {main}؟
+other|Show me a photo of {main}.|فرجيني صورة {main}.
+other|Remind me tomorrow to cook the {main}.|ذكرني بكرا إني اطبخ {main}.

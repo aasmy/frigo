@@ -1,0 +1,20 @@
+# One recipe and one different request about the same food.
+# topic|recipe EN|recipe AR|other EN|other AR
+nutrition|Never cooked artichokes. What's a good way to do them?|ما عمري طبخت أرضي شوكي، كيف بيطبخوها؟|Never cooked artichokes. Are they high in fiber?|ما عمري طبخت أرضي شوكي، فيها ألياف كتير؟
+nutrition|Talk me through putting together a tuna wrap.|احكيلي شلون بلف سندويشة تونة.|Talk me through the protein count in a tuna wrap.|احكيلي عن كمية البروتين بسندويشة التونة.
+nutrition|What goes in a batch of date cookies?|شو منحط بمعمول التمر؟|What's the sugar content of a date cookie?|قديش في سكر بحبة معمول تمر؟
+nutrition|I need the ingredients for a small tray of lasagna.|بدي مقادير صينية لازانيا صغيرة.|I need the calories for a small tray of lasagna.|بدي حريرات صينية لازانيا صغيرة.
+nutrition|Can we make something with the extra peaches?|فينا نعمل شي بالدراق الزايد؟|Can we count the carbs in the extra peaches?|فينا نحسب النشويات بالدراق الزايد؟
+nutrition|Could you explain the steps for making a mango shake?|بتشرحلي شلون بينعمل عصير المانغا بالحليب؟|Could you explain the fat in a mango shake?|بتشرحلي قديش دسم بعصير المانغا بالحليب؟
+shopping|Help me turn these radishes into a pickle.|ساعدني خلّل هالفجل.|Help me cross these radishes off my groceries.|ساعدني اشطب هالفجل من أغراضي.
+shopping|I've got halloumi here, what can I do with it?|عندي حلوم هون، شو ممكن ساوي فيه؟|I've got halloumi here, take it off the list.|عندي حلوم هون، شيله من لائحة التسوّق.
+shopping|Let's make a meal using those mushrooms.|خلينا نحضّر طبخة بهالفطر.|Let's put those mushrooms on the list for our next meal.|خلينا نسجّل هالفطر عاللستة للطبخة الجاية.
+shopping|How can I make that pumpkin pie we saved?|كيف بدّي حضّر فطيرة اليقطين اللي حفظناها؟|Which ingredients did I already buy for that pumpkin pie we saved?|شو اشتريت لهلق لفطيرة اليقطين اللي حفظناها؟
+shopping|Got any ideas for a beetroot side?|عندك فكرة لمقبلات بالشمندر؟|Got any beetroot left in the fridge?|باقي عنا شمندر بالبراد؟
+shopping|Tell me how to cook the bulgur from yesterday's shop.|قلّي شلون بطبخ البرغل اللي جبناه مبارح.|Tell me how much bulgur came in yesterday's shop.|قلّي قديش جبنا برغل مبارح.
+other|Explain how to put a tiramisu together.|اشرحلي طريقة التيراميسو.|Explain what the word tiramisu means.|اشرحلي معنى كلمة تيراميسو.
+other|I lost the recipe for mint tea, remind me how to do it.|ضيّعت وصفة شاي النعنع، ذكّرني شلون بينعمل.|I lost the recipe for mint tea, find the saved file.|ضيّعت وصفة شاي النعنع، لاقيلي الملف المحفوظ.
+other|What are the steps for baking a sourdough loaf?|شو خطوات خبز العجينة المخمرة؟|Start a countdown for baking my sourdough loaf.|بلّش العد التنازلي لخبز العجينة المخمرة.
+other|I'd like to recreate their shawarma sauce.|عبالي ساوي صوص الشاورما متل تبعهم.|I'd like to rate their shawarma sauce.|عبالي قيّم صوص الشاورما تبعهم.
+other|Write up a method for roasting chestnuts.|اكتبلي طريقة شوي الكستنا.|Read the method for roasting chestnuts out loud.|اقرالي طريقة شوي الكستنا بصوت عالي.
+other|How do I make miso soup from scratch?|كيف بعمل شوربة الميسو من الصفر؟|Where did miso soup originate?|شوربة الميسو من وين أصلها؟
