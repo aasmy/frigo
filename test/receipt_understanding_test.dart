@@ -154,6 +154,38 @@ void main() {
     expect(rows.map((r) => r.price), [null, null, 2.51]);
   });
 
+  test('milk only gets the variety printed on its own line', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'MILK 1L 1.50',
+      'MLK 2% 4L 4.99',
+      '1% MILK 1L 1.80',
+      'WHOLE MILK 1L 1.99',
+      'SKIM MILK 1L 1.60',
+    ].join('\n'));
+    expect(read.receipt.items.map((r) => r.normalizedName),
+        ['Milk', '2% Milk', '1% Milk', 'Whole Milk', 'Skim Milk']);
+  });
+
+  test('generic poultry stays distinct from specific cuts', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'CHICKEN 500G 4.50',
+      'CHKN BRST 6.00',
+      'CHICKEN THIGHS 5.00',
+      'BONELESS CHICKEN THIGHS 6.50',
+      'TURKEY 500G 6.50',
+      'GROUND TURKEY 5.40',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.normalizedName), [
+      'Chicken', 'Chicken Breast', 'Chicken Thighs',
+      'Boneless Chicken Thighs', 'Turkey', 'Ground Turkey',
+    ]);
+    expect(rows.every((r) => r.category == FoodCategory.meat), isTrue);
+    expect(rows.every((r) => r.effectiveStorage == StorageLocation.fridge), isTrue);
+  });
+
   test('use explicit receipt currencies without guessing from the language', () async {
     for (final (item, total, currency) in [
       ('LECHE 1,60 €', 'TOTAL 1,60', 'EUR'),
