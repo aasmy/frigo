@@ -44,7 +44,14 @@ class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
     return state.firstWhereOrNull((item) => shoppingKey(item.name) == key);
   }
 
-  bool addNeed(String name, {double? quantity, String? unit}) {
+  bool addNeed(
+    String name, {
+    double? quantity,
+    String? unit,
+    String? recipeMeasure,
+  }) {
+    final measure = recipeMeasure?.trim();
+    final note = measure == null || measure.isEmpty ? null : measure;
     if (name.trim().isEmpty) return false;
     final existing = _existing(name);
     if (existing != null) {
@@ -52,7 +59,13 @@ class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
         return false;
       }
       _write([
-        existing.copyWith(section: ShoppingSection.need, completed: false),
+        existing.copyWith(
+          section: ShoppingSection.need,
+          completed: false,
+          quantity: quantity ?? (note == null ? existing.quantity : null),
+          unit: unit ?? (note == null ? existing.unit : null),
+          recipeMeasure: note,
+        ),
         ...state.where((item) => item.id != existing.id),
       ]);
       return true;
@@ -63,6 +76,7 @@ class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
         name: name.trim(),
         quantity: quantity,
         unit: unit,
+        recipeMeasure: note,
         createdAt: DateTime.now(),
       ),
       ...state,

@@ -53,7 +53,12 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
     final missing = recipe.missingIngredients;
     final pending = missing.where(needed).toList();
     final have = recipe.availableIngredients;
-    final shopping = ref.read(shoppingListProvider.notifier);
+    void add(RecipeIngredient ingredient) {
+      ref
+          .read(shoppingListProvider.notifier)
+          .addNeed(nameOf(ingredient), recipeMeasure: ingredient.quantityLabel);
+    }
+
     return Scaffold(
       body: SingleChildScrollView(
         child: Column(
@@ -122,9 +127,7 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
                       IngredientStatusRow(
                         ingredient: ing,
                         name: nameOf(ing),
-                        add: needed(ing)
-                            ? () => shopping.addNeed(nameOf(ing))
-                            : null,
+                        add: needed(ing) ? () => add(ing) : null,
                       ),
                     const SizedBox(height: 14),
                     if (pending.isNotEmpty)
@@ -135,7 +138,7 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
                         ),
                         onPressed: () {
                           for (final ing in pending) {
-                            shopping.addNeed(nameOf(ing));
+                            add(ing);
                           }
                         },
                         label: Text(strings.addMissing(pending.length)),

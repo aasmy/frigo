@@ -8,6 +8,7 @@ class ShoppingListItem {
     required this.createdAt,
     this.quantity,
     this.unit,
+    this.recipeMeasure,
     this.completed = false,
     this.section = ShoppingSection.need,
     this.reason,
@@ -17,6 +18,9 @@ class ShoppingListItem {
   final String name;
   final double? quantity;
   final String? unit;
+
+  /// Preserve free-form measures such as “½ cup” without guessing units.
+  final String? recipeMeasure;
   final bool completed;
   final ShoppingSection section;
 
@@ -25,7 +29,7 @@ class ShoppingListItem {
   final DateTime createdAt;
 
   String? get quantityLabel {
-    if (quantity == null) return null;
+    if (quantity == null) return recipeMeasure;
     final q = quantity == quantity!.roundToDouble()
         ? quantity!.toStringAsFixed(0)
         : quantity!.toStringAsFixed(1);
@@ -36,6 +40,7 @@ class ShoppingListItem {
     String? name,
     Object? quantity = _sentinel,
     Object? unit = _sentinel,
+    Object? recipeMeasure = _sentinel,
     bool? completed,
     ShoppingSection? section,
     Object? reason = _sentinel,
@@ -45,6 +50,9 @@ class ShoppingListItem {
       name: name ?? this.name,
       quantity: quantity == _sentinel ? this.quantity : quantity as double?,
       unit: unit == _sentinel ? this.unit : unit as String?,
+      recipeMeasure: recipeMeasure == _sentinel
+          ? this.recipeMeasure
+          : recipeMeasure as String?,
       completed: completed ?? this.completed,
       section: section ?? this.section,
       reason: reason == _sentinel ? this.reason : reason as String?,
@@ -53,21 +61,24 @@ class ShoppingListItem {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'quantity': quantity,
-        'unit': unit,
-        'completed': completed,
-        'section': section.name,
-        'reason': reason,
-        'created_at': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'name': name,
+    'quantity': quantity,
+    'unit': unit,
+    if (recipeMeasure != null) 'recipe_measure': recipeMeasure,
+    'completed': completed,
+    'section': section.name,
+    'reason': reason,
+    'created_at': createdAt.toIso8601String(),
+  };
 
-  factory ShoppingListItem.fromJson(Map<String, dynamic> json) => ShoppingListItem(
+  factory ShoppingListItem.fromJson(Map<String, dynamic> json) =>
+      ShoppingListItem(
         id: json['id'] as String,
         name: json['name'] as String,
         quantity: (json['quantity'] as num?)?.toDouble(),
         unit: json['unit'] as String?,
+        recipeMeasure: json['recipe_measure'] as String?,
         completed: json['completed'] as bool? ?? false,
         section: ShoppingSection.values.firstWhere(
           (e) => e.name == json['section'],

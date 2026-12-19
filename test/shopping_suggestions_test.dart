@@ -17,6 +17,39 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
+    'recipe measures survive storage without changing ingredient identity',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = LocalStore(await SharedPreferences.getInstance());
+      ProviderContainer openList() {
+        final container = ProviderContainer(
+          overrides: [localStoreProvider.overrideWithValue(store)],
+        );
+        addTearDown(container.dispose);
+        return container;
+      }
+
+      final first = openList().read(shoppingListProvider.notifier);
+      expect(first.addNeed('Penne', recipeMeasure: ' 250 g '), isTrue);
+      expect(first.addNeed('Penne pasta', recipeMeasure: '2 cups'), isFalse);
+      expect(first.addNeed('Peas', recipeMeasure: '½ cup'), isTrue);
+      final container = openList();
+      final items = container.read(shoppingListProvider);
+      expect(items.first.recipeMeasure, '½ cup');
+      expect(items.last.recipeMeasure, '250 g');
+      final list = container.read(shoppingListProvider.notifier);
+      list.toggleComplete(items.last.id);
+      list.addNeed('Penne', recipeMeasure: '300 g');
+      final reopened = container.read(shoppingListProvider).first;
+      expect(reopened.id, items.last.id);
+      expect(reopened.recipeMeasure, '300 g');
+      list.toggleComplete(reopened.id);
+      list.addNeed('Penne');
+      expect(container.read(shoppingListProvider).first.recipeMeasure, isNull);
+    },
+  );
+
+  test(
     'a completed suggestion stays cleared and undo restores it once',
     () async {
       AppConfig.networkImagesEnabled = false;

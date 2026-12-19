@@ -291,6 +291,9 @@ class _ListLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final measure = item.quantity == null
+        ? item.recipeMeasure
+        : context.strings.quantityLabel(item.quantity!, item.unit ?? '');
     return Dismissible(
       key: ValueKey(item.id),
       direction: DismissDirection.endToStart,
@@ -342,14 +345,15 @@ class _ListLine extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (item.quantity != null)
+                if (measure != null)
                   Flexible(
-                    child: Text(
-                      context.strings.quantityLabel(
-                        item.quantity!,
-                        item.unit ?? '',
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 12),
+                      child: Text(
+                        context.strings.productName(measure),
+                        style: text.labelMedium,
+                        textAlign: TextAlign.end,
                       ),
-                      style: text.labelMedium,
                     ),
                   ),
               ],
