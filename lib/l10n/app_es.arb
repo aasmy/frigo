@@ -509,5 +509,6 @@
   "addMissedItem": "Añadir un producto que falta",
   "addToReceipt": "Añadir al recibo",
   "drinks": "Bebidas",
-  "plantDrinkNote": "Consulta la fecha y las indicaciones del envase. Refrigera después de abrir."
+  "plantDrinkNote": "Consulta la fecha y las indicaciones del envase. Refrigera después de abrir.",
+  "undoImport": "Deshacer y revisar"
 }

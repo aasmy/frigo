@@ -89,9 +89,11 @@ class ScanError extends ScanState {
 }
 
 class ScanComplete extends ScanState {
-  const ScanComplete({required this.addedCount, required this.merchant});
-  final int addedCount;
-  final String merchant;
+  const ScanComplete({required this.review, required this.addedIds});
+  final ScanReview review;
+  final Set<String> addedIds;
+  int get addedCount => addedIds.length;
+  String get merchant => review.draft.merchant;
 }
 
 /// Drives Scan → Processing → Confirmation → Kitchen.
@@ -129,7 +131,7 @@ class ScanController extends Notifier<ScanState> {
 
   Future<void> start(ScanSource source) {
     if (state is ScanProcessing) return Future.value();
-    if (state is ScanReview) reset();
+    if (state is ScanReview || state is ScanComplete) reset();
     _source = source;
     _localOnly = source == ScanSource.demo;
     _path = null;
@@ -280,13 +282,23 @@ class ScanController extends Notifier<ScanState> {
     receipts.save(draft);
     if (generation != _generation) return;
 
-    _report(ScanOutcome.saved, s);
     Haptics.success();
-    state = ScanComplete(addedCount: added, merchant: draft.merchant);
+    state = ScanComplete(review: s, addedIds: added);
+  }
+
+  void undoImport() {
+    final saved = state;
+    if (saved is! ScanComplete) return;
+    final draft = saved.review.draft;
+    ref.read(inventoryProvider.notifier).undoImport(draft.id, saved.addedIds);
+    ref.read(receiptsProvider.notifier).delete(draft.id);
+    state = saved.review;
   }
 
   void reset() {
     final current = state;
+    // Wait until the success screen closes so a correction counts only once.
+    if (current is ScanComplete) _report(ScanOutcome.saved, current.review);
     if (current is ScanReview) _report(ScanOutcome.discarded, current);
     if (current is ScanProcessing) _report(ScanOutcome.interrupted);
     _clear();

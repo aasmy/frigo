@@ -137,7 +137,7 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
 
   /// Saving a reviewed receipt never waits on a remote lookup. The image
   /// widget resolves catalog misses when the new items become visible.
-  Future<int> addFromReceipt(Receipt receipt) async {
+  Future<Set<String>> addFromReceipt(Receipt receipt) async {
     final ai = ref.read(localAiProvider);
     final rows = receipt.items.where((i) => i.included && i.isFood).toList();
     final additions = <InventoryItem>[];
@@ -169,7 +169,16 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
     }
 
     _write([...additions, ...state]);
-    return additions.length;
+    return Set.unmodifiable(additions.map((item) => item.id));
+  }
+
+  /// Undo only the exact batch from the success screen. Another receipt may
+  /// have the same merchant, date and ingredients.
+  void undoImport(String receiptId, Set<String> addedIds) {
+    _write([
+      for (final item in state)
+        if (item.receiptId != receiptId || !addedIds.contains(item.id)) item,
+    ]);
   }
 
   Future<int> _estimateFor(

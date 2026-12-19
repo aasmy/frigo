@@ -158,6 +158,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
               ScanComplete(:final addedCount, :final merchant) => _SuccessView(
                 addedCount: addedCount,
                 merchant: merchant,
+                onUndo: controller.undoImport,
                 onDone: () {
                   controller.reset();
                   context.go(Routes.kitchen);
@@ -366,11 +367,12 @@ class _SuccessView extends StatelessWidget {
   const _SuccessView({
     required this.addedCount,
     required this.merchant,
+    required this.onUndo,
     required this.onDone,
   });
   final int addedCount;
   final String merchant;
-  final VoidCallback onDone;
+  final VoidCallback onUndo, onDone;
 
   @override
   Widget build(BuildContext context) {
@@ -445,6 +447,15 @@ class _SuccessView extends StatelessWidget {
               PrimaryButton(
                 label: context.strings.seeKitchen,
                 onPressed: onDone,
+              ),
+              const SizedBox(height: 6),
+              TextButton.icon(
+                onPressed: onUndo,
+                icon: const Icon(Icons.undo_rounded, size: 19),
+                label: Text(
+                  context.strings.undoImport,
+                  textAlign: TextAlign.center,
+                ),
               ),
             ],
           ),

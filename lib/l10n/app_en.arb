@@ -1002,5 +1002,6 @@
   "addMissedItem": "Add a missed item",
   "addToReceipt": "Add to receipt",
   "drinks": "Drinks",
-  "plantDrinkNote": "Check the carton for storage instructions and the date. Refrigerate after opening."
+  "plantDrinkNote": "Check the carton for storage instructions and the date. Refrigerate after opening.",
+  "undoImport": "Undo and review"
 }

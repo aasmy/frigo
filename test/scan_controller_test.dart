@@ -466,6 +466,59 @@ void main() {
     },
   );
 
+  test(
+    'undo keeps an earlier identical import and reuses the paid review',
+    () async {
+      await setup();
+      await scan.start(ScanSource.gallery);
+      await scan.confirm();
+      final first = container.read(inventoryProvider).single;
+      final receipt = container.read(receiptsProvider).single;
+      scan.reset();
+      reports.clear();
+
+      await scan.start(ScanSource.gallery);
+      scan.setMerchant('Market');
+      final review = state() as ScanReview;
+      await scan.confirm();
+      expect(container.read(inventoryProvider), hasLength(2));
+      scan.undoImport();
+      scan.undoImport();
+      expect(state(), same(review));
+      expect(container.read(inventoryProvider).single, same(first));
+      expect(container.read(receiptsProvider).single, same(receipt));
+      expect(reports, isEmpty);
+      scan.updateItem(review.draft.items.single.copyWith(quantity: 2));
+      await scan.confirm();
+      expect(container.read(inventoryProvider).first.quantity, 2);
+      expect(container.read(receiptsProvider), hasLength(2));
+      expect(hostedCalls, 2);
+      expect(picks, hasLength(2));
+      expect(used(), 2);
+      scan.reset();
+      expect(reports.single.outcome, ScanOutcome.saved);
+      expect(reports.single.edited, isTrue);
+      scan.undoImport();
+      expect(container.read(inventoryProvider), hasLength(2));
+    },
+  );
+
+  test(
+    'undoing a sample and closing leaves no demo history or groceries',
+    () async {
+      await setup();
+      await scan.start(ScanSource.demo);
+      await scan.confirm();
+      expect(container.read(inventoryProvider), isNotEmpty);
+      scan.undoImport();
+      scan.reset();
+      expect(container.read(inventoryProvider), isEmpty);
+      expect(container.read(receiptsProvider), isEmpty);
+      expect(reports, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('closing the scanner ignores a late picker result', () async {
     final picked = Completer<String?>();
     await setup(picker: (_) => picked.future);
