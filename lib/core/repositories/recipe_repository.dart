@@ -10,7 +10,6 @@ import '../services/ai/ai_service.dart';
 import '../services/ai/mock_ai_service.dart';
 import '../services/local_store.dart';
 import '../services/recipes/ingredients.dart';
-import '../services/recipes/recipe_api_service.dart';
 import '../services/recipes/recipe_diet.dart';
 import 'inventory_repository.dart';
 import 'preferences_repository.dart';
@@ -53,9 +52,11 @@ List<Recipe> _allowed(List<Recipe> recipes, UserPreferences prefs) {
 List<Recipe> _localMeals(
   List<RecipeRequestItem> items,
   UserPreferences prefs,
-  List<String> prioritise,
-) => _allowed(
+  List<String> prioritise, {
+  bool includeUnmatched = false,
+}) => _allowed(
   MockAiService.localRecipes(
+    includeUnmatched: includeUnmatched,
     inventory: items,
     prioritiseNames: prioritise,
     diet: prefs.diet,
@@ -120,9 +121,12 @@ final recipeSuggestionsProvider = StreamProvider.autoDispose<List<Recipe>>(
   ),
 );
 
-final recipeLibraryProvider = Provider<RecipeApiService>(
-  (ref) => RecipeApiService.instance,
-);
+/// Keep all current selections reachable when the library finishes loading.
+List<Recipe> homeDinnerChoices(List<Recipe> meals) => [
+  ...meals.take(1),
+  ...meals.skip(1).where((r) => r.id.startsWith('meal-')),
+  ...meals.skip(1).where((r) => !r.id.startsWith('meal-')),
+];
 
 typedef RecipeBatch = ({List<Recipe> recipes, List<Recipe> added});
 
@@ -159,14 +163,20 @@ class DiscoverMoreNotifier extends AutoDisposeAsyncNotifier<RecipeBatch> {
         .where((item) => item.status != FreshnessStatus.expired);
     final seen = existing.map((e) => e.title.toLowerCase()).toSet();
 
-    final batch = await ref
-        .read(recipeLibraryProvider)
-        .random(
-          count: 8,
-          diet: prefs.diet,
-          exclude: prefs.excludedIngredients,
-          inventoryNames: inventory.map((i) => i.displayName).toList(),
-        );
+    final library = ref.read(recipeLibraryProvider);
+    final batch = library.available
+        ? await library.random(
+            count: 8,
+            diet: prefs.diet,
+            exclude: prefs.excludedIngredients,
+            inventoryNames: inventory.map((i) => i.displayName).toList(),
+          )
+        : _localMeals(
+            _toRequest(inventory.toList()),
+            prefs,
+            const [],
+            includeUnmatched: true,
+          );
     final limit = prefs.maxCookingTime.minutes;
     final added = batch
         .where(
@@ -174,6 +184,7 @@ class DiscoverMoreNotifier extends AutoDisposeAsyncNotifier<RecipeBatch> {
               (limit == null || r.cookingMinutes <= limit) &&
               seen.add(r.title.toLowerCase()),
         )
+        .take(8)
         .toList();
     return (recipes: [...existing, ...added], added: added);
   }

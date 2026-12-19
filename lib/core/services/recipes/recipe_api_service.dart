@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/recipe.dart';
 import '../../models/user_preferences.dart';
+import '../frigo_api.dart';
 import 'ingredients.dart';
 import 'recipe_diet.dart';
 import 'recipe_steps.dart';
@@ -13,13 +14,14 @@ class RecipeLibraryUnavailable implements Exception {
   const RecipeLibraryUnavailable();
 }
 
-/// Real recipe data from TheMealDB (free, no key). Used to give the Recipes tab
-/// far more variety than the built-in templates, and as a "discover more" feed.
+/// Direct library access is reserved for development fixtures and previews.
 class RecipeApiService {
-  RecipeApiService(this._http);
-  static final RecipeApiService instance = RecipeApiService(http.Client());
-
-  final http.Client _http;
+  RecipeApiService(this._http) : _api = null;
+  RecipeApiService.hosted(this._api) : _http = null;
+  final http.Client? _http;
+  final FrigoApi? _api;
+  bool get available => _api != null || _http != null;
+  static final _mealId = RegExp(r'^\d{1,12}$');
   final _uuid = const Uuid();
   static const _base = 'https://www.themealdb.com/api/json/v1/1';
 
@@ -30,11 +32,20 @@ class RecipeApiService {
     const perRequest = Duration(seconds: 5);
     final remaining = budget - elapsed.elapsed;
     if (remaining <= Duration.zero) throw const RecipeLibraryUnavailable();
-    final response = await _http
-        .get(Uri.parse('$_base/$path'))
-        .timeout(remaining < perRequest ? remaining : perRequest);
-    if (response.statusCode != 200) throw const RecipeLibraryUnavailable();
-    final body = jsonDecode(utf8.decode(response.bodyBytes));
+    final timeout = remaining < perRequest ? remaining : perRequest;
+    final api = _api;
+    final dynamic body;
+    if (api != null) {
+      body = await api.post('/v1/recipes', {'query': path}, timeout: timeout);
+    } else {
+      final client = _http;
+      if (client == null) throw const RecipeLibraryUnavailable();
+      final response = await client
+          .get(Uri.parse('$_base/$path'))
+          .timeout(timeout);
+      if (response.statusCode != 200) throw const RecipeLibraryUnavailable();
+      body = jsonDecode(utf8.decode(response.bodyBytes));
+    }
     if (body is! Map || !body.containsKey('meals')) {
       throw const RecipeLibraryUnavailable();
     }
@@ -63,7 +74,7 @@ class RecipeApiService {
         final meals = await _meals('filter.php?i=$seed', elapsed);
         for (final meal in meals.take(8)) {
           final id = (meal as Map)['idMeal'];
-          if (id is String) ids.add(id);
+          if (id is String && _mealId.hasMatch(id)) ids.add(id);
         }
       } catch (_) {
         // Resolve earlier hits from cache without sending more requests.
@@ -107,7 +118,11 @@ class RecipeApiService {
     final elapsed = Stopwatch()..start();
     // Allow some duplicates and diet rejections, but stop at the first
     // service failure. A slow connection shares one budget across the batch.
-    for (var attempt = 0; attempt < count * 2 && out.length < count; attempt++) {
+    for (
+      var attempt = 0;
+      attempt < count * 2 && out.length < count;
+      attempt++
+    ) {
       try {
         final meals = await _meals('random.php', elapsed);
         if (meals.isEmpty) throw const RecipeLibraryUnavailable();
@@ -126,7 +141,11 @@ class RecipeApiService {
 
   // --- internals ------------------------------------------------------------
   Future<Recipe?> _lookup(
-      String id, Set<String> available, Set<String> soon, Stopwatch elapsed) async {
+    String id,
+    Set<String> available,
+    Set<String> soon,
+    Stopwatch elapsed,
+  ) async {
     if (_lookupCache.containsKey(id)) {
       return _reconcile(_lookupCache[id]!, available, soon);
     }
@@ -141,10 +160,7 @@ class RecipeApiService {
     final ings = r.ingredients.map((i) {
       final key = recipeFoodKey(i.name);
       final have = available.contains(key);
-      return i.copyWith(
-        available: have,
-        useSoon: have && soon.contains(key),
-      );
+      return i.copyWith(available: have, useSoon: have && soon.contains(key));
     }).toList();
     return Recipe(
       id: r.id,
@@ -160,7 +176,10 @@ class RecipeApiService {
   }
 
   Recipe? _parseMeal(
-      Map<String, dynamic> m, Set<String> available, Set<String> soon) {
+    Map<String, dynamic> m,
+    Set<String> available,
+    Set<String> soon,
+  ) {
     final title = (m['strMeal'] as String?)?.trim();
     if (title == null || title.isEmpty) return null;
 
@@ -171,13 +190,16 @@ class RecipeApiService {
       final measure = (m['strMeasure$i'] as String?)?.trim();
       final key = recipeFoodKey(name);
       final have = available.contains(key);
-      ingredients.add(RecipeIngredient(
-        name: name,
-        quantityLabel:
-            (measure == null || measure.isEmpty || measure == ' ') ? null : measure,
-        available: have,
-        useSoon: have && soon.contains(key),
-      ));
+      ingredients.add(
+        RecipeIngredient(
+          name: name,
+          quantityLabel: (measure == null || measure.isEmpty || measure == ' ')
+              ? null
+              : measure,
+          available: have,
+          useSoon: have && soon.contains(key),
+        ),
+      );
     }
     if (ingredients.isEmpty) return null;
 
@@ -190,8 +212,17 @@ class RecipeApiService {
     final instr = (m['strInstructions'] as String?) ?? '';
     final steps = parseRecipeInstructions(instr);
     if (steps.isEmpty) return null;
+    final id = m['idMeal'];
+    final image = Uri.tryParse(m['strMealThumb'] as String? ?? '');
+    final trusted =
+        image != null &&
+        image.scheme == 'https' &&
+        const {'www.themealdb.com', 'themealdb.com'}.contains(image.host) &&
+        image.userInfo.isEmpty &&
+        !image.hasPort &&
+        image.path.startsWith('/images/media/meals/');
     return Recipe(
-      id: _uuid.v4(),
+      id: id is String && _mealId.hasMatch(id) ? 'meal-$id' : _uuid.v4(),
       title: title,
       description: (m['strArea'] as String?)?.isNotEmpty == true
           ? '${m['strArea']} · ${m['strCategory'] ?? 'recipe'}'
@@ -201,13 +232,14 @@ class RecipeApiService {
       tags: tags,
       steps: steps,
       ingredients: ingredients,
-      imageUrl: (m['strMealThumb'] as String?),
+      imageUrl: trusted ? image.toString() : null,
     );
   }
 
   int _estimateMinutes(String instr, String? category) {
     final s = instr.toLowerCase();
-    if (s.contains('overnight') || s.contains('slow cook') ||
+    if (s.contains('overnight') ||
+        s.contains('slow cook') ||
         s.contains('slow-cook')) {
       return 240;
     }
@@ -221,23 +253,45 @@ class RecipeApiService {
   }
 
   String _emojiFor(String? category) => switch (category?.toLowerCase()) {
-        'beef' => '🥩',
-        'chicken' => '🍗',
-        'pork' => '🥓',
-        'lamb' || 'goat' => '🍖',
-        'seafood' => '🐟',
-        'pasta' => '🍝',
-        'vegetarian' || 'vegan' => '🥗',
-        'dessert' => '🍰',
-        'breakfast' => '🍳',
-        'side' || 'starter' => '🥘',
-        _ => '🍽️',
-      };
+    'beef' => '🥩',
+    'chicken' => '🍗',
+    'pork' => '🥓',
+    'lamb' || 'goat' => '🍖',
+    'seafood' => '🐟',
+    'pasta' => '🍝',
+    'vegetarian' || 'vegan' => '🥗',
+    'dessert' => '🍰',
+    'breakfast' => '🍳',
+    'side' || 'starter' => '🥘',
+    _ => '🍽️',
+  };
 
   static const _stop = {
-    'the', 'and', 'with', 'fresh', 'organic', 'large', 'small', 'boneless',
-    'skinless', 'of', 'a', 'ground', 'whole', 'baby', 'sweet', 'red', 'green',
-    'yellow', 'mini', 'jumbo', 'can', 'canned', 'jar', 'bag', 'pack',
+    'the',
+    'and',
+    'with',
+    'fresh',
+    'organic',
+    'large',
+    'small',
+    'boneless',
+    'skinless',
+    'of',
+    'a',
+    'ground',
+    'whole',
+    'baby',
+    'sweet',
+    'red',
+    'green',
+    'yellow',
+    'mini',
+    'jumbo',
+    'can',
+    'canned',
+    'jar',
+    'bag',
+    'pack',
   };
 
   String _ingredientKey(String name) {

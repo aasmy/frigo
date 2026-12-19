@@ -14,6 +14,7 @@ import '../services/local_store.dart';
 import '../services/ocr/mlkit_ocr_service.dart';
 import '../services/ocr/mock_ocr_service.dart';
 import '../services/ocr/ocr_service.dart';
+import '../services/recipes/recipe_api_service.dart';
 
 /// Overridden in `main()` once [SharedPreferences] has loaded.
 final localStoreProvider = Provider<LocalStore>(
@@ -62,7 +63,20 @@ final llmClientProvider = Provider<LlmClient?>((ref) {
   return api == null ? null : ProxyClient(api, choice);
 });
 
-final localAiProvider = Provider<AiService>((ref) => MockAiService());
+final recipeLibraryProvider = Provider<RecipeApiService>((ref) {
+  const preview = bool.fromEnvironment('FRIGO_RECIPE_PREVIEW');
+  if (preview && kIsWeb) {
+    final client = http.Client();
+    ref.onDispose(client.close);
+    return RecipeApiService(client);
+  }
+  const enabled = bool.fromEnvironment('FRIGO_RECIPES_ENABLED');
+  return RecipeApiService.hosted(enabled ? ref.watch(apiProvider) : null);
+});
+
+final localAiProvider = Provider<AiService>(
+  (ref) => MockAiService(recipeLibrary: ref.watch(recipeLibraryProvider)),
+);
 
 /// The four AI tasks. Always backed by the offline pipeline, with the selected
 /// LLM layered on top when one is available.

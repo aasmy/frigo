@@ -217,3 +217,10 @@ and enable `--dart-define=FRIGO_SCAN_METRICS=true` with the hosted origin and
 `--dart-define=FRIGO_BUILD=1` matching the release build number. Check that
 a cancelled picker, discarded review and edited save each add one row in
 staging. Verify that a sample receipt adds none. Leave disabled otherwise.
+
+## Recipe discovery
+
+Keep FRIGO_RECIPE_PREVIEW off. Before enabling FRIGO_RECIPES_ENABLED, check
+the [library setup](worker/README.md#recipe-library), supporter access,
+photo rights, privacy disclosures for ingredient queries and a live meal
+lookup on staging. Leave the library disabled for a local-only release.

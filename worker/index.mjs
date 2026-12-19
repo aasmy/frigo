@@ -1,3 +1,4 @@
+import { recipes } from './recipes.mjs'
 import { scanMetrics } from './scan_metrics.mjs'
 import { diagnostics } from './diagnostics.mjs'
 import { subscription } from './subscriptions.mjs'
@@ -86,28 +87,34 @@ function textRequest({ prompt, system, history, json }, env) {
 export async function handle(request, env, send = fetch) {
   const { pathname } = new URL(request.url)
   const vision = pathname === '/v1/vision'
+  const library = pathname === '/v1/recipes'
   const purchase = pathname === '/v1/subscription'
   const metrics = pathname === '/v1/scan-metrics'
   const report = metrics || pathname === '/v1/diagnostics'
-  if (!report && !purchase && !vision && pathname !== '/v1/text') return reply(404)
+  if (!library && !report && !purchase && !vision && pathname !== '/v1/text') return reply(404)
   if (request.method !== 'POST') return reply(405)
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return reply(415)
   const id = request.headers.get('x-frigo-install')
   if (!installId.test(id)) return reply(400)
-  if (!report && !purchase && (vision ? !env.VISION_KEY || !env.VISION_MODEL : !env.TEXT_TOKEN || !env.TEXT_MODEL)) {
+  if (!library && !report && !purchase && (vision ? !env.VISION_KEY || !env.VISION_MODEL : !env.TEXT_TOKEN || !env.TEXT_MODEL)) {
     return reply(503)
   }
 
   // The installation ID can be reset. Also limit bursts from the same network.
   const address = request.headers.get('CF-Connecting-IP') || 'unknown'
   const network = report ? 'reports:' + address : address
-  if (!(await env.NETWORK_LIMIT.limit({ key: network })).success ||
+  if (library) {
+    if (!env.RECIPE_LIMIT) return reply(503)
+    if (!(await env.RECIPE_LIMIT.limit({ key: 'network:' + address })).success ||
+        !(await env.RECIPE_LIMIT.limit({ key: 'install:' + id })).success) return reply(429)
+  } else if (!(await env.NETWORK_LIMIT.limit({ key: network })).success ||
       !(await env.INSTALL_LIMIT.limit({ key: id })).success) return reply(429)
 
   let input
   try {
     const data = await readInput(request, vision)
     if (!data) return reply(400)
+    if (library) return recipes(data, env, send, reply)
     if (metrics) return scanMetrics(data, env, reply)
     if (report) return diagnostics(data, env, reply)
     if (purchase) return subscription(data, env, send, reply)

@@ -89,14 +89,12 @@ Edit, and the receipt confirmation editor (`UnitField` widget).
 
 ### Recipes: more, real, and diet-aware
 
-- **`recipeSuggestionsProvider`** — the "for your kitchen" picks. Gemini when a
-  key is set; otherwise `MockAiService.generateRecipes` now pulls **real recipes
-  from TheMealDB** (`RecipeApiService.discoverByInventory` — free, no key) built
-  around your actual ingredients, with photos, steps and cook times; falls back
-  to the built-in templates only if the API is unreachable.
-- **"Discover more"** section on the Recipes tab — a browsable feed
-  (`discoverMoreProvider` → `RecipeApiService.random`) with a **Load more**
-  button that keeps appending fresh recipes.
+- Home shows a local match immediately. Additional kitchen suggestions arrive
+  through the configured service. Another idea keeps the first pick stable and
+  brings library meals with their own photos into the rotation.
+- Discover more loads batches of eight. Without a library connection it
+  browses the local collection with the same diet, exclusion and time filters.
+  See [library setup](worker/README.md#recipe-library) for release configuration.
 - **Diet** is honoured end-to-end: a diet chip on the Recipes tab switches it
   inline (writes preferences), the Gemini prompt gets an explicit rule
   (`halal` → no pork / no alcohol; `vegan` → fully plant-based; …), and
@@ -213,7 +211,7 @@ uses green, ochre, terracotta and blue alongside explicit labels. The app bundle
 Fraunces for display type and DM Sans for controls and reading, so the first
 launch works offline. Their licenses are in `assets/fonts/`.
 
-### Food & recipe images (free, no key)
+### Food and recipe images
 
 - **Item thumbnails** — deterministic by construction. `ImageResolver` resolves
   a name in this order and never guesses:
@@ -234,9 +232,8 @@ launch works offline. Their licenses are in `assets/fonts/`.
   (`InventoryItem.imageUrl`) at add time and backfilled by `InventoryNotifier`.
   Covered by `test/image_catalog_test.dart` and `test/image_coverage_test.dart`.
 - **Recipe photos** — recipes sourced from TheMealDB carry their own real photo.
-  Template/offline recipes deliberately show an illustrated emoji block rather
-  than a stock photo looked up by ingredient, which reliably showed a *different*
-  dish than the one named on the card.
+  Only HTTPS photos from the library's meal directory are accepted for these
+  recipes. Local recipes keep their illustrated fallback.
 - Images load through `cached_network_image` (disk cache), so once seen they
   render instantly and work offline.
 - `AppConfig.networkImagesEnabled` (default `true`) gates all network image
@@ -245,9 +242,9 @@ launch works offline. Their licenses are in `assets/fonts/`.
 
 ### Tiers, quotas and the paywall
 
-Free is metered only where a use costs real money. Everything that costs Frigo
-nothing - manual items, inventory size, freshness tracking, reminders, shopping
-suggestions, and recipes from TheMealDB - is unlimited on both tiers.
+Manual items, freshness tracking, reminders, shopping suggestions and local
+recipes are unlimited on both tiers. Network recipe requests have separate
+rate limits and use no chat credits.
 
 | | Free | Pro |
 |---|---|---|

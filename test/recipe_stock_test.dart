@@ -22,6 +22,51 @@ import 'package:pantry_ai/core/services/frigo_api.dart';
 import 'package:pantry_ai/core/services/recipes/recipe_api_service.dart';
 
 void main() {
+  test(
+    'hosted meals reach Home with stable ids and only trusted photos',
+    () async {
+      const image = 'https://www.themealdb.com/images/media/meals/bowl.jpg';
+      var calls = 0;
+      final api = FrigoApi(
+        Uri.parse('https://example.org'),
+        'fixture',
+        MockClient((req) async {
+          expect(req.url.path, '/v1/recipes');
+          expect(jsonDecode(req.body), {'query': 'random.php'});
+          calls++;
+          return http.Response(
+            jsonEncode({
+              'meals': [
+                {
+                  'strMeal': 'Dinner $calls',
+                  'strIngredient1': 'Tomato',
+                  'idMeal': '$calls',
+                  'strMealThumb': calls == 1
+                      ? image
+                      : 'https://example.org/bowl.jpg',
+                  'strInstructions': 'Slice and serve.',
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+      final meals = await RecipeApiService.hosted(api).random(count: 2);
+      expect(meals.first.id, 'meal-1');
+      expect(meals.first.imageUrl, image);
+      expect(meals.last.imageUrl, isNull);
+      final local = MockAiService.localRecipes(
+        inventory: const [],
+        includeUnmatched: true,
+      );
+      expect(local.length, greaterThan(4));
+      final choices = homeDinnerChoices([...local, ...meals]);
+      expect(choices, [local.first, ...meals, ...local.skip(1)]);
+      expect(RecipeApiService.hosted(null).available, isFalse);
+    },
+  );
+
   const bowl =
       '{"meals":[{"strMeal":"Bowl","strIngredient1":"Spinach","strInstructions":"Cook."}]}';
   test(

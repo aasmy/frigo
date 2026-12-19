@@ -111,3 +111,21 @@ WHERE timestamp > NOW() - INTERVAL '7' DAY
 GROUP BY platform, build, source, outcome, reader
 ORDER BY attempts DESC
 ```
+
+## Recipe library
+
+Set MEALDB_KEY as a server secret with a supporter key authorized for the
+release. The [provider terms](https://www.themealdb.com/api.php) reserve
+the development key for testing and education. The service refuses that key.
+Deploy with the RECIPE_LIMIT binding. Check POST /v1/recipes with an install
+header and a JSON body such as `{"query":"filter.php?i=chicken_breast"}`.
+Only ingredient filters, numeric meal lookups and random meals are supported.
+The provider receives the ingredient slug or meal request. No install header,
+chat history or shopping list is forwarded. Each network and install has a
+separate limit of 120 recipe requests per minute.
+
+Enable mobile discovery with `--dart-define=FRIGO_RECIPES_ENABLED=true`
+and a configured app API origin after checking the route. Omit this flag
+to use local discovery. A local development web build can use
+`--dart-define=FRIGO_RECIPE_PREVIEW=true` with sample inventory only.
+Never publish a preview build.

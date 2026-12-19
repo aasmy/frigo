@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:uuid/uuid.dart';
 
-import '../../config/app_config.dart';
 import '../../models/enums.dart';
 import '../../models/receipt.dart';
 import '../../models/recipe.dart';
@@ -197,9 +196,9 @@ class MockAiService implements AiService {
     List<String> avoidTitles = const [],
   }) async {
     // Prefer real, varied recipes from TheMealDB built around the kitchen.
-    if (AppConfig.networkImagesEnabled && inventory.isNotEmpty) {
+    final library = _library;
+    if (library != null && library.available && inventory.isNotEmpty) {
       try {
-        final library = _library ?? RecipeApiService.instance;
         final api = await library.discoverByInventory(
           inventoryNames: inventory.map((i) => i.name).toList(),
           prioritise: prioritiseNames,
@@ -232,6 +231,7 @@ class MockAiService implements AiService {
   }
 
   static List<Recipe> localRecipes({
+    bool includeUnmatched = false,
     required List<RecipeRequestItem> inventory,
     List<String> prioritiseNames = const [],
     DietPreference diet = DietPreference.none,
@@ -289,7 +289,7 @@ class MockAiService implements AiService {
         );
       }
 
-      if (coreHave == 0) continue;
+      if (!includeUnmatched && coreHave == 0) continue;
 
       final availability =
           ingredients.where((i) => i.available).length / ingredients.length;
@@ -318,7 +318,7 @@ class MockAiService implements AiService {
     }
 
     scored.sort((a, b) => b.score.compareTo(a.score));
-    final top = scored.take(5).toList();
+    final top = scored.take(includeUnmatched ? scored.length : 5).toList();
     // Template recipes render as an illustrated card. We deliberately don't
     // look up a stock photo by ingredient — it tends to show a different dish.
     return top.map((s) => s.recipe).toList();

@@ -159,7 +159,7 @@ class HomeScreen extends ConsumerWidget {
                           if (recipes.isEmpty) {
                             return Text(strings.recipeHint);
                           }
-                          return _Tonight(recipes.take(4).toList());
+                          return _Tonight(homeDinnerChoices(recipes));
                         },
                       ),
                 ),

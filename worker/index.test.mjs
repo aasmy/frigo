@@ -160,3 +160,40 @@ test('scan metrics reject free text and inconsistent outcomes', async () => {
     assert.equal((await handle(request('scan-metrics', {...scan, ...change}), target)).status, 400)
   }
 })
+
+test('recipe traffic uses a separate limit and never sends private request fields upstream', async () => {
+  const limits = []
+  const library = {
+    MEALDB_KEY: 'example', RECIPE_LIMIT: { limit: async ({key}) => {
+      limits.push(key)
+      return {success:true}
+    } },
+  }
+  for (const query of ['filter.php?i=chicken_breast', 'random.php', 'lookup.php?i=123']) {
+    const result = await handle(request('recipes', { query, prompt: 'private' }), library, async (url, options) => {
+      assert.equal(url, 'https://www.themealdb.com/api/json/v1/example/' + query)
+      assert.equal(options.redirect, 'error')
+      assert.equal(options.body, undefined)
+      assert.equal(options.headers, undefined)
+      return Response.json({meals: null, private: true})
+    })
+    assert.deepEqual(await result.json(), {meals:null})
+  }
+  assert.equal(limits.length, 6)
+})
+
+test('recipe proxy rejects unrecognized operations, missing credentials and bad feeds', async () => {
+  const library = {MEALDB_KEY:'example', RECIPE_LIMIT:allowed}
+  let calls = 0
+  const send = async () => {calls++; return Response.json({error:'bad feed'})}
+  for (const query of ['unknown.php', 'lookup.php?i=x', 'filter.php?i=milk&other=1', '../test', null]) {
+    assert.equal((await handle(request('recipes',{query}),library,send)).status,400)
+  }
+  const valid = () => request('recipes', {query:'random.php'})
+  for (const key of [undefined,'1']) {
+    assert.equal((await handle(valid(),{...library, MEALDB_KEY:key},send)).status,503)
+  }
+  assert.equal((await handle(valid(),{...library, RECIPE_LIMIT:{limit:async()=>({success:false})}},send)).status,429)
+  assert.equal(calls,0)
+  assert.equal((await handle(valid(),library,send)).status,502)
+})
