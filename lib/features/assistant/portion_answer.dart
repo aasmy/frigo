@@ -49,7 +49,16 @@ class PortionQuestion {
   static final _request = RegExp(
     r'^(?:(?:how many|how much|cuantas?|cuantos?|(?:كم|قديش|شو)(?: في)?|and|y|و) )?(' +
         _fields.values.expand((v) => v).join('|') +
-        r')(?: (?:in|for|en|de|hay en|في|ب))?(?: (.*))?$',
+        r')(?: (?:(?:(?:is|are)(?: there)? )?in|for|en|de|hay en|tiene|tienen|في|ب))?(?: (.*))?$',
+  );
+  static const _kiloUnit = r'(?:kg|kilograms?|kilogramos?|كغ|كيلو(?: ?غرام)?)';
+  // Three decimal places are ambiguous with thousands separators unless
+  // the integer part is zero. Convert by place value, with no rounding.
+  static final _kilos = RegExp(
+    r'(^| )([0-5])(?:[.,٫]([0-9]{1,3}))?\s*'
+    '$_kiloUnit'
+    r'(?= |$)',
+    caseSensitive: false,
   );
   static const _grams = r'([0-9]{1,4})\s*(?:grams?|gramos?|g|غرام|جرام|غ)';
   static final _weight = RegExp(
@@ -62,7 +71,9 @@ class PortionQuestion {
     r'$',
   );
   static final _measure = RegExp(
-    r'[0-9]\s*(?:grams?|gramos?|g|kg|غرام|جرام|غ|كغ|كيلو)(?: |$)',
+    r'[0-9]\s*(?:grams?|gramos?|g|غرام|جرام|غ|'
+    '$_kiloUnit'
+    r')(?: |$)',
   );
   static final _again = RegExp(r'^(?:what about|how about|and|y|طيب|وكمان|و) ');
   static final _raw = RegExp(r'^raw | (?:raw|crud[oa]s?|ني|نيء|نية|نيئة)$');
@@ -77,7 +88,13 @@ class PortionQuestion {
         RegExp('[٠-٩۰-۹]'),
         (m) => (m[0]!.codeUnitAt(0) % 16).toString(),
       )
-      .replaceFirst(RegExp(r' بـ*(?=[0-9])'), ' ب ');
+      .replaceFirst(RegExp(r' بـ*(?=[0-9])'), ' ب ')
+      .replaceAllMapped(_kilos, (match) {
+        final fraction = match[3] ?? '';
+        if (fraction.length == 3 && match[2] != '0') return match[0]!;
+        final grams = int.parse(match[2]! + fraction.padRight(3, '0'));
+        return '${match[1]}${grams}g';
+      });
 
   static String _fold(String cleaned) => kitchenSearchKey(cleaned).replaceFirst(
     RegExp(

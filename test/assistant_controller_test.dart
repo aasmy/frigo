@@ -478,9 +478,9 @@ void main() {
         'Calories in apple 5001g',
         'Fat in -100g apple',
         'Calories in 150g apple 20 g pear',
-        'And 0.5 kg?',
+        'And 0.0005 kg?',
         'طيب ١٫٥ غ؟',
-        'Calorías en manzana 0,25 kg',
+        'Calorías en manzana 1,250 kg',
       ]) {
         await chat.send('Calories in 100g apple');
         await chat.send(question);
@@ -493,6 +493,30 @@ void main() {
       await chat.send('What can I cook with 200 g rice?');
       expect(requests, hasLength(1));
       expect(requests.single['history'], isEmpty);
+    },
+  );
+
+  test(
+    'natural macro questions and exact metric equivalents stay local',
+    () async {
+      await setup();
+      for (final (input, output) in [
+        ('How much protein is in 100 g of raw apple?', '0.26 g'),
+        ('How many calories are in 280g of raw apple?', '145.6 kcal'),
+        ('Calories in 0.1 kg of raw apple?', '52 kcal'),
+        ('And 0.5 kg?', '260 kcal'),
+        ('¿Cuántas calorías tiene 0,25 kg de manzana?', '130 kcal'),
+        ('كم سعرة في ٠٫١ كغ من التفاح؟', '52 سعرة'),
+        ('طيب ٠٫٠٠١ كيلو غرام؟', '0.52 سعرة'),
+        ('Calories in apple 1.25 kilograms', '650 kcal'),
+        ('Calories in 5kg apple', '2600 kcal'),
+      ]) {
+        await chat.send(input);
+        expect(last().text, contains(output), reason: input);
+        expect(last().text, contains('USDA FDC 171688'));
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
     },
   );
 
