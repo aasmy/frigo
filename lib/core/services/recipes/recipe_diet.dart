@@ -99,26 +99,41 @@ class RecipeDiet {
     'triple sec', 'grand marnier', 'kirsch', 'schnapps', 'baileys',
   ];
 
+  // Keep compound matches such as eggnog and shellfish. Only skip whole
+  // produce names where the apparent animal or alcohol term is incidental.
+  static final _produce = RegExp(
+    r'\b(?:eggplants?|kale|champignons?|kidney[ -]beans?)\b',
+  );
+
   static bool matchesVegetarianFilter(Recipe recipe) {
     final labelled = recipe.tags.any(
       (tag) => const {'vegetarian', 'vegan'}.contains(tag.trim().toLowerCase()),
     );
-    return labelled &&
-        allows(
-          [recipe.title, ...recipe.ingredients.map((i) => i.name)].join(' '),
-          diet: DietPreference.vegetarian,
-        );
+    return labelled && allowsRecipe(recipe, diet: DietPreference.vegetarian);
   }
 
-  /// [haystack] should be title + category + all ingredient names, lower-cased.
+  static bool allowsRecipe(
+    Recipe recipe, {
+    required DietPreference diet,
+    List<String> exclude = const [],
+  }) {
+    // Separate fields so "kidney" followed by "beans" stays two ingredients.
+    final text = [
+      recipe.title,
+      ...recipe.tags,
+      ...recipe.ingredients.map((i) => i.name),
+    ].join(', ');
+    return allows(text, diet: diet, exclude: exclude);
+  }
+
   static bool allows(
     String haystack, {
     required DietPreference diet,
     List<String> exclude = const [],
   }) {
-    final h = haystack.toLowerCase();
-    if (containsExcludedIngredient(h, exclude)) return false;
-    bool any(List<String> words) => words.any(h.contains);
+    if (containsExcludedIngredient(haystack, exclude)) return false;
+    final food = haystack.toLowerCase().replaceAll(_produce, ' ');
+    bool any(List<String> words) => words.any(food.contains);
 
     return switch (diet) {
       DietPreference.none => true,

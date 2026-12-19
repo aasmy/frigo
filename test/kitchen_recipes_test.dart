@@ -187,6 +187,51 @@ void main() {
     },
   );
 
+  test('produce alone does not imply meat, eggs or alcohol', () {
+    const salad = 'Kale, eggplants, champignons and red kidney beans';
+    for (final diet in DietPreference.values) {
+      expect(RecipeDiet.allows(salad, diet: diet), isTrue, reason: diet.name);
+      for (final exclusion in ['باذنجان', 'col rizada', 'champignons']) {
+        expect(
+          RecipeDiet.allows(salad, diet: diet, exclude: [exclusion]),
+          isFalse,
+        );
+      }
+    }
+  });
+
+  test('produce never masks other ingredients in a dish', () {
+    for (final (diet, recipe) in [
+      (DietPreference.halal, 'Kale with pale ale'),
+      (DietPreference.halal, 'Champignons with smoked ham'),
+      (DietPreference.vegan, 'Fried eggplant and eggs'),
+      (DietPreference.vegan, 'Eggplant eggnog'),
+      (DietPreference.vegetarian, 'Shellfish with kale'),
+      (DietPreference.vegetarian, 'Kidney beans with beef kidney'),
+      (DietPreference.pescatarian, 'Kale and hamburgers'),
+    ]) {
+      expect(RecipeDiet.allows(recipe, diet: diet), isFalse, reason: recipe);
+    }
+  });
+
+  test('two ingredients never become one vegetable across a list boundary', () {
+    bool matches(List<String> ingredients) =>
+        RecipeDiet.matchesVegetarianFilter(
+          Recipe(
+            id: 'a',
+            title: 'Stew',
+            cookingMinutes: 30,
+            tags: const ['Vegetarian'],
+            ingredients: [
+              for (final name in ingredients) RecipeIngredient(name: name),
+            ],
+            steps: const [],
+          ),
+        );
+    expect(matches(['Kidney beans']), isTrue);
+    expect(matches(['Kidney', 'Beans']), isFalse);
+  });
+
   test('every built-in diet label agrees with the recipe filter', () {
     for (final recipe in kRecipeTemplates) {
       final text = [

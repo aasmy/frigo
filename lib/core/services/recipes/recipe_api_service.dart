@@ -61,7 +61,7 @@ class RecipeApiService {
     for (final id in ids) {
       final r = await _lookup(id, available, soon);
       if (r == null) continue;
-      if (!RecipeDiet.allows(_haystack(r), diet: diet, exclude: exclude)) {
+      if (!RecipeDiet.allowsRecipe(r, diet: diet, exclude: exclude)) {
         continue;
       }
       recipes.add(r);
@@ -93,7 +93,7 @@ class RecipeApiService {
         if (meals is! List || meals.isEmpty) continue;
         final r = _parseMeal(meals.first as Map<String, dynamic>, available, {});
         if (r == null || out.any((e) => e.title == r.title)) continue;
-        if (!RecipeDiet.allows(_haystack(r), diet: diet, exclude: exclude)) {
+        if (!RecipeDiet.allowsRecipe(r, diet: diet, exclude: exclude)) {
           continue;
         }
         out.add(r);
@@ -191,10 +191,6 @@ class RecipeApiService {
       imageUrl: (m['strMealThumb'] as String?),
     );
   }
-
-  String _haystack(Recipe r) =>
-      '${r.title} ${r.tags.join(' ')} ${r.ingredients.map((e) => e.name).join(' ')}'
-          .toLowerCase();
 
   List<String> _steps(String instr) {
     var parts = instr

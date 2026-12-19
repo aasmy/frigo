@@ -15,19 +15,16 @@ import '../services/recipes/recipe_diet.dart';
 import 'inventory_repository.dart';
 import 'preferences_repository.dart';
 
-/// Final safety net — drop anything that violates the user's diet / allergies
-/// no matter which source produced it (Gemini, TheMealDB or a template).
+/// Apply the same preferences to cached and newly generated meals.
 List<Recipe> _filterDiet(
   List<Recipe> recipes,
   DietPreference diet,
   List<String> exclude,
 ) {
   if (diet == DietPreference.none && exclude.isEmpty) return recipes;
-  return recipes.where((r) {
-    final hay =
-        '${r.title} ${r.tags.join(' ')} ${r.ingredients.map((e) => e.name).join(' ')}';
-    return RecipeDiet.allows(hay, diet: diet, exclude: exclude);
-  }).toList();
+  return recipes
+      .where((r) => RecipeDiet.allowsRecipe(r, diet: diet, exclude: exclude))
+      .toList();
 }
 
 List<RecipeRequestItem> _toRequest(List<InventoryItem> items) => items
