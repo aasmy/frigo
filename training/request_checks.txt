@@ -1,0 +1,46 @@
+# Group|English|Levantine Arabic
+recipe|Got two potatoes and a lemon. Walk me through a quick side dish.|عندي حبتين بطاطا وليمونة، علمني ساوي فيهن شي عالسريع جنب الأكل.
+recipe|I'd rather make falafel myself tonight. What goes into it?|الليلة عبالي اعمل الفلافل بإيدي شو بحطلها؟
+recipe|Show me how to prepare the coffee cake we talked about.|فرجيني كيف حضّر كيكة القهوة اللي حكينا عنها.
+recipe|Forget the delivery. Let's cook a pot of lentil soup instead.|بلا هالتوصيل خلينا نطبخ طنجرة شوربة عدس كيف طريقتها؟
+recipe|Give me the steps for making hummus without tahini.|بدي خطوات الحمص بلا طحينة.
+recipe|How would you make a cold lunch with what's in the fridge?|شو في طريقة اعمل غدا بارد من اللي بالبراد؟
+recipe|Can you teach me to bake flatbread in a pan?|بتعلمني اخبز خبز عالطاسة؟
+recipe|I want a homemade version of that takeaway sandwich.|بدي طريقة هداك السندويش الجاهز بس بالبيت.
+recipe|Tell me how to make the salad dressing with pomegranate molasses.|احكيلي كيف بعمل تتبيلة السلطة بدبس الرمان.
+recipe|Put together a no-oven dessert for two, step by step.|ركّبلي حلو لشخصين من دون فرن خطوة خطوة.
+recipe|Tell me what I need and what to do for a small pot of rice.|شو بيلزمني لشوية رز وكيف بدي اطبخن؟
+recipe|I'd like to cook a late breakfast from leftover bread. Any recipe?|بدي حضّر فطور متأخر من الخبز اللي ضل، عندك وصفة؟
+recipe|My aunt taught me a zucchini stew and I forgot it. How is it made?|خالتي علمتني يخنة كوسا ونسيتها كيف بتنعمل؟
+recipe|What can I whip up with no more than eggs and tomatoes?|شو فيني اطبخ اذا ما معي غير بيض وبندورة؟
+recipe|How do you turn yogurt into labneh?|كيف بحوّل اللبن للبنة؟
+order|Send two portions of hummus over from the restaurant.|وصّيلي ع صحنين حمص من المطعم.
+order|Can you find a bakery that delivers freshly cooked flatbread?|بتلاقيلي فرن بيوصل خبز سخن؟
+order|Order the same salad I got last Friday.|اطلبلي نفس السلطة اللي جبتها الجمعة الماضية.
+order|What's the delivery charge if I get that homemade-style pie?|قديش بياخدوا توصيل اذا جبت هالفطيرة عالطريقة البيتية؟
+order|I'm skipping cooking. Get me a bowl of lentil soup from downstairs.|مالي خلق طبخ، جيبلي شوربة عدس من تحت.
+order|Find the nearest takeaway that makes a good bean stew.|وين اقرب محل سفري بيعمل فاصوليا طيبة؟
+order|Do they deliver coffee cake after dinner?|بيوصلوا كيكة القهوة بعد العشا؟
+order|Please add two spinach pastries to the restaurant order.|زيد فطيرتين سبانخ عطلب المطعم لو سمحت.
+order|How long until my breakfast delivery is here?|ايمتى بيوصل طلب الفطور؟
+order|Can I buy a pot of ready-made rice nearby?|وين فيني اشتري طنجرة رز جاهزة من هون قريب؟
+appliance|Please switch the espresso machine on before I get up.|شغّللي ماكينة الاسبريسو قبل ما قوم.
+appliance|Set the brewer to make three cups at six.|عيّر ماكينة القهوة تعمل تلات فناجين عالستة.
+appliance|Stop the coffee maker, I've already had enough.|طفي الركوة الكهربائية بكفيني قهوة.
+appliance|Ask the kitchen machine to start my usual coffee.|قل للماكينة بالمطبخ تبلش قهوتي المعتادة.
+appliance|Cancel tomorrow's automatic brew.|الغي تشغيل ماكينة القهوة التلقائي لبكرا.
+nutrition|How much protein is there in the chickpeas I used?|قديش بروتين بالحمص اللي استعملته؟
+nutrition|Estimate energy for 250 grams of fresh tomatoes.|احسبلي سعرات ربع كيلو بندورة طازة.
+nutrition|Does this takeaway have more fat than my homemade one?|هالطلب فيه دهون أكتر من اللي عملته بالبيت؟
+nutrition|How many calories were in that slice of coffee cake?|كم سعرة بشقفة كيكة القهوة؟
+nutrition|Compare the carbs in these two lunch options.|قارنلي نشويات خياري الغدا هدول.
+shopping|Add eggs and tomatoes to the shopping list.|حط البيض والبندورة عورقة المشتريات.
+shopping|Remove the flour I already bought this morning.|شيل الطحين اللي اشتريته الصبح من الليستة.
+shopping|How much rice is left in the pantry?|قديش ضل رز بالخزانة؟
+shopping|What am I still missing to make the cake on my saved list?|شو بعد ناقصني لحتى اعمل الكيكة اللي حافظها؟
+shopping|Mark the groceries from my last order as purchased.|علّم أغراض آخر طلب إني اشتريتها.
+other|Which drawer did I put the coffee filters in?|بأي جارور حطيت فلاتر القهوة؟
+other|Set a timer for the bread in the oven.|حطلي مؤقت للخبز اللي بالفرن.
+other|Translate the recipe title into Italian.|ترجملي اسم الوصفة للإيطالي.
+other|Rename my list of favorite dinner recipes.|غيّر اسم لستة وصفات العشا المفضلة عندي.
+other|What is the English word for sumac?|شو بيقولوا للسماق بالانكليزي؟

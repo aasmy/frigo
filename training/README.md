@@ -532,3 +532,12 @@ utterances to be classified correctly. No user-facing route is changed.
 ```
 python -B training/request_baseline.py PAIRED_REQUESTS NEW_BASELINE
 ```
+
+Run the frozen classifier on separate English and Levantine Arabic pairs.
+This check rejects normalized repeats across all source partitions. It
+reports both familiar intents and false positives on additional topics.
+These small authored sets are diagnostic and cannot estimate live traffic.
+
+```
+python -B training/request_shift.py PAIRED_REQUESTS BASELINE NEW_CHECK
+```
