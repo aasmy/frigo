@@ -443,3 +443,24 @@ wrong choices at the fixed threshold. The scores are relative to six
 alternatives. They cannot establish safety or detect all unsupported
 requests. Reference text is assembled only after prediction. The evaluator
 does not update application files or enable any endpoint.
+
+
+## Full recipe replies
+
+Build a separate text-generation course from the original bilingual course
+and the unchanged vocabulary. Run this on the processor while language
+training is active. The resulting course can be consumed by posttrain.py
+after a checkpoint has been selected.
+
+```
+python -B training/answer_course.py ORIGINAL_COURSE VOCABULARY NEW_ANSWER_COURSE
+```
+
+Each selected recipe supplies six fields in shuffled order, including the
+two method steps, the named alternative and the raw reference. The decoder
+learns to write a complete reply. Exact method matches measure selection and
+copying from these fields. They do not measure cooking knowledge in isolation.
+Paired choices vary a single earlier user message while holding the recipe,
+assistant acknowledgement and final prompt fixed. Score both members together.
+Inspect full replies separately for unsupported additions, constraints,
+language and safety. The original unanswered review set remains unchanged.

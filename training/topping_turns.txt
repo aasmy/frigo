@@ -1,0 +1,9 @@
+# split|original request|substitution request|follow-up|original Arabic|substitute Arabic|follow-up Arabic
+train|Stick with the original topping.|Let's go with the backup topping.|Which one do I use?|خليك عالإضافة الأصلية.|خلينا عالبديل للإضافة.|شو بحط يعني؟
+train|I have everything for the normal recipe.|I ran out of what goes on top. Use the alternative.|Name the topping for me.|كل شي موجود للوصفة العادية.|خلص اللي عالوجه بدّي البديل.|سمّيلي الإضافة.
+train|I don't want a substitution after all.|I do need a substitution after all.|So what goes on top?|بطّلت بدي بدّل آخر مكوّن.|طلع لازمني بديل لآخر مكوّن.|يعني شو عالوجه؟
+train|Make it as written this time.|Change the final ingredient this time.|What should I grab?|هالمرة بدي ياها متل المكتوب.|هالمرة غيرلي آخر مكون.|شو جيب من الخزانة؟
+train|No changes to the garnish please.|Swap out the garnish please.|Just tell me its name.|ما تغيّر شي بالزينة لو سمحت.|بدّل الزينة لو سمحت.|بس احكيلي الاسم.
+train|I found the missing topping, so keep it.|I lost the topping, use the other option.|Remind me which to put in.|لقيت الإضافة الناقصة، خلّيها متل ما هي.|ضيعت الإضافة حط الخيار التاني.|ذكّرني شو لازم ضيف.
+dev|I want the default finish.|I prefer the substitute.|Which ingredient is that?|بدّي الإضافة المعتادة.|بفضّل الإضافة البديلة.|أي مكوّن قصدك؟
+test|Scratch the swap. We managed to buy the original garnish.|The store was out of the usual garnish so let's switch to the spare.|What's the name of the ingredient we settled on?|انسَ التبديل، قدرنا نشتري الزينة الأصلية.|ما كان عندن الزينة اللي منستعملها عادة، مناخد الاحتياط.|شو اسم الغرض اللي اتفقنا عليه؟

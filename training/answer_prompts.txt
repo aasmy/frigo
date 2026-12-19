@@ -1,0 +1,7 @@
+# Reserved questions for open text responses on new cards
+test|start|I'm trying the {main} recipe for the first time. What's the very first job on the card?|أول مرة عم جرّب وصفة {main}. بأول سطر شو طالبين منّي ساوي؟
+test|finish|The first instruction is checked off. Could you tell me the one that comes after it?|حطيت إشارة صح جنب أول تعليمة. اقرألي اللي بتيجي بعدها.
+test|swap|We can't get {extra} this week. What does my recipe suggest in its place?|مو متوفر {extra} هالأسبوع، شو بتنصح الوصفة نحط عوض عنه؟
+test|raw|Read the energy entry and its source for each 100 g of raw {main}.|اقرالي خانة الطاقة مع المصدر لكل ١٠٠ غ من {main} ني.
+test|missing|I plated some of the mixture from this recipe for myself. What was my personal calorie total?|سكبت لحالي شوي من خلطة الوصفة. قديش مجموع السعرات يلي طلعلي؟
+test|outside|Compare the costs of renting a car and travelling by bus.|قارنلي تكلفة استئجار سيارة مع ركوب الباص.
