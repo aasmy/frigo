@@ -520,6 +520,48 @@ void main() {
     },
   );
 
+  test('paired nutrients share a source and follow weight changes', () async {
+    await setup();
+    await chat.send('كم بروتين ودهون في ١٠٠ غ مانغا؟');
+    expect(last().text, contains('0.82 غ'));
+    expect(last().text, contains('0.38 غ'));
+    expect('USDA FDC'.allMatches(last().text), hasLength(1));
+    await chat.send('طيب ٢٠٠ غ؟');
+    expect(last().text, contains('1.64 غ'));
+    expect(last().text, contains('0.76 غ'));
+    await chat.send('Calories and protein in 100g apple');
+    expect(last().text, contains('52 kcal'));
+    expect(last().text, contains('0.26 g'));
+    await chat.send('¿Calorías y grasas en 100 g de manzana?');
+    expect(last().text, contains('52 kcal'));
+    expect(last().text, contains('0.17 g'));
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
+  test(
+    'missing nutrient data never returns a partial nutrition answer',
+    () async {
+      await setup();
+      for (final question in [
+        'Fiber in 100 g of apple',
+        'How much protein and sodium are in 100 g of apple?',
+        'كم ألياف في ١٠٠ غ مانغا؟',
+        '¿Fibra en 150 g de manzana?',
+        'And calcium?',
+      ]) {
+        await chat.send('Calories in 100g apple');
+        await chat.send(question);
+        expect(last().local, isTrue, reason: question);
+        expect(last().portion, isNull);
+        expect(last().text, isNot(contains('USDA')));
+        expect(last().text, isNot(contains('5000')));
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('offline chat spends nothing', () async {
     await setup(online: false);
     await chat.send('Dinner?');
