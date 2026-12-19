@@ -128,6 +128,24 @@ void main() {
     expect(rows.map((r) => r.unit), ['g', 'L', 'g', 'g', 'L']);
   });
 
+  test('salmon keeps the cut or preparation printed on the receipt', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'SALMON 500G 7.00',
+      'SALMON STEAK 1KG 14.00',
+      'SALMON FILLET 7.50',
+      'SMOKED SALMON 80G 3.50',
+      'FILETE DE SALMÓN 7.50',
+      'سلمون مدخن 3.50',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.normalizedName), [
+      'Salmon', 'Salmon Steak', 'Salmon Fillet', 'Smoked Salmon',
+      'Salmon Fillet', 'سلمون مدخن',
+    ]);
+    expect(rows.every((r) => r.effectiveStorage == StorageLocation.fridge), isTrue);
+  });
+
   test('word order separates a chocolate bar from a milk drink', () async {
     final read = await ai.parseReceipt(ocrText: [
       'GROCERY',

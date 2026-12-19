@@ -335,6 +335,9 @@ const _plainNames = <String, List<String>>{
   'bananas': ['plátanos', 'موز', 'banana', 'plátano', 'الموز', 'موزة'],
   'apples': ['manzanas', 'تفاح', 'apple', 'manzana', 'التفاح', 'تفاحة'],
   'salmon': ['salmón', 'سلمون', 'سمك السلمون', 'السلمون', 'سمك سلمون'],
+  'salmon fillet': ['salmon fillets', 'filete de salmón', 'فيليه سلمون'],
+  'salmon steak': ['salmon steaks', 'rodaja de salmón', 'شريحة سلمون'],
+  'smoked salmon': ['salmón ahumado', 'سلمون مدخن'],
   'chicken': ['pollo', 'دجاج', 'الدجاج'],
   'yogurt': ['yoghurt', 'yogur', 'زبادي', 'الزبادي'],
 };
@@ -449,8 +452,6 @@ const _translatedProducts = <String, String>{
   'tomate roma': 'tomatoes',
   'tomates roma': 'tomatoes',
   'طماطم روما': 'tomatoes',
-  'filete de salmon': 'salmon',
-  'فيليه سلمون': 'salmon',
 };
 
 // One-way matches. Plain bread cannot stand in for a whole wheat loaf.
@@ -468,7 +469,7 @@ const _supplies = <String, String>{
   'roma tomato': 'tomatoes',
   'roma tomatoes': 'tomatoes',
   'salmon fillet': 'salmon',
-  'salmon fillets': 'salmon',
+  'salmon steak': 'salmon',
   'wheat bread': 'bread',
   'white bread': 'bread',
 };
@@ -494,6 +495,9 @@ String? freshProteinKey(String name) {
     'fish fillet' ||
     'tuna' ||
     'tuna steak' ||
+    'salmon' ||
+    'salmon fillet' ||
+    'salmon steak' ||
     'cod' => key,
     _ => null,
   };
