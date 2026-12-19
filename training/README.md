@@ -837,3 +837,18 @@ between the supplied and hidden variants. The distractor record remains
 visible in both. Check the ID, amount and paired response separately.
 Digits when a field is hidden are review flags, including any echoed ID.
 No claim is made about pretraining overlap or general nutrition accuracy.
+
+Verify the adapted comparison against the existing independent revision
+report before loading weights. The check reads local files and hashes all
+base artifacts. It writes a verification report without generation.
+
+```
+python -B training/adapter_revision.py RUN BASE COURSE REVISION_DIRECTORY NEW_REPORT --check-only
+```
+
+When the GPU is available, omit the flag and pass a new directory instead
+of the report path. The evaluator requires at least 5 GiB free on the GPU
+before loading and checks power, system memory and temperature before
+each answer. One prompt at a time, greedy decoding, identical conversation
+text, stop limit and grading. The two tokenizers and base training histories
+differ. Use the result only as a comparison on those prompts.
