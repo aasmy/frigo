@@ -797,3 +797,18 @@ requires each answer to have lower loss in its own context than in the
 other context. Mean gain averages those two changes. Read the actual
 generation counts separately. The probe gives the candidate both possible
 answers and has no role in choosing a reply in the app.
+
+Build additional bilingual instruction practice from the fictional
+inventory cards in the inventory-extended course.
+
+```
+python -B training/notebook_course.py INVENTORY_COURSE VOCAB NEW_DIRECTORY
+```
+
+Each pair changes one shopping decision, stock update or recorded weight.
+The questions ask for an item or a recorded quantity. They never prescribe
+a serving. A second pass reads the visible notes to recover each expected
+answer and checks both languages. The new evaluation prompts supply
+exclusions only. Keep the original validation, test and blind files
+unchanged. Building the data does not make a new source eligible for
+fitting. Check source eligibility and inspect examples first.
