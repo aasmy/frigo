@@ -167,6 +167,21 @@ void main() {
     expect(items.last.normalizedName.toLowerCase(), 'canned tuna');
   });
 
+  test('receipt edits do not assign cold dates to pantry meat', () async {
+    await setup();
+    await scan.start(ScanSource.demo);
+    final rows = (state() as ScanReview).draft.items;
+    final row = rows.firstWhere((i) => i.normalizedName == 'Chicken Breast');
+    scan.updateItem(row.copyWith(storageLocation: StorageLocation.pantry));
+    await scan.confirm();
+    final saved = container
+        .read(inventoryProvider)
+        .firstWhere((i) => i.displayName == row.normalizedName);
+    expect(saved.storageLocation, StorageLocation.pantry);
+    expect(saved.trackedDate, isNull);
+    expect(saved.status, FreshnessStatus.unknown);
+  });
+
   test('a cancelled picker does not spend an allowance', () async {
     await setup(picker: (_) async => null);
     await scan.start(ScanSource.camera);

@@ -136,7 +136,7 @@ class InventoryItem {
     String? unit,
     StorageLocation? storageLocation,
     DateTime? purchaseDate,
-    DateTime? estimatedExpirationDate,
+    Object? estimatedExpirationDate = _sentinel,
     Object? packageDate = _sentinel,
     Object? manualStatus = _sentinel,
     Object? receiptId = _sentinel,
@@ -155,7 +155,9 @@ class InventoryItem {
       unit: unit ?? this.unit,
       storageLocation: storageLocation ?? this.storageLocation,
       purchaseDate: purchaseDate ?? this.purchaseDate,
-      estimatedExpirationDate: estimatedExpirationDate ?? this.estimatedExpirationDate,
+      estimatedExpirationDate: estimatedExpirationDate == _sentinel
+          ? this.estimatedExpirationDate
+          : estimatedExpirationDate as DateTime?,
       packageDate: packageDate == _sentinel
           ? this.packageDate
           : packageDate as DateTime?,

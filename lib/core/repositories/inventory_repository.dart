@@ -143,7 +143,10 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
     final additions = <InventoryItem>[];
 
     for (final row in rows) {
-      final estimate = await _estimateFor(ai, row, receipt.purchaseDate);
+      final estimate =
+          ExpirationEstimator.unchilledMeat(row.category, row.effectiveStorage)
+          ? null
+          : await _estimateFor(ai, row, receipt.purchaseDate);
       additions.add(
         InventoryItem(
           id: _uuid.v4(),
@@ -155,10 +158,12 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
           storageLocation: row.effectiveStorage,
           purchaseDate: receipt.purchaseDate,
           packageDate: row.packageDate,
-          estimatedExpirationDate: ExpirationEstimator.expirationDate(
-            purchaseDate: receipt.purchaseDate,
-            estimatedDays: estimate,
-          ),
+          estimatedExpirationDate: estimate == null
+              ? null
+              : ExpirationEstimator.expirationDate(
+                  purchaseDate: receipt.purchaseDate,
+                  estimatedDays: estimate,
+                ),
           receiptId: receipt.id,
           imageUrl: ImageResolver.instance.quick(row.normalizedName),
           manualStatus: row.effectiveStorage == StorageLocation.freezer

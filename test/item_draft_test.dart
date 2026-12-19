@@ -353,7 +353,7 @@ void main() {
         );
         expect(scan.estimatedDays, 2);
         draft.chosenStorage = StorageLocation.pantry;
-        expect(draft.estimate(now), now);
+        expect(draft.estimate(now), isNull);
       }
       final receipt = await service.parseReceipt(
         ocrText: 'GROCERY\nCARNE MOLIDA 3.50\nMINCED BEEF 4.50\nTOTAL 8.00',
@@ -368,6 +368,49 @@ void main() {
       );
     },
   );
+
+  test('room temperature meat has no automatic date, even on edit', () async {
+    final service = MockAiService(latency: Duration.zero);
+    final now = DateTime(2026, 12, 19);
+    for (final name in ['Chicken thighs', 'Pechuga de pollo', 'سلمون']) {
+      final draft = ItemDraft(null)..rename(name);
+      final old = InventoryItem(
+        id: 'cold',
+        name: name,
+        category: draft.category,
+        storageLocation: StorageLocation.fridge,
+        quantity: 1,
+        unit: draft.unit,
+        purchaseDate: now,
+        estimatedExpirationDate: draft.estimate(now),
+      );
+      expect(old.trackedDate, isNotNull);
+      for (final location in [
+        StorageLocation.pantry,
+        StorageLocation.counter,
+      ]) {
+        final edit = ItemDraft(old)..chosenStorage = location;
+        expect(edit.unchilledMeat, isTrue, reason: name);
+        expect(edit.estimate(now), isNull);
+        final moved = old.copyWith(
+          storageLocation: location,
+          estimatedExpirationDate: edit.estimate(now),
+        );
+        expect(InventoryItem.fromJson(moved.toJson()).trackedDate, isNull);
+        expect(old.copyWith(quantity: 2).trackedDate, old.trackedDate);
+        expect(
+          (await service.estimateShelfLife(
+            productName: name,
+            category: draft.category,
+            purchaseDate: now,
+            storage: location,
+          )).estimatedDays,
+          0,
+        );
+      }
+    }
+    expect((ItemDraft(null)..rename('Canned tuna')).estimate(now), isNotNull);
+  });
 
   test('fresh fish and explicitly canned tuna get distinct storage', () async {
     final service = MockAiService(latency: Duration.zero);

@@ -538,7 +538,14 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                               style: text.bodyMedium,
                             )
                           else ...[
-                            if (_packageDate != null)
+                            if (draft.unchilledMeat)
+                              Text(
+                                context.strings.keepMeatCold,
+                                style: text.bodyMedium?.copyWith(
+                                  color: AppColors.clay,
+                                ),
+                              )
+                            else if (_packageDate != null)
                               Text(
                                 context.strings.packageDate,
                                 style: text.labelMedium,

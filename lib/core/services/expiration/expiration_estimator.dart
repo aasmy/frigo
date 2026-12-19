@@ -12,6 +12,12 @@ import 'cooked_rice.dart';
 class ExpirationEstimator {
   const ExpirationEstimator._();
 
+  // Calendar dates cannot express the short room-temperature limit.
+  // https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety
+  static bool unchilledMeat(FoodCategory category, StorageLocation storage) =>
+      category == FoodCategory.meat &&
+      (storage == StorageLocation.pantry || storage == StorageLocation.counter);
+
   static ShelfLifeEstimate estimate({
     required String name,
     required FoodCategory category,
@@ -27,7 +33,7 @@ class ExpirationEstimator {
       );
     }
 
-    if (freshProteinKey(name) != null) {
+    if (unchilledMeat(category, storage) || freshProteinKey(name) != null) {
       // https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts
       return ShelfLifeEstimate(
         estimatedDays: storage == StorageLocation.fridge ? 2 : 0,

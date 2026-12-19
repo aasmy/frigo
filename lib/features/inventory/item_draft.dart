@@ -91,7 +91,11 @@ class ItemDraft {
     return value != null && value.isFinite ? value : null;
   }
 
+  bool get unchilledMeat =>
+      ExpirationEstimator.unchilledMeat(category, storage);
+
   DateTime? estimate(DateTime now) {
+    if (unchilledMeat) return null;
     if (sameFood &&
         original!.category == category &&
         original!.storageLocation == storage) {

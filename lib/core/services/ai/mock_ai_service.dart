@@ -130,7 +130,8 @@ class MockAiService implements AiService {
 
     // Prefer a knowledge-base match for the specific item.
     final lookup = groceryLookupName(productName);
-    if (category == FoodCategory.produce ||
+    if (ExpirationEstimator.unchilledMeat(category, storage) ||
+        category == FoodCategory.produce ||
         freshProteinKey(lookup) != null ||
         lookup == 'cooked rice' ||
         plantDrink(lookup) != null ||
@@ -166,8 +167,7 @@ class MockAiService implements AiService {
       confidence = EstimateConfidence.low;
     }
 
-    if (storage == StorageLocation.pantry &&
-        (category == FoodCategory.dairy || category == FoodCategory.meat)) {
+    if (storage == StorageLocation.pantry && category == FoodCategory.dairy) {
       days = 1;
       notes = 'This really belongs in the fridge.';
     }
