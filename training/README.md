@@ -558,3 +558,13 @@ of the alternative in history pairs. These are lexical diagnostics only.
 An explanation rejecting a topping can still mention it. A fluent but
 contradictory sentence can include every required field. Review the full
 replies independently and keep the original strict score unchanged.
+
+Audit a full answer course against the verified independent vocabulary.
+Counts are per pass through the data. Supervised tokens include the end
+marker. The rest are masked context. Repeated reference answers and repeated
+user requests are counted separately. Overlap is exact after normalization,
+so paraphrases can pass it.
+
+```
+python -B training/course_audit.py COURSE VOCABULARY NEW_REPORT
+```
