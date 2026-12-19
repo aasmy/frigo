@@ -494,3 +494,19 @@ the two different references exactly. Identical normalized replies are
 reported separately. Inspect unexpected numbers and copies of the whole
 prompt. Paraphrases can miss the exact criterion, so keep manual review
 separate. Never infer general reliability from these narrow measures.
+
+
+## Independent paired request check
+
+```
+python -B training/paired_requests.py LOCAL_SOURCE NEW_PAIRED_REQUESTS
+```
+
+Use a private manifest for the English and Saudi Arabic training, validation
+and test archives. Preserve the source citation, license and publisher card.
+Include file name, source URL, revision, byte count, license and SHA256
+for all nine files. Pair on the original numeric prompt ID. Reserve test,
+then validation, then training. A collision in either language excludes the
+later pair. Only the two text fields, prompt ID and intent enter a derived
+record. This task covers recipe requests, takeaway orders, takeaway queries
+and coffee machine controls. It cannot establish the accuracy of an answer.
