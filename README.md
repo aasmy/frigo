@@ -337,15 +337,14 @@ With a hosted provider selected, the same prompts and the text field start a
 conversation. Each turn includes the current inventory, food preferences,
 shopping list and recent meals along with the conversation history.
 
-### Shopping list
+### Dinner and shopping on Home
 
-- Reachable from the **Kitchen header cart icon** (with a to-buy badge) and a
-  **Home card** — not just buried in Profile.
-- **Smart "Suggested for you"** section (`ShoppingSuggestionEngine` via
-  `shoppingSuggestionsProvider`): staples you've run out of, staples running low,
-  and perishables that are past their best — each with a one-line reason and a
-  one-tap Add. Recipe-missing ingredients still land in a separate "From recipes"
-  section.
+- Tap **Another idea** to cycle through up to four matching meals. Tap the
+  picture to open the current recipe and add any missing ingredients.
+- The shopping bag counts unchecked items. The shopping preview shows the
+  first two names, or suggestions when there is nothing left to buy.
+- Open the list for quantities and reasons behind suggestions, including
+  repeat purchases, low stock and food approaching its freshness date.
 
 ### Persistence
 

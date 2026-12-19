@@ -6,6 +6,7 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import '../../core/models/enums.dart';
 import '../../core/models/inventory_item.dart';
+import '../../core/models/recipe.dart';
 import '../../core/repositories/inventory_repository.dart';
 import '../../core/repositories/preferences_repository.dart';
 import '../../core/repositories/recipe_repository.dart';
@@ -158,38 +159,103 @@ class HomeScreen extends ConsumerWidget {
                           if (recipes.isEmpty) {
                             return Text(strings.recipeHint);
                           }
-                          final recipe = recipes.first;
-                          return RecipeHeroCard(
-                            recipe: recipe,
-                            onTap: () => context.push(
-                              Routes.recipeDetails(recipe.id),
-                              extra: recipe,
-                            ),
-                          );
+                          return _Tonight(recipes.take(4).toList());
                         },
                       ),
                 ),
                 const SizedBox(height: 24),
                 _KitchenSummary(items: inventory),
                 const SizedBox(height: 10),
-                Padding(
-                  padding: _margin,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    onTap: () => context.push(Routes.shoppingList),
-                    title: Text(strings.shoppingList),
-                    subtitle: Text(
-                      need == 0 ? strings.nextTrip : strings.needToBuy(need),
-                    ),
-                    leading: const Icon(CupertinoIcons.bag),
-                    trailing: const Icon(Icons.arrow_forward_rounded),
-                  ),
-                ),
+                const Padding(padding: _margin, child: _ShoppingPreview()),
               ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Tonight extends StatefulWidget {
+  const _Tonight(this.recipes);
+  final List<Recipe> recipes;
+
+  @override
+  State<_Tonight> createState() => _TonightState();
+}
+
+class _TonightState extends State<_Tonight> {
+  String? _selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final recipes = widget.recipes;
+    final current = recipes.indexWhere((r) => r.id == _selected);
+    final index = current < 0 ? 0 : current;
+    final recipe = recipes[index];
+    return Stack(
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: SwapFade(
+            child: RecipeHeroCard(
+              key: ValueKey(recipe.id),
+              recipe: recipe,
+              onTap: () =>
+                  context.push(Routes.recipeDetails(recipe.id), extra: recipe),
+            ),
+          ),
+        ),
+        if (recipes.length > 1)
+          PositionedDirectional(
+            top: 10,
+            end: 12,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                backgroundColor: AppColors.background,
+                foregroundColor: AppColors.ink,
+                textStyle: Theme.of(context).textTheme.labelMedium,
+              ),
+              onPressed: () => setState(() {
+                _selected = recipes[(index + 1) % recipes.length].id;
+              }),
+              icon: const Icon(CupertinoIcons.shuffle, size: 18),
+              label: Text(context.strings.anotherDinner),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ShoppingPreview extends ConsumerWidget {
+  const _ShoppingPreview();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = context.strings;
+    final needs = ref.watch(openShoppingItemsProvider);
+    final names = needs.isEmpty
+        ? ref.watch(shoppingIdeasProvider)
+        : needs.map((i) => i.name);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      onTap: () => context.push(Routes.shoppingList),
+      title: Text(strings.shoppingList),
+      subtitle: Text(
+        names.isEmpty
+            ? strings.nextTrip
+            : [
+                needs.isEmpty
+                    ? strings.worthChecking.replaceAll('\n', ' ')
+                    : strings.needToBuy(needs.length),
+                ...names.take(2).map(strings.productName),
+              ].join(' · '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      leading: const Icon(CupertinoIcons.bag),
+      trailing: const Icon(Icons.arrow_forward_rounded),
     );
   }
 }
