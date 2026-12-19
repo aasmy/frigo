@@ -1,5 +1,6 @@
 import '../../models/enums.dart';
 import '../../models/shelf_life_estimate.dart';
+import '../ai/food_knowledge_base.dart';
 import '../recipes/ingredients.dart';
 
 /// Pure, synchronous shelf-life fallback.
@@ -13,6 +14,7 @@ class ExpirationEstimator {
     required String name,
     required FoodCategory category,
     required StorageLocation storage,
+    bool opened = false,
   }) {
     if (storage == StorageLocation.freezer) {
       return const ShelfLifeEstimate(
@@ -36,7 +38,18 @@ class ExpirationEstimator {
     };
 
     if (n.contains('egg')) days = 28;
-    if (n.contains('milk')) days = 8;
+    if (suppliedIngredients(n).contains('milk')) {
+      final cold = storage == StorageLocation.fridge;
+      return ShelfLifeEstimate(
+        estimatedDays: cold
+            ? (opened ? 5 : FoodKnowledgeBase.refrigeratedMilkDays)
+            : 0,
+        confidence: EstimateConfidence.low,
+        notes: cold ? '' : 'Fresh milk needs refrigeration.',
+      );
+    } else if (n.contains('milk')) {
+      days = 8;
+    }
     if (n.contains('yogurt')) days = 12;
     if (n.contains('banana')) days = storage == StorageLocation.counter ? 5 : 7;
     if (n.contains('avocado')) days = storage == StorageLocation.fridge ? 5 : 3;
@@ -60,6 +73,6 @@ class ExpirationEstimator {
   }) => DateTime(
     purchaseDate.year,
     purchaseDate.month,
-    purchaseDate.day,
-  ).add(Duration(days: estimatedDays));
+    purchaseDate.day + estimatedDays,
+  );
 }

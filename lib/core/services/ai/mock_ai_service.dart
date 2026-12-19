@@ -8,6 +8,7 @@ import '../../models/receipt.dart';
 import '../../models/recipe.dart';
 import '../../models/shelf_life_estimate.dart';
 import '../../models/user_preferences.dart';
+import '../expiration/expiration_estimator.dart';
 import '../recipes/ingredients.dart';
 import '../recipes/recipe_api_service.dart';
 import 'ai_service.dart';
@@ -124,6 +125,14 @@ class MockAiService implements AiService {
 
     // Prefer a knowledge-base match for the specific item.
     final lookup = groceryLookupName(productName);
+    if (suppliedIngredients(lookup).contains('milk')) {
+      return ExpirationEstimator.estimate(
+        name: productName,
+        category: category,
+        storage: storage,
+        opened: opened,
+      );
+    }
     final expanded = ReceiptTextTools.expand(ReceiptTextTools.tokenize(lookup));
     final match = FoodKnowledgeBase.recognise(expanded);
 

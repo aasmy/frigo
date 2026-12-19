@@ -36,6 +36,10 @@ class FoodMatch {
 class FoodKnowledgeBase {
   const FoodKnowledgeBase._();
 
+  // Refrigerator estimate for fresh milk. See the milk and dairy table at
+  // https://food.unl.edu/free-resource/food-storage/
+  static const refrigeratedMilkDays = 7;
+
   static FoodMatch? recognise(List<String> expandedTokens) {
     if (expandedTokens.isEmpty) return null;
     final tokens = expandedTokens.toSet();
@@ -138,10 +142,10 @@ class FoodKnowledgeBase {
         720, ['canned tuna', 'tuna']),
 
     // ---- Dairy & eggs ----
-    FoodEntry('2% Milk', FoodCategory.dairy, 'L', StorageLocation.fridge, 9,
-        ['milk']),
-    FoodEntry('Whole Milk', FoodCategory.dairy, 'L', StorageLocation.fridge, 9,
-        ['whole milk', 'homo milk']),
+    FoodEntry('2% Milk', FoodCategory.dairy, 'L', StorageLocation.fridge,
+        refrigeratedMilkDays, ['milk']),
+    FoodEntry('Whole Milk', FoodCategory.dairy, 'L', StorageLocation.fridge,
+        refrigeratedMilkDays, ['whole milk', 'homo milk']),
     FoodEntry('Almond Milk', FoodCategory.dairy, 'L', StorageLocation.fridge, 10,
         ['almond milk', 'oat milk', 'soy milk']),
     FoodEntry('Large Eggs', FoodCategory.dairy, 'piece', StorageLocation.fridge,

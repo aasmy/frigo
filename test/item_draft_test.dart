@@ -4,6 +4,7 @@ import 'package:pantry_ai/l10n/strings.dart';
 import 'package:pantry_ai/core/models/enums.dart';
 import 'package:pantry_ai/core/models/inventory_item.dart';
 import 'package:pantry_ai/core/services/ai/mock_ai_service.dart';
+import 'package:pantry_ai/core/services/expiration/expiration_estimator.dart';
 import 'package:pantry_ai/core/services/notifications/notification_service.dart';
 import 'package:pantry_ai/core/utils/formatting.dart';
 import 'package:pantry_ai/features/inventory/item_draft.dart';
@@ -133,6 +134,73 @@ void main() {
     }
   });
 
+  test('a new refrigerated milk entry has the same date as a scan', () async {
+    final service = MockAiService(latency: Duration.zero);
+    final date = DateTime(2026, 12, 27, 18);
+    for (final name in ['Milk', '2% Milk', 'Whole milk', 'Leche', 'حليب']) {
+      final draft = ItemDraft(null)..rename(name);
+      final scan = await service.estimateShelfLife(
+        productName: name,
+        category: draft.category,
+        storage: draft.storage,
+        purchaseDate: date,
+      );
+      expect(scan.estimatedDays, 7, reason: name);
+      expect(draft.estimate(date), DateTime(2027, 1, 3), reason: name);
+    }
+  });
+  test('room temperature milk never gets the refrigerator estimate', () async {
+    final service = MockAiService(latency: Duration.zero);
+    final date = DateTime(2026, 1, 1);
+    for (final location in [StorageLocation.pantry, StorageLocation.counter]) {
+      final draft = ItemDraft(null)
+        ..rename('Milk')
+        ..chosenStorage = location;
+      expect(draft.estimate(date), date);
+      final scan = await service.estimateShelfLife(
+        productName: draft.name,
+        category: draft.category,
+        storage: location,
+        purchaseDate: date,
+      );
+      expect(scan.estimatedDays, 0);
+    }
+  });
+
+  test('a saved date survives a quantity edit when defaults change', () {
+    final old = InventoryItem(
+      id: 'old',
+      name: 'Milk',
+      category: FoodCategory.dairy,
+      quantity: 1,
+      unit: 'L',
+      storageLocation: StorageLocation.fridge,
+      purchaseDate: DateTime(2026),
+      estimatedExpirationDate: DateTime(2026, 1, 10),
+    );
+    expect(
+      ItemDraft(old).estimate(DateTime(2026, 1, 2)),
+      old.estimatedExpirationDate,
+    );
+  });
+  test(
+    'estimates use local calendar dates through leap days and clock changes',
+    () {
+      for (final start in [
+        DateTime(2028, 2, 27),
+        DateTime(2026, 3, 7),
+        DateTime(2026, 10, 24),
+        DateTime(2026, 10, 31),
+      ]) {
+        final date = ExpirationEstimator.expirationDate(
+          purchaseDate: start,
+          estimatedDays: 2,
+        );
+        expect(date, DateTime(start.year, start.month, start.day + 2));
+      }
+    },
+  );
+
   test('manual choices survive later name changes', () {
     final draft = ItemDraft(null)
       ..chosenUnit = 'jar'
@@ -162,7 +230,7 @@ void main() {
       final today = DateTime(2026, 1, 3);
       expect(draft.estimate(today), frozen.estimatedExpirationDate);
       draft.chosenStorage = StorageLocation.fridge;
-      expect(draft.estimate(today), DateTime(2026, 1, 9));
+      expect(draft.estimate(today), DateTime(2026, 1, 8));
     },
   );
   test(
