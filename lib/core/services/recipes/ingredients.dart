@@ -2,7 +2,7 @@ import '../../utils/search_key.dart';
 
 // Each phrase refers to one ingredient. Keep the grocery's own name for
 // display, shopping and image lookups.
-const _names = <String, List<String>>{
+const _plainNames = <String, List<String>>{
   'olives': ['olive', 'aceituna', 'aceitunas', 'زيتون', 'الزيتون'],
   'mushrooms': [
     'mushroom',
@@ -56,38 +56,8 @@ const _names = <String, List<String>>{
     'paltas',
     'الأفوكادو',
   ],
-  'rice': [
-    'white rice',
-    'brown rice',
-    'basmati rice',
-    'jasmine rice',
-    'arroz blanco',
-    'arroz integral',
-    'أرز بسمتي',
-    'رز بسمتي',
-    'أرز أبيض',
-    'arroz',
-    'أرز',
-    'رز',
-    'الأرز',
-  ],
-  'onion': [
-    'yellow onions',
-    'yellow onion',
-    'red onions',
-    'red onion',
-    'white onion',
-    'cebolla roja',
-    'cebolla amarilla',
-    'بصل أحمر',
-    'بصل أبيض',
-    'cebolla',
-    'بصل',
-    'onions',
-    'cebollas',
-    'البصل',
-    'بصلة',
-  ],
+  'rice': ['arroz', 'أرز', 'رز', 'الأرز'],
+  'onion': ['cebolla', 'بصل', 'onions', 'cebollas', 'البصل', 'بصلة'],
   'garlic': ['ajo', 'ثوم', 'ajos', 'الثوم'],
   'olive oil': ['aceite de oliva', 'زيت زيتون', 'زيت الزيتون'],
   'salt': ['sal', 'ملح', 'الملح'],
@@ -99,32 +69,11 @@ const _names = <String, List<String>>{
     'الفلفل الأسود',
   ],
   'lime': ['lima', 'ليمون أخضر', 'limes', 'limas', 'الليمون الأخضر'],
-  'pasta': [
-    'penne pasta',
-    'penne',
-    'spaghetti',
-    'espaguetis',
-    'سباغيتي',
-    'معكرونة',
-    'مكرونة',
-    'المعكرونة',
-    'المكرونة',
-  ],
-  'cheese': [
-    'cheddar cheese',
-    'cheddar',
-    'queso cheddar',
-    'جبن شيدر',
-    'queso',
-    'جبن',
-    'quesos',
-    'جبنة',
-    'الجبن',
-    'الجبنة',
-  ],
+  'pasta': ['معكرونة', 'مكرونة', 'المعكرونة', 'المكرونة'],
+  'cheese': ['queso', 'جبن', 'quesos', 'جبنة', 'الجبن', 'الجبنة'],
   'milk': ['leche', 'حليب', 'الحليب'],
   'eggs': ['huevos', 'بيض', 'egg', 'huevo', 'بيضة', 'البيض'],
-  'spinach': ['baby spinach', 'espinacas', 'سبانخ', 'espinaca', 'السبانخ'],
+  'spinach': ['espinacas', 'سبانخ', 'espinaca', 'السبانخ'],
   'tomatoes': [
     'tomates',
     'طماطم',
@@ -162,6 +111,53 @@ const _names = <String, List<String>>{
   'chicken': ['pollo', 'دجاج', 'الدجاج'],
   'yogurt': ['yoghurt', 'yogur', 'زبادي', 'الزبادي'],
 };
+
+// Varieties can supply the same meal without being interchangeable on a list.
+const _varieties = <String, List<List<String>>>{
+  'rice': [
+    ['white rice', 'arroz blanco', 'أرز أبيض'],
+    ['brown rice', 'arroz integral', 'أرز بني'],
+    ['basmati rice', 'arroz basmati', 'أرز بسمتي', 'رز بسمتي'],
+    ['jasmine rice'],
+  ],
+  'onion': [
+    ['yellow onion', 'yellow onions', 'cebolla amarilla', 'بصل أصفر'],
+    ['red onion', 'red onions', 'cebolla roja', 'بصل أحمر'],
+    ['white onion', 'white onions', 'cebolla blanca', 'بصل أبيض'],
+  ],
+  'pasta': [
+    ['penne', 'penne pasta'],
+    ['spaghetti', 'espaguetis', 'سباغيتي'],
+  ],
+  'cheese': [
+    ['cheddar', 'cheddar cheese', 'queso cheddar', 'جبن شيدر'],
+  ],
+  'spinach': [
+    ['baby spinach', 'espinacas baby'],
+  ],
+};
+
+final _names = {
+  for (final entry in _plainNames.entries)
+    entry.key: [
+      ...entry.value,
+      for (final group in _varieties[entry.key] ?? const <List<String>>[])
+        ...group,
+    ],
+};
+
+final _shoppingNames = {
+  for (final entry in _plainNames.entries)
+    for (final name in entry.value) kitchenSearchKey(name): entry.key,
+  for (final groups in _varieties.values)
+    for (final group in groups)
+      for (final name in group) kitchenSearchKey(name): group.first,
+};
+
+String shoppingKey(String name) {
+  final folded = kitchenSearchKey(name).replaceAll(RegExp(r'\s+'), ' ');
+  return _shoppingNames[folded] ?? folded;
+}
 
 final _aliases = {
   for (final entry in _names.entries)

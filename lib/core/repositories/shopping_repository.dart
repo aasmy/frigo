@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../models/shopping_list_item.dart';
 import '../providers/service_providers.dart';
 import '../services/local_store.dart';
+import '../services/recipes/ingredients.dart';
 import '../services/shopping/shopping_suggestions.dart';
 import 'inventory_repository.dart';
 import 'receipt_repository.dart';
@@ -28,9 +29,10 @@ class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
     );
   }
 
-  ShoppingListItem? _existing(String name) => state.firstWhereOrNull(
-    (e) => e.name.toLowerCase().trim() == name.toLowerCase().trim(),
-  );
+  ShoppingListItem? _existing(String name) {
+    final key = shoppingKey(name);
+    return state.firstWhereOrNull((item) => shoppingKey(item.name) == key);
+  }
 
   bool addNeed(String name, {double? quantity, String? unit}) {
     if (name.trim().isEmpty) return false;

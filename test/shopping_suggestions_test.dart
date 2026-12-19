@@ -47,6 +47,69 @@ void main() {
       expect(container.read(shoppingListProvider).single.completed, isFalse);
     },
   );
+  test(
+    'translated shopping needs reuse the first label and reopen once',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = LocalStore(await SharedPreferences.getInstance());
+      final container = ProviderContainer(
+        overrides: [localStoreProvider.overrideWithValue(store)],
+      );
+      addTearDown(container.dispose);
+      final list = container.read(shoppingListProvider.notifier);
+      expect(list.addNeed('Milk'), isTrue);
+      expect(list.addNeed('حَلِيب'), isFalse);
+      final original = container.read(shoppingListProvider).single;
+      list.toggleComplete(original.id);
+      expect(list.addNeed('Leche'), isTrue);
+      final reopened = container.read(shoppingListProvider).single;
+      expect(reopened.id, original.id);
+      expect(reopened.name, 'Milk');
+      expect(reopened.completed, isFalse);
+      for (final name in [
+        'Almond Milk',
+        '2% Milk',
+        'Brown Rice',
+        'White rice',
+        'Red onion',
+        'Yellow onions',
+        'Spaghetti',
+        'Penne',
+      ]) {
+        expect(list.addNeed(name), isTrue, reason: name);
+      }
+      for (final name in [
+        'arroz   integral',
+        'بصل أحمر',
+        'Espaguetis',
+        'Penne pasta',
+      ]) {
+        expect(list.addNeed(name), isFalse, reason: name);
+      }
+    },
+  );
+
+  test('suggestions skip listed translations and count equivalent batches', () {
+    final garlic = DemoData.inventory().firstWhere((i) => i.name == 'Garlic');
+    expect(
+      ShoppingSuggestionEngine.compute(
+        inventory: [garlic],
+        alreadyListed: {'Ajo'},
+      ),
+      isEmpty,
+    );
+    expect(
+      ShoppingSuggestionEngine.compute(
+        inventory: [
+          garlic,
+          garlic.copyWith(normalizedName: 'ثوم'),
+        ],
+        alreadyListed: {},
+      ),
+      isEmpty,
+    );
+  });
+
   test('an empty kitchen does not imply a list of missing staples', () {
     final suggestions = ShoppingSuggestionEngine.compute(
       inventory: const [],

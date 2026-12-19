@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 import '../../models/enums.dart';
 import '../../models/inventory_item.dart';
 import '../../models/receipt.dart';
+import '../recipes/ingredients.dart';
 
 class ShoppingSuggestion {
   const ShoppingSuggestion(this.name, this.reason);
@@ -50,9 +51,6 @@ class ShoppingSuggestionEngine {
     'slices',
   };
 
-  static String _key(String name) =>
-      name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
-
   static List<ShoppingSuggestion> compute({
     required List<InventoryItem> inventory,
     required Set<String> alreadyListed,
@@ -60,13 +58,13 @@ class ShoppingSuggestionEngine {
     DateTime? now,
   }) {
     if (inventory.isEmpty) return const [];
-    final seen = alreadyListed.map(_key).toSet();
-    final stock = groupBy(inventory, (i) => _key(i.displayName));
+    final seen = alreadyListed.map(shoppingKey).toSet();
+    final stock = groupBy(inventory, (i) => shoppingKey(i.displayName));
     final suggestions = <ShoppingSuggestion>[];
     void add(String name, ShoppingReason reason) {
       if (suggestions.length < limit &&
           name.trim().isNotEmpty &&
-          seen.add(_key(name))) {
+          seen.add(shoppingKey(name))) {
         suggestions.add(ShoppingSuggestion(name.trim(), reason));
       }
     }
@@ -86,7 +84,7 @@ class ShoppingSuggestionEngine {
       if (bought > today || today - bought > 190) continue;
       for (final row in receipt.items) {
         if (!row.included || !row.isFood) continue;
-        final key = _key(row.normalizedName);
+        final key = shoppingKey(row.normalizedName);
         if (stock.containsKey(key) || seen.contains(key)) continue;
         (trips[key] ??= {}).add(bought);
         names[key] = row.normalizedName;
@@ -122,7 +120,8 @@ class ShoppingSuggestionEngine {
           days != null &&
           item.quantity <= 1) {
         add(item.displayName, UseSoon(item, days));
-      } else if (item.quantity <= 1 && _singleUnits.contains(_key(item.unit))) {
+      } else if (item.quantity <= 1 &&
+          _singleUnits.contains(item.unit.trim().toLowerCase())) {
         add(item.displayName, LowStock(item));
       }
     }
