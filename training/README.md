@@ -812,3 +812,14 @@ answer and checks both languages. The new evaluation prompts supply
 exclusions only. Keep the original validation, test and blind files
 unchanged. Building the data does not make a new source eligible for
 fitting. Check source eligibility and inspect examples first.
+
+Reproduce and audit the fictional notebook extension independently.
+
+```
+python -B training/notebook_audit.py INVENTORY_COURSE NOTEBOOK_COURSE NEW_REPORT
+```
+
+The report includes the ordinary instruction screen as recorded at audit
+time. A reproduced batch can still be ineligible. Never treat the presence
+of this report as permission to bypass the fitting screen. If examples
+change, inspect the source and review the new batch separately.
