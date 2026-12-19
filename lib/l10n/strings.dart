@@ -154,12 +154,15 @@ extension InventoryLabels on AppLocalizations {
   }
 
   String quantityLabel(double value, String unit) {
-    if (localeName == 'en' || unit.isEmpty) return Fmt.quantity(value, unit);
     final amount = amountLabel(value);
-    final label = unitName(unit);
-    if (const {'g', 'kg', 'mL', 'L', 'oz', 'lb'}.contains(unit)) {
-      return '$amount $label';
+    if (unit.isEmpty) return amount;
+    if (const {'g', 'kg', 'mL', 'L', 'oz', 'lb'}.contains(unit) || value == 1) {
+      return '$amount ${unitName(unit)}';
     }
-    return '$amount × $label';
+    if (value == 2) return twoUnits(unit);
+    final arabic = localeName == 'ar';
+    final few = value % 1 == 0 && value % 100 >= 3 && value % 100 <= 10;
+    final label = arabic && !few ? unitName(unit) : pluralUnit(unit);
+    return '$amount $label';
   }
 }

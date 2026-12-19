@@ -495,5 +495,7 @@
   "askPlan": "اقترح وجبات عشاء لثلاثة أيام",
   "waitingForReply": "بانتظار الرد…",
   "chatUnavailable": "المحادثة غير متاحة في وضع المعالجة على الجهاز.",
-  "chatFailure": "تعذّر الحصول على رد. أعد المحاولة بعد قليل. لم يُخصم شيء من رصيدك اليومي."
+  "chatFailure": "تعذّر الحصول على رد. أعد المحاولة بعد قليل. لم يُخصم شيء من رصيدك اليومي.",
+  "pluralUnit": "{unit, select, piece{قطع} dozen{دزينات} bunch{حزم} bag{أكياس} box{علب} can{علب معدنية} jar{مرطبانات} bottle{زجاجات} carton{عبوات كرتونية} pack{عبوات} package{طرود} loaf{أرغفة} bulb{بصلات} head{رؤوس} block{قوالب} tub{علب} stick{أعواد} clove{فصوص} slice{شرائح} cup{أكواب} other{{unit}}}",
+  "twoUnits": "{unit, select, piece{قطعتان} dozen{دزينتان} bunch{حزمتان} bag{كيسان} box{علبتان} can{علبتان معدنيتان} jar{مرطبانان} bottle{زجاجتان} carton{عبوتان كرتونيتان} pack{عبوتان} package{طردان} loaf{رغيفان} bulb{بصلتان} head{رأسان} block{قالبان} tub{علبتان} stick{عودان} clove{فصان} slice{شريحتان} cup{كوبان} other{2 {unit}}}"
 }

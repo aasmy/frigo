@@ -967,5 +967,21 @@
   "askPlan": "Give me a 3-day dinner plan",
   "waitingForReply": "Waiting for a reply…",
   "chatUnavailable": "Chat is unavailable in on-device mode.",
-  "chatFailure": "Couldn’t get a reply. Try again in a moment. Your daily allowance hasn’t changed."
+  "chatFailure": "Couldn’t get a reply. Try again in a moment. Your daily allowance hasn’t changed.",
+  "pluralUnit": "{unit, select, piece{pieces} dozen{dozen} bunch{bunches} bag{bags} box{boxes} can{cans} jar{jars} bottle{bottles} carton{cartons} pack{packs} package{packages} loaf{loaves} bulb{bulbs} head{heads} block{blocks} tub{tubs} stick{sticks} clove{cloves} slice{slices} cup{cups} other{{unit}}}",
+  "@pluralUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "twoUnits": "{unit, select, piece{2 pieces} dozen{2 dozen} bunch{2 bunches} bag{2 bags} box{2 boxes} can{2 cans} jar{2 jars} bottle{2 bottles} carton{2 cartons} pack{2 packs} package{2 packages} loaf{2 loaves} bulb{2 bulbs} head{2 heads} block{2 blocks} tub{2 tubs} stick{2 sticks} clove{2 cloves} slice{2 slices} cup{2 cups} other{2 {unit}}}",
+  "@twoUnits": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  }
 }

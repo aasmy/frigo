@@ -130,6 +130,27 @@ void main() {
       expect(ar.itemCount(2), 'صنفان');
     },
   );
+  test(
+    'grocery counts use local nouns and preserve measured quantities',
+    () async {
+      final en = await AppLocalizations.delegate.load(const Locale('en'));
+      final es = await AppLocalizations.delegate.load(const Locale('es'));
+      final ar = await AppLocalizations.delegate.load(const Locale('ar'));
+      expect(es.quantityLabel(1, 'piece'), '1 unidad');
+      expect(es.quantityLabel(3, 'piece'), '3 unidades');
+      expect(es.quantityLabel(2, 'carton'), '2 cartones');
+      expect(es.quantityLabel(1.5, 'cup'), '1,5 tazas');
+      expect(en.quantityLabel(2, 'loaf'), '2 loaves');
+      expect(en.quantityLabel(3, 'box'), '3 boxes');
+      expect(ar.quantityLabel(2, 'piece'), 'قطعتان');
+      expect(ar.quantityLabel(3, 'bag'), '3 أكياس');
+      expect(ar.quantityLabel(12, 'piece'), '12 قطعة');
+      expect(ar.quantityLabel(2, 'L'), '2 لتر');
+      expect(ar.quantityLabel(2, 'tray'), '2 tray');
+      expect(es.quantityLabel(1.25, ''), '1,25');
+      expect(en.quantityLabel(0.25, 'kg'), '0.25 kg');
+    },
+  );
   test('recipe labels find receipt products without renaming them', () async {
     final ar = await AppLocalizations.delegate.load(const Locale('ar'));
     final es = await AppLocalizations.delegate.load(const Locale('es'));

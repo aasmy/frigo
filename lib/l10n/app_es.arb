@@ -495,5 +495,7 @@
   "askPlan": "Dame un plan de cenas para 3 días",
   "waitingForReply": "Esperando respuesta…",
   "chatUnavailable": "El chat no está disponible en el modo local.",
-  "chatFailure": "No se pudo obtener una respuesta. Inténtalo en un momento. No se ha descontado ninguna respuesta."
+  "chatFailure": "No se pudo obtener una respuesta. Inténtalo en un momento. No se ha descontado ninguna respuesta.",
+  "pluralUnit": "{unit, select, piece{unidades} dozen{docenas} bunch{manojos} bag{bolsas} box{cajas} can{latas} jar{frascos} bottle{botellas} carton{cartones} pack{paquetes} package{envases} loaf{barras} bulb{bulbos} head{cabezas} block{bloques} tub{tarrinas} stick{barras} clove{dientes} slice{rebanadas} cup{tazas} other{{unit}}}",
+  "twoUnits": "{unit, select, piece{2 unidades} dozen{2 docenas} bunch{2 manojos} bag{2 bolsas} box{2 cajas} can{2 latas} jar{2 frascos} bottle{2 botellas} carton{2 cartones} pack{2 paquetes} package{2 envases} loaf{2 barras} bulb{2 bulbos} head{2 cabezas} block{2 bloques} tub{2 tarrinas} stick{2 barras} clove{2 dientes} slice{2 rebanadas} cup{2 tazas} other{2 {unit}}}"
 }
