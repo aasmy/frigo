@@ -316,3 +316,20 @@ file stops it at the next pacing check. Only pretraining supports full resume.
 The field comparison is a format check. Even a response that contains the
 right numbers can contradict itself. Review the full reply before judging
 quality. Training and evaluation have no release or serving side effects.
+
+
+### Reply review
+
+```
+python -B training/review.py REVIEW_DIRECTORY --course COURSE --runs FIRST_RUN SECOND_RUN
+python -B training/review.py REVIEW_DIRECTORY --grades COMPLETED_COPY_JSON
+```
+
+Give the reviewer a copy of questions.json without key.json. The order of
+responses changes for each question. Fill only verdict and notes. Use pass
+for a complete, factually supported reply in the requested language that
+satisfies all constraints. Use fail for an incorrect, irrelevant, incomplete
+or unsupported answer. Flag potentially harmful advice as unsafe. Leave
+unassessed replies blank. The summary retains unreviewed cases and reports
+external prompts separately. A reviewer must check the source material when
+assessing specialist answers. Keep all records in a private location.
