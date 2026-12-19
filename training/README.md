@@ -464,3 +464,19 @@ Paired choices vary a single earlier user message while holding the recipe,
 assistant acknowledgement and final prompt fixed. Score both members together.
 Inspect full replies separately for unsupported additions, constraints,
 language and safety. The original unanswered review set remains unchanged.
+
+
+## Check a continuation
+
+```
+python -B training/learning_curve.py ORIGINAL_RUN CONTINUATION NEW_REPORT
+```
+
+A report can be taken during training. It reads only complete validation
+lines. Positive changes in a stream mean higher loss on the same fixed
+examples. Inspect the latest and the selected step separately. The report
+checks parent digests, starting scores, language exposure and selection by
+mean general loss. A live report cannot establish the final result. At
+completion, verify the selected file and compare all six streams again.
+Chat development has few blocks. Inspect actual conversations before making
+any decision about using the candidate.
