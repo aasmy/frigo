@@ -207,6 +207,7 @@ const _plainNames = <String, List<String>>{
     'pollo picado',
     'دجاج مفروم',
   ],
+  'turkey': ['pavo', 'pava', 'ديك رومي', 'الديك الرومي', 'ديك حبش', 'حبش'],
   'ground turkey': [
     'minced turkey',
     'turkey mince',
@@ -218,6 +219,14 @@ const _plainNames = <String, List<String>>{
     'pork mince',
     'cerdo molido',
     'لحم خنزير مفروم',
+  ],
+  'seafood': [
+    'mariscos',
+    'marisco',
+    'مأكولات بحرية',
+    'المأكولات البحرية',
+    'ثمار البحر',
+    'فواكه البحر',
   ],
   'fish': ['pescado', 'سمك', 'السمك', 'سمكة', 'سمك طازج', 'سمكة طازجة'],
   'fish fillet': [

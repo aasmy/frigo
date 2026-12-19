@@ -187,6 +187,52 @@ void main() {
     },
   );
 
+  test(
+    'turkey and seafood dishes respect the selected diet across languages',
+    () {
+      for (final dish in ['Pavo asado', 'ديك رومي', 'صدر الديك الرومي']) {
+        for (final diet in [
+          DietPreference.vegetarian,
+          DietPreference.vegan,
+          DietPreference.pescatarian,
+        ]) {
+          expect(RecipeDiet.allows(dish, diet: diet), isFalse, reason: dish);
+        }
+      }
+      for (final dish in [
+        'Seafood pasta',
+        'Sopa de mariscos',
+        'مأكولات بحرية',
+      ]) {
+        expect(
+          RecipeDiet.allows(dish, diet: DietPreference.vegetarian),
+          isFalse,
+        );
+        expect(RecipeDiet.allows(dish, diet: DietPreference.vegan), isFalse);
+        expect(
+          RecipeDiet.allows(dish, diet: DietPreference.pescatarian),
+          isTrue,
+        );
+        expect(
+          RecipeDiet.allows(
+            dish,
+            diet: DietPreference.none,
+            exclude: ['marisco'],
+          ),
+          isFalse,
+        );
+      }
+      expect(
+        RecipeDiet.allows(
+          'Pavo asado',
+          diet: DietPreference.none,
+          exclude: ['ديك رومي'],
+        ),
+        isFalse,
+      );
+    },
+  );
+
   test('vegan filtering skips only complete plant drink phrases', () {
     for (final name in [
       'Oat milk',

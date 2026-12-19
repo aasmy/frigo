@@ -159,6 +159,7 @@ class RecipeDiet {
       'chicken',
       'chicken thighs',
       'chicken breast',
+      'turkey',
       'ground meat',
       'ground beef',
       'ground chicken',
@@ -171,7 +172,14 @@ class RecipeDiet {
       return false;
     }
     if (diet == DietPreference.pescatarian) return true;
-    if (any(_seafood, const ['fish', 'salmon', 'tuna', 'cod', 'shrimp'])) {
+    if (any(_seafood, const [
+      'seafood',
+      'fish',
+      'salmon',
+      'tuna',
+      'cod',
+      'shrimp',
+    ])) {
       return false;
     }
     return diet != DietPreference.vegan ||
