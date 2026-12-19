@@ -13,8 +13,9 @@ Enable `FRIGO_TEXT_ENABLED=true` only if the optional text route is ready.
 Keep all provider credentials on the server. Replace credentials previously
 distributed with any build and review the old keys' usage.
 
-Without a valid HTTPS origin the app uses on-device receipt parsing and
-hides chat. Check both configurations on a phone before distribution.
+Without a valid HTTPS origin the app uses on-device receipt parsing.
+Opening chat offline offers a shortcut to recipes. Check both configurations
+on a phone before distribution.
 
 For subscriptions, configure [store verification](worker/README.md) first.
 Test both plans, restoration, interrupted verification and expiry in staging.
@@ -72,8 +73,10 @@ first activity. If startup fails with `WorkDatabase`, check that
 `WorkDatabase_Impl` still has its public no-argument constructor.
 
 ```bash
-flutter build apk --release
-adb install -r build/app/outputs/flutter-apk/app-release.apk
+flutter build apk --release --split-per-abi
+adb shell getprop ro.product.cpu.abi
+# For arm64-v8a. Substitute the reported ABI for other devices.
+adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 adb shell am start -W -n com.frigo.app/com.pantryai.pantry_ai.MainActivity
 ```
 
@@ -138,19 +141,19 @@ flutter build appbundle --release
 flutter build ipa --release
 ```
 
-Measured sizes for this app:
+Measured local release APK sizes with [per-ABI splitting](https://docs.flutter.dev/deployment/android#build-an-apk)
+on 19 December 2026. Store download sizes depend on device configuration and compression.
 
 | Artefact | Size |
 |---|---|
-| Universal APK | ~90 MB |
-| **AAB (what Play serves)** | ~35 MB per device |
-| arm64 APK | 34.8 MB |
-| armeabi-v7a APK | 28.4 MB |
+| arm64-v8a APK | 38.8 MiB |
+| armeabi-v7a APK | 32.6 MiB |
+| x86_64 APK | 40.8 MiB |
 
-The 90 MB universal APK is misleading — Play splits the bundle per ABI, so a
-real user downloads ~35 MB. Roughly 20 MB of that is ML Kit's bundled
-text-recognition model. If you want it smaller later, the unbundled ML Kit
-variant downloads the model from Play Services on first use instead.
+Use the split APKs for phone tests. In this build, specifying only
+`--target-platform android-arm64` retained three copies of the native
+receipt reader in a 56.6 MiB APK. Each split APK still includes the
+offline reader for its own architecture.
 
 ## 8. Store listing
 
