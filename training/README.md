@@ -551,3 +551,10 @@ both languages. The earlier diagnostic pairs remain regression checks.
 ```
 python -B training/request_transfer.py PAIRED_REQUESTS BASELINE NEW_COMPARISON
 ```
+
+The answer audit checks energy, mass, reference ID, raw state and food
+against the provided card. It also reports missing selections and mentions
+of the alternative in history pairs. These are lexical diagnostics only.
+An explanation rejecting a topping can still mention it. A fluent but
+contradictory sentence can include every required field. Review the full
+replies independently and keep the original strict score unchanged.

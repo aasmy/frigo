@@ -2,15 +2,11 @@
 import argparse
 from collections import Counter, defaultdict
 from pathlib import Path
-import re
 
+from answer_fields import flags_for
 from boundaries import normalize
 from experiment import digest, read, write
 from review import inspect_run
-
-
-def numbers(value):
-    return Counter(re.findall(r'\d+(?:[.,٫]\d+)?', normalize(value)))
 
 
 def grade_cases(rows, replies):
@@ -29,7 +25,9 @@ def grade_cases(rows, replies):
         task['complete'] += complete
         task['exact'] += exact
         task['whole_context_echo'] += row['messages'][0]['content'] in text
-        task['unexpected_numbers'] += bool(numbers(text) - numbers(row['answer']))
+        flags = flags_for(row, text)
+        task.update(flags)
+        task['flagged'] += bool(flags)
         if row['topic'] == 'card_choice':
             pairs[row['lang'], row['ref'], row['pair']].append((row, normalize(text), exact))
 
@@ -51,7 +49,8 @@ def grade_cases(rows, replies):
             outcomes['one_exact'] += 1
         else:
             outcomes['neither_exact'] += 1
-    return dict(tasks=dict(by_task), pairs=len(pairs), outcomes=dict(outcomes))
+    return dict(tasks={k: dict(unexpected_numbers=0) | dict(v) for k, v in by_task.items()},
+                pairs=len(pairs), outcomes=dict(outcomes))
 
 
 def audit(course, run):
@@ -70,7 +69,9 @@ def audit(course, run):
             report[phase][lang] = grade_cases(
                 [row for row in rows if row['lang'] == lang],
                 [reply for reply in replies if reply['lang'] == lang])
-    return dict(course=digest(course/'manifest.json'), run=digest(run/'hashes.json'), metrics=report)
+    return dict(course=digest(course/'manifest.json'), run=digest(run/'hashes.json'), metrics=report,
+                evaluator={name: digest(Path(__file__).with_name(name)) for name in
+                           ('answer_review.py', 'answer_fields.py', 'review.py', 'boundaries.py')})
 
 
 if __name__ == '__main__':
