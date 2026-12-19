@@ -10,11 +10,11 @@ import '../../core/routing/route_names.dart';
 import '../../core/services/recipes/ingredients.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/utils/haptics.dart';
 import '../../l10n/recipe_strings.dart';
 import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/ingredient_status_row.dart';
-import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/recipe_card.dart';
 import '../../shared/widgets/route_back_button.dart';
 
@@ -199,11 +199,40 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
                       ],
                     ],
                     const SizedBox(height: 24),
-                    PrimaryButton(
-                      label: context.strings.cookedThis,
-                      icon: CupertinoIcons.checkmark_alt,
-                      onPressed: () =>
-                          context.push(Routes.cookUpdate, extra: recipe),
+                    Row(
+                      children: [
+                        const Material(
+                          shape: CircleBorder(),
+                          color: AppColors.surfaceSunken,
+                          child: SizedBox.square(
+                            dimension: 48,
+                            child: RouteBackButton(Routes.recipes),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                            ),
+                            label: Text(
+                              strings.cookedThis,
+                              textAlign: TextAlign.center,
+                            ),
+                            icon: const Icon(
+                              CupertinoIcons.checkmark_alt,
+                              size: 20,
+                            ),
+                            onPressed: () {
+                              Haptics.light();
+                              context.push(Routes.cookUpdate, extra: recipe);
+                            },
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
