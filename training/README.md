@@ -373,3 +373,24 @@ Many examples share wording, so report distinct questions and scenarios,
 not just row counts. The earlier paired suite is for regression only.
 These fictional kitchens do not include allergy or dietary restrictions.
 Do not serve substitutions without checking those restrictions.
+
+
+### Selecting a recipe action
+
+```
+python -B training/select_action.py LESSONS INDEPENDENT_RUN NEW_RUN --vocabulary VOCABULARY_JSON
+python -B training/select_action.py LESSONS ADAPTED_RUN NEW_COMPARISON --base ORIGINAL_WEIGHTS
+```
+
+The first command trains the independent checkpoint for at most six epochs.
+The second tests the previously adapted comparator without further fitting.
+The only scored tokens are six single-letter choices. Neither the target
+action nor the reference response appears in the current prompt. Prior turns
+use fixed correct replies. This tests a selected recipe with known metadata,
+not retrieval from an unknown inventory or an open conversation.
+
+Report top choice accuracy, accepted and correct answers, and confidently
+wrong choices at the fixed threshold. The scores are relative to six
+alternatives. They cannot establish safety or detect all unsupported
+requests. Reference text is assembled only after prediction. The evaluator
+does not update application files or enable any endpoint.
