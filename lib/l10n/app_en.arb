@@ -1004,5 +1004,7 @@
   "drinks": "Drinks",
   "plantDrinkNote": "Check the carton for storage instructions and the date. Refrigerate after opening.",
   "undoImport": "Undo and review",
-  "keepMeatCold": "Keep fresh meat and fish refrigerated or frozen. There’s no freshness estimate at room temperature."
+  "keepMeatCold": "Keep fresh meat and fish refrigerated or frozen. There’s no freshness estimate at room temperature.",
+  "deselectGroceries": "Deselect all",
+  "selectAllGroceries": "Select all"
 }

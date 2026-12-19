@@ -31,6 +31,7 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
     final food = draft.items.where((i) => i.isFood).toList();
     final other = draft.items.where((i) => !i.isFood).toList();
     final count = food.where((i) => i.included).length;
+    final allSelected = count == food.length;
     final text = Theme.of(context).textTheme;
     ref.watch(inventoryProvider);
     final inventory = ref.read(inventoryProvider.notifier);
@@ -171,23 +172,42 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
                 child: Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 12,
                   runSpacing: 8,
                   children: [
-                    Text(
-                      context.strings.groceries,
-                      style: AppTypography.display(26),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.strings.groceries,
+                          style: AppTypography.display(26),
+                        ),
+                        AnimatedCounter(
+                          count,
+                          format: (value) =>
+                              context.strings.selectedOf(value, food.length),
+                          style: text.labelMedium,
+                        ),
+                      ],
                     ),
-                    AnimatedCounter(
-                      count,
-                      format: (value) =>
-                          context.strings.selectedOf(value, food.length),
-                      style: text.labelMedium,
-                    ),
+                    if (food.length > 1)
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(64, 44),
+                        ),
+                        onPressed: () =>
+                            controller.selectGroceries(!allSelected),
+                        child: Text(
+                          allSelected
+                              ? context.strings.deselectGroceries
+                              : context.strings.selectAllGroceries,
+                        ),
+                      ),
                   ],
                 ),
               ),

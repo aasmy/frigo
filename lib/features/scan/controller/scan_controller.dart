@@ -250,6 +250,24 @@ class ScanController extends Notifier<ScanState> {
     state = s.copyWith(draft: s.draft.copyWith(items: items));
   }
 
+  void selectGroceries(bool selected) {
+    final review = state;
+    if (review is! ScanReview) return;
+    final items = review.draft.items;
+    if (!items.any((item) => item.isFood && item.included != selected)) return;
+    state = review.copyWith(
+      draft: review.draft.copyWith(
+        items: [
+          for (final item in items)
+            if (item.isFood && item.included != selected)
+              item.copyWith(included: selected)
+            else
+              item,
+        ],
+      ),
+    );
+  }
+
   void setPurchaseDate(DateTime date) {
     final s = state;
     if (s is! ScanReview || date.isAfter(DateTime.now())) return;

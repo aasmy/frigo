@@ -182,6 +182,51 @@ void main() {
     expect(saved.status, FreshnessStatus.unknown);
   });
 
+  test(
+    'bulk selection preserves corrections and ignores non-food rows',
+    () async {
+      await setup();
+      await scan.start(ScanSource.demo);
+      List<ReceiptItem> rows() => (state() as ScanReview).draft.items;
+      final date = DateTime(2027, 1, 3);
+      scan.updateItem(rows().first.copyWith(packageDate: date, quantity: 3));
+      scan.updateItem(rows()[1].copyWith(isFood: false, included: false));
+      final skipped = rows()[1];
+      scan.selectGroceries(false);
+      expect(rows().where((i) => i.isFood && i.included), isEmpty);
+      expect((state() as ScanReview).edited, isTrue);
+      await scan.confirm();
+      expect(container.read(inventoryProvider), isEmpty);
+      scan.updateItem(rows().first.copyWith(included: true));
+      scan.selectGroceries(true);
+      expect(rows()[1], same(skipped));
+      expect(rows().where((i) => i.isFood).every((i) => i.included), isTrue);
+      expect(rows().first.packageDate, date);
+      expect(rows().first.quantity, 3);
+      final total = rows().where((i) => i.isFood).length;
+      await scan.confirm();
+      scan.selectGroceries(false);
+      expect((state() as ScanComplete).addedCount, total);
+      expect(used(), 0);
+    },
+  );
+
+  test('clearing the selection can import a single grocery', () async {
+    await setup();
+    await scan.start(ScanSource.demo);
+    scan.selectGroceries(false);
+    final item = (state() as ScanReview).draft.items.lastWhere((i) => i.isFood);
+    scan.updateItem(item.copyWith(included: true));
+    await scan.confirm();
+    expect(
+      container.read(inventoryProvider).single.displayName,
+      item.normalizedName,
+    );
+    scan.undoImport();
+    final restored = (state() as ScanReview).draft.items;
+    expect(restored.where((i) => i.isFood && i.included).single.id, item.id);
+  });
+
   test('a cancelled picker does not spend an allowance', () async {
     await setup(picker: (_) async => null);
     await scan.start(ScanSource.camera);

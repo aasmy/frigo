@@ -511,5 +511,7 @@
   "drinks": "Bebidas",
   "plantDrinkNote": "Consulta la fecha y las indicaciones del envase. Refrigera después de abrir.",
   "undoImport": "Deshacer y revisar",
-  "keepMeatCold": "Refrigera o congela la carne y el pescado frescos. No hay estimación a temperatura ambiente."
+  "keepMeatCold": "Refrigera o congela la carne y el pescado frescos. No hay estimación a temperatura ambiente.",
+  "deselectGroceries": "Desmarcar todo",
+  "selectAllGroceries": "Seleccionar todo"
 }
