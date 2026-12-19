@@ -611,3 +611,13 @@ can produce earlier replies. Review echoes before interpreting them.
 ```
 python -B training/repetition.py HISTORY_COURSE BASELINE_REVIEW NEW_REPORT
 ```
+
+Extract reviewed Arabic ingredient lists from a pinned public cookbook
+archive. Keep the publisher status file beside the archive. Each derived
+list includes a page revision, attribution history and share-alike license.
+Only ingredient lines from the reviewed revisions enter the private result.
+Never treat them as nutrition, cooking safety or serving-size guidance.
+
+```
+python -B training/arabic_book.py PRIVATE_ARCHIVE_FOLDER NEW_LISTS
+```
