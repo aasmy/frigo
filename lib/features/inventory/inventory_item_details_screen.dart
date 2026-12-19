@@ -216,7 +216,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 18),
                   const Divider(),
-                  if (!frozen)
+                  if (notifier.canMoveToFreezer(item))
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(
@@ -225,12 +225,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                       ),
                       title: Text(strings.moveToFreezer),
                       onTap: () {
-                        notifier.updateItem(
-                          item.copyWith(
-                            storageLocation: StorageLocation.freezer,
-                            manualStatus: FreshnessStatus.frozen,
-                          ),
-                        );
+                        if (!notifier.moveToFreezer(item.id)) return;
                         messenger
                           ..hideCurrentSnackBar()
                           ..showSnackBar(

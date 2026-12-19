@@ -212,6 +212,24 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
     }
   }
 
+  // A move today must not hide an earlier warning and put the item back
+  // into recipe suggestions. Recheck on save in case the date rolled over.
+  bool canMoveToFreezer(InventoryItem item) =>
+      item.status != FreshnessStatus.frozen &&
+      item.status != FreshnessStatus.expired;
+
+  InventoryItem _frozen(InventoryItem item) => item.copyWith(
+    storageLocation: StorageLocation.freezer,
+    manualStatus: FreshnessStatus.frozen,
+  );
+
+  bool moveToFreezer(String id) {
+    final item = byId(id);
+    if (item == null || !canMoveToFreezer(item)) return false;
+    updateItem(_frozen(item));
+    return true;
+  }
+
   /// Returns a single-use undo. Later edits to a portion take precedence.
   void Function() applyConsumption(List<ConsumptionChange> changes) {
     final before = state;
@@ -227,10 +245,7 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
         case ConsumptionAction.stillHaveIt:
           break;
         case ConsumptionAction.froze:
-          next[idx] = item.copyWith(
-            storageLocation: StorageLocation.freezer,
-            manualStatus: FreshnessStatus.frozen,
-          );
+          if (canMoveToFreezer(item)) next[idx] = _frozen(item);
         case ConsumptionAction.usedSome:
           final remaining = change.remainingQuantity;
           if (remaining == null ||

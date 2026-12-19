@@ -121,6 +121,30 @@ void main() {
   test('one grocery lot per ingredient, ignoring past estimates', () {
     expect(kitchen.forCooking(['milk', 'Milk']).single.id, 'first');
   });
+  test('a freezer move cannot hide a past estimate or printed date', () {
+    final label = milk(
+      'label',
+      4,
+    ).copyWith(packageDate: DateTime(now.year, now.month, now.day - 1));
+    kitchen.addItem(label);
+    for (final id in ['label', 'past']) {
+      expect(kitchen.moveToFreezer(id), isFalse);
+      kitchen.applyConsumption([
+        ConsumptionChange(itemId: id, action: ConsumptionAction.froze),
+      ]);
+      expect(kitchen.byId(id)!.status, FreshnessStatus.expired);
+      expect(kitchen.byId(id)!.storageLocation, StorageLocation.fridge);
+    }
+    expect(
+      kitchen.matching('Milk').map((i) => i.id),
+      unorderedEquals(['first', 'second']),
+    );
+    expect(kitchen.moveToFreezer('missing'), isFalse);
+    expect(kitchen.moveToFreezer('first'), isTrue);
+    expect(kitchen.byId('first')!.status, FreshnessStatus.frozen);
+    expect(kitchen.moveToFreezer('first'), isFalse);
+  });
+
   test('partial and finished quantities can be undone together', () {
     final undo = kitchen.applyConsumption(const [
       ConsumptionChange(itemId: 'first', action: ConsumptionAction.usedAll),
