@@ -1,3 +1,5 @@
+import '../utils/formatting.dart';
+
 /// Which bucket a shopping list row belongs to.
 enum ShoppingSection { need, suggested, recentlyBought }
 
@@ -28,13 +30,8 @@ class ShoppingListItem {
   final String? reason;
   final DateTime createdAt;
 
-  String? get quantityLabel {
-    if (quantity == null) return recipeMeasure;
-    final q = quantity == quantity!.roundToDouble()
-        ? quantity!.toStringAsFixed(0)
-        : quantity!.toStringAsFixed(1);
-    return unit == null || unit!.isEmpty ? q : '$q $unit';
-  }
+  String? get quantityLabel =>
+      quantity == null ? recipeMeasure : Fmt.quantity(quantity!, unit ?? '');
 
   ShoppingListItem copyWith({
     String? name,

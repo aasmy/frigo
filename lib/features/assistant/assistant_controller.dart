@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/enums.dart';
+import '../../core/models/shopping_list_item.dart';
 import '../../core/repositories/entitlement_repository.dart';
 import '../../core/providers/service_providers.dart';
 import '../../core/repositories/inventory_repository.dart';
@@ -178,8 +179,11 @@ $context''';
       }
     }
     final need = shopping
-        .where((e) => !e.completed)
-        .map((e) => e.name)
+        .where((e) => e.section == ShoppingSection.need && !e.completed)
+        .map((e) {
+          final measure = e.quantityLabel;
+          return measure == null ? e.name : '${e.name} ($measure)';
+        })
         .toList();
     if (need.isNotEmpty) b.writeln('Shopping list: ${need.join(', ')}.');
     final cooked = history.take(5).map((e) => e.recipeName).toList();

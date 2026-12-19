@@ -10,6 +10,7 @@ import 'package:pantry_ai/core/models/entitlements.dart';
 import 'package:pantry_ai/core/models/enums.dart';
 import 'package:pantry_ai/core/models/inventory_item.dart';
 import 'package:pantry_ai/core/repositories/inventory_repository.dart';
+import 'package:pantry_ai/core/repositories/shopping_repository.dart';
 import 'package:pantry_ai/core/providers/service_providers.dart';
 import 'package:pantry_ai/core/repositories/entitlement_repository.dart';
 import 'package:pantry_ai/core/services/ai/llm_client.dart';
@@ -62,6 +63,30 @@ void main() {
     addTearDown(container.dispose);
     chat = container.read(assistantProvider.notifier);
   }
+
+  test(
+    'shopping context includes only open needs with their measures',
+    () async {
+      await setup();
+      final shopping = container.read(shoppingListProvider.notifier);
+      shopping.addNeed('Milk');
+      shopping.toggleComplete(container.read(shoppingListProvider).single.id);
+      shopping.addSuggestion('Cheese', 'Low stock');
+      await chat.send('Anything to buy?');
+      expect(requests.single['system'], isNot(contains('Shopping list:')));
+      shopping.addNeed('Vanilla', recipeMeasure: '½ tsp');
+      shopping.addNeed('Zucchini', quantity: 0.125, unit: 'kg');
+      shopping.addNeed('Salt');
+      await chat.send('What is on the list now?');
+      final context = requests.last['system'];
+      expect(
+        context,
+        contains('Shopping list: Salt, Zucchini (0.125 kg), Vanilla (½ tsp).'),
+      );
+      expect(context, isNot(contains('Milk')));
+      expect(context, isNot(contains('Cheese')));
+    },
+  );
 
   test(
     'dinner uses only current stock, even after an earlier answer',
