@@ -25,6 +25,39 @@ void main() {
   const bowl =
       '{"meals":[{"strMeal":"Bowl","strIngredient1":"Spinach","strInstructions":"Cook."}]}';
   test(
+    'library filters UTF-8 ingredients even without a charset header',
+    () async {
+      var requests = 0;
+      final library = RecipeApiService(
+        MockClient((_) async {
+          final item = requests++ == 0 ? 'لحم بقري' : 'حليب الشوفان';
+          return http.Response.bytes(
+            utf8.encode(
+              jsonEncode({
+                'meals': [
+                  {
+                    'strMeal': 'Menú del día',
+                    'strIngredient1': item,
+                    'strInstructions': 'Serve.',
+                  },
+                ],
+              }),
+            ),
+            200,
+          );
+        }),
+      );
+      final meal = (await library.random(
+        count: 1,
+        diet: DietPreference.vegan,
+      )).single;
+      expect(requests, 2);
+      expect(meal.title, 'Menú del día');
+      expect(meal.ingredients.single.name, 'حليب الشوفان');
+    },
+  );
+
+  test(
     'discovery stops immediately on connection, server or format failure',
     () async {
       for (final failure in ['offline', '429', '503', 'broken', '{}']) {

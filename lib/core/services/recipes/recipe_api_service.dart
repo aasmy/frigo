@@ -34,7 +34,7 @@ class RecipeApiService {
         .get(Uri.parse('$_base/$path'))
         .timeout(remaining < perRequest ? remaining : perRequest);
     if (response.statusCode != 200) throw const RecipeLibraryUnavailable();
-    final body = jsonDecode(response.body);
+    final body = jsonDecode(utf8.decode(response.bodyBytes));
     if (body is! Map || !body.containsKey('meals')) {
       throw const RecipeLibraryUnavailable();
     }

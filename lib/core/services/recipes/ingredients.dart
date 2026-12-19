@@ -81,6 +81,22 @@ final _drinkLabels = {
       ' ${kitchenSearchKey(label)} ': entry.key,
 };
 
+// Whitespace can join a drink name, but a comma between two ingredient
+// fields must never turn "oat, milk" into a dairy-free ingredient.
+final _drinkPhrase = RegExp(
+  r'(^|[^\p{L}\p{N}])(?:' +
+      _drinkLabels.keys
+          .map(
+            (label) => RegExp.escape(label.trim()).replaceAll(' ', r'[\s-]+'),
+          )
+          .join('|') +
+      r')(?=$|[^\p{L}\p{N}])',
+  unicode: true,
+);
+
+String withoutPlantDrinks(String text) =>
+    kitchenSearchKey(text).replaceAll(_drinkPhrase, ' ');
+
 /// Preserve the plant source even when a receipt adds a brand or carton size.
 String? plantDrink(String name) {
   final words = _drinkWords(name);

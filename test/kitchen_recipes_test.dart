@@ -187,6 +187,96 @@ void main() {
     },
   );
 
+  test('vegan filtering skips only complete plant drink phrases', () {
+    for (final name in [
+      'Oat milk',
+      'Soymilk',
+      'Canned coconut milk',
+      'Leche de coco',
+      'حليب اللوز',
+      'Champiñones',
+    ]) {
+      expect(
+        RecipeDiet.allows(name, diet: DietPreference.vegan),
+        isTrue,
+        reason: name,
+      );
+    }
+    for (final name in [
+      'Oat milk and milk',
+      'Oat, milk',
+      'Oat milk with eggs',
+      'leche de coco y queso',
+      'حليب اللوز مع البيض',
+      'Milk chocolate',
+    ]) {
+      expect(
+        RecipeDiet.allows(name, diet: DietPreference.vegan),
+        isFalse,
+        reason: name,
+      );
+    }
+    expect(
+      RecipeDiet.allows(
+        'Oat milk',
+        diet: DietPreference.vegan,
+        exclude: ['oat milk'],
+      ),
+      isFalse,
+    );
+    expect(
+      RecipeDiet.allows(
+        'Almond milk',
+        diet: DietPreference.vegan,
+        exclude: ['لوز'],
+      ),
+      isFalse,
+    );
+  });
+
+  test(
+    'diet checks recognize translated ingredients in a longer meal name',
+    () {
+      for (final meat in [
+        'Ground meat',
+        'Arroz con carne molida',
+        'لحم بقري',
+        'صدور الدجاج',
+      ]) {
+        for (final diet in [
+          DietPreference.vegan,
+          DietPreference.vegetarian,
+          DietPreference.pescatarian,
+        ]) {
+          expect(RecipeDiet.allows(meat, diet: diet), isFalse, reason: meat);
+        }
+      }
+      for (final seafood in [
+        'Pescado',
+        'Filete de atún',
+        'أرز مع سمك السلمون',
+      ]) {
+        expect(
+          RecipeDiet.allows(seafood, diet: DietPreference.vegetarian),
+          isFalse,
+        );
+        expect(
+          RecipeDiet.allows(seafood, diet: DietPreference.pescatarian),
+          isTrue,
+        );
+      }
+      expect(
+        RecipeDiet.allows('Carne de cerdo', diet: DietPreference.halal),
+        isFalse,
+      );
+      expect(
+        RecipeDiet.allows('لحم خنزير', diet: DietPreference.halal),
+        isFalse,
+      );
+      expect(RecipeDiet.allows('أرز أبيض', diet: DietPreference.vegan), isTrue);
+    },
+  );
+
   test('produce alone does not imply meat, eggs or alcohol', () {
     const salad = 'Kale, eggplants, champignons and red kidney beans';
     for (final diet in DietPreference.values) {

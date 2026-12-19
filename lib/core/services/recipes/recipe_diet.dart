@@ -102,7 +102,7 @@ class RecipeDiet {
   // Keep compound matches such as eggnog and shellfish. Only skip whole
   // produce names where the apparent animal or alcohol term is incidental.
   static final _produce = RegExp(
-    r'\b(?:eggplants?|kale|champignons?|kidney[ -]beans?)\b',
+    r'\b(?:eggplants?|kale|champignons?|champiñ[oó]n(?:es)?|kidney[ -]beans?)\b',
   );
 
   static bool matchesVegetarianFilter(Recipe recipe) {
@@ -132,16 +132,56 @@ class RecipeDiet {
     List<String> exclude = const [],
   }) {
     if (containsExcludedIngredient(haystack, exclude)) return false;
-    final food = haystack.toLowerCase().replaceAll(_produce, ' ');
-    bool any(List<String> words) => words.any(food.contains);
+    if (diet == DietPreference.none) return true;
+    final text = diet == DietPreference.vegan
+        ? withoutPlantDrinks(haystack)
+        : haystack.toLowerCase();
+    final food = text.replaceAll(_produce, ' ');
+    bool any(List<String> words, List<String> translated) =>
+        words.any(food.contains) ||
+        containsExcludedIngredient(food, translated);
 
-    return switch (diet) {
-      DietPreference.none => true,
-      DietPreference.halal => !any(_nonHalal),
-      DietPreference.pescatarian => !any(_landMeat),
-      DietPreference.vegetarian => !any(_landMeat) && !any(_seafood),
-      DietPreference.vegan =>
-        !any(_landMeat) && !any(_seafood) && !any(_animalProduce),
-    };
+    if (diet == DietPreference.halal) {
+      return !any(_nonHalal, const [
+        'pork',
+        'ground pork',
+        'cerdo',
+        'jamón',
+        'خنزير',
+      ]);
+    }
+    if (any(_landMeat, const [
+      'meat',
+      'beef',
+      'veal',
+      'pork',
+      'lamb',
+      'chicken',
+      'chicken thighs',
+      'chicken breast',
+      'ground meat',
+      'ground beef',
+      'ground chicken',
+      'ground turkey',
+      'ground lamb',
+      'ground pork',
+      'beef steak',
+      'veal steak',
+    ])) {
+      return false;
+    }
+    if (diet == DietPreference.pescatarian) return true;
+    if (any(_seafood, const ['fish', 'salmon', 'tuna', 'cod', 'shrimp'])) {
+      return false;
+    }
+    return diet != DietPreference.vegan ||
+        !any(_animalProduce, const [
+          'milk',
+          'butter',
+          'cheese',
+          'eggs',
+          'yogurt',
+          'greek yogurt',
+        ]);
   }
 }
