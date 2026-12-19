@@ -5,6 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from dialogues import FOODS, NAMES, conversation
 from survey import Food
+from salad import simple_salad
 from boundaries import boundary
 
 UNITS = ('g', 'g', 'غ')
@@ -147,6 +148,9 @@ def answer(data, generate, survey=None):
         return LIMIT[lang]
     stock = [line[2:].split(' — ')[0] for line in kitchen.splitlines() if line.startswith('- ')]
     excluded = {word for q in questions for word in exclusions(q)}
+    salad = simple_salad(stock, questions, lang)
+    if salad and not any(w in salad.lower() for w in excluded):
+        return salad
     stock = [name for name in stock if not any(w in name.lower() for w in excluded)]
     context = 'Stock: ' + ', '.join(stock[:40]) if stock else ''
     if kitchen:

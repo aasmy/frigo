@@ -214,3 +214,11 @@ The larger candidate failed the open-ended and safety review, including a
 dangerous allergy answer in Arabic. It remains ineligible for deployment.
 Neither a local preview nor passing the known regression cases constitutes
 medical or nutritional certification.
+
+For a small fully recognized salad inventory, the preview builds preparation
+steps from ingredient roles before free generation. The method only handles
+an explicit salad request and consecutive single-item removals. Cooked beans
+and grains are mixed, vegetables are cut or grated, and dressing goes on last.
+Unknown ingredients, complex requests and unsupported combinations do not
+use this shortcut. The rollout covers six such pairs of turns. Keep these
+results separate from free-form quality scores.
