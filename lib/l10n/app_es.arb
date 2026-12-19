@@ -113,6 +113,8 @@
   "category": "Categoría",
   "quantity": "Cantidad",
   "enterPositive": "Debe ser mayor que 0",
+  "linePrice": "Importe de la línea (opcional)",
+  "invalidLinePrice": "Escribe un precio válido o deja el campo vacío.",
   "editItem": "Editar alimento",
   "addFood": "Añadir alimento",
   "enterName": "Escribe el nombre",

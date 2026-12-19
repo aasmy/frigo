@@ -85,6 +85,14 @@ class ItemDraft {
     return value != null && value <= original ? value : null;
   }
 
+  static double? linePrice(String input, int decimals) {
+    final value = _number(input);
+    if (value == null) return null;
+    final parts = input.trim().split(RegExp('[.,٫]'));
+    if (parts.length > 1 && parts.last.length > decimals) return null;
+    return value;
+  }
+
   static double? _number(String input) {
     final plain = input.trim().replaceAll(RegExp('[,٫]'), '.').replaceAllMapped(
       RegExp('[٠-٩۰-۹]'),

@@ -58,7 +58,11 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
             padding: EdgeInsets.only(
               bottom: MediaQuery.viewInsetsOf(context).bottom,
             ),
-            child: ItemEditor.review(item, draft.purchaseDate),
+            child: ItemEditor.review(
+              item,
+              draft.purchaseDate,
+              currency: draft.currency,
+            ),
           ),
         ),
       );

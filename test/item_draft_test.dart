@@ -11,6 +11,16 @@ import 'package:pantry_ai/features/inventory/item_draft.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('line totals keep zero distinct from clearing a price', () {
+    expect(ItemDraft.linePrice('0', 2), 0);
+    expect(ItemDraft.linePrice(' 2,49 ', 2), 2.49);
+    expect(ItemDraft.linePrice('٢٫٤٩', 2), 2.49);
+    expect(ItemDraft.linePrice('۳.۱۲۵', 3), 3.125);
+    expect(ItemDraft.linePrice('2.5', 0), isNull);
+    for (final input in ['', '-1', '1,234', '2.345', 'NaN', '1..2']) {
+      expect(ItemDraft.linePrice(input, 2), isNull, reason: input);
+    }
+  });
   test('freezer edits check the prior date before replacing the estimate', () {
     final today = DateTime(2027, 1, 1, 23);
     final yesterday = DateTime(2026, 12, 31);

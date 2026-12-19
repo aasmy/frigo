@@ -61,6 +61,7 @@ Future<void> showEditItemSheet(
 class ItemEditor extends ConsumerStatefulWidget {
   const ItemEditor({super.key, required InventoryItem this.item})
     : purchase = null,
+      currency = null,
       reviewDate = null,
       line = null,
       onAdded = null;
@@ -70,30 +71,36 @@ class ItemEditor extends ConsumerStatefulWidget {
     this.purchase,
     required ValueChanged<String> this.onAdded,
   }) : reviewDate = null,
+       currency = null,
        line = null,
        item = null;
 
-  ItemEditor.review(ReceiptItem? row, DateTime bought, {super.key})
-    : purchase = null,
-      onAdded = null,
-      reviewDate = bought,
-      line = row,
-      item = row == null
-          ? null
-          : InventoryItem(
-              id: row.id,
-              name: row.normalizedName,
-              category: row.category,
-              quantity: row.quantity,
-              unit: row.unit,
-              storageLocation: row.effectiveStorage,
-              purchaseDate: bought,
-              packageDate: row.packageDate,
-              imageUrl: ImageResolver.instance.quick(row.normalizedName),
-            );
+  ItemEditor.review(
+    ReceiptItem? row,
+    DateTime bought, {
+    required String this.currency,
+    super.key,
+  }) : purchase = null,
+       onAdded = null,
+       reviewDate = bought,
+       line = row,
+       item = row == null
+           ? null
+           : InventoryItem(
+               id: row.id,
+               name: row.normalizedName,
+               category: row.category,
+               quantity: row.quantity,
+               unit: row.unit,
+               storageLocation: row.effectiveStorage,
+               purchaseDate: bought,
+               packageDate: row.packageDate,
+               imageUrl: ImageResolver.instance.quick(row.normalizedName),
+             );
   final ShoppingListItem? purchase;
   final ValueChanged<String>? onAdded;
   final DateTime? reviewDate;
+  final String? currency;
   final ReceiptItem? line;
   final InventoryItem? item;
   @override
@@ -121,6 +128,16 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
     widget.item?.quantity ?? widget.purchase?.quantity ?? 1,
   );
   late final _amount = TextEditingController(text: _initialAmount);
+  late final _originalPrice = widget.line?.price == null
+      ? ''
+      : context.strings.amountLabel(widget.line!.price!);
+  late final _priceDigits = context.strings
+      .receiptMoney(widget.currency!)
+      .maximumFractionDigits;
+  late String _priceText = _originalPrice;
+  double? get _linePrice => _priceText == _originalPrice
+      ? widget.line?.price
+      : ItemDraft.linePrice(_priceText, _priceDigits);
   late bool _isFood = widget.line?.isFood ?? true;
   bool get editing => widget.item != null;
   bool get inSheet => widget.onAdded == null;
@@ -258,6 +275,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
           category: draft.category,
           storageLocation: draft.storage,
           isFood: true,
+          price: _linePrice,
           packageDate: _packageDate,
           confidence: 1,
         ),
@@ -274,6 +292,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
           category: draft.category,
           storageLocation: draft.storage,
           isFood: _isFood,
+          price: _linePrice,
           packageDate: _isFood ? _packageDate : null,
           included: _isFood && (!row.isFood || row.included),
           confidence: 1,
@@ -518,6 +537,33 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                               Expanded(child: unit),
                             ],
                           ),
+                        if (widget.currency != null) ...[
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            initialValue: _originalPrice,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: context.strings.linePrice,
+                              suffixText: widget.currency!.trim().toUpperCase(),
+                              errorMaxLines: 3,
+                            ),
+                            onChanged: (value) => _priceText = value,
+                            validator: (value) {
+                              final input = value?.trim() ?? '';
+                              if (input.isEmpty || input == _originalPrice) {
+                                return null;
+                              }
+                              return ItemDraft.linePrice(input, _priceDigits) ==
+                                      null
+                                  ? context.strings.invalidLinePrice
+                                  : null;
+                            },
+                            onTapOutside: (_) =>
+                                FocusScope.of(context).unfocus(),
+                          ),
+                        ],
                         const SizedBox(height: 10),
                         InkWell(
                           onTap: _pickCategory,
