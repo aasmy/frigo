@@ -4,6 +4,7 @@ import 'package:pantry_ai/core/models/enums.dart';
 import 'package:pantry_ai/core/models/receipt_item.dart';
 import 'package:pantry_ai/core/models/user_preferences.dart';
 import 'package:pantry_ai/core/services/ai/mock_ai_service.dart';
+import 'package:pantry_ai/core/services/ai/receipt_parser.dart';
 import 'package:pantry_ai/core/services/ocr/mock_ocr_service.dart';
 import 'package:pantry_ai/core/services/recipes/ingredients.dart';
 import 'package:pantry_ai/core/services/recipes/recipe_diet.dart';
@@ -19,6 +20,41 @@ void main() {
     }
     return null;
   }
+
+  test('store and date fragments stay out of unpriced groceries', () {
+    final year = DateTime.now().year - 1;
+    final read = ReceiptParser().parse([
+      'GREEN MARKET',
+      'ORGANIC MILK 1L',
+      'DEC 19 $year',
+      'EGGS 12 CT',
+      'CHICKEN BREAST 500G',
+      'CARROTS 1KG',
+      'OLIVE OIL 500ML',
+      'CANNED TUNA',
+      'BROWN RICE 2KG',
+      'SUBTOTAL',
+    ].join('\n'));
+    expect(read.merchant, 'Green Market');
+    expect(read.date, DateTime(year, 12, 19));
+    expect(read.items, hasLength(7));
+    expect(read.items.first.normalizedName, 'Milk');
+    expect(read.items.last.normalizedName, 'Brown Rice');
+  });
+
+  test('Spanish date headers work without dropping first product rows', () {
+    final year = DateTime.now().year - 1;
+    final read = ReceiptParser().parse(
+      'MERCADO CENTRAL\n7 de abril de $year\nLECHE\nHUEVOS\nTOTAL',
+    );
+    expect(read.merchant, 'Mercado Central');
+    expect(read.date, DateTime(year, 4, 7));
+    expect(read.items, hasLength(2));
+    final plain = ReceiptParser().parse('APPLES\nMILK\nEGGS');
+    expect(plain.items, hasLength(3));
+    final priced = ReceiptParser().parse('MARKET TOMATOES 1.25\nTOTAL');
+    expect(priced.items.single.price, 1.25);
+  });
 
   test('a repeated item keeps its own count and receipt price', () async {
     final read = await ai.parseReceipt(ocrText: [

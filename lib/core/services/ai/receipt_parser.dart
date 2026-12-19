@@ -98,8 +98,11 @@ class ReceiptParser {
   ReceiptParseResult parse(String rawOcr) {
     final currency = _detectCurrency(rawOcr);
     final text = ReceiptTextTools.preprocessOcr(rawOcr.replaceAll(_currencyMark, ' '));
-    final lines =
-        text.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+    final lines = text.split('\n')
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .map(_normalizeDateHeader)
+        .toList();
 
     final merchant = _detectMerchant(lines);
     final date = _detectDate(lines);
@@ -122,6 +125,7 @@ class ReceiptParser {
     final items = <ReceiptItem>[];
     for (var i = start; i < end; i++) {
       final line = lines[i];
+      if (i < 6 && _storeTitle(line)) continue;
       // Continuation first — a weight / "N @ price" line has no letters and
       // would otherwise be dropped as "junk".
       if (_isContinuation(line)) {
@@ -471,6 +475,37 @@ class ReceiptParser {
     'METRO': 'Metro',
   };
 
+  static final _storeName = RegExp(
+    r"^(?:[A-Z .&'-]+ (?:SUPERMARKET|MARKET|MART)|(?:SUPER)?MERCADO [A-ZÁÉÍÓÚÑ .&'-]+)$",
+  );
+
+  bool _storeTitle(String line) {
+    final upper = line.toUpperCase();
+    return _merchants.containsKey(upper) || _storeName.hasMatch(upper);
+  }
+
+  // Gallery OCR can place a date between product names. Only convert
+  // complete date lines so labels like MAY PEAS remain intact.
+  static final _namedDate = RegExp(
+    r'^(?:([a-z]+)\.? (\d{1,2})|(\d{1,2}) (?:de )?([a-z]+)\.?),? (?:de )?(\d{4})$',
+  );
+  static const _months = [
+    'jan january ene enero', 'feb february febrero', 'mar march marzo',
+    'apr april abr abril', 'may mayo', 'jun june junio', 'jul july julio',
+    'aug august ago agosto', 'sep sept september septiembre',
+    'oct october octubre', 'nov november noviembre', 'dec december dic diciembre',
+  ];
+
+  String _normalizeDateHeader(String line) {
+    final match = _namedDate.firstMatch(line.toLowerCase());
+    if (match == null) return line;
+    final name = match[1] ?? match[4]!;
+    final month = _months.indexWhere((names) => names.split(' ').contains(name)) + 1;
+    if (month == 0) return line;
+    final day = (match[2] ?? match[3]!).padLeft(2, '0');
+    return '${match[5]}-$month-$day';
+  }
+
   String _detectMerchant(List<String> lines) {
     final keys = _merchants.keys.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
@@ -481,6 +516,9 @@ class ReceiptParser {
           return _merchants[k]!;
         }
       }
+    }
+    for (final line in lines.take(6)) {
+      if (_storeTitle(line)) return ReceiptTextTools.titleCase(line);
     }
     for (final line in lines.take(6)) {
       if (line.length > 3 &&
