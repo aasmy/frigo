@@ -1049,3 +1049,23 @@ diagnostic supplies shared answer prefixes and evaluates one position.
 It cannot measure independent generation or general conversational
 quality. The saved projections are experimental and incompatible with
 normal decoder checkpoints.
+
+Prepare practice reading two food records from the pinned SR Legacy
+archive. Include all relevant prior courses as exclusions.
+
+```
+python -B training/measurement_cards.py ARCHIVE NEW_DIR COURSE [COURSE ...]
+```
+
+The preparation excludes bundled food IDs and six-digit IDs appearing
+in previous held splits. It reserves separate categories for development
+and evaluation before pairing records. Both rows display two nutrients
+per 100 grams. In the missing variant, another measured field replaces
+the requested one. The other food may or may not supply that nutrient.
+A measured zero stays distinct from a missing field.
+
+The English source names stay intact in both languages. The questions,
+nutrient labels and short responses are bilingual. These are constructed
+reading exercises using historical public records. Do not use them as
+current product labels or as a source of personal dietary guidance.
+Review the files before using them. This command never starts fitting.
