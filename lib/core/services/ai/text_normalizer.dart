@@ -180,6 +180,12 @@ class ReceiptTextTools {
   /// currency symbols, and re-attach a price that OCR split onto its own line.
   static String preprocessOcr(String raw) {
     final lines = raw
+        .replaceAll(RegExp(r'[\u200e\u200f\u061c]'), '')
+        .replaceAll('٫', '.')
+        .replaceAllMapped(RegExp('[٠-٩۰-۹]'), (match) {
+          final code = match[0]!.codeUnitAt(0);
+          return (code - (code >= 0x06f0 ? 0x06f0 : 0x0660)).toString();
+        })
         .replaceAll('\r', '\n')
         .split('\n')
         .map((l) => l.replaceAll('\t', ' ').replaceAll(RegExp(r' {2,}'), ' ').trim())
@@ -192,7 +198,7 @@ class ReceiptTextTools {
     for (final line in lines) {
       if (_bareaPrice.hasMatch(line) &&
           joined.isNotEmpty &&
-          RegExp(r'[A-Za-z]{3,}').hasMatch(joined.last) &&
+          RegExp(r'[A-Za-z]{3,}|[ء-ي]').hasMatch(joined.last) &&
           !_priceLike.hasMatch(joined.last)) {
         joined[joined.length - 1] = '${joined.last}  $line';
       } else {

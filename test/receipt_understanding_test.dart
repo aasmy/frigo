@@ -66,6 +66,44 @@ void main() {
     expect(read.receipt.total, 9);
   });
 
+  test('known Arabic products keep their names and numeric prices', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'متجر المدينة',
+      'حَلِيب ٣٫٥٠',
+      'لحم بقري ٩٫٠٠',
+      'ضريبة ١٫٠٠',
+      'حليب الشوفان ٢L ۴٫۵۰',
+      'الإجمالي: ١٨٫٠٠',
+      'APPLES 4.00',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.normalizedName),
+        ['حَلِيب', 'لحم بقري', 'حليب الشوفان']);
+    expect(rows.map((r) => r.price), [3.50, 9, 4.50]);
+    expect(rows.map((r) => r.category),
+        [FoodCategory.dairy, FoodCategory.meat, FoodCategory.drinks]);
+    expect(rows.every((r) => r.effectiveStorage == StorageLocation.fridge), isTrue);
+    expect(rows.last.quantity, 2);
+    expect(rows.last.unit, 'L');
+  });
+
+  test('Arabic weights never overwrite preceding groceries', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'APPLES 2.00',
+      'لحم مفروم ٥٠٠g ٥٫٠٠',
+      'حليب',
+      '٣٫٥٠',
+      'المجموع ١٠٫٥٠',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.first.quantity, 1);
+    expect(rows[1].quantity, 500);
+    expect(rows[1].unit, 'g');
+    expect(rows.last.price, 3.50);
+    expect(read.receipt.total, 10.50);
+  });
+
   test('Walmart receipt: messy abbreviations become real foods', () async {
     final ocr = MockOcrService(latency: Duration.zero)..useSample(0);
     final (:receipt, hosted: _) =

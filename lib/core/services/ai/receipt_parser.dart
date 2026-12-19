@@ -37,7 +37,8 @@ class ReceiptParser {
 
   // Footer starts here — nothing after this is a grocery.
   static final RegExp _footer = RegExp(
-    r'\b(SUB\s*-?\s*TOTAL|TOTAL|BALANCE|AMOUNT\s+DUE|GRAND\s+TOTAL|CHANGE\s+DUE)\b',
+    r'\b(SUB\s*-?\s*TOTAL|TOTAL|BALANCE|AMOUNT\s+DUE|GRAND\s+TOTAL|CHANGE\s+DUE)\b'
+    r'|^(?:الإجمالي|الاجمالي|المجموع|إجمالي|اجمالي)(?:[\s:]|$)',
     caseSensitive: false,
   );
 
@@ -75,7 +76,8 @@ class ReceiptParser {
     caseSensitive: false,
   );
   static final RegExp _masked = RegExp(r'[*x]{3,}', caseSensitive: false);
-  static final RegExp _noLetters = RegExp(r'^[^A-Za-z]*$');
+  static final RegExp _noLetters = RegExp(r'^[^A-Za-zء-ي]*$');
+  static final RegExp _arabic = RegExp(r'[ء-ي]');
   static final RegExp _deptHeader =
       RegExp(r"^\d{0,3}\s*[-–—]?\s*[A-Z][A-Z &/.'’-]{2,}$");
 
@@ -175,7 +177,7 @@ class ReceiptParser {
   /// item code — used only to locate where the list begins.
   bool _looksLikeItem(String line) {
     if (_isJunk(line) || _isDepartmentHeader(line)) return false;
-    if (!RegExp(r'[A-Za-z]{3,}').hasMatch(line)) return false;
+    if (!RegExp(r'[A-Za-z]{3,}|[ء-ي]').hasMatch(line)) return false;
     final hasPrice = RegExp(r'\d+[.,]\d{2}').hasMatch(line);
     final hasCode = _leadingCode.hasMatch(line) || _leadingParenQty.hasMatch(line);
     return hasPrice || hasCode;
@@ -185,6 +187,7 @@ class ReceiptParser {
   /// belongs to the item above it.
   bool _isContinuation(String line) {
     final u = line.toUpperCase();
+    if (_arabic.hasMatch(line)) return false;
     final hasWeight = RegExp(r'\d\s*(KG|LB|G)\b').hasMatch(u);
     final hasAtPrice = RegExp(r'@\s*\$?\d').hasMatch(line);
     final hasGrossTareNet = RegExp(r'\b(GROSS|TARE|NET)\b').hasMatch(u);
@@ -230,14 +233,12 @@ class ReceiptParser {
   // ---------------------------------------------------------------------------
   ReceiptItem? _parseItem(String rawLine) {
     final upper = rawLine.toUpperCase();
-    if (!RegExp(r'[A-Za-z]{2,}').hasMatch(rawLine)) return null;
 
     double? parenQty;
     var work = rawLine;
 
     final pq = _leadingParenQty.firstMatch(work);
     if (pq != null) {
-      parenQty ??= double.tryParse(pq.group(1)!);
       parenQty = double.tryParse(pq.group(1)!);
       work = work.substring(pq.end);
     }
@@ -253,10 +254,22 @@ class ReceiptParser {
         .trim();
     work = _stripTrailingTaxCodes(work);
 
-    if (!RegExp(r'[A-Za-z]{2,}').hasMatch(work)) return null;
-
+    // Keep known Arabic names for display. Only pass an exact translation
+    // to the catalog so an unfamiliar header cannot become a grocery.
+    String? arabicName;
+    if (_arabic.hasMatch(work)) {
+      final label = work.replaceFirst(
+          RegExp(r'\s+\d+(?:\.\d+)?\s*(?:kg|g|ml|l)\s*$', caseSensitive: false), '').trim();
+      if (!_arabic.hasMatch(ingredientKey(label))) {
+        arabicName = label;
+      } else if (!RegExp(r'[A-Za-z]{3,}').hasMatch(work)) {
+        return null;
+      }
+    }
+    final lookup = arabicName == null ? work : groceryLookupName(arabicName);
+    if (!RegExp(r'[A-Za-z]{2,}').hasMatch(lookup)) return null;
     final brand = ReceiptTextTools.extractBrand(work.toLowerCase());
-    var tokens = ReceiptTextTools.tokenize(work);
+    var tokens = ReceiptTextTools.tokenize(lookup);
     if (tokens.isNotEmpty && RegExp(r'^\d+$').hasMatch(tokens.first)) {
       tokens = tokens.sublist(1);
     }
@@ -267,7 +280,7 @@ class ReceiptParser {
 
     // Read the plant source before brand filtering can strip "almond".
     final drink = plantDrink(work);
-    final key = groceryLookupName(work);
+    final key = groceryLookupName(lookup);
     final canned = key == 'canned tuna' || key == 'canned coconut milk';
     final recognized = drink ?? freshProteinKey(key) ?? (canned ? key : null);
     final expanded = recognized?.split(' ') ?? ReceiptTextTools.expand(tokens);
@@ -294,7 +307,7 @@ class ReceiptParser {
       return ReceiptItem(
         id: _uuid.v4(),
         rawName: work.isEmpty ? rawLine.trim() : work,
-        normalizedName: entry.name,
+        normalizedName: arabicName ?? entry.name,
         brand: brand,
         category: entry.category,
         quantity: quantity,
@@ -306,6 +319,7 @@ class ReceiptParser {
       );
     }
 
+    if (arabicName != null) return null;
     final meaningful = expanded
         .where((t) => !kStopwords.contains(t) && !RegExp(r'^\d').hasMatch(t))
         .toList();
