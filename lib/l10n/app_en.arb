@@ -708,5 +708,118 @@
       }
     }
   },
-  "nameFilterHint": "Frigo filters by name. Check each recipe for allergens."
+  "nameFilterHint": "Frigo filters by name. Check each recipe for allergens.",
+  "yourKitchen": "Your kitchen",
+  "editName": "Edit name",
+  "inStock": "In stock",
+  "shopping": "Shopping",
+  "receipts": "Receipts",
+  "freePlan": "Free plan",
+  "profileScans": "{count, plural, =1{1 AI scan left this month} other{{count} AI scans left this month}}",
+  "@profileScans": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileReplies": "{count, plural, =1{1 reply left today} other{{count} replies left today}}",
+  "@profileReplies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "proHosted": "Unlimited scans and replies · No ads",
+  "proOffline": "Unlimited on-device scans · No ads",
+  "offlineScans": "Unlimited on-device scans",
+  "seePro": "See Pro",
+  "reminders": "Reminders",
+  "summaryAt": "{time} · Freshness summary",
+  "@summaryAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dinnerIdea": "Dinner idea",
+  "kitchenAt": "{time} · From your kitchen",
+  "@kitchenAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsOff": "Notifications are off for Frigo. Turn them on in system settings.",
+  "privacyData": "Privacy & data",
+  "readingMode": "Receipt reading",
+  "requestFailed": "Last request failed. On-device scanning is available.",
+  "noRequests": "No requests yet",
+  "lastResponse": "Last response {date} · {time}",
+  "@lastResponse": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "adPrivacy": "Ad privacy choices",
+  "testAds": "Test ads",
+  "testAdsNote": "This build uses test ads.",
+  "manageLocal": "Manage local data",
+  "onDevice": "On this device",
+  "textOnly": "Text only",
+  "photoBackup": "Text with photo backup",
+  "localPrivacy": "Frigo reads and saves receipts on this device.",
+  "photoPrivacy": "If the text is unclear, Frigo also sends the photo.",
+  "textPrivacy": "Photos stay on this device.",
+  "hostedPrivacy": "Frigo sends receipt text for processing. {label} Chat uses your groceries, shopping list and food preferences.",
+  "@hostedPrivacy": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "yourName": "Your name",
+  "firstName": "First name",
+  "blankName": "Leave blank to remove your name.",
+  "localData": "Local data",
+  "confirmTitle": "{title}?",
+  "@confirmTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cannotUndo": "{label} This can’t be undone.",
+  "@cannotUndo": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteReceipts": "Delete all receipts",
+  "deleteReceiptsNote": "Removes the receipt history. Your kitchen items stay.",
+  "historyDeleted": "Receipt history deleted",
+  "clearKitchen": "Clear kitchen",
+  "clearKitchenNote": "Removes tracked items and saved barcode names. Your receipts stay.",
+  "clearData": "Clear",
+  "kitchenCleared": "Kitchen cleared",
+  "resetProfile": "Reset profile and kitchen",
+  "resetProfileNote": "Removes your name, preferences, kitchen items, barcode names and receipts. Your shopping list, meal history and subscription stay.",
+  "resetData": "Reset",
+  "profileReset": "Profile and kitchen reset",
+  "loadSample": "Load sample items",
+  "replaceStock": "Replaces your inventory with sample groceries.",
+  "replaceData": "Replace",
+  "sampleLoaded": "Sample kitchen loaded"
 }

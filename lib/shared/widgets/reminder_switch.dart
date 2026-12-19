@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/services/notifications/notification_scheduler.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/strings.dart';
 
 /// A reminder toggle that asks the OS for permission the moment it is switched
 /// on — never at launch — and quietly reverts if the user says no.
@@ -42,11 +43,7 @@ class ReminderSwitch extends ConsumerWidget {
           onChanged(true);
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Notifications are off for Frigo. Turn them on in system settings.',
-              ),
-            ),
+            SnackBar(content: Text(context.strings.notificationsOff)),
           );
         }
       },

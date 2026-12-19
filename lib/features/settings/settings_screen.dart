@@ -18,7 +18,7 @@ import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/repositories/shopping_repository.dart';
-import '../../core/utils/formatting.dart';
+import '../../l10n/strings.dart';
 import '../../core/services/ai/ai_health.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/confirm_dialog.dart';
@@ -51,10 +51,15 @@ class SettingsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('PROFILE', style: AppTypography.caption),
+                      Text(
+                        context.strings.profile.toUpperCase(),
+                        style: AppTypography.caption,
+                      ),
                       const SizedBox(height: 6),
                       Text(
-                        name == null || name.isEmpty ? 'Your kitchen' : name,
+                        name == null || name.isEmpty
+                            ? context.strings.yourKitchen
+                            : name,
                         style: AppTypography.display(39),
                       ),
                     ],
@@ -62,7 +67,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 IconButton.filledTonal(
                   onPressed: () => _editName(context, ref, name),
-                  tooltip: 'Edit name',
+                  tooltip: context.strings.editName,
                   icon: const Icon(CupertinoIcons.pencil),
                 ),
               ],
@@ -82,19 +87,19 @@ class SettingsScreen extends ConsumerWidget {
                   children: [
                     _Shortcut(
                       number: inventory.length,
-                      label: 'In stock',
+                      label: context.strings.inStock,
                       onTap: () => context.go(Routes.kitchen),
                     ),
                     const _Rule(),
                     _Shortcut(
                       number: count,
-                      label: 'Shopping',
+                      label: context.strings.shopping,
                       onTap: () => context.push(Routes.shoppingList),
                     ),
                     const _Rule(),
                     _Shortcut(
                       number: receipts.length,
-                      label: 'Receipts',
+                      label: context.strings.receipts,
                       onTap: () => context.push(Routes.receiptHistory),
                     ),
                   ],
@@ -122,7 +127,9 @@ class SettingsScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              ent.isPro ? 'Frigo Pro' : 'Free plan',
+                              ent.isPro
+                                  ? 'Frigo Pro'
+                                  : context.strings.freePlan,
                               style: AppTypography.display(
                                 23,
                                 color: AppColors.onInk,
@@ -140,24 +147,21 @@ class SettingsScreen extends ConsumerWidget {
                                       children: [
                                         AnimatedCounter(
                                           ent.scansLeft,
-                                          suffix: ent.scansLeft == 1
-                                              ? ' AI scan left this month'
-                                              : ' AI scans left this month',
+                                          format: context.strings.profileScans,
                                         ),
                                         AnimatedCounter(
                                           ent.assistantRepliesLeft,
-                                          suffix: ent.assistantRepliesLeft == 1
-                                              ? ' reply left today'
-                                              : ' replies left today',
+                                          format:
+                                              context.strings.profileReplies,
                                         ),
                                       ],
                                     )
                                   : Text(
                                       ent.isPro
                                           ? (aiOn
-                                                ? 'Unlimited scans and replies · No ads'
-                                                : 'Unlimited on-device scans · No ads')
-                                          : 'Unlimited on-device scans',
+                                                ? context.strings.proHosted
+                                                : context.strings.proOffline)
+                                          : context.strings.offlineScans,
                                     ),
                             ),
                           ],
@@ -166,14 +170,14 @@ class SettingsScreen extends ConsumerWidget {
                       const SizedBox(width: 8),
                       if (!ent.isPro)
                         Text(
-                          'See Pro',
+                          context.strings.seePro,
                           style: text.labelLarge?.copyWith(
                             color: AppColors.butter,
                           ),
                         ),
                       const SizedBox(width: 5),
                       const Icon(
-                        CupertinoIcons.chevron_right,
+                        Icons.arrow_forward_ios_rounded,
                         size: 15,
                         color: AppColors.butter,
                       ),
@@ -182,30 +186,32 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            const _Section('KITCHEN'),
+            _Section(context.strings.kitchen.toUpperCase()),
             _Link(
               icon: CupertinoIcons.slider_horizontal_3,
-              label: 'Food preferences',
+              label: context.strings.foodPreferences,
               subtitle:
-                  '${prefs.diet.label} · ${prefs.maxCookingTime.minutes == null ? 'Any duration' : prefs.maxCookingTime.label}',
+                  '${context.strings.dietLabel(prefs.diet)} · ${context.strings.cookingLimit(prefs.maxCookingTime)}',
               onTap: () => context.push(Routes.preferences),
             ),
             _Link(
               icon: CupertinoIcons.plus_circle,
-              label: 'Add an item',
+              label: context.strings.addItem,
               onTap: () => context.push(Routes.manualAdd),
             ),
             if (aiOn)
               _Link(
                 icon: CupertinoIcons.chat_bubble_2,
-                label: 'Ask Frigo',
+                label: context.strings.askFrigo,
                 onTap: () => context.push(Routes.assistant),
               ),
-            const _Section('REMINDERS'),
+            _Section(context.strings.reminders.toUpperCase()),
             ReminderSwitch(
               icon: CupertinoIcons.bell,
-              title: 'Use soon',
-              subtitle: '5:30 pm · Freshness summary',
+              title: context.strings.useSoon,
+              subtitle: context.strings.summaryAt(
+                const TimeOfDay(hour: 17, minute: 30).format(context),
+              ),
               value: prefs.expiryNotifications,
               onChanged: (v) => ref
                   .read(preferencesProvider.notifier)
@@ -213,24 +219,26 @@ class SettingsScreen extends ConsumerWidget {
             ),
             ReminderSwitch(
               icon: CupertinoIcons.moon_stars,
-              title: 'Dinner idea',
-              subtitle: '6:00 pm · From your kitchen',
+              title: context.strings.dinnerIdea,
+              subtitle: context.strings.kitchenAt(
+                const TimeOfDay(hour: 18, minute: 0).format(context),
+              ),
               value: prefs.dailyCookIdea,
               onChanged: (v) => ref
                   .read(preferencesProvider.notifier)
                   .update((p) => p.copyWith(dailyCookIdea: v)),
             ),
-            const _Section('PRIVACY & DATA'),
+            _Section(context.strings.privacyData.toUpperCase()),
             if (hosted)
               _Link(
                 icon: CupertinoIcons.doc_text_viewfinder,
-                label: 'Receipt reading',
-                subtitle: selected.label,
+                label: context.strings.readingMode,
+                subtitle: _mode(context.strings, selected),
                 onTap: () => _pickProvider(context, ref, selected),
               ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(_privacy(selected), style: text.bodyMedium),
+              child: Text(_privacy(context, selected), style: text.bodyMedium),
             ),
             if (aiOn)
               ListenableBuilder(
@@ -239,10 +247,15 @@ class SettingsScreen extends ConsumerWidget {
                   final health = AiHealth.instance;
                   return Text(
                     health.degraded
-                        ? 'Last request failed. On-device scanning is available.'
+                        ? context.strings.requestFailed
                         : health.lastSuccessAt == null
-                        ? 'No requests yet'
-                        : 'Last response ${Fmt.relativeTime(health.lastSuccessAt!)}',
+                        ? context.strings.noRequests
+                        : context.strings.lastResponse(
+                            context.strings.dateLabel(health.lastSuccessAt!),
+                            TimeOfDay.fromDateTime(
+                              health.lastSuccessAt!,
+                            ).format(context),
+                          ),
                     style: text.bodySmall,
                   );
                 },
@@ -253,20 +266,20 @@ class SettingsScreen extends ConsumerWidget {
                 builder: (context, snap) => snap.data == true
                     ? _Link(
                         icon: CupertinoIcons.hand_raised,
-                        label: 'Ad privacy choices',
+                        label: context.strings.adPrivacy,
                         onTap: AdsService.instance.showPrivacyOptions,
                       )
                     : const SizedBox.shrink(),
               ),
             if (AdsConfig.enabled && AdsConfig.usingTestUnits)
-              const ListTile(
-                leading: Icon(CupertinoIcons.info_circle),
-                title: Text('Test ads'),
-                subtitle: Text('This build uses test ads.'),
+              ListTile(
+                leading: const Icon(CupertinoIcons.info_circle),
+                title: Text(context.strings.testAds),
+                subtitle: Text(context.strings.testAdsNote),
               ),
             _Link(
               icon: CupertinoIcons.archivebox,
-              label: 'Manage local data',
+              label: context.strings.manageLocal,
               onTap: () => _data(context, ref),
             ),
           ],
@@ -275,14 +288,21 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  String _privacy(AiProvider p) {
+  String _mode(AppLocalizations strings, AiProvider p) =>
+      p == AiProvider.offline
+      ? strings.onDevice
+      : p.supportsVision
+      ? strings.photoBackup
+      : strings.textOnly;
+
+  String _privacy(BuildContext context, AiProvider p) {
     if (p == AiProvider.offline) {
-      return 'Frigo reads and saves receipts on this device.';
+      return context.strings.localPrivacy;
     }
     final photos = p.supportsVision
-        ? 'If the text is unclear, Frigo also sends the photo.'
-        : 'Photos stay on this device.';
-    return 'Frigo sends receipt text for processing. $photos Chat uses your groceries, shopping list and food preferences.';
+        ? context.strings.photoPrivacy
+        : context.strings.textPrivacy;
+    return context.strings.hostedPrivacy(photos);
   }
 
   Future<void> _pickProvider(
@@ -304,13 +324,16 @@ class SettingsScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Receipt reading', style: AppTypography.display(30)),
+              Text(
+                context.strings.readingMode,
+                style: AppTypography.display(30),
+              ),
               const SizedBox(height: 12),
               for (final p in AiProvider.values.where(providerConfigured))
                 ListTile(
                   selected: current == p,
-                  title: Text(p.label),
-                  subtitle: Text(_privacy(p)),
+                  title: Text(_mode(context.strings, p)),
+                  subtitle: Text(_privacy(context, p)),
                   trailing: current == p
                       ? const Icon(CupertinoIcons.checkmark_circle_fill)
                       : null,
@@ -339,16 +362,16 @@ class SettingsScreen extends ConsumerWidget {
       animationStyle: reduceMotion(context) ? AnimationStyle.noAnimation : null,
       builder: (dialog) => AlertDialog(
         scrollable: true,
-        title: Text('Your name', style: AppTypography.display(27)),
+        title: Text(context.strings.yourName, style: AppTypography.display(27)),
         content: TextFormField(
           initialValue: name,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(
-            hintText: 'First name',
+          decoration: InputDecoration(
+            hintText: context.strings.firstName,
             helperMaxLines: 3,
-            helperText: 'Leave blank to remove your name.',
+            helperText: context.strings.blankName,
           ),
           onChanged: (v) => name = v,
           onFieldSubmitted: (v) => Navigator.pop(dialog, v.trim()),
@@ -356,11 +379,11 @@ class SettingsScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog),
-            child: const Text('Cancel'),
+            child: Text(context.strings.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialog, name.trim()),
-            child: const Text('Save'),
+            child: Text(context.strings.save),
           ),
         ],
       ),
@@ -390,7 +413,7 @@ class SettingsScreen extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Local data', style: AppTypography.display(32)),
+              Text(context.strings.localData, style: AppTypography.display(32)),
               const SizedBox(height: 16),
               for (final a in _Action.values)
                 if ((a != _Action.demo || kDebugMode) &&
@@ -399,10 +422,10 @@ class SettingsScreen extends ConsumerWidget {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(
-                      a.title,
+                      a.labels(context.strings).title,
                       style: const TextStyle(color: AppColors.expired),
                     ),
-                    subtitle: Text(a.description),
+                    subtitle: Text(a.labels(context.strings).description),
                     onTap: () => Navigator.pop(sheet, a),
                   ),
             ],
@@ -411,11 +434,13 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
     if (choice == null || !context.mounted) return;
+    final labels = choice.labels(context.strings);
     final ok = await confirmDestructive(
       context,
-      title: '${choice.title}?',
-      message: '${choice.description} This can’t be undone.',
-      confirmLabel: choice.confirm,
+      title: context.strings.confirmTitle(labels.title),
+      message: context.strings.cannotUndo(labels.description),
+      confirmLabel: labels.confirm,
+      cancelLabel: context.strings.cancel,
     );
     if (!context.mounted || !ok) return;
     switch (choice) {
@@ -434,38 +459,44 @@ class SettingsScreen extends ConsumerWidget {
     }
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(choice.done)));
+    ).showSnackBar(SnackBar(content: Text(labels.done)));
   }
 }
 
 enum _Action {
-  receipts(
-    'Delete all receipts',
-    'Removes the receipt history. Your kitchen items stay.',
-    'Delete',
-    'Receipt history deleted',
-  ),
-  kitchen(
-    'Clear kitchen',
-    'Removes tracked items and saved barcode names. Your receipts stay.',
-    'Clear',
-    'Kitchen cleared',
-  ),
-  profile(
-    'Reset profile and kitchen',
-    'Removes your name, preferences, kitchen items, barcode names and receipts. Your shopping list, meal history and subscription stay.',
-    'Reset',
-    'Profile and kitchen reset',
-  ),
-  demo(
-    'Load sample items',
-    'Replaces your inventory with sample groceries.',
-    'Replace',
-    'Sample kitchen loaded',
-  );
+  receipts,
+  kitchen,
+  profile,
+  demo;
 
-  const _Action(this.title, this.description, this.confirm, this.done);
-  final String title, description, confirm, done;
+  ({String title, String description, String confirm, String done}) labels(
+    AppLocalizations strings,
+  ) => switch (this) {
+    receipts => (
+      title: strings.deleteReceipts,
+      description: strings.deleteReceiptsNote,
+      confirm: strings.delete,
+      done: strings.historyDeleted,
+    ),
+    kitchen => (
+      title: strings.clearKitchen,
+      description: strings.clearKitchenNote,
+      confirm: strings.clearData,
+      done: strings.kitchenCleared,
+    ),
+    profile => (
+      title: strings.resetProfile,
+      description: strings.resetProfileNote,
+      confirm: strings.resetData,
+      done: strings.profileReset,
+    ),
+    demo => (
+      title: strings.loadSample,
+      description: strings.replaceStock,
+      confirm: strings.replaceData,
+      done: strings.sampleLoaded,
+    ),
+  };
 }
 
 class _Shortcut extends StatelessWidget {
@@ -547,7 +578,7 @@ class _Link extends StatelessWidget {
     leading: Icon(icon, color: AppColors.primary),
     title: Text(label),
     subtitle: subtitle == null ? null : Text(subtitle!),
-    trailing: const Icon(CupertinoIcons.chevron_right, size: 16),
+    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
     onTap: onTap,
   );
 }
