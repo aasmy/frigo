@@ -961,3 +961,19 @@ Counts of short rows and their token totals measure different aspects
 of exposure. A decimal-only target contains no unit or punctuation.
 Compare languages separately because segmentation differs. This cannot
 establish that the decoder will follow an instruction.
+
+The reviewed shopping corrections require both the canonical batch
+digest and the exact course manifest digest. The manifest covers the
+unchanged held splits, original training rows and vocabulary. The source
+label alone cannot admit a row. Run the reconstruction first, then check
+the screening results for both parent and extended course.
+
+```
+python -B training/notebook_audit.py PARENT EXTENDED NEW_REBUILD_REPORT
+python -B training/instruction_check.py NEW_SCREEN_REPORT PARENT EXTENDED
+```
+
+Both reports must agree on the course digests. Require eligible courses,
+no screening issues and no routing misses before a fit. A changed batch
+or course requires a new review. Preserve the screening implementation
+and the original course files alongside the run.

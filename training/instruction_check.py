@@ -15,18 +15,25 @@ from response_checks import risk_response
 SENSITIVE = {'safety', 'medical', 'uncertainty'}
 # Exact local review batch. A new or edited example requires a separate review.
 BATCH = '49d9cac3959e395e8b7ed458aafbca98bd81abcf894ad436e29bd4e680b69cc9'
+# The manifest also binds the original examples, held splits and vocabulary.
+NOTEBOOK_COURSE = '6b5c7a12144e823fec5294738cbed1401dc6d9bb26bd076d206350c2936add3b'
 CONTACT = re.compile(r'@|https?://|www\.|\b(?:call me at|my address|رقم جوالي|عنوان بيتي)\b|'
                      r'(?<!\d)(?:\d[ .()-]?){9,}(?!\d)')
 
 
 def check(rows, held):
     issues, sources = Counter(), Counter()
+    additions = [r for r in rows if r.get('source') == 'notebook']
+    if additions:
+        from notebook_audit import reviewed
+        if not reviewed(additions):
+            issues['changed notebook batch'] += 1
     prior, sensitive, missed = set(), [], []
     questions = {normalize(r['messages'][-1]['content']) for r in held}
     for i, row in enumerate(rows):
         source, topic = row.get('source', 'local'), row['topic']
         sources[source] += 1
-        if (source, topic) != ('pantry', 'pantry_check'):
+        if source != 'notebook' and (source, topic) != ('pantry', 'pantry_check'):
             try:
                 if select([row])[1]:
                     issues['unreviewed source'] += 1
@@ -64,10 +71,17 @@ def audit(course):
             raise ValueError('Changed split')
         groups[split] = read(path)
     result = check(groups.pop('train'), [r for group in groups.values() for r in group])
-    return dict(result, manifest=digest(course/'manifest.json'),
+    manifest = digest(course/'manifest.json')
+    extra = ()
+    if 'notebook' in result['sources']:
+        extra = ('notebook_audit.py', 'notebook_course.py', 'pantry_course.py')
+        if manifest != NOTEBOOK_COURSE:
+            result['issues']['unreviewed notebook course'] = 1
+            result['eligible'] = False
+    return dict(result, manifest=manifest,
         code={n: digest(Path(__file__).with_name(n)) for n in
               ('instruction_check.py', 'response_checks.py', 'boundaries.py', 'focused_course.py',
-               'repetition.py')})
+               'repetition.py') + extra})
 
 
 if __name__ == '__main__':

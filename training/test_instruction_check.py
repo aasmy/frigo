@@ -1,4 +1,12 @@
 import unittest
+from pathlib import Path
+import tempfile
+from unittest.mock import patch
+
+from experiment import write, digest
+from instruction_check import audit
+from notebook_course import generate
+from pantry_course import cards, FILE
 
 from dialogues import example
 from instruction_check import check
@@ -25,3 +33,32 @@ class InstructionChecks(unittest.TestCase):
         result = check([item], [])
         self.assertEqual(result['issues']['unreviewed source'], 1)
         self.assertEqual(result['issues']['unexpected sensitive request'], 1)
+
+    def test_partial_notebook_batch_fails_even_with_a_recognized_topic(self):
+        row = example('en', 'latest', 'Which one?', 'Onion', source='notebook')
+        issues = check([row], [])['issues']
+        self.assertEqual(issues['changed notebook batch'], 1)
+
+    def test_notebook_batch_still_checks_held_prompts(self):
+        rows = list(generate(cards(Path(__file__).with_name(FILE).read_text('utf-8-sig').splitlines())))
+        issues = check(rows, rows[:1])['issues']
+        self.assertNotIn('changed notebook batch', issues)
+        self.assertNotIn('unexpected source', issues)
+        self.assertIn('overlapping prompt', issues)
+        self.assertIn('changed caution batch', issues)
+
+    def test_approved_examples_cannot_be_moved_to_another_course(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            splits = {}
+            for key in ('train', 'validation', 'test', 'blind'):
+                path = root/(key+'.json')
+                write(path, [])
+                splits[key] = dict(sha256=digest(path))
+            write(root/'manifest.json', dict(splits=splits))
+            screened = dict(sources={'notebook': 1920}, issues={}, eligible=True)
+            with patch('instruction_check.check', return_value=screened):
+                result = audit(root)
+            self.assertFalse(result['eligible'])
+            self.assertIn('unreviewed notebook course', result['issues'])
+            self.assertIn('notebook_audit.py', result['code'])
