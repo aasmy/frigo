@@ -735,3 +735,23 @@ any manual PAUSE file and use the identical command with `--resume`.
 An abrupt interruption can leave log entries beyond the saved update.
 Use the saved state to identify the replayed interval. Do not modify a
 running output directory or load training states from unknown sources.
+
+Evaluate a completed independent candidate on the fixed labeled and blind
+conversations. Supply the original course for candidates fitted on a
+different split. Leave the output outside the run folder.
+
+```
+python -B training/held_replies.py COURSE RUN VOCAB NEW_DIRECTORY [--trained-on ORIGINAL_COURSE]
+```
+
+This uses two CPU threads and a fresh attention cache per answer. The host
+checks from the bounded fit also apply here. Only a finished report with
+matching file digests counts as evidence. If interrupted, retain the
+partial output and use a new directory for a full rerun.
+
+The evaluation rejects a repeated normalized conversation from instruction
+training or validation. This does not detect paraphrases or overlap with
+language pretraining. Inspect actual replies, especially caution cases.
+Blind items have no reference answers and no automated accuracy score.
+Report target familiarity, truncation, loops and both sides of paired
+history changes alongside any exact matches.
