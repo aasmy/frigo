@@ -28,10 +28,14 @@ import 'package:pantry_ai/features/scan/controller/scan_controller.dart';
 class _Ocr implements OcrService {
   final paths = <String?>[];
   bool fail = false;
+  bool requiresPhone = false;
 
   @override
   Future<OcrResult> extractText({String? imagePath}) async {
     paths.add(imagePath);
+    if (requiresPhone && imagePath != null) {
+      throw const OcrException('Unsupported', requiresPhone: true);
+    }
     if (fail) throw const OcrException('Could not read the image.');
     return MockOcrService(latency: Duration.zero).extractText();
   }
@@ -121,6 +125,23 @@ void main() {
       throwsA(isA<OcrException>()),
     );
   });
+
+  test(
+    'phone-only errors offer a separate local sample instead of retrying',
+    () async {
+      await setup();
+      ocr.requiresPhone = true;
+      await scan.start(ScanSource.gallery);
+      final error = state() as ScanError;
+      expect(error.issue, ScanIssue.phoneOnly);
+      expect(error.canRetry, isFalse);
+      await scan.start(ScanSource.demo);
+      expect((state() as ScanReview).hosted, isFalse);
+      expect(picks, [ScanSource.gallery]);
+      expect(used(), 0);
+      expect(hostedCalls, 0);
+    },
+  );
 
   test('a sample is local even with an exhausted connected plan', () async {
     await setup(used: AppConfig.freeAiScansPerMonth);

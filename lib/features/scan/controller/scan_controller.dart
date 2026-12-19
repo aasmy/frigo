@@ -208,6 +208,7 @@ class ScanController extends Notifier<ScanState> {
       _report(ScanOutcome.readError);
       state = ScanError(
         e.requiresPhone ? ScanIssue.phoneOnly : ScanIssue.photo,
+        canRetry: !e.requiresPhone,
       );
     } on AiException catch (e) {
       if (generation == _generation) {

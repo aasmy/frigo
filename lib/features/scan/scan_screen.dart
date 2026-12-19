@@ -131,6 +131,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                   ScanIssue.failed => context.strings.readFailure,
                 },
                 canRetry: canRetry,
+                onSample: issue == ScanIssue.phoneOnly
+                    ? () => controller.start(ScanSource.demo)
+                    : null,
                 onRetry: controller.retry,
                 onAnother: controller.reset,
                 onManual: () {
@@ -224,11 +227,13 @@ class _ErrorView extends StatelessWidget {
     required this.message,
     required this.canRetry,
     required this.onRetry,
+    required this.onSample,
     required this.onAnother,
     required this.onManual,
   });
   final String message;
   final bool canRetry;
+  final VoidCallback? onSample;
   final VoidCallback onRetry, onAnother, onManual;
 
   @override
@@ -253,7 +258,13 @@ class _ErrorView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 26),
-            if (canRetry) ...[
+            if (onSample != null) ...[
+              PrimaryButton(
+                label: context.strings.sampleReceipt,
+                onPressed: onSample!,
+              ),
+              const SizedBox(height: 12),
+            ] else if (canRetry) ...[
               PrimaryButton(
                 label: context.strings.tryAgain,
                 onPressed: onRetry,
