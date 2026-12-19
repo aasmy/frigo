@@ -9,6 +9,9 @@ import 'package:pantry_ai/core/repositories/recipe_repository.dart';
 import 'package:pantry_ai/core/services/ai/ai_service.dart';
 import 'package:pantry_ai/core/services/ai/mock_ai_service.dart';
 
+import 'package:pantry_ai/core/services/ai/recipe_templates.dart';
+import 'package:pantry_ai/core/services/recipes/recipe_diet.dart';
+
 class _Delayed extends MockAiService {
   final result = Completer<List<Recipe>>();
   @override
@@ -31,6 +34,47 @@ Recipe _idea(String title, {int minutes = 12}) => Recipe(
 );
 
 void main() {
+  test('every built-in diet label agrees with the recipe filter', () {
+    for (final recipe in kRecipeTemplates) {
+      final text = [
+        recipe.title,
+        ...recipe.tags,
+        ...recipe.allIngredients,
+      ].join(' ');
+      for (final diet in recipe.diets) {
+        expect(
+          RecipeDiet.allows(text, diet: diet),
+          isTrue,
+          reason: '${recipe.title} • ${diet.name}',
+        );
+      }
+    }
+  });
+
+  test(
+    'vegan kitchens can make the local tomato pasta without dairy',
+    () async {
+      final meals = await kitchenRecipes(
+        inventory: [
+          DemoData.inventory().first.copyWith(
+            normalizedName: 'Spinach',
+            manualStatus: FreshnessStatus.fresh,
+          ),
+        ],
+        prefs: const UserPreferences(
+          diet: DietPreference.vegan,
+          excludedIngredients: ['cheese'],
+        ),
+        service: _Delayed()..result.complete([]),
+      ).first;
+      final pasta = meals.singleWhere(
+        (m) => m.id == 'local-tomato-spinach-pasta',
+      );
+      expect(pasta.steps.join(' '), isNot(contains('cheese')));
+      expect(pasta.ingredients.map((i) => i.name), isNot(contains('Cheese')));
+    },
+  );
+
   test('rescue uses current lots and whole ingredient words', () {
     final original = DemoData.inventory().first;
     final spinach = original.copyWith(

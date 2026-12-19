@@ -51,16 +51,12 @@ const List<RecipeTemplate> kRecipeTemplates = [
       'lime',
     ],
     tags: ['High protein', 'One bowl'],
-    diets: {
-      DietPreference.none,
-      DietPreference.halal,
-      DietPreference.pescatarian,
-    },
+    diets: {DietPreference.none, DietPreference.halal},
     steps: [
       'Cook the rice and set aside.',
       'Season and sear the chicken breast until cooked through, then slice.',
       'Soften the diced onion and garlic in olive oil.',
-      'Build the bowl: rice, chicken, sliced avocado.',
+      'Top the rice with the onion, garlic, chicken and sliced avocado.',
       'Finish with salt, pepper and a squeeze of lime.',
     ],
   ),
@@ -84,7 +80,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     diets: {DietPreference.none, DietPreference.halal},
     steps: [
       'Boil the pasta until al dente; reserve a cup of pasta water.',
-      'Sear diced chicken with garlic and onion.',
+      'Sear diced chicken in olive oil with garlic and onion until cooked through.',
       'Add milk and grated cheese, stir into a light sauce.',
       'Toss in the pasta, loosening with pasta water as needed.',
       'Season and serve.',
@@ -106,7 +102,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
       DietPreference.pescatarian,
     },
     steps: [
-      'Whisk the eggs with a pinch of salt.',
+      'Whisk the eggs with salt and pepper.',
       'Wilt spinach and onion in butter.',
       'Pour in the eggs, scatter cheese and diced tomato.',
       'Fold once the base is set, slide onto a plate.',
@@ -130,7 +126,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     steps: [
       'Toast the bread.',
       'Mash avocado with lemon, salt and pepper.',
-      'Fry or poach the eggs.',
+      'Fry the eggs in olive oil.',
       'Spread avocado on toast, top with egg.',
     ],
   ),
@@ -159,14 +155,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     minutes: 20,
     description: 'Meatless pasta built on crushed tomatoes and greens.',
     coreIngredients: ['pasta', 'tomatoes', 'spinach'],
-    pantryIngredients: [
-      'garlic',
-      'onion',
-      'olive oil',
-      'salt',
-      'pepper',
-      'cheese',
-    ],
+    pantryIngredients: ['garlic', 'onion', 'olive oil', 'salt', 'pepper'],
     tags: ['Vegetarian', 'Pantry'],
     diets: {
       DietPreference.none,
@@ -179,7 +168,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
       'Cook the pasta.',
       'Simmer garlic and onion in olive oil, add tomatoes.',
       'Stir spinach through until wilted.',
-      'Toss with pasta, season, finish with cheese if using.',
+      'Toss with the pasta and season with salt and pepper.',
     ],
   ),
   RecipeTemplate(
@@ -189,7 +178,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     minutes: 5,
     description: 'Uses up Greek yogurt before it turns.',
     coreIngredients: ['greek yogurt', 'bananas'],
-    pantryIngredients: ['apples', 'olive oil'],
+    pantryIngredients: ['apples'],
     tags: ['Under 15 min', 'Breakfast', 'No cook'],
     diets: {
       DietPreference.none,
@@ -200,7 +189,6 @@ const List<RecipeTemplate> kRecipeTemplates = [
     steps: [
       'Spoon Greek yogurt into a bowl.',
       'Top with sliced banana and apple.',
-      'Add any nuts, seeds or honey you have on hand.',
     ],
   ),
   RecipeTemplate(
@@ -215,7 +203,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     diets: {DietPreference.none, DietPreference.pescatarian},
     steps: [
       'Cook the rice.',
-      'Season the salmon and sear skin-side down until just cooked.',
+      'Season the salmon with salt and pepper and sear skin-side down in olive oil until cooked through.',
       'Wilt spinach with garlic.',
       'Plate rice, greens and salmon; finish with lime.',
     ],
