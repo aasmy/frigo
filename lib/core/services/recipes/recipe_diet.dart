@@ -115,6 +115,15 @@ class RecipeDiet {
     r'\b(tuna|salmon|swordfish|fish|cod|halibut)[ -]steaks?\b',
   );
 
+  static final _plantSpread = RegExp(
+    r'(?<![\p{L}\p{N}])(?:'
+    r'(?:peanut|almond|cashew|sunflower seed)[ -]butter|'
+    r'mantequilla de (?:cacahuetes?|mani|cacahuates?|almendras)|'
+    r'زبدة (?:الفول السوداني|فول سوداني|اللوز|الكاجو)'
+    r')(?![\p{L}\p{N}])',
+    unicode: true,
+  );
+
   static bool matchesVegetarianFilter(Recipe recipe) {
     final labelled = recipe.tags.any(
       (tag) => const {'vegetarian', 'vegan'}.contains(tag.trim().toLowerCase()),
@@ -144,7 +153,7 @@ class RecipeDiet {
     if (containsExcludedIngredient(haystack, exclude)) return false;
     if (diet == DietPreference.none) return true;
     final text = diet == DietPreference.vegan
-        ? withoutPlantDrinks(haystack)
+        ? withoutPlantDrinks(haystack).replaceAll(_plantSpread, ',')
         : haystack.toLowerCase();
     final food = text
         .replaceAll(_produce, ' ')

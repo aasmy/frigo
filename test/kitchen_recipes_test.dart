@@ -276,6 +276,51 @@ void main() {
     }
   });
 
+  test('vegan meals allow named plant spreads but still check dairy', () {
+    for (final name in [
+      'Peanut butter',
+      'Almond-butter toast',
+      'Mantequilla de maní',
+      'زبدة الفول السوداني',
+      'زبدة اللوز',
+    ]) {
+      expect(
+        RecipeDiet.allows(name, diet: DietPreference.vegan),
+        isTrue,
+        reason: name,
+      );
+    }
+    for (final name in [
+      'Peanut, butter',
+      'Peanut butter with honey',
+      'Almond butter and butter',
+      'Peanut buttermilk',
+      'Mantequilla de almendras y leche',
+      'زبدة الفول السوداني مع حليب',
+    ]) {
+      expect(
+        RecipeDiet.allows(name, diet: DietPreference.vegan),
+        isFalse,
+        reason: name,
+      );
+    }
+    for (final excluded in [
+      'peanut butter',
+      'peanuts',
+      'maní',
+      'الفول السوداني',
+    ]) {
+      expect(
+        RecipeDiet.allows(
+          'Peanut butter toast',
+          diet: DietPreference.vegan,
+          exclude: [excluded],
+        ),
+        isFalse,
+      );
+    }
+  });
+
   test('vegan filtering skips only complete plant drink phrases', () {
     for (final name in [
       'Oat milk',
