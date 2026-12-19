@@ -35,6 +35,54 @@ void main() {
     kitchen.addItem(milk('second', 4));
     kitchen.addItem(milk('past', -2));
   });
+  test('receipt comparison recognizes existing food across languages', () {
+    for (final name in [
+      'سبانخ',
+      'Cebolla',
+      'طماطم',
+      'Huevos',
+      'Almond milk',
+      'Tomato Paste',
+      'Eggplant',
+    ]) {
+      kitchen.addItem(milk(name, 2).copyWith(normalizedName: name));
+    }
+    for (final pair in [
+      ('Baby Spinach', 'سبانخ'),
+      ('Yellow Onions', 'Cebolla'),
+      ('Roma Tomatoes', 'طماطم'),
+      ('Large Eggs', 'Huevos'),
+    ]) {
+      expect(kitchen.matching(pair.$1).single.id, pair.$2);
+    }
+    expect(
+      kitchen.matching('2% Milk').map((i) => i.id),
+      unorderedEquals(['first', 'second']),
+    );
+    expect(kitchen.matching('حليب'), hasLength(2));
+    expect(kitchen.matching('   '), isEmpty);
+  });
+  test('receipt comparison separates different varieties and cuts', () {
+    for (final name in [
+      'Red Onions',
+      'Brown Rice',
+      'Chicken Breast',
+      'Tomato Paste',
+      'Eggplant',
+    ]) {
+      kitchen.addItem(milk(name, 2).copyWith(normalizedName: name));
+    }
+    for (final name in [
+      'Yellow onion',
+      'White rice',
+      'Chicken thighs',
+      'Tomatoes',
+      'Egg',
+    ]) {
+      expect(kitchen.matching(name), isEmpty, reason: name);
+    }
+    expect(kitchen.matching('cebolla roja').single.id, 'Red Onions');
+  });
   test('translated ingredients select the earliest matching lot only', () {
     kitchen.addItem(milk('almond', 0).copyWith(normalizedName: 'Almond milk'));
     kitchen.addItem(milk('tomato', 1).copyWith(normalizedName: 'طماطم'));

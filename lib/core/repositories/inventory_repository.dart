@@ -71,15 +71,18 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
         ),
       );
 
-  /// Inventory items whose name resembles [name] (used for duplicate warnings).
+  /// A receipt and a kitchen label can name the same food in different
+  /// languages. A variety can match a plain name, but not another variety.
   List<InventoryItem> matching(String name) {
-    final n = name.toLowerCase().trim();
-    final words = n.split(' ').where((w) => w.length > 2).toSet();
-    return state.where((i) {
-      final d = i.displayName.toLowerCase();
-      if (d.contains(n) || n.contains(d)) return true;
-      final dw = d.split(' ').where((w) => w.length > 2).toSet();
-      return words.isNotEmpty && words.every(dw.contains);
+    final key = shoppingKey(name);
+    if (key.isEmpty) return const [];
+    final supplies = suppliedIngredients(key).toSet();
+    return state.where((item) {
+      if (item.status == FreshnessStatus.expired) return false;
+      final stored = shoppingKey(item.displayName);
+      return stored == key ||
+          supplies.contains(stored) ||
+          suppliedIngredients(stored).contains(key);
     }).toList();
   }
 
