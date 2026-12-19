@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/repositories/entitlement_repository.dart';
+import '../../core/repositories/inventory_repository.dart';
 import '../../shared/widgets/frigo_banner_ad.dart';
 
 import '../../l10n/strings.dart';
@@ -29,7 +30,12 @@ class ScaffoldWithNav extends ConsumerWidget {
     final compact =
         MediaQuery.sizeOf(context).width <
         MediaQuery.textScalerOf(context).scale(12) * 23;
-    final showAds = ref.watch(showAdsProvider);
+    // Keep the first scan and manual entry targets in place. A late banner
+    // can otherwise appear under a finger reaching for either action.
+    final firstShop =
+        current == _Tab.home.branch &&
+        ref.watch(inventoryProvider.select((items) => items.isEmpty));
+    final showAds = !firstShop && ref.watch(showAdsProvider);
     return Scaffold(
       body: navigationShell,
       // One banner for the whole shell, pinned above the nav bar. The scan,
