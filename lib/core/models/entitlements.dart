@@ -80,23 +80,16 @@ class Entitlements {
       next = next.copyWith(proUntil: null);
     }
 
+    final month = DateTime(at.year, at.month);
     final start = periodStart;
-    if (start == null || at.year != start.year || at.month != start.month) {
-      next = next.copyWith(
-        aiScansUsed: 0,
-        periodStart: DateTime(at.year, at.month),
-      );
+    if (start == null || month.isAfter(start)) {
+      next = next.copyWith(aiScansUsed: 0, periodStart: month);
     }
 
+    final today = DateTime(at.year, at.month, at.day);
     final day = assistantDay;
-    if (day == null ||
-        at.year != day.year ||
-        at.month != day.month ||
-        at.day != day.day) {
-      next = next.copyWith(
-        assistantRepliesUsed: 0,
-        assistantDay: DateTime(at.year, at.month, at.day),
-      );
+    if (day == null || today.isAfter(day)) {
+      next = next.copyWith(assistantRepliesUsed: 0, assistantDay: today);
     }
     return next;
   }

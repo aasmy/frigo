@@ -93,6 +93,33 @@ void main() {
       expect(next.aiScansUsed, 3, reason: 'scans are monthly, not daily');
     });
 
+    test('going back across midnight does not grant another allowance', () {
+      final e = Entitlements(
+        aiScansUsed: 7,
+        assistantRepliesUsed: 3,
+        periodStart: DateTime(2027),
+        assistantDay: DateTime(2027),
+      );
+      expect(e.rolled(DateTime(2026, 12, 31, 23, 59)), same(e));
+    });
+
+    test('a new month leaves verified access and rewards intact', () {
+      final end = DateTime(2027, 2);
+      final e = Entitlements(
+        proUntil: end,
+        bonusScans: 3,
+        aiScansUsed: 4,
+        periodStart: DateTime(2026, 12),
+        assistantDay: DateTime(2026, 12, 31),
+        assistantRepliesUsed: 2,
+      );
+      final next = e.rolled(DateTime(2027));
+      expect(next.proUntil, end);
+      expect(next.bonusScans, 3);
+      expect(next.aiScansUsed, 0);
+      expect(next.assistantRepliesUsed, 0);
+    });
+
     test('a year boundary counts as a new month', () {
       final e = Entitlements(
         aiScansUsed: AppConfig.freeAiScansPerMonth,

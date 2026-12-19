@@ -173,6 +173,32 @@ void main() {
     },
   );
 
+  test(
+    'a new month releases a blocked scan without opening the camera',
+    () async {
+      await setup(used: AppConfig.freeAiScansPerMonth);
+      await scan.start(ScanSource.camera);
+      final account = container.read(entitlementProvider.notifier);
+      final now = DateTime.now();
+      account.refreshPeriod(now);
+      expect(state(), isA<ScanQuotaExhausted>());
+      final next = DateTime(now.year, now.month + 1);
+      account.refreshPeriod(next);
+      expect(state(), isA<ScanIdle>());
+      expect(picks, isEmpty);
+      expect(used(), 0);
+      final stored = container
+          .read(localStoreProvider)
+          .readMap(LocalStore.kEntitlements)!;
+      expect(Entitlements.fromJson(stored).periodStart, next);
+      await scan.start(ScanSource.gallery);
+      expect(picks, [ScanSource.gallery]);
+      expect(used(), 1);
+      account.refreshPeriod(DateTime(now.year, now.month + 2));
+      expect(state(), isA<ScanReview>());
+    },
+  );
+
   test('on-device mode keeps working without any allowance', () async {
     await setup(connected: false, used: AppConfig.freeAiScansPerMonth);
     await scan.start(ScanSource.camera);

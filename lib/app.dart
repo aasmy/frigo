@@ -22,6 +22,9 @@ class FrigoApp extends ConsumerWidget {
     ref.watch(kitchenWidgetProvider);
     ref.listen(localDayProvider, (_, day) {
       ref.read(inventoryProvider.notifier).refreshDates();
+      ref
+          .read(entitlementProvider.notifier)
+          .refreshPeriod(ref.read(localClockProvider)());
     });
     return MaterialApp.router(
       title: 'Frigo',

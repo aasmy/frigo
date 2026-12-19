@@ -104,6 +104,10 @@ class ScanController extends Notifier<ScanState> {
   @override
   ScanState build() {
     ref.onDispose(() => _generation++);
+    // A new month unlocks the picker without reopening the camera on resume.
+    ref.listen(entitlementProvider.select((e) => e.periodStart), (_, _) {
+      if (state is ScanQuotaExhausted) _clear();
+    });
     return const ScanIdle();
   }
 

@@ -12,9 +12,8 @@ import '../services/local_store.dart';
 
 /// Single source of truth for tier and free-allowance state.
 ///
-/// Every read goes through [build]/`rolled`, so a period that expired while the
-/// app was closed is reset the first time anything asks — there is no timer to
-/// miss and no stale counter to explain away.
+/// Check periods on load and on calendar changes. Check again when charging
+/// for a request in case it finished after midnight.
 class EntitlementNotifier extends Notifier<Entitlements> {
   late final LocalStore _store;
   Timer? _expiry;
@@ -33,6 +32,11 @@ class EntitlementNotifier extends Notifier<Entitlements> {
       _store.writeMap(LocalStore.kEntitlements, rolled.toJson());
     }
     return rolled;
+  }
+
+  void refreshPeriod(DateTime now) {
+    final next = state.rolled(now);
+    if (!identical(next, state)) _persist(next);
   }
 
   void _persist(Entitlements next) {
