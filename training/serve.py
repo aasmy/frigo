@@ -10,6 +10,7 @@ from peft import PeftModel
 
 from chat import generate, load_base
 from kitchen import answer
+from survey import Survey, read_survey
 
 PREVIEW = 'http://127.0.0.1:8461'
 
@@ -52,7 +53,7 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict) or data.get('format') != 'text':
                 return self.respond(400)
-            reply = answer(data, self.server.reply)
+            reply = answer(data, self.server.reply, self.server.survey)
         except (TypeError, KeyError, ValueError):
             return self.respond(422)
         except Exception:
@@ -64,11 +65,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('base', type=Path)
     parser.add_argument('adapter', type=Path)
+    parser.add_argument('--survey', type=Path)
     parser.add_argument('--preview', action='store_true')
     args = parser.parse_args()
     token = os.environ.get('KITCHEN_CHAT_TOKEN', '')
     if not args.preview and len(token) < 32:
         parser.error('A private service token is required.')
+    survey = Survey(read_survey(args.survey)) if args.survey else None
     tokenizer, base = load_base(args.base)
     model = PeftModel.from_pretrained(base, args.adapter, is_trainable=False).eval()
 
@@ -82,6 +85,7 @@ def main():
         server.preview = args.preview
         server.token = token
         server.reply = reply
+        server.survey = survey
         print('Private evaluation ready on port 8462', flush=True)
         server.serve_forever()
 

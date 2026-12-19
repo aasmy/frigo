@@ -4,6 +4,7 @@ import unicodedata
 from decimal import Decimal, ROUND_HALF_UP
 
 from dialogues import FOODS, NAMES, conversation
+from survey import Food
 
 UNITS = ('g', 'g', 'غ')
 LABELS = (('kcal', 'protein', 'carbs', 'fat'),
@@ -71,7 +72,7 @@ def exclusions(question):
             yield words[0].rstrip('s') if len(words[0]) > 4 else words[0]
 
 
-def parse_food(text, previous=None):
+def parse_food(text, previous=None, survey=None):
     """Reject unknown qualifiers, multiple items, implicit servings and mixed units."""
     amounts = list(AMOUNT.finditer(text))
     if len(amounts) > 1:
@@ -83,6 +84,19 @@ def parse_food(text, previous=None):
     if not 0 < grams <= 5000:
         return None
     rest = AMOUNT.sub(' ', text)
+    if survey:
+        # Remove question words only at the start. Keep preparation qualifiers,
+        # including words like "fat", inside a survey description.
+        candidate = rest.strip(' ?¿؟!')
+        while candidate:
+            food = survey.lookup(candidate)
+            if food:
+                return food, grams
+            first, _, tail = candidate.partition(' ')
+            if first in ('raw', 'crudo', 'cruda', 'ني', 'نيء') or not (
+                    NUTRIENT.fullmatch(first) or REMOVABLE.fullmatch(first)):
+                break
+            candidate = tail.lstrip()
     rest = REMOVABLE.sub(' ', rest)
     rest = NUTRIENT.sub(' ', rest)
     key = ' '.join(rest.strip(' ?¿؟!').split())
@@ -94,9 +108,14 @@ def parse_food(text, previous=None):
 
 
 def facts(food, grams, lang):
-    record, _, *values = FOODS[ALIASES[food]]
+    if isinstance(food, Food):
+        record, values, name = food.fdc, food.values, food.title
+        form = ('survey estimate', 'estimación de encuesta', 'تقدير المسح الغذائي')[lang]
+    else:
+        record, _, *values = FOODS[ALIASES[food]]
+        name = food
+        form = ('raw', 'en crudo', 'نيء')[lang]
     unit = UNITS[lang]
-    raw = ('raw', 'en crudo', 'نيء')[lang]
     parts = []
     for index, (label, value) in enumerate(zip(LABELS[lang], values)):
         scaled = (Decimal(str(value)) * grams / 100).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
@@ -104,10 +123,10 @@ def facts(food, grams, lang):
         if scaled == 0 and value:
             number = '<0.01'
         parts.append(f'{number} {label}' if index == 0 else f'{label} {number} {unit}')
-    return f'{food} ({raw}), {grams} {unit} ≈ ' + ' · '.join(parts) + f'\nUSDA FDC {record}'
+    return f'{name} ({form}), {grams} {unit} ≈ ' + ' · '.join(parts) + f'\nUSDA FDC {record}'
 
 
-def answer(data, generate):
+def answer(data, generate, survey=None):
     prompt = clean(data['prompt'])
     history = data.get('history', [])
     if not prompt or len(prompt) > 1200 or not isinstance(history, list) or len(history) > 20 or len(history) % 2:
@@ -128,12 +147,12 @@ def answer(data, generate):
         return CAUTION[lang]
     previous = None
     for question in questions[:-1]:
-        if NUTRIENT.search(question) or (previous and AMOUNT.search(question)):
-            previous = parse_food(question, previous)
+        if NUTRIENT.search(question) or re.search(r'\bfdc\s*#?\s*\d', question) or (previous and AMOUNT.search(question)):
+            previous = parse_food(question, previous, survey)
         else:
             previous = None
-    if NUTRIENT.search(text) or (previous and (AMOUNT.search(text) or re.search(r'\d', text))):
-        match = parse_food(text, previous)
+    if NUTRIENT.search(text) or re.search(r'\bfdc\s*#?\s*\d', text) or (previous and (AMOUNT.search(text) or re.search(r'\d', text))):
+        match = parse_food(text, previous, survey)
         return facts(*match, lang) if match else UNKNOWN[lang]
     if kitchen and not kitchen.startswith('Diet: No preference. Avoids: nothing. Max cooking time:'):
         return LIMIT[lang]

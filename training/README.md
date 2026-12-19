@@ -126,3 +126,24 @@ files into training/ in a separate checkout and the reference JSON into
 assets/data/. Use the recorded package versions and checkpoint, then train
 into a new output directory. Compare output rows, losses and coverage.
 Store review decisions beside the immutable run directory.
+
+### Survey food reference
+
+The optional [USDA survey foods archive](https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_csv_2024-10-31.zip)
+contains [FoodData Central public domain records](https://fdc.nal.usda.gov/).
+Keep the original ZIP outside the repository. The importer verifies its digest,
+checks the nutrient dictionary and excludes incomplete records. This particular
+archive links food nutrient rows by nutrient number, which differs from the
+SR Legacy file. The result contains 5,431 complete records out of 5,432.
+
+```
+python -B training/check_survey.py PATH_TO_ARCHIVE
+```
+
+Pass `--survey PATH_TO_ARCHIVE` to the local preview to opt in. Ask for
+"calories in 200 g of FDC 2705385" or the complete description "Milk, whole".
+The service labels survey estimates, preserves the preparation form and
+includes the record ID. A description alone cannot establish the composition
+of a specific brand or recipe. The verification script compares the served
+numbers for each ID at 50, 100 and 175 g against separate integer calculations.
+It does not measure whether a natural language query identifies the right food.
