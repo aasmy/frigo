@@ -107,6 +107,51 @@ const _plainNames = <String, List<String>>{
     'روبيان',
   ],
   'wheat': ['trigo', 'قمح', 'القمح'],
+  'ground meat': [
+    'minced meat',
+    'meat mince',
+    'carne molida',
+    'carne picada',
+    'لحم مفروم',
+    'لحمة مفرومة',
+    'اللحم المفروم',
+    'اللحمة المفرومة',
+  ],
+  'ground beef': [
+    'minced beef',
+    'beef mince',
+    'carne molida de res',
+    'carne picada de ternera',
+    'لحم بقري مفروم',
+    'لحم بقر مفروم',
+    'لحم مفروم بقري',
+  ],
+  'ground lamb': [
+    'minced lamb',
+    'lamb mince',
+    'carne picada de cordero',
+    'لحم غنم مفروم',
+    'لحم ضأن مفروم',
+  ],
+  'ground chicken': [
+    'minced chicken',
+    'chicken mince',
+    'pollo molido',
+    'pollo picado',
+    'دجاج مفروم',
+  ],
+  'ground turkey': [
+    'minced turkey',
+    'turkey mince',
+    'pavo molido',
+    'ديك رومي مفروم',
+  ],
+  'ground pork': [
+    'minced pork',
+    'pork mince',
+    'cerdo molido',
+    'لحم خنزير مفروم',
+  ],
   'fish': ['pescado', 'سمك', 'السمك'],
   'walnut': ['walnuts', 'nuez', 'nueces', 'جوز', 'الجوز'],
   'chicken breast': [
@@ -308,9 +353,25 @@ const _supplies = <String, String>{
   'white bread': 'bread',
 };
 
+/// Require a full food name. "Ground" alone can also describe coffee or spices.
+String? freshProteinKey(String name) {
+  final key = recipeFoodKey(name);
+  return switch (key) {
+    'ground meat' ||
+    'ground beef' ||
+    'ground lamb' ||
+    'ground chicken' ||
+    'ground turkey' ||
+    'ground pork' => key,
+    _ => null,
+  };
+}
+
 /// English lookup for local storage and freshness suggestions only.
 /// Keep specific product names when they already have a catalog entry.
 String groceryLookupName(String name) {
+  final protein = freshProteinKey(name);
+  if (protein != null) return protein;
   if (isCookedRice(name)) return 'cooked rice';
   final drink = plantDrink(name);
   if (drink != null) return drink;

@@ -55,6 +55,14 @@ class FoodKnowledgeBase {
   static FoodMatch? recognise(List<String> expandedTokens) {
     if (expandedTokens.isEmpty) return null;
     final label = expandedTokens.join(' ');
+    final protein = freshProteinKey(label);
+    if (protein != null) {
+      return FoodMatch(
+        FoodEntry(ReceiptTextTools.titleCase(protein), FoodCategory.meat,
+            'g', StorageLocation.fridge, 2, [protein]),
+        0.95,
+      );
+    }
     final drink = plantDrink(label);
     if (drink != null) {
       return FoodMatch(

@@ -131,6 +131,7 @@ class MockAiService implements AiService {
     // Prefer a knowledge-base match for the specific item.
     final lookup = groceryLookupName(productName);
     if (category == FoodCategory.produce ||
+        freshProteinKey(lookup) != null ||
         lookup == 'cooked rice' ||
         plantDrink(lookup) != null ||
         suppliedIngredients(lookup).contains('milk')) {

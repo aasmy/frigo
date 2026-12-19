@@ -27,6 +27,14 @@ class ExpirationEstimator {
       );
     }
 
+    if (freshProteinKey(name) != null) {
+      // https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts
+      return ShelfLifeEstimate(
+        estimatedDays: storage == StorageLocation.fridge ? 2 : 0,
+        confidence: EstimateConfidence.low,
+        notes: 'Keep refrigerated or frozen.',
+      );
+    }
     if (isCookedRice(name)) {
       // A date-only estimate through tomorrow could exceed 24 hours.
       // https://www.gov.uk/government/publications/home-food-fact-checker/home-food-fact-checker

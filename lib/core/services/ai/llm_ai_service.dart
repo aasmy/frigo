@@ -126,6 +126,8 @@ Return JSON ONLY:
         final raw = (m['raw_name'] as String?)?.trim();
         final cooked = isCookedRice(name) || isCookedRice(raw ?? '');
         final drink = plantDrink(raw ?? '') ?? plantDrink(name);
+        final protein = freshProteinKey(name);
+        final chilled = cooked || drink != null || protein != null;
         final storage = StorageLocation.fromName(
             (m['storage'] as String?)?.toLowerCase());
         items.add(ReceiptItem(
@@ -137,9 +139,11 @@ Return JSON ONLY:
           brand: (m['brand'] as String?)?.trim().isNotEmpty == true
               ? (m['brand'] as String).trim()
               : null,
-          category: drink == null
-              ? FoodCategory.fromAny(m['category'] as String?)
-              : FoodCategory.drinks,
+          category: switch ((drink, protein)) {
+            (String _, _) => FoodCategory.drinks,
+            (_, String _) => FoodCategory.meat,
+            _ => FoodCategory.fromAny(m['category'] as String?),
+          },
           quantity: _num(m['quantity'], 1),
           unit: (m['unit'] as String?)?.trim().isNotEmpty == true
               ? (m['unit'] as String).trim()
@@ -147,7 +151,7 @@ Return JSON ONLY:
           price: m['price'] == null ? null : _num(m['price'], 0),
           isFood: m['is_food'] as bool? ?? true,
           confidence: _num(m['confidence'], 0.8).clamp(0, 1).toDouble(),
-          storageLocation: (cooked || drink != null) && storage != StorageLocation.freezer
+          storageLocation: chilled && storage != StorageLocation.freezer
               ? StorageLocation.fridge
               : storage,
         ));
@@ -244,7 +248,8 @@ INPUT: "$rawName"''',
     required StorageLocation storage,
     bool opened = false,
   }) async {
-    if (!_live || isCookedRice(productName) || plantDrink(productName) != null) {
+    if (!_live || isCookedRice(productName) ||
+        freshProteinKey(productName) != null || plantDrink(productName) != null) {
       return _fallback.estimateShelfLife(
         productName: productName,
         category: category,

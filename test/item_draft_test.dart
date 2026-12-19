@@ -324,6 +324,51 @@ void main() {
     expect((ItemDraft(null)..rename('Oats')).category, FoodCategory.grains);
   });
 
+  test(
+    'ground meat gets chilled defaults without inventing a species',
+    () async {
+      final service = MockAiService(latency: Duration.zero);
+      final now = DateTime(2026, 12, 30);
+      for (final name in [
+        'Ground meat',
+        'Minced beef',
+        'Ground lamb',
+        'Carne molida',
+        'Carne picada de ternera',
+        'لحم مفروم',
+        'لَحْم بَقَري مَفْروم',
+        'لحمة مفرومة',
+        'دجاج مفروم',
+      ]) {
+        final draft = ItemDraft(null)..rename(name);
+        expect(draft.name, name);
+        expect(draft.category, FoodCategory.meat, reason: name);
+        expect(draft.storage, StorageLocation.fridge, reason: name);
+        expect(draft.estimate(now), DateTime(2027));
+        final scan = await service.estimateShelfLife(
+          productName: name,
+          category: draft.category,
+          storage: draft.storage,
+          purchaseDate: now,
+        );
+        expect(scan.estimatedDays, 2);
+        draft.chosenStorage = StorageLocation.pantry;
+        expect(draft.estimate(now), now);
+      }
+      final receipt = await service.parseReceipt(
+        ocrText: 'GROCERY\nCARNE MOLIDA 3.50\nMINCED BEEF 4.50\nTOTAL 8.00',
+      );
+      expect(receipt.receipt.items.map((r) => r.normalizedName), [
+        'Ground Meat',
+        'Ground Beef',
+      ]);
+      expect(
+        (ItemDraft(null)..rename('Ground coffee')).category,
+        isNot(FoodCategory.meat),
+      );
+    },
+  );
+
   test('a new refrigerated milk entry has the same date as a scan', () async {
     final service = MockAiService(latency: Duration.zero);
     final date = DateTime(2026, 12, 27, 18);
