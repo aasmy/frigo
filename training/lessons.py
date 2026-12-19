@@ -25,10 +25,10 @@ def lines(name, length):
         yield parts
 
 
-def cards():
+def cards(source='lesson_cards.txt'):
     seen = set()
     for split, food, arabic, extra, extra_ar, alt, alt_ar, first, first_ar, last, last_ar in lines(
-            'lesson_cards.txt', 11):
+            source, 11):
         fdc, raw, energy, *_ = FOODS[food]
         if not raw or fdc in seen:
             raise ValueError('Repeated or unverified source '+food)
@@ -99,13 +99,14 @@ def build():
     return result
 
 
-def export(out):
-    rows = build()
+def export(out, rows=None, records=None, extra=()):
+    if rows is None:
+        rows = build()
     out.mkdir(parents=True, exist_ok=False)
     for name in ('lessons.py', 'lesson_cards.txt', 'lesson_questions.txt', 'dialogues.py',
-                 'boundaries.py', 'experiment.py'):
+                 'boundaries.py', 'experiment.py', *extra):
         shutil.copyfile(ROOT/name, out/name)
-    write(out/'cards.json', list(cards()))
+    write(out/'cards.json', list(cards()) if records is None else records)
     counts = {}
     for split, items in rows.items():
         write(out/(split+'.json'), items)

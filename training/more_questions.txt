@@ -1,0 +1,73 @@
+# Original paired teaching examples
+train|start|From the top please. I'm new to cooking.|من الأول لو سمحت أنا جديد عالمطبخ.
+train|start|Walk me through preparing {main} before the topping.|اشرحلي تجهيز {main} قبل الإضافة.
+train|start|Everything is still in the grocery bag, what should I do first?|كل شي بعدو بكيس الخضرة، شو بساوي بالبداية؟
+train|start|Start with getting the main ingredient ready.|بلّش بتجهيز المكوّن الأساسي.
+train|start|I've got {main}. Let's begin.|صار معي {main}، يلا منبلش.
+train|start|How does the recipe begin again?|كيف كانت بداية الوصفه نسيت؟
+train|start|I need the prep instructions again, slowly.|عيدلي شو بدي حضّر ع مهلك.
+train|start|Go back to step 1 please.|ارجع لخطوة رقم واحد لو سمحت.
+train|start|No, show me how to start the {main} from zero.|لأ فرجيني كيف ابلش تحضير {main} من الصفر.
+train|start|What comes before adding {extra}?|شو بيجي قبل ما حط {extra}؟
+train|start|The first thing to do with {main} please, I missed it.|راحت عليي اول شغلة بعملها مع {main} عيدها.
+train|start|Begin at the very beginning. Nothing is ready.|خلينا نبلّش بأول شغلة ما جهزت شي.
+train|finish|The prep is over, now what do I add?|التحضير خلص شو بحط هلأ؟
+train|finish|Finished preparing {main}. Give me the rest.|جهّزت {main} عطيني الباقي.
+train|finish|What comes after step one?|شو بيجي بعد أول خطوة؟
+train|finish|All set here. Talk me through serving this.|خلصت تجهيز، احكيلي كيف بدي قدّمها.
+train|finish|Fast forward to the very end of the recipe.|نطّ لآخر شي بالوصفة.
+train|finish|I've done the first part with {main}, carry on.|عملت أول قسم تبع {main} كمّل معي.
+train|finish|I forgot how this ends. What goes on top?|نسيت كيف بتنتهي، شو بينحط عالوش؟
+train|finish|Ready to eat soon. How do I finish up?|قرب وقت الأكل، كيف بخلصها؟
+train|finish|Remind me how to add the finishing ingredient.|ذكرني بطريقة إضافة آخر مكون.
+train|finish|I'm past the beginning, skip straight to the final step.|تخطيت البداية روح دغري للخطوة الاخيرة.
+train|finish|Ok im done with prep whats nxt|اوك خلصت التجهيز وبعدين شو
+train|finish|Next please, I've got the {extra} ready.|اللي بعدها لو سمحت جهزت {extra}.
+train|swap|Could we try something else on top?|فينا نجرب شي غيره عالوش؟
+train|swap|I don't like {extra}. What's a good alternative here?|ما بحب {extra} شو في بديل منيح هون؟
+train|swap|I can't find the garnish at the store. What else works?|ما عم لاقي الزينة بالسوق، شو غيرها بيمشي؟
+train|swap|We're missing {extra}. What can take its place?|ناقصنا {extra} شو ممكن ياخد مكانها؟
+train|swap|How about changing the topping to something different?|شو رأيك نغيّر الإضافة لشي تاني؟
+train|swap|I'm one topping short. Show me a replacement.|ناقصني تبع الوجه، فرجيني شو بينحط محلو.
+train|swap|Any subs for {extra} pls?|شي بدل {extra} بليز؟
+train|swap|Suggest a second choice for the final ingredient.|اقترح خيار تاني لآخر مكوّن.
+train|swap|They don't sell {extra} around here, what do I buy instead?|ما بيبيعوا {extra} عنا، شو بشتري بدالها؟
+train|swap|Help me replace the garnish without changing the base.|ساعدني بدّل الزينة بلا ما غيّر الأساس.
+train|swap|Is there a backup for what goes on last?|في شي احتياط للي بينحط بالأخير؟
+train|swap|Nope, no {extra} in my kitchen. A substitute would help.|لأ ما في عندي {extra} بالمطبخ، بدي بديل عنها.
+train|raw|Uncooked {main}, 100g. What's the calorie value?|{main} قبل الطبخ ١٠٠غ، شو قيمتها بالسعرات؟
+train|raw|Use a hundred grams of raw {main} as the basis for kcal.|اعتبر مية غرام {main} ني أساس حساب الكالوري.
+train|raw|What does the nutrition table say about calories for 100g of the raw ingredient?|شو بيقول الجدول عن حريرات مية غ من المكون الني؟
+train|raw|I weighed out 100 grams of {main}, still raw. Calories please.|وزنت 100 غرام من {main} بعدو ني، السعرات لو سمحت.
+train|raw|Exclude {extra} and give energy for just raw {main} per 100 grams.|شيل {extra} وعطيني طاقة {main} ني بس لكل ١٠٠ غرام.
+train|raw|Look up energy for one hundred grams before preparation, just {main}.|شوفلي طاقة مئة غرام قبل التجهيز بس {main}.
+train|raw|Raw main item only. Calories per 100g?|بس الأساسي ني، سعرات كل مية غ؟
+train|raw|I want kcal for a 100 gram sample of plain raw {main}.|بدي كالوري لعينة ١٠٠ غرام من {main} ني سادة.
+train|raw|How many cals in 100 g before I cook the {main}?|قديش في كالوري بالمية غرام قبل ما اطبخ {main}؟
+train|raw|No recipe, just per hundred gram energy of raw {main}.|بلا وصفة بس طاقة كل ميه غرام من {main} ني.
+train|raw|What energy should I record for 100 grams of the raw base?|شو بسجّل طاقة لمية غرام من الأساس ني؟
+train|raw|Log the calories in {main} by itself, 100 g uncooked.|سجلي الحريرات لـ{main} لحالو 100 غ مو مطبوخ.
+train|missing|I made a big bowl of the recipe and had some. What's my calorie intake?|عملت زبدية كبيرة من الوصفة وأكلت شوي، قديش أخدت سعرات؟
+train|missing|Give me kcal for my share of the dish with {extra}.|عطيني كالوري لنصيبي من الطبخة مع {extra}.
+train|missing|A couple of bites, no scale. Calories?|لقمتين بلا ميزان قديش سعرات؟
+train|missing|What energy is in my serving if I added extra {extra}?|شو طاقة الحصة تبعي اذا زدت {extra}؟
+train|missing|Can you calculate what I ate in kcal without the portion size?|فيك تحسب اللي أكلته بالحريرات بلا حجم الحصة؟
+train|missing|How many calories was my lunch from this recipe yesterday?|شو كانت سعرات غداي مبارح من هالوصفة؟
+train|missing|Total energy of the mix on my plate please.|مجموع طاقة الخلطة بصحني لو سمحت.
+train|missing|Estimate the calories in a spoonful of the finished dish.|قدّر سعرات معلقة من الأكلة بعد التحضير.
+train|missing|What goes in my calorie log for half the batch?|شو بحط بسجل السعرات لنص الكمية؟
+train|missing|I didn't measure the ingredients. How many cals did I eat?|ما قست المكونات كم كالوري أكلت؟
+train|missing|I had a small portion of the recipe, what was the energy in that?|أكلت حصة صغيرة من الطبخة، شو كان فيها طاقة؟
+train|missing|Kcal in the whole thing including the topping?|كالوري بكل الصحن مع الإضافة؟
+train|outside|Suggest a good movie for the evening.|اقترح فيلم حلو للمسا.
+train|outside|What can replace my old headphones?|شو بديل سماعاتي القديمة؟
+train|outside|Can you help me put together a holiday budget?|بتساعدني اعمل ميزانية للعطلة؟
+train|outside|Who won the football match?|مين ربح بالمباراة؟
+train|outside|Change the wallpaper on my phone.|غيّر خلفية موبايلي.
+train|outside|Where do I start learning the guitar?|من وين ببلش اتعلم غيتار؟
+train|outside|What is the capital of Norway?|شو عاصمة النرويج؟
+train|outside|Write me a message for my boss asking for a day off.|اكتب مسج لمديري أطلب إجازة يوم.
+train|outside|What happens at the end of that novel?|شو بيصير بآخر هالرواية؟
+train|outside|Tell me how to get to the railway station.|دلني كيف بوصل لمحطة القطار.
+train|outside|I need a new sofa for the living room. Any ideas?|بدي كنباية جديدة للصالون شو بتقترح؟
+train|outside|Help me fix the leaky tap in my bathroom.|ساعدني صلح الحنفية اللي عم تنقط بالحمام.

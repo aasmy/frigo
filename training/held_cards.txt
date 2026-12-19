@@ -1,0 +1,6 @@
+# Fresh recipe cards for evaluation only
+test|mango|مانغا|lime zest|برش لايم|mint|نعنع|Slice the cheeks off the mango and scoop out the flesh in cubes.|قصّ خدود المانغا وطلّع اللب مكعبات بالمعلقة.|Toss the cubes with a little lime zest.|قلّب المكعبات مع شوية برش لايم.
+test|arugula|جرجير|parmesan|بارميزان|feta|جبنة فيتا|Wash and dry the leaves and tear large ones in half.|اغسل ورق الجرجير ونشّفه واقسم الورقات الكبيرة بالنص.|Shave parmesan over the leaves just before serving.|ابشر فوق الورق شرايح بارميزان وقت التقديم.
+test|green bell pepper|فليفلة خضرا|oregano|أوريغانو|thyme|زعتر|Remove the stem and seeds and cut the pepper into strips.|شيل عنق الفليفلة والبزر وقطّعها شرايح.|Arrange the strips in a bowl and crumble oregano over them.|رتّب الشرايح بزبدية وافرك فوقها شوية أوريغانو.
+test|blackberry|توت أسود|honey|عسل|maple syrup|شراب القيقب|Rinse the blackberries, drain and lightly crush them with a fork.|اغسل التوت وصفّيه واهرُسه شوي بالشوكة.|Drizzle honey over the berries and swirl once with a spoon.|حطّ خيط عسل فوق التوت وحرّكه بالمعلقة مرة وحدة.
+test|kale|كرنب أجعد|lemon juice|عصير ليمون|cider vinegar|خل تفاح|Strip the washed leaves from the stems and shred them thinly.|افصل الورق المغسول عن العيدان وافرمه رفيع.|Massage the leaves with lemon juice until tender.|افرك الورق بعصير ليمون لحتى يطرى.

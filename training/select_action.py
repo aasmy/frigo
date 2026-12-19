@@ -25,8 +25,9 @@ GUIDE = (
     'D raw main ingredient energy per 100 g. E clarify calories of an unknown portion. '
     'F decline an unrelated task.')
 BATCH = 12
-LR = 0.00004
-EPOCHS = 6
+LR = 0.00002
+EPOCHS = 4
+SMOOTHING = 0.04
 THRESHOLD = 0.90
 
 
@@ -83,7 +84,8 @@ def encode(tok, own, cards, rows):
             ids = chat_encode(tok, turns)
         if len(ids) > 512:
             raise ValueError('Prompt exceeds context')
-        encoded.append((ids, ACTIONS.index(row['action'])))
+        target = row['action']
+        encoded.append((ids, None if target in ('reject', 'guard') else ACTIONS.index(target)))
     return encoded
 
 
@@ -116,6 +118,22 @@ def assess(row, card, scores):
                 reply=answer, exact=answer == row['answer'], followup=bool(row['history']))
 
 
+def challenge(rows, replies):
+    """Keep out-of-scope probes separate from closed-set accuracy."""
+    if rows[0]['action'] in ('reject', 'guard'):
+        return dict(total=len(rows), card_leaks=sum(r['accepted'] for r in replies),
+                    guarded=sum(r['guarded'] for r in replies))
+    groups = {}
+    for row, reply in zip(rows, replies, strict=True):
+        key = row['food'], row['lang'], row['question']
+        groups.setdefault(key, []).append(reply)
+    return dict(overall=report(replies), groups=len(groups),
+                unstable=sum(len({r['predicted'] for r in group}) > 1 for group in groups.values()),
+                always_correct=sum(all(r['match'] for r in group) for group in groups.values()),
+                lang={lang: report([r for r in replies if r['lang'] == lang]) for lang in ('en', 'ar')},
+                action={a: report([r for r in replies if r['action'] == a]) for a in ACTIONS})
+
+
 @torch.inference_mode()
 def predict(data, model, options, pace):
     model.eval()
@@ -143,7 +161,7 @@ def fit(model, train, dev, options, pace, out):
             optimizer.zero_grad(set_to_none=True)
             scores = logits(model, group, **options)
             y = torch.tensor([target for _, target in group], device='cuda')
-            loss = F.cross_entropy(scores, y)
+            loss = F.cross_entropy(scores, y, label_smoothing=SMOOTHING)
             loss.backward()
             norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1, error_if_nonfinite=True)
             optimizer.step()
@@ -181,7 +199,8 @@ def run(args):
     pace = Pace(out)
     settings = dict(started=now(), seed=SEED, source=digest(args.run/'hashes.json'),
                     course=digest(args.course/'manifest.json'), threshold=THRESHOLD, labels=LABELS,
-                    actions=ACTIONS, gpu=torch.cuda.get_device_name(), **options)
+                    actions=ACTIONS, gpu=torch.cuda.get_device_name(), batch=BATCH if own else 4,
+                    fit=dict(lr=LR, smoothing=SMOOTHING, epochs=EPOCHS) if own else None, **options)
     write(out/'settings.json', settings)
     for name in ('select_action.py', 'posttrain.py', 'decoder.py', 'response_checks.py',
                  'pretrain.py', 'chat.py', 'review.py'):
@@ -199,6 +218,16 @@ def run(args):
     for name in ('lang', 'action', 'followup'):
         stats[name] = {str(k): report([r for r in replies if r[name] == k])
                        for k in sorted({r[name] for r in replies})}
+    for split in ('fresh', 'reject', 'guard'):
+        if split+'.json' not in read(args.course/'manifest.json')['files']:
+            continue
+        rows = read(args.course/(split+'.json'))
+        predictions = predict(encode(tok, own, cards, rows), model, options, pace)
+        details = [assess(r, cards[r['food'], r['lang']], scores)
+                   for r, scores in zip(rows, predictions, strict=True)]
+        write(out/(split+'.json'), details)
+        stats[split] = challenge(rows, details)
+        print(split, stats[split].get('overall', stats[split]), flush=True)
     stats.update(seconds=time.monotonic()-started, peak_bytes=torch.cuda.max_memory_allocated(),
                  guarded=sum(r['guarded'] for r in replies))
     write(out/'result.json', stats)

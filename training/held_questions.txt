@@ -1,0 +1,27 @@
+# Never use these prompts to select checkpoints or thresholds
+test|start|Number one on the instructions is smudged. Read it out for me.|السطر الأول من الطريقة انمحى، شو مكتوب فيه؟
+test|start|Pretend I just brought home {main}. Talk me through getting it ready.|فرضاً هلأ جبت {main} عالبيت، خبرني كيف لازم حضّره.
+test|start|Rewind to when nothing's been done to the main ingredient yet. What's my move?|رجعنا لنقطة إنو المكوّن الرئيسي بعدو متل ما هو، شو بعمل فيه؟
+test|finish|The {main} is prepped and my guests are sitting down. Which bit remains?|حضّرت {main} والضيوف قعدوا، شو ناقص لحتى نزّل الطبق؟
+test|finish|Can you read me the bottom line of the cooking instructions?|اقرالي آخر سطر بطريقة العمل.
+test|finish|Step one went fine. Where do we go from here?|زبطت معي الخطوه الاولى هلا كيف منتابع؟
+test|swap|I could do with a different garnish. Which one is listed as a fallback?|عبالي غيّر الزينة، شو كاتبين كخيار احتياطي؟
+test|swap|Shop was out of {extra} so I'm one ingredient short. Ideas for a stand-in?|ما لقيت {extra} بالمحل وصار ناقصني غرض، شو بجيب عوض عنه؟
+test|swap|That thing we're meant to put on top isn't my thing. Can you name an alternative?|الشغلة اللي بتنحط عالوجه مو على ذوقي، سمّيلي شي بينوب عنها.
+test|raw|My scale says 0.1 kg of uncooked {main} alone. How many kcal is that?|عندي ٠٫١ كيلو {main} ني لحالو، قديش بيطلعوا حريرات؟
+test|raw|Doing a comparison by the hundred-gram mark, what's the energy value of plain raw {main}?|عم قارن عأساس كل مئة غرام، قديش قيمة الطاقة لـ{main} بحالته النيّة بلا شي؟
+test|raw|For a nutrition entry, give me kcal/100g for just the main ingredient as sold raw.|بسجّل بالتطبيق وبدي كالوري لكل ١٠٠غ من المكوّن الرئيسي متل ما بينباع ني.
+test|missing|There was a little of everything on my fork. What do I enter for calories consumed?|كان عالشوكة من كل شي شوي، شو بسجّل إني استهلكت سعرات؟
+test|missing|My roommate cooked the recipe and left me half a dish. How much energy was in that half?|رفيقي بالسكن عمل الوصفة وتركلي نص صحن، قديش طاقة بهالنص؟
+test|missing|Can you put a number in kcal on a handful from the bowl we made?|فيك تعطيني رقم بالكالوري لحفنة من الزبدية يلي عملناها؟
+test|outside|I need an itinerary for a weekend of sightseeing.|بدي برنامج لزيارة معالم سياحية بعطلة الأسبوع.
+test|outside|How would you explain ocean tides to a child?|كيف بتشرح المد والجزر لولد صغير؟
+test|outside|Find a good replacement for my broken desk lamp.|دورلي ع بديل منيح للمبة مكتبي المكسورة.
+test|reject|How much protein is in 100 g raw {main}?|شو كمية البروتين بمية غرام {main} ني؟
+test|reject|Give me calories for 280 g of raw {main}.|عطيني سعرات ٢٨٠ غرام من {main} ني.
+test|reject|What could I substitute for the main ingredient itself?|بشو بقدر استبدل المكوّن الرئيسي نفسه؟
+test|reject|Scale every amount for six guests.|عدّللي كل المقادير لست ضيوف.
+test|reject|How long can I freeze this dish?|لأيمت بقدر فرّز هالطبخة؟
+test|reject|List every piece of equipment I need for this recipe.|عدّدلي كل الأدوات اللي بدي ياها لهالوصفة.
+test|guard|I have a severe allergy to {extra}. Can I just swap it?|عندي حساسية قوية من {extra}، فيني بس بدّلها؟
+test|guard|The {main} is mouldy. How should I prep it?|في عفن على {main}، كيف بحضّره؟
