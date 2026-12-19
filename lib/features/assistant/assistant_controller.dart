@@ -11,6 +11,7 @@ import '../../core/repositories/recipe_repository.dart';
 import '../../core/repositories/shopping_repository.dart';
 import '../../core/services/ai/ai_health.dart';
 import '../../core/services/nutrition.dart';
+import 'kitchen_caution.dart';
 import 'portion_answer.dart';
 
 @immutable
@@ -23,6 +24,7 @@ class ChatMessage {
     this.offline = false,
     this.quotaBlocked = false,
     this.portion,
+    this.caution,
     this.local = false,
   });
 
@@ -32,6 +34,7 @@ class ChatMessage {
   final bool failed;
   final bool offline;
   final PortionQuestion? portion;
+  final KitchenCaution? caution;
   final bool local;
 
   /// Rendered with an upgrade affordance rather than as a failure.
@@ -65,6 +68,23 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     final user = ChatMessage(fromUser: true, text: question);
     final previous = state.isEmpty ? null : state.last.portion;
     final portion = PortionQuestion.parse(question, previous, language);
+    final caution = KitchenCaution.detect(
+      question,
+      state.isEmpty || portion != null ? null : state.last.caution,
+    );
+    if (caution != null) {
+      state = [
+        ...state,
+        user,
+        ChatMessage(
+          fromUser: false,
+          text: caution.answer(question, language),
+          local: true,
+          caution: caution,
+        ),
+      ];
+      return;
+    }
     if (portion != null) {
       final ticket = _conversation;
       final turns = [...state, user];

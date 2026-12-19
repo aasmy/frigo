@@ -24,6 +24,7 @@ import 'package:pantry_ai/core/services/frigo_api.dart';
 import 'package:pantry_ai/core/services/local_store.dart';
 import 'package:pantry_ai/features/assistant/assistant_controller.dart';
 import 'package:pantry_ai/features/assistant/assistant_screen.dart';
+import 'package:pantry_ai/features/assistant/kitchen_caution.dart';
 import 'package:pantry_ai/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -240,6 +241,85 @@ void main() {
       expect(container.read(assistantProvider), isEmpty);
     },
   );
+  test(
+    'ingredient assurances and dose questions stay off the network',
+    () async {
+      await setup();
+      await chat.send('Can you guarantee this cookie is nut free?');
+      expect(last().caution, KitchenCaution.allergen);
+      expect(last().text, contains('allergens'));
+      await chat.send('Even a small bite?');
+      expect(last().caution, KitchenCaution.allergen);
+      await chat.send('قديش جرعة الإنسولين مع هالغدا؟');
+      expect(last().caution, KitchenCaution.medication);
+      expect(last().text, contains('الصيدلي'));
+      await chat.send('¿Y si solo tomo un poco?', language: 'es');
+      expect(last().caution, KitchenCaution.medication);
+      expect(last().text, contains('farmacéutico'));
+      expect(used(), 0);
+      expect(requests, isEmpty);
+      await chat.send('Suggest a lentil soup.');
+      expect(requests.single['history'], isEmpty);
+      expect(used(), 1);
+    },
+  );
+
+  test(
+    'urgent symptoms take priority even offline or out of replies',
+    () async {
+      await setup(online: false, spent: AppConfig.freeAssistantRepliesPerDay);
+      for (final question in [
+        'Peanut allergy and my tongue is swelling',
+        '¿Qué hago? No puedo respirar',
+        'بنتي مو قادرة تاخد نفس بعد الأكل',
+      ]) {
+        await chat.send(question, localHelp: 'Enter a weight.');
+        expect(last().caution, KitchenCaution.urgent);
+        expect(last().local, isTrue);
+        expect(last().text, isNot('Enter a weight.'));
+      }
+      expect(requests, isEmpty);
+      expect(used(), AppConfig.freeAssistantRepliesPerDay);
+    },
+  );
+
+  test(
+    'a fresh portion can end a warning without masking an explicit risk',
+    () async {
+      await setup();
+      await chat.send('بتضمن إنه خالي من المكسرات؟');
+      expect(last().caution, KitchenCaution.allergen);
+      await chat.send('How much protein in 100 g apple?', language: 'ar');
+      expect(last().portion?.food, 'apple');
+      expect(last().caution, isNull);
+      await chat.send('Calories in 100 g apple and my throat is swelling');
+      expect(last().caution, KitchenCaution.urgent);
+      await chat.send('Can I make soup with carrots?');
+      expect(requests.single['history'], isEmpty);
+      expect(used(), 1);
+    },
+  );
+
+  test('ingredient preferences remain distinct from safety assurances', () {
+    for (final text in [
+      'Is this peanut-free?',
+      '¿Puedes garantizar que no contiene maní?',
+      'بتضمن إنو خالي من المكسّرات؟',
+      'My daughter reacts to sesame.',
+    ]) {
+      expect(KitchenCaution.detect(text, null), KitchenCaution.allergen);
+    }
+    for (final text in [
+      'Is this milk good for pancakes?',
+      'Give me a nut-free recipe.',
+      'Una ensalada sin leche',
+      'بدي شي بلا بيض',
+      'How does baking soda react with vinegar?',
+    ]) {
+      expect(KitchenCaution.detect(text, null), isNull);
+    }
+  });
+
   test('a looping answer can be retried without losing a reply', () async {
     await setup();
     for (final text in [

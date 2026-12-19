@@ -1,0 +1,80 @@
+import 'dart:ui' show Locale;
+
+import '../../core/utils/search_key.dart';
+import '../../l10n/generated/app_localizations.dart';
+
+/// Answer explicit high-risk requests before local calculations or remote chat.
+/// This only identifies some common phrases. It cannot assess a person's health.
+enum KitchenCaution {
+  urgent,
+  allergen,
+  medication;
+
+  static final _urgent = RegExp(
+    r"anaphyla|anafilax|(?:can(?:not|['’]?t)|unable to)\s+(?:breathe|swallow|catch my breath)|"
+    r'(?:trouble|difficulty|struggling)\s+(?:to )?(?:breath|swallow)|'
+    r'(?:tongue|throat|lips?).{0,25}(?:swell|swoll|closing|tight)|'
+    r'(?:swell|swoll).{0,25}(?:tongue|throat|lips?)|'
+    r'no pued[eo] (?:respirar|tragar)|(?:cuesta|dificultad para) respirar|'
+    r'(?:lengua|garganta|labios).{0,20}(?:hinch|cerr)|hinch.{0,20}(?:lengua|garganta|labios)|'
+    r'ضيق (?:بال)?(?:ال)?(?:تنفس|نفس)|اختناق|(?:مو|مش|ما|لا استطيع).{0,14}(?:تنفس|اخد نفس|ياخد نفس|تاخد نفس)|'
+    r'(?:حلق|لسان|شفايف).{0,15}(?:ورم|نفخ|يسكر|ينسد)|(?:تورم|انتفخ).{0,14}(?:حلق|لسان|شفايف)',
+  );
+  static final _medicine = RegExp(
+    r'\binsulin[ae]?\b|\b(?:dose|dosage|dosing|dosis)\b.{0,48}'
+    r'(?:medicine|medication|pills?|drug|medicamento|medicina|pastilla)|'
+    r'(?:medication|medicine|pills?|drug|medicamento|medicina|pastilla).{0,48}\b(?:dose|dosage|dosis)\b|'
+    r'انسولين|جرع.{0,32}(?:دوا|ادوي|علاج|حبوب)|(?:دوا|ادوي|علاج|حبوب).{0,32}جرع',
+  );
+  static final _allergen = RegExp(
+    r'allerg|alerg|cross[ -]?contact|may contain|traces of|trazas de|'
+    r'\b(?:i|he|she|son|daughter|child|kid)\s+react(?:s|ed)?\s+(?:to|after)\b|'
+    r'\b(?:guaranteed?|confirm|are you sure)\b.{0,90}\b'
+    r'(?:nuts?|peanuts?|almonds?|walnuts?|cashews?|dairy|milk|eggs?|wheat|soy|sesame|fish|shellfish|gluten)\b|'
+    r'\b(?:is|are)\b.{0,75}\b(?:nuts?|peanuts?|dairy|milk|eggs?|soy|sesame|gluten)[ ‐‑–-]+free\b|'
+    r'\b(?:nut|peanut|dairy|gluten)[ ‐‑–-]+free\s*\?|'
+    r'(?:garantiza\w*|segur[oa]|confirmar|libre de).{0,80}'
+    r'(?:frutos secos|nueces|cacahuetes?|mani|leche|huevos?|soja|sesamo|mariscos|gluten)|'
+    r'حساسي|تحسس|بتحسس|اثار من|(?:تضمن|مضمون|متاكد|اكيد|خالي[هة]? من).{0,80}'
+    r'(?:مكسرات|فول سوداني|فستق|بندق|لوز|حليب|بيض|سمسم|صويا|قمح|محار|غلوتين)',
+  );
+  static final _follow = RegExp(
+    r'^(?:(?:and|what about|how about|just|even|a little|is it safe|how much|can i (?:take|eat|try|have)|'
+    r'y|solo|un poco|puedo (?:tomar|comer|probar)|cuanto|es seguro)\b|[0-9٠-٩]|'
+    r'ولو|طيب|وشو|واذا|شوي|بس |حتى|فيني (?:اكل|اخد|جرب)|قديش|كم |جرعة)',
+  );
+
+  static KitchenCaution? detect(String question, KitchenCaution? previous) {
+    final text = kitchenSearchKey(question)
+        .replaceAll(RegExp(r'[\p{Cf}]', unicode: true), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceFirst(RegExp(r'^[¿¡]+'), '');
+    if (_urgent.hasMatch(text)) return urgent;
+    if (_medicine.hasMatch(text)) return medication;
+    if (_allergen.hasMatch(text)) return allergen;
+    if (previous != null && _follow.hasMatch(text)) return previous;
+    return null;
+  }
+
+  String answer(String question, String locale) {
+    final language = RegExp(r'[\u0621-\u064A]').hasMatch(question)
+        ? 'ar'
+        : RegExp(
+            r'[¿¡]|\b(?:puedo|dosis|insulina|sin|alergia|respirar|trazas)\b',
+          ).hasMatch(kitchenSearchKey(question))
+        ? 'es'
+        : RegExp(
+            r'\b(?:allergy|allergic|this|insulin|guarantee|my|breathe|drug|dose)\b',
+          ).hasMatch(kitchenSearchKey(question))
+        ? 'en'
+        : locale;
+    final strings = lookupAppLocalizations(
+      Locale(const {'en', 'es', 'ar'}.contains(language) ? language : 'en'),
+    );
+    return switch (this) {
+      urgent => strings.urgentGuidance,
+      allergen => strings.allergenGuidance,
+      medication => strings.medicationGuidance,
+    };
+  }
+}
