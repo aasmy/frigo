@@ -35,7 +35,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     super.dispose();
   }
 
-  void _send([String? preset]) {
+  void _send({String? preset, String? localHelp}) {
     final t = (preset ?? _input.text).trim();
     final messages = ref.read(assistantProvider);
     if (t.isEmpty || (messages.isNotEmpty && messages.last.pending)) return;
@@ -43,7 +43,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (preset == null) _input.clear();
     ref
         .read(assistantProvider.notifier)
-        .send(t, language: context.strings.localeName);
+        .send(t, language: context.strings.localeName, localHelp: localHelp);
   }
 
   void _follow() {
@@ -73,6 +73,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final first = messages.isEmpty;
     final busy = messages.isNotEmpty && messages.last.pending;
     final blocked = !ent.canAskAssistant;
+    final localOnly = !available || blocked;
+    final showOptions = first || (!busy && !messages.last.local);
+    void submit() =>
+        _send(localHelp: localOnly ? context.strings.localFoodHelp : null);
     final compact =
         MediaQuery.sizeOf(context).width <
         MediaQuery.textScalerOf(context).scale(first ? 350 : 400);
@@ -141,7 +145,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
                 children: [
-                  if (first && available && !blocked) _Welcome(onSend: _send),
+                  if (first && !localOnly)
+                    _Welcome(onSend: (q) => _send(preset: q)),
                   if (!first)
                     for (var i = 0; i < messages.length; i++)
                       _Message(
@@ -152,10 +157,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                 available &&
                                 i == messages.length - 1 &&
                                 messages[i].failed
-                            ? () => _send(messages[i - 1].text)
+                            ? () => _send(preset: messages[i - 1].text)
                             : null,
                       ),
-                  if (available && blocked) ...[
+                  if (available && blocked && showOptions) ...[
                     const SizedBox(height: 16),
                     if (first)
                       const Align(
@@ -171,48 +176,54 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     Text(context.strings.spentReplies, style: text.bodyLarge),
                     const SizedBox(height: 22),
                   ],
-                  if (!available || blocked || (!first && messages.last.failed))
+                  if ((localOnly && showOptions) ||
+                      (!first && messages.last.failed))
                     _Welcome(showIntro: first && !available),
                 ],
               ),
             ),
-            if (available && !blocked)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _input,
-                        minLines: 1,
-                        maxLines: 4,
-                        textInputAction: TextInputAction.send,
-                        textCapitalization: TextCapitalization.sentences,
-                        onSubmitted: (_) => _send(),
-                        decoration: InputDecoration(
-                          hintText: context.strings.chatHint,
-                        ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      minLines: 1,
+                      maxLines: 4,
+                      textInputAction: TextInputAction.send,
+                      textCapitalization: TextCapitalization.sentences,
+                      onSubmitted: (_) => submit(),
+                      decoration: InputDecoration(
+                        labelText: localOnly
+                            ? context.strings.localFoodLabel
+                            : null,
+                        floatingLabelBehavior: FloatingLabelBehavior.always,
+                        hintText: localOnly
+                            ? context.strings.localFoodExample
+                            : context.strings.chatHint,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    ValueListenableBuilder(
-                      valueListenable: _input,
-                      builder: (_, value, _) => IconButton.filled(
-                        style: IconButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          minimumSize: const Size(50, 50),
-                        ),
-                        tooltip: context.strings.sendChat,
-                        onPressed: busy || value.text.trim().isEmpty
-                            ? null
-                            : () => _send(),
-                        icon: const Icon(CupertinoIcons.arrow_up),
+                  ),
+                  const SizedBox(width: 10),
+                  ValueListenableBuilder(
+                    valueListenable: _input,
+                    builder: (_, value, _) => IconButton.filled(
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        minimumSize: const Size(50, 50),
                       ),
+                      tooltip: context.strings.sendChat,
+                      onPressed: busy || value.text.trim().isEmpty
+                          ? null
+                          : submit,
+                      icon: const Icon(CupertinoIcons.arrow_up),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+            ),
           ],
         ),
       ),
@@ -327,11 +338,18 @@ class _Message extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                FrigoLogo(size: 24),
-                SizedBox(width: 8),
-                Text('FRIGO', style: AppTypography.caption),
+                const FrigoLogo(size: 24),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    message.local
+                        ? context.strings.onDevice.toUpperCase()
+                        : 'FRIGO',
+                    style: AppTypography.caption,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),

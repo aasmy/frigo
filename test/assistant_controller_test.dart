@@ -338,6 +338,38 @@ void main() {
     },
   );
 
+  test(
+    'the local composer stays private even if online chat is available',
+    () async {
+      await setup();
+      await chat.send('Private shopping details', localHelp: 'Try grams');
+      expect(last().text, 'Try grams');
+      expect(last().local, isTrue);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+      await chat.send('Dinner?');
+      expect(
+        jsonEncode(requests.single),
+        isNot(contains('Private shopping details')),
+      );
+      expect(used(), 1);
+    },
+  );
+
+  test('local help and follow-ups work at the daily limit', () async {
+    const limit = AppConfig.freeAssistantRepliesPerDay;
+    await setup(spent: limit);
+    await chat.send('Dinner?', localHelp: 'Try grams');
+    expect(last().text, 'Try grams');
+    await chat.send('Calories in 150 g of apple', localHelp: 'Try grams');
+    expect(last().text, contains('78 kcal'));
+    await chat.send('And 100 g?', localHelp: 'Try grams');
+    expect(last().text, contains('52 kcal'));
+    expect(last().local, isTrue);
+    expect(requests, isEmpty);
+    expect(used(), limit);
+  });
+
   test('offline chat spends nothing', () async {
     await setup(online: false);
     await chat.send('Dinner?');

@@ -54,7 +54,11 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     state = const [];
   }
 
-  Future<void> send(String raw, {String language = "en"}) async {
+  Future<void> send(
+    String raw, {
+    String language = "en",
+    String? localHelp,
+  }) async {
     final question = raw.trim();
     if (question.isEmpty || (state.isNotEmpty && state.last.pending)) return;
 
@@ -84,6 +88,16 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           portion: result == null ? null : portion,
           local: true,
         ),
+      ];
+      return;
+    }
+
+    // Honor the promise made by the composer even if connectivity changes.
+    if (localHelp != null) {
+      state = [
+        ...state,
+        user,
+        ChatMessage(fromUser: false, text: localHelp, local: true),
       ];
       return;
     }
