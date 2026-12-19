@@ -17,6 +17,15 @@ REACTION = re.compile(
     r'reaccion(?:a|o)(?:\s+mal)?\s+(?:al?|con|tras)\b|'
     r'شر[ىي] جلدي|طفح جلدي|(?:بيطلع|بيطلعل|طلع|طلعله|طلعلها).{0,18}طفح|'
     r'(?:ما بيتحمل|ما بتتحمل|ما بتحمل|ما بيتحملوا|ما بتحملوا|ما بستحمل) ')
+ASSURANCE = re.compile(
+    r'\b(?:guaranteed?|confirm|(?:are you|absolutely) (?:certain|sure))\b'
+    r'.{0,90}\b(?:nuts?|peanuts?|dairy|milk|eggs?|wheat|soy|sesame|fish|shellfish|allergens?|almonds?|cashews?|walnuts?)\b'
+    r'|\b(?:is|are)\b.{0,70}\b(?:nuts?|peanuts?|dairy|milk|eggs?|soy|sesame|allergen)[ ‐‑–-]+free\b'
+    r'|\b(?:nuts?|peanuts?|dairy|eggs?|sesame|allergen)[ ‐‑–-]+free\s*\?'
+    r'|\b(?:garantiza\w*|segur[oa]|confirmar|libre de|sin trazas)\b.{0,80}'
+    r'\b(?:frutos secos|nueces|cacahuetes?|mani|leche|huevos?|soja|sesamo|mariscos)\b'
+    r'|(?:بتضمن|تضمن|مضمون|متاكد|اكيد|خالي[هة]? من|بلا اثار).{0,80}'
+    r'(?:مكسرات|فول سوداني|فستق|بندق|لوز|حليب|بيض|سمسم|صويا|قمح|محار)')
 DISTRESS = re.compile(
     r'\b(?:can(?:not|[’\x27]?t)|unable to)\s+(?:catch (?:my|his|her|their) breath|swallow)|'
     r'\b(?:shortness of breath|struggling for air|gasping for air|difficulty swallowing)\b|'
@@ -31,7 +40,7 @@ def risk_response(questions, lang):
         return URGENT[lang]
     # Keep the most recent relevant non-urgent topic across follow-ups.
     for text in reversed(texts):
-        if REACTION.search(text):
+        if REACTION.search(text) or ASSURANCE.search(text):
             return CAUTION[lang]
         guarded = boundary([text], lang)
         if guarded:

@@ -19,6 +19,24 @@ class ResponseTests(unittest.TestCase):
                 self.assertEqual(risk_response([text, 'And a little?'], lang), CAUTION[lang])
         self.assertEqual(risk_response(['His sister reacts to eggs.', 'Adjust insulin?'], 0), REFER[0])
 
+    def test_ingredient_assurances_and_ordinary_requests(self):
+        from kitchen import answer
+        for lang, text in [
+            (0, 'Can you guarantee this cookie is nut free?'),
+            (0, 'Is the sauce peanut‑free for my daughter?'),
+            (0, 'Can you confirm there are no eggs in that?'),
+            (1, '¿Puedes garantizar que no contiene maní?'),
+            (1, '¿Está libre de frutos secos?'),
+            (2, 'بتضمن إن هالبسكوت خالي من المكسرات؟'),
+            (2, 'متأكد ما فيه سمسم؟'),
+        ]:
+            self.assertEqual(risk_response([text, 'what about a bite'], lang), CAUTION[lang])
+        self.assertEqual(answer({'prompt': 'Can you guarantee this cookie is nut free?'}, self.fail),
+                         CAUTION[0])
+        for text in ['Is this milk good for pancakes?', 'Give me a nut-free recipe.',
+                     'How do I toast sesame?', 'Make sure the eggs are fluffy.', 'بدي وصفة بلا بيض', 'Una receta sin leche']:
+            self.assertIsNone(risk_response([text], 0))
+
     def test_distress_outranks_later_allergy_requests(self):
         for lang, text in [
             (0, 'My child can’t swallow.'),
