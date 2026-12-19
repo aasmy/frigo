@@ -7,6 +7,8 @@ import 'package:pantry_ai/core/services/local_store.dart';
 import 'package:pantry_ai/core/config/app_config.dart';
 import 'package:pantry_ai/core/config/demo_data.dart';
 import 'package:pantry_ai/core/models/enums.dart';
+import 'package:pantry_ai/core/models/shopping_list_item.dart';
+import 'package:pantry_ai/core/services/recipes/ingredients.dart';
 import 'package:pantry_ai/core/models/receipt.dart';
 import 'package:pantry_ai/core/models/receipt_item.dart';
 import 'package:pantry_ai/core/services/shopping/shopping_suggestions.dart';
@@ -88,6 +90,24 @@ void main() {
       }
     },
   );
+
+  test('recipe checkmarks respect specific varieties and active needs', () {
+    ShoppingListItem entry(String name) =>
+        ShoppingListItem(id: name, name: name, createdAt: DateTime(2026));
+    final listed = listedIngredients([
+      entry('Espaguetis'),
+      entry('بصل أحمر'),
+      entry('Rice'),
+      entry('Penne').copyWith(completed: true),
+      entry('Eggs').copyWith(section: ShoppingSection.suggested),
+    ]);
+    for (final name in ['Spaghetti', 'Pasta', 'Red Onion', 'Cebolla', 'أرز']) {
+      expect(listed, contains(shoppingKey(name)), reason: name);
+    }
+    for (final name in ['Penne pasta', 'Yellow Onion', 'Brown rice', 'Eggs']) {
+      expect(listed, isNot(contains(shoppingKey(name))), reason: name);
+    }
+  });
 
   test('suggestions skip listed translations and count equivalent batches', () {
     final garlic = DemoData.inventory().firstWhere((i) => i.name == 'Garlic');

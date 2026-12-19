@@ -10,6 +10,16 @@ import '../services/shopping/shopping_suggestions.dart';
 import 'inventory_repository.dart';
 import 'receipt_repository.dart';
 
+/// A specific variety covers a generic ingredient, but never a different
+/// variety. Keep the shopping key as well as the broader recipe matches.
+Set<String> listedIngredients(Iterable<ShoppingListItem> items) => {
+  for (final item in items)
+    if (item.section == ShoppingSection.need && !item.completed) ...[
+      shoppingKey(item.name),
+      ...suppliedIngredients(item.name),
+    ],
+};
+
 class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
   late final LocalStore _store;
   final _uuid = const Uuid();

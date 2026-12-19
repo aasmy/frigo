@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/models/recipe.dart';
-import '../../core/models/shopping_list_item.dart';
 import '../../core/repositories/shopping_repository.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/services/recipes/ingredients.dart';
@@ -48,13 +47,9 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
     final steps = strings.stepsFor(recipe);
     String nameOf(RecipeIngredient ingredient) =>
         strings.ingredientFor(recipe, ingredient.name);
-    final onList = ref
-        .watch(shoppingListProvider)
-        .where((i) => !i.completed && i.section == ShoppingSection.need)
-        .map((i) => ingredientKey(i.name))
-        .toSet();
+    final onList = listedIngredients(ref.watch(shoppingListProvider));
     bool needed(RecipeIngredient ing) =>
-        !onList.contains(ingredientKey(ing.name));
+        !onList.contains(shoppingKey(nameOf(ing)));
     final missing = recipe.missingIngredients;
     final pending = missing.where(needed).toList();
     final have = recipe.availableIngredients;
