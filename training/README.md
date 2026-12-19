@@ -674,3 +674,13 @@ stop the build.
 ```
 python -B training/focused_course.py CLARIFICATION_COURSE VOCABULARY NEW_COURSE
 ```
+
+Add bilingual inventory comparisons to the focused course. These are
+fictional lists. Hold the recipe and final request fixed while varying the
+stock available earlier. Every group includes a complete control. Keep the
+separate published recipe check outside this build. Its results inspired
+this task, so treat it as a regression benchmark during further tuning.
+
+```
+python -B training/pantry_course.py FOCUSED_COURSE VOCABULARY NEW_COURSE
+```

@@ -1,0 +1,41 @@
+# Fictional recipe lists. Ingredient positions correspond across languages.
+Breakfast potatoes|بطاطا فطور عالطاسة|potatoes;onion;paprika;parsley;olive oil;black pepper|بطاطا;بصل;بابريكا;بقدونس;زيت زيتون;فلفل أسود
+Citrus couscous|كسكسي بالحمضيات|couscous;orange;lemon juice;parsley;almonds;olive oil|كسكسي;برتقال;عصير ليمون;بقدونس;لوز;زيت زيتون
+Red lentil soup|شوربة عدس أحمر|red lentils;carrot;water;onion;cumin;lemon|عدس أحمر;جزر;مي;بصل;كمون;ليمون
+Herbed potato wedges|بطاطا بالأعشاب|potato wedges;thyme;oil;garlic powder;rosemary|شرحات بطاطا;زعتر أخضر;زيت;توم بودرة;إكليل الجبل
+Corn fritters|أقراص ذرة|corn kernels;flour;milk;eggs;green onions;pepper|حب ذرة;طحين;حليب;بيض;بصل أخضر;فلفل
+Honey pear porridge|شوفان بالإجاص والعسل|rolled oats;pear;milk;honey;cinnamon|رقائق شوفان;إجاص;حليب;عسل;قرفة
+Spinach pies|فطاير سبانخ|dough;spinach;sumac;onion;lemon juice;olive oil|عجينة;سبانخ;سماق;بصل;عصير ليمون;زيت زيتون
+Carrot and ginger soup|شوربة جزر وزنجبيل|carrots;ginger;onion;vegetable stock;olive oil|جزر;زنجبيل;بصل;مرق خضرة;زيت زيتون
+Coffee overnight oats|شوفان بالقهوة|oats;coffee;milk;cocoa;dates|شوفان;قهوة;حليب;كاكاو;تمر
+Pita chips|رقائق خبز عربي|pita bread;sumac;dried thyme;salt;olive oil|خبز عربي;سماق;زعتر يابس;ملح;زيت زيتون
+Barley pilaf|شعير بالخضرة|pearl barley;carrot;celery;onion;vegetable stock;parsley|شعير مقشور;جزر;كرفس;بصل;مرق خضرة;بقدونس
+Za'atar flatbread|مناقيش زعتر|flour;yeast;water;salt;olive oil;za'atar mix|طحين;خميرة;مي;ملح;زيت زيتون;خلطة زعتر
+Berry parfait|كاسات توت ولبن|yogurt;raspberries;granola;honey;lemon zest|لبن;توت أحمر;غرانولا;عسل;برش ليمون
+Coconut rice|رز بجوز الهند|rice;coconut milk;water;lime zest;salt|رز;حليب جوز الهند;مي;برش لايم;ملح
+Fattoush|فتوش|tomatoes;cucumbers;radishes;lettuce;toasted pita;sumac;pomegranate molasses;olive oil|بندورة;خيار;فجل;خس;خبز محمص;سماق;دبس رمان;زيت زيتون
+Pea risotto|ريزوتو بالبازيلا|short grain rice;peas;onion;vegetable stock;butter;parmesan|رز قصير;بازيلا;بصل;مرق خضرة;زبدة;جبنة بارميزان
+Bean tacos|تاكو بالفاصوليا|tortillas;black beans;corn;avocado;lime;cilantro|خبز تورتيلا;فاصوليا سودا;ذرة;أفوكادو;لايم;كزبرة خضرا
+Sweet potato mash|بطاطا حلوة مهروسة|sweet potatoes;butter;milk;nutmeg;salt|بطاطا حلوة;زبدة;حليب;جوزة الطيب;ملح
+Date truffles|كرات تمر|pitted dates;cocoa;walnuts;shredded coconut;cardamom|تمر بلا نوى;كاكاو;جوز;جوز هند مبروش;هيل
+Walnut pepper dip|محمرة|roasted peppers;walnuts;breadcrumbs;pomegranate molasses;chili flakes;olive oil|فليفلة مشوية;جوز;كعك مطحون;دبس رمان;شطة مجروشة;زيت زيتون
+Tomato toast|توست بالبندورة|bread;tomatoes;garlic;basil;olive oil;sea salt|خبز;بندورة;توم;حبق;زيت زيتون;ملح بحري
+Roasted cauliflower|زهرة مشوية|cauliflower;lemon;tahini;olive oil;parsley|زهرة;ليمون;طحينة;زيت زيتون;بقدونس
+Apple crumble|تفاح بالفتات|apples;flour;brown sugar;butter;cinnamon;oats|تفاح;طحين;سكر بني;زبدة;قرفة;شوفان
+Tomato bulgur|برغل ببندورة|coarse bulgur;tomatoes;onion;tomato paste;water;oil|برغل خشن;بندورة;بصل;رب بندورة;مي;زيت
+Mushroom crostini|خبز محمص بالفطر|baguette;mushrooms;garlic;thyme;butter|خبز فرنسي;فطر;توم;زعتر أخضر;زبدة
+Pumpkin soup|شوربة قرع|pumpkin;onions;vegetable stock;ginger;coconut milk|قرع;بصل;مرق خضرة;زنجبيل;حليب جوز الهند
+Peach iced tea|شاي مثلج بالدراق|black tea;peaches;ice;lemon;sugar;water|شاي أسود;دراق;تلج;ليمون;سكر;مي
+Freekeh pilaf|فريكة بالمكسرات|freekeh;vegetable broth;onion;pine nuts;almonds;allspice|فريكة;مرق خضرة;بصل;صنوبر;لوز;بهار حلو
+Zucchini fritters|عجة كوسا|zucchini;flour;eggs;dill;green onions;oil|كوسا;طحين;بيض;شبت;بصل أخضر;زيت
+Rice pudding|رز بحليب|rice;milk;sugar;rose water;pistachios|رز;حليب;سكر;مي ورد;فستق حلبي
+Chocolate banana shake|مخفوق موز وشوكولا|banana;milk;cocoa;ice;vanilla|موز;حليب;كاكاو;تلج;فانيليا
+Eggplant dip|متبل باذنجان|roasted eggplant;tahini;garlic;lemon juice;salt;olive oil|باذنجان مشوي;طحينة;توم;عصير ليمون;ملح;زيت زيتون
+Mango salsa|صلصة مانغا|mango;red onion;cilantro;lime juice;jalapeño|مانغا;بصل أحمر;كزبرة خضرا;عصير لايم;فلفل هالبينو
+French toast|توست بالحليب والبيض|sliced bread;milk;eggs;butter;cinnamon;vanilla|خبز توست;حليب;بيض;زبدة;قرفة;فانيليا
+Saffron rice|رز بالزعفران|basmati rice;saffron;water;butter;salt|رز بسمتي;زعفران;مي;زبدة;ملح
+Cabbage slaw|سلطة ملفوف|cabbage;carrot;apple;lemon juice;olive oil;dijon mustard|ملفوف;جزر;تفاح;عصير ليمون;زيت زيتون;خردل ديجون
+Bread salad|سلطة خبز وبندورة|stale bread;tomatoes;red onion;vinegar;basil;olive oil|خبز بايت;بندورة;بصل أحمر;خل;حبق;زيت زيتون
+Avocado wrap|لفّة أفوكادو|flatbread;avocado;cucumber;lemon juice;lettuce;cumin|خبز مفرود;أفوكادو;خيار;عصير ليمون;خس;كمون
+Parsley bulgur salad|تبولة|parsley;fine bulgur;tomatoes;mint;green onions;lemon juice;olive oil|بقدونس;برغل ناعم;بندورة;نعنع;بصل أخضر;عصير ليمون;زيت زيتون
+Chickpea stew|يخنة حمص|cooked chickpeas;crushed tomatoes;onion;garlic;cumin;olive oil;water|حمص مسلوق;بندورة مهروسة;بصل;توم;كمون;زيت زيتون;مي
