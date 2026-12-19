@@ -39,6 +39,24 @@ void main() {
     },
   );
 
+  test('fractional hours keep their whole quantity and unit', () {
+    for (final (directions, minutes) in [
+      ('Simmer for 1/2 hour.', 30),
+      ('Bake for 1.5 hours.', 90),
+      ('Bake for 1,5 hrs.', 90),
+      ('Roast for 1 1/2 hours.', 90),
+      ('Chill for 1½ hours.', 90),
+      ('Steam for ¼ hour. Rest 5 min.', 20),
+      ('Stir for 2½ minutes.', 3),
+      ('After 1 hour 15 minutes, serve.', 75),
+      ('Allow 10–15 minutes.', 15),
+    ]) {
+      expect(instructionMinutes(directions), minutes, reason: directions);
+    }
+    expect(instructionMinutes('Mix 1/2 cup with 2 eggs.'), isNull);
+    expect(instructionMinutes('Bake for 1/0 hour.'), isNull);
+  });
+
   test('a single paragraph keeps short steps and decimal ingredients', () {
     expect(parseRecipeInstructions('1. Mix 1.5 cups. 2. Fry. 3. Eat!'), [
       'Mix 1.5 cups.',

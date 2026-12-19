@@ -211,13 +211,8 @@ class RecipeApiService {
         s.contains('slow-cook')) {
       return 240;
     }
-    var total = 0;
-    for (final m
-        in RegExp(r'(\d+)\s*(hour|hr|minute|min)').allMatches(s).take(4)) {
-      final n = int.tryParse(m.group(1)!) ?? 0;
-      total += m.group(2)!.startsWith('h') ? n * 60 : n;
-    }
-    if (total > 0) return total.clamp(5, 240);
+    final minutes = instructionMinutes(s);
+    if (minutes != null) return minutes.clamp(5, 240);
     return switch (category?.toLowerCase()) {
       'breakfast' || 'side' || 'starter' || 'dessert' => 20,
       'beef' || 'lamb' || 'pork' => 60,
