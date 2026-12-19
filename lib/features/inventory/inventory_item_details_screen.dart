@@ -144,27 +144,47 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () =>
-                              _usedSome(context, notifier, item, remove),
-                          child: Text(
-                            strings.usedSome,
-                            textAlign: TextAlign.center,
-                          ),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final usedSome = OutlinedButton(
+                        onPressed: () =>
+                            _usedSome(context, notifier, item, remove),
+                        child: Text(
+                          strings.usedSome,
+                          textAlign: TextAlign.center,
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: FilledButton.icon(
-                          icon: const Icon(Icons.check_rounded, size: 19),
-                          onPressed: remove,
-                          label: Text(strings.finished),
+                      );
+                      final finished = FilledButton.icon(
+                        icon: const Icon(Icons.check_rounded, size: 19),
+                        onPressed: remove,
+                        label: Text(
+                          strings.finished,
+                          textAlign: TextAlign.center,
                         ),
-                      ),
-                    ],
+                      );
+                      final fontSize = MediaQuery.textScalerOf(
+                        context,
+                      ).scale(text.labelLarge!.fontSize!);
+                      final buttonWidth =
+                          (constraints.maxWidth - AppSpacing.md) / 2;
+                      if (buttonWidth < 2 * AppSpacing.xl + 7 * fontSize) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            usedSome,
+                            const SizedBox(height: AppSpacing.sm),
+                            finished,
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: usedSome),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(child: finished),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 24),
                   _InfoRow(
