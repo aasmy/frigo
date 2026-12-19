@@ -126,6 +126,23 @@ void main() {
     expect(rows.map((r) => r.unit), ['g', 'L', 'g', 'g', 'L']);
   });
 
+  test('pack multipliers work before or after a size without changing price', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'RICE 2 x 500G 3.25',
+      'RICE 500Gx2 3.25',
+      'LECHE 3×250ML 1.89',
+      '2 x 0.5L MILK 2.90',
+      'EGGS 2X6CT 2.75',
+      'PORK 2 x 250G @ 8.00/kg',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.quantity), [1000, 1000, 0.75, 1, 12, 500]);
+    expect(rows.map((r) => r.unit), ['g', 'g', 'L', 'L', 'piece', 'g']);
+    expect(rows.map((r) => r.price), [3.25, 3.25, 1.89, 2.90, 2.75, 4]);
+    expect(rows[2].normalizedName, 'Leche');
+  });
+
   test('inline and separate rates use the purchased amount', () async {
     final read = await ai.parseReceipt(ocrText: [
       'GROCERY',

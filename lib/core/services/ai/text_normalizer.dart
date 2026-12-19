@@ -154,8 +154,12 @@ final _weightAt = RegExp(
 final _nAtPrice = RegExp(r'(\d+(?:\.\d+)?)\s*@\s*\$?\d+\.\d{2}');
 final _nForPrice =
     RegExp(r'(\d+)\s*(?:for|/)\s*\$?\d+\.\d{2}', caseSensitive: false);
-final _packSize = RegExp(
-    r'(\d+(?:\.\d+)?)\s?(pk|pack|ct|count|dozen|doz|dz|l|ml|kg|g|lb|lbs|oz|gal|qt|pt)\b',
+const _sizeWithUnit =
+    r'(\d+(?:\.\d+)?)\s?(pk|pack|ct|count|dozen|doz|dz|l|ml|kg|g|lb|lbs|oz|gal|qt|pt)';
+final _packSize = RegExp(_sizeWithUnit + r'\b', caseSensitive: false);
+final _multiPack = RegExp(
+    r'(?<![\w.])(?:(\d{1,3})\s*[x×]\s*' + _sizeWithUnit +
+    r'|' + _sizeWithUnit + r'\s*[x×]\s*(\d{1,3})(?!\.\d))\b',
     caseSensitive: false);
 final _leadingCount = RegExp(r'^(\d{1,2})(?:\s+(?=[a-z])|\s*[x×]\s*(?=\d))', caseSensitive: false);
 
@@ -200,6 +204,7 @@ class ReceiptTextTools {
         .split('\n')
         .map((l) => l.replaceAll('\t', ' ').replaceAll(RegExp(r' {2,}'), ' ').trim())
         .map(_fixNumericTokens) // repair l2.9S -> 12.95 etc first
+        .map(_combinePacks)
         .where((l) => l.isNotEmpty)
         .toList();
 
@@ -218,6 +223,18 @@ class ReceiptTextTools {
     }
     return joined.join('\n');
   }
+
+  // Reduce both "2 x 500g" and "500g x 2" to one size before reading
+  // weights, rates or translated product names. Leave plain counts alone.
+  static String _combinePacks(String line) => line.replaceAllMapped(
+      _multiPack, (match) {
+    final count = int.parse(match[1] ?? match[6]!);
+    final size = double.parse(match[2] ?? match[4]!);
+    final unit = match[3] ?? match[5]!;
+    if (count == 0 || size <= 0) return match[0]!;
+    final total = (size * count).toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
+    return '$total$unit';
+  });
 
   static String _fixNumericTokens(String line) {
     return line.replaceAllMapped(_numericToken, (m) {
