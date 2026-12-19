@@ -75,7 +75,7 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
                   children: [
                     if (recipe.description.isNotEmpty)
                       Text(
-                        strings.descriptionFor(recipe),
+                        strings.recipeText(strings.descriptionFor(recipe)),
                         style: text.bodyLarge,
                       ),
                     if (steps.isNotEmpty)
@@ -187,7 +187,7 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
                       for (final (index, step) in steps.indexed) ...[
                         _Step(
                           index: index + 1,
-                          step: step,
+                          step: strings.recipeText(step),
                           done: _done.contains(index),
                           onTap: () => setState(() {
                             if (!_done.add(index)) _done.remove(index);

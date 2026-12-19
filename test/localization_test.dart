@@ -11,6 +11,29 @@ import 'package:pantry_ai/l10n/strings.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'recipe punctuation follows the line language without editing source text',
+    () async {
+      final ar = await AppLocalizations.delegate.load(const Locale('ar'));
+      final en = await AppLocalizations.delegate.load(const Locale('en'));
+      const dish = Recipe(
+        id: 'remote',
+        title: 'Pasta (for 2)!',
+        cookingMinutes: 10,
+        ingredients: [],
+        steps: ['1. Boil the pasta.'],
+      );
+      expect(ar.recipeTitle(dish), '\u2068Pasta (for 2)!\u2069');
+      expect(
+        ar.recipeText(dish.steps.single),
+        '\u20681. Boil the pasta.\u2069',
+      );
+      expect(ar.recipeText('قلّب جيدًا.'), 'قلّب جيدًا.');
+      expect(en.recipeText('قلّب جيدًا.'), '\u2068قلّب جيدًا.\u2069');
+      expect(en.recipeTitle(dish), dish.title);
+      expect(ar.stepsFor(dish).single, '1. Boil the pasta.');
+    },
+  );
   for (final code in ['ar', 'es', 'en']) {
     test('offline recipes retain every step and ingredient in $code', () async {
       final strings = await AppLocalizations.delegate.load(Locale(code));

@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart' show DateFormat;
+import 'package:intl/intl.dart' show Bidi, DateFormat;
 
 import '../core/models/enums.dart';
 import '../core/models/inventory_item.dart';
@@ -61,6 +61,15 @@ extension KitchenLabels on AppLocalizations {
     };
   }
 
+  /// Keep punctuation with the language of each recipe line. Direction
+  /// markers are for display only and never enter stored recipe text.
+  String recipeText(String value) {
+    final mixed = localeName == 'ar'
+        ? Bidi.startsWithLtr(value)
+        : Bidi.startsWithRtl(value);
+    return mixed ? '\u2068$value\u2069' : value;
+  }
+
   String recipeTitle(Recipe recipe) => switch (recipe.id) {
     'local-chicken-avocado-rice-bowl' => chickenRice,
     'local-creamy-chicken-pasta' => chickenPasta,
@@ -70,7 +79,7 @@ extension KitchenLabels on AppLocalizations {
     'local-tomato-spinach-pasta' => tomatoPasta,
     'local-greek-yogurt-breakfast-bowl' => yogurtBowl,
     'local-salmon-rice-bowl' => salmonRice,
-    _ => recipe.title,
+    _ => recipeText(recipe.title),
   };
 }
 
