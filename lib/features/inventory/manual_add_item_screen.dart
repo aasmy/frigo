@@ -17,10 +17,24 @@ class ManualAddItemScreen extends StatelessWidget {
     }
     final messenger = ScaffoldMessenger.of(context);
     final message = context.strings.addedToKitchen(name);
+    final router = GoRouter.of(context).routerDelegate;
     context.pop();
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+
+    // Only this confirmation follows the caller. Leave undo actions alone.
+    messenger.hideCurrentSnackBar();
+    late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason> notice;
+    void dismiss() {
+      router.removeListener(dismiss);
+      if (messenger.mounted) notice.close();
+    }
+
+    notice = messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        onVisible: () => router.addListener(dismiss),
+      ),
+    );
+    notice.closed.whenComplete(() => router.removeListener(dismiss));
   }
 
   // Keep the previous screen's confirmation away from the save button.

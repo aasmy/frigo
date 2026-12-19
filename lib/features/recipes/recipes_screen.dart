@@ -58,12 +58,13 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     final current = ref.read(preferencesProvider).diet;
     final chosen = await showModalBottomSheet<DietPreference>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       sheetAnimationStyle: reduceMotion(context)
           ? AnimationStyle.noAnimation
           : null,
-      builder: (_) => SafeArea(
+      builder: (sheet) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -77,7 +78,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 trailing: d == current
                     ? const Icon(Icons.check, color: AppColors.primary)
                     : null,
-                onTap: () => Navigator.pop(context, d),
+                onTap: () => Navigator.pop(sheet, d),
               ),
             const SizedBox(height: AppSpacing.sm),
           ],

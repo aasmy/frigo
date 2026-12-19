@@ -14,6 +14,9 @@ import 'package:pantry_ai/core/services/local_store.dart';
 import 'package:pantry_ai/core/theme/app_theme.dart';
 import 'package:pantry_ai/features/inventory/kitchen_screen.dart';
 import 'package:pantry_ai/features/home/home_screen.dart';
+import 'package:pantry_ai/features/recipes/recipes_screen.dart';
+import 'package:pantry_ai/core/models/user_preferences.dart';
+import 'package:pantry_ai/core/repositories/preferences_repository.dart';
 
 Future<Widget> _host(Widget child) async {
   AppConfig.networkImagesEnabled = false;
@@ -48,6 +51,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Use soon'), findsWidgets);
     expect(find.textContaining('What to cook tonight?'), findsOneWidget);
+  });
+
+  testWidgets('a shell message cannot block choosing a diet', (tester) async {
+    await tester.pumpWidget(
+      await _host(
+        Scaffold(
+          body: Navigator(
+            onGenerateRoute: (_) =>
+                MaterialPageRoute<void>(builder: (_) => const RecipesScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final screen = tester.element(find.byType(RecipesScreen));
+    final container = ProviderScope.containerOf(screen, listen: false);
+    ScaffoldMessenger.of(
+      screen,
+    ).showSnackBar(const SnackBar(content: Text('Added bread')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Diet'));
+    await tester.pumpAndSettle();
+    final option = find.text('Pescatarian');
+    expect(
+      ModalRoute.of(tester.element(option))!.navigator,
+      Navigator.of(screen, rootNavigator: true),
+    );
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+    expect(
+      container.read(preferencesProvider).diet,
+      DietPreference.pescatarian,
+    );
+    expect(find.byType(RecipesScreen), findsOneWidget);
   });
 
   testWidgets('Kitchen screen lists seeded items', (tester) async {

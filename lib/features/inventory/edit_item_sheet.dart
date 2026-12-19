@@ -26,6 +26,7 @@ Future<void> showEditItemSheet(
   InventoryItem item,
 ) => showModalBottomSheet<void>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   sheetAnimationStyle: reduceMotion(context)

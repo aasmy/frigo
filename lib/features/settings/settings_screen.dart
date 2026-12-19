@@ -341,6 +341,7 @@ class SettingsScreen extends ConsumerWidget {
   ) async {
     final choice = await showModalBottomSheet<AiProvider>(
       context: context,
+      useRootNavigator: true,
       showDragHandle: true,
       isScrollControlled: true,
       sheetAnimationStyle: reduceMotion(context)
@@ -430,6 +431,7 @@ class SettingsScreen extends ConsumerWidget {
     final receipts = ref.read(receiptsProvider).length;
     final choice = await showModalBottomSheet<_Action>(
       context: context,
+      useRootNavigator: true,
       showDragHandle: true,
       isScrollControlled: true,
       sheetAnimationStyle: reduceMotion(context)
