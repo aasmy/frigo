@@ -821,5 +821,44 @@
   "loadSample": "Load sample items",
   "replaceStock": "Replaces your inventory with sample groceries.",
   "replaceData": "Replace",
-  "sampleLoaded": "Sample kitchen loaded"
+  "sampleLoaded": "Sample kitchen loaded",
+  "useTheseSoon": "Use these soon",
+  "expiryChannel": "Freshness reminders",
+  "expirySummaryNote": "An evening summary of foods to use soon.",
+  "tonightIdea": "Tonight’s idea",
+  "dinnerChannel": "Daily dinner idea",
+  "dinnerChannelNote": "A dinner suggestion built from your kitchen.",
+  "singleReminder": "Use your {name} soon.",
+  "@singleReminder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fridgeReminder": "{count} items in your fridge should be used soon.",
+  "@fridgeReminder": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kitchenReminder": "{count} items in your kitchen should be used soon.",
+  "@kitchenReminder": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dinnerReminder": "Looking for dinner ideas? See what you can make with your groceries.",
+  "dinnerWith": "Use {name} soon. Find a dinner idea in Frigo.",
+  "@dinnerWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

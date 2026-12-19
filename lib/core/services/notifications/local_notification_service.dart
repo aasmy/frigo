@@ -4,6 +4,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../../l10n/strings.dart';
 import 'notification_service.dart';
 
 /// Real scheduling backend for the two reminders Frigo promises.
@@ -32,7 +33,9 @@ class LocalNotificationService implements NotificationService {
     if (_ready) return;
     try {
       tzdata.initializeTimeZones();
-      tz.setLocalLocation(tz.getLocation(await FlutterTimezone.getLocalTimezone()));
+      tz.setLocalLocation(
+        tz.getLocation(await FlutterTimezone.getLocalTimezone()),
+      );
     } catch (_) {
       // Unknown zone name — fall back to UTC so scheduling still works.
     }
@@ -44,28 +47,41 @@ class LocalNotificationService implements NotificationService {
       requestSoundPermission: false,
     );
     await _plugin.initialize(
-      const InitializationSettings(android: android, iOS: darwin, macOS: darwin),
+      const InitializationSettings(
+        android: android,
+        iOS: darwin,
+        macOS: darwin,
+      ),
     );
     _ready = true;
   }
 
   /// Asks for permission the first time a reminder is switched on — never at
   /// launch, so the prompt always has visible context.
+  @override
   Future<bool> requestPermission() async {
     await init();
     try {
-      final android = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       if (android != null) {
         _permitted = await android.requestNotificationsPermission() ?? false;
         return _permitted;
       }
-      final ios = _plugin.resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin>();
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
       if (ios != null) {
         _permitted =
-            await ios.requestPermissions(alert: true, badge: true, sound: true) ??
-                false;
+            await ios.requestPermissions(
+              alert: true,
+              badge: true,
+              sound: true,
+            ) ??
+            false;
         return _permitted;
       }
     } catch (e) {
@@ -76,21 +92,34 @@ class LocalNotificationService implements NotificationService {
   }
 
   @override
-  Future<void> scheduleExpirySummary(String body, {DateTime? when}) =>
-      _daily(_expiryId, 'Use these soon', body, _expiryHour, _expiryMinute,
-          channel: 'expiry',
-          channelName: 'Expiry reminders',
-          channelDescription:
-              'One evening summary of what is about to go off.');
+  Future<void> scheduleExpirySummary(String body, AppLocalizations strings) =>
+      _daily(
+        _expiryId,
+        strings.useTheseSoon,
+        body,
+        _expiryHour,
+        _expiryMinute,
+        channel: 'expiry',
+        channelName: strings.expiryChannel,
+        channelDescription: strings.expirySummaryNote,
+      );
 
   @override
-  Future<void> scheduleDailyCookIdea(String body) =>
-      _daily(_cookId, "Tonight's idea", body, _cookHour, _cookMinute,
-          channel: 'cook_idea',
-          channelName: 'Daily cook idea',
-          channelDescription: 'A dinner suggestion built from your kitchen.');
+  Future<void> scheduleDailyCookIdea(String body, AppLocalizations strings) =>
+      _daily(
+        _cookId,
+        strings.tonightIdea,
+        body,
+        _cookHour,
+        _cookMinute,
+        channel: 'cook_idea',
+        channelName: strings.dinnerChannel,
+        channelDescription: strings.dinnerChannelNote,
+      );
 
+  @override
   Future<void> cancelExpirySummary() => _cancel(_expiryId);
+  @override
   Future<void> cancelDailyCookIdea() => _cancel(_cookId);
 
   @override
@@ -158,8 +187,14 @@ class LocalNotificationService implements NotificationService {
 
   tz.TZDateTime _nextOccurrence(int hour, int minute) {
     final now = tz.TZDateTime.now(tz.local);
-    var next =
-        tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    var next = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
     if (!next.isAfter(now)) next = next.add(const Duration(days: 1));
     return next;
   }

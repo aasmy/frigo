@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/strings.dart';
 import '../../config/app_config.dart';
 import '../../models/inventory_item.dart';
 import '../../models/user_preferences.dart';
@@ -17,18 +18,21 @@ import 'notification_service.dart';
 class NotificationScheduler {
   NotificationScheduler(this._service);
 
-  final LocalNotificationService _service;
+  final NotificationService _service;
   String? _lastSignature;
 
   Future<void> sync({
     required UserPreferences prefs,
+    required AppLocalizations strings,
     required List<InventoryItem> inventory,
   }) async {
     if (!AppConfig.notificationsEnabled) return;
 
-    final expiryBody = NotificationCopy.expirySummary(inventory);
-    final cookBody = NotificationCopy.cookIdea(inventory);
+    final copy = NotificationCopy(strings);
+    final expiryBody = copy.expirySummary(inventory);
+    final cookBody = copy.cookIdea(inventory);
     final signature = [
+      strings.localeName,
       prefs.expiryNotifications,
       prefs.dailyCookIdea,
       expiryBody ?? '',
@@ -39,13 +43,13 @@ class NotificationScheduler {
 
     try {
       if (prefs.expiryNotifications && expiryBody != null) {
-        await _service.scheduleExpirySummary(expiryBody);
+        await _service.scheduleExpirySummary(expiryBody, strings);
       } else {
         await _service.cancelExpirySummary();
       }
 
       if (prefs.dailyCookIdea) {
-        await _service.scheduleDailyCookIdea(cookBody);
+        await _service.scheduleDailyCookIdea(cookBody, strings);
       } else {
         await _service.cancelDailyCookIdea();
       }
@@ -74,8 +78,9 @@ class NotificationSync extends ConsumerWidget {
     final inventory = ref.watch(inventoryProvider);
     final scheduler = ref.watch(notificationSchedulerProvider);
 
+    final strings = context.strings;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      scheduler.sync(prefs: prefs, inventory: inventory);
+      scheduler.sync(strings: strings, prefs: prefs, inventory: inventory);
     });
 
     return child;

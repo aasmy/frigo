@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pantry_ai/l10n/strings.dart';
 import 'package:pantry_ai/core/models/enums.dart';
 import 'package:pantry_ai/core/models/inventory_item.dart';
 import 'package:pantry_ai/core/services/notifications/notification_service.dart';
@@ -6,28 +8,66 @@ import 'package:pantry_ai/core/utils/formatting.dart';
 import 'package:pantry_ai/features/inventory/item_draft.dart';
 
 void main() {
-  test('frozen and past-estimate food stays out of use-soon reminders', () {
-    final now = DateTime.now();
-    final food = InventoryItem(
-      id: 'b',
-      name: 'Spinach',
-      category: FoodCategory.produce,
-      quantity: 1,
-      unit: 'bag',
-      storageLocation: StorageLocation.fridge,
-      purchaseDate: now,
-      estimatedExpirationDate: now,
-    );
-    final excluded = [
-      food.copyWith(storageLocation: StorageLocation.freezer),
-      food.copyWith(
-        estimatedExpirationDate: now.subtract(const Duration(days: 2)),
-      ),
-    ];
-    expect(NotificationCopy.expirySummary(excluded), isNull);
-    expect(NotificationCopy.cookIdea(excluded), isNot(contains('spinach')));
-    expect(NotificationCopy.expirySummary([food]), contains('spinach'));
-  });
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'mixed storage reminders count all items and preserve original names',
+    () async {
+      final food = InventoryItem(
+        id: 'a',
+        name: 'Baby Spinach',
+        category: FoodCategory.produce,
+        quantity: 1,
+        unit: 'bag',
+        storageLocation: StorageLocation.fridge,
+        purchaseDate: DateTime.now(),
+        manualStatus: FreshnessStatus.useSoon,
+      );
+      for (final lang in ['en', 'ar', 'es']) {
+        final strings = await AppLocalizations.delegate.load(Locale(lang));
+        final copy = NotificationCopy(strings);
+        expect(copy.expirySummary([food]), contains('Baby Spinach'));
+        expect(copy.expirySummary([food, food]), strings.fridgeReminder(2));
+        expect(
+          copy.expirySummary([
+            food,
+            food,
+            food.copyWith(storageLocation: StorageLocation.counter),
+          ]),
+          strings.kitchenReminder(3),
+        );
+        expect(copy.cookIdea([]), strings.dinnerReminder);
+        expect(copy.cookIdea([food]), contains('Baby Spinach'));
+      }
+    },
+  );
+  test(
+    'frozen and past-estimate food stays out of use-soon reminders',
+    () async {
+      final copy = NotificationCopy(
+        await AppLocalizations.delegate.load(const Locale('en')),
+      );
+      final now = DateTime.now();
+      final food = InventoryItem(
+        id: 'b',
+        name: 'Spinach',
+        category: FoodCategory.produce,
+        quantity: 1,
+        unit: 'bag',
+        storageLocation: StorageLocation.fridge,
+        purchaseDate: now,
+        estimatedExpirationDate: now,
+      );
+      final excluded = [
+        food.copyWith(storageLocation: StorageLocation.freezer),
+        food.copyWith(
+          estimatedExpirationDate: now.subtract(const Duration(days: 2)),
+        ),
+      ];
+      expect(copy.expirySummary(excluded), isNull);
+      expect(copy.cookIdea(excluded), isNot(contains('Spinach')));
+      expect(copy.expirySummary([food]), contains('Spinach'));
+    },
+  );
   test(
     'a replacement name drops stale suggestions without rewriting the label',
     () {

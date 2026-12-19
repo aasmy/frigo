@@ -419,5 +419,16 @@
   "loadSample": "Cargar alimentos de ejemplo",
   "replaceStock": "Se sustituirán tus alimentos por otros de ejemplo.",
   "replaceData": "Sustituir",
-  "sampleLoaded": "Cocina de ejemplo cargada"
+  "sampleLoaded": "Cocina de ejemplo cargada",
+  "useTheseSoon": "Usar pronto",
+  "expiryChannel": "Avisos de frescura",
+  "expirySummaryNote": "Un resumen por la tarde de los alimentos que conviene usar pronto.",
+  "tonightIdea": "Para la cena de hoy",
+  "dinnerChannel": "Idea diaria para cenar",
+  "dinnerChannelNote": "Una sugerencia para cenar con lo que tienes en casa.",
+  "singleReminder": "Usa pronto este alimento ({name}).",
+  "fridgeReminder": "Conviene usar pronto {count} alimentos de la nevera.",
+  "kitchenReminder": "Conviene usar pronto {count} alimentos de tu cocina.",
+  "dinnerReminder": "¿Qué hay para cenar? Mira qué puedes preparar con tus alimentos.",
+  "dinnerWith": "Busca ideas para cenar con {name}."
 }
