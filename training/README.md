@@ -1025,3 +1025,27 @@ short answer only after a normal stop, allowing normalized digits and
 terminal punctuation. Review numbers in missing cases, identical
 responses to changed evidence, both-correct pairs, and answers already
 seen in training. Keep outputs private and separate from the panel.
+
+Run a training-only comparison of two next-token objectives.
+
+```
+python -B training/paired_head.py COURSE COMPLETED_BASE NEW_FOLDER
+```
+
+Start from the completed language parent before any instruction
+training. Keep all decoder parameters and the vocabulary projection
+frozen. Encode the prompt up to the first differing token for each pair.
+Fit a residual projection with a 64-unit hidden layer to these states.
+The ordinary trial uses all vocabulary choices. The paired trial adds
+the binary loss at equal weight. Both start with the same parameters,
+mini-batches and fixed six passes. Neither trial uses development rows
+for updates or early stopping.
+
+The split holds out eight entire kitchen records from the forty in this
+practice batch. The wording templates and some ingredients are shared.
+Read both the full vocabulary results and preferences between the two
+tokens. Report the final pass for both, including any regression. This
+diagnostic supplies shared answer prefixes and evaluates one position.
+It cannot measure independent generation or general conversational
+quality. The saved projections are experimental and incompatible with
+normal decoder checkpoints.
