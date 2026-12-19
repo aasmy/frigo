@@ -494,6 +494,40 @@ void main() {
     },
   );
 
+  test('small measurement units need a known amount', () {
+    for (final name in [
+      'Butter',
+      'Mantequilla',
+      'زبدة',
+      'Yogur griego',
+      'Sour cream',
+      'Spaghetti',
+      'Rolled oats',
+      'Heavy cream',
+    ]) {
+      final item = ItemDraft(null)..rename(name);
+      expect(item.unit, 'package', reason: name);
+      item.chosenUnit = 'g';
+      expect(item.unit, 'g');
+    }
+    final original = InventoryItem(
+      id: 'cream',
+      name: 'Cream',
+      category: FoodCategory.dairy,
+      quantity: 250,
+      unit: 'mL',
+      storageLocation: StorageLocation.fridge,
+      purchaseDate: DateTime(2026),
+    );
+    final edit = ItemDraft(original)..rename('Heavy cream');
+    expect(edit.unit, 'mL');
+    edit.rename('Greek yogurt');
+    expect(edit.unit, 'package');
+    final weighed = ItemDraft(original.copyWith(unit: 'g'))..rename('Butter');
+    expect(weighed.unit, 'g');
+    expect((ItemDraft(null)..rename('Milk')).unit, 'L');
+  });
+
   test('fresh fish and explicitly canned tuna get distinct storage', () async {
     final service = MockAiService(latency: Duration.zero);
     final start = DateTime(2026, 12, 19);

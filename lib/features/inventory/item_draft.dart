@@ -26,18 +26,24 @@ class ItemDraft {
   String get unit {
     if (chosenUnit != null) return chosenUnit!;
     if (sameFood) return original!.unit;
-    final entry = _suggestion;
-    if (entry?.category == FoodCategory.meat && entry?.unit == 'g') {
-      // A name gives us no weight. Keep a measured batch when correcting
-      // its label, otherwise count packages as the receipt reader does.
-      final previous = original?.unit;
+    final suggested = _suggestion?.unit ?? 'piece';
+    // A package rarely contains just one gram or millilitre. Keep actual
+    // measurements on a renamed batch, including larger compatible units.
+    final previous = original?.unit;
+    if (suggested == 'g') {
       if (previous != null &&
           const {'g', 'kg', 'lb', 'oz'}.contains(previous)) {
         return previous;
       }
       return 'package';
     }
-    return entry?.unit ?? 'piece';
+    if (suggested == 'mL') {
+      if (previous != null && const {'L', 'mL'}.contains(previous)) {
+        return previous;
+      }
+      return 'package';
+    }
+    return suggested;
   }
 
   StorageLocation get storage {
