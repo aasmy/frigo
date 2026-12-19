@@ -127,7 +127,12 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 if (soon.isNotEmpty) ...[
                   _Heading(
-                    title: strings.useSoon,
+                    title:
+                        soon.any(
+                          (item) => item.status == FreshnessStatus.expired,
+                        )
+                        ? strings.worthChecking.replaceAll('\n', ' ')
+                        : strings.useSoon,
                     action: strings.rescuePlan,
                     onTap: () => context.push(Routes.rescue),
                   ),
@@ -301,8 +306,10 @@ class _UseSoon extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scale = MediaQuery.textScalerOf(context);
+    final hasPast = items.any((item) => item.status == FreshnessStatus.expired);
     return SizedBox(
-      height: 104 + scale.scale(17) * 2.6 + scale.scale(13) * 1.6,
+      height:
+          104 + scale.scale(17) * 2.6 + scale.scale(13) * (hasPast ? 3 : 1.6),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: _margin,
@@ -349,10 +356,8 @@ class _UseSoon extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    past
-                        ? context.strings.freshness(status)
-                        : context.strings.remaining(item),
-                    maxLines: 1,
+                    context.strings.remaining(item),
+                    maxLines: past ? 2 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.labelMedium?.copyWith(
                       fontWeight: FontWeight.w700,

@@ -24,9 +24,7 @@ class InventoryItemTile extends StatelessWidget {
     final urgent =
         status == FreshnessStatus.useSoon || status == FreshnessStatus.expired;
     final quantity = context.strings.quantityLabel(item.quantity, item.unit);
-    final label = status == FreshnessStatus.expired
-        ? context.strings.pastEstimate
-        : context.strings.remaining(item);
+    final label = context.strings.remaining(item);
     return Material(
       color: urgent
           ? status.softColor.withValues(alpha: .56)

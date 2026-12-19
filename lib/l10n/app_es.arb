@@ -48,7 +48,7 @@
   "findingRecipe": "Buscando una receta para tu cocina…",
   "fresh": "Fresco",
   "frozen": "Congelado",
-  "pastEstimate": "Fecha superada",
+  "pastEstimate": "Pasó la fecha estimada",
   "unknown": "Sin estimación",
   "noDate": "Sin fecha",
   "overdue": "Fecha superada",
@@ -521,5 +521,7 @@
   "keepReviewing": "Seguir revisando",
   "enterUnit": "Escribe una unidad",
   "coconutCanNote": "Consulta la fecha y las indicaciones de la lata. Refrigera después de abrir.",
-  "pastFreezerDate": "La fecha registrada ({date}) ya pasó. Revisa la fecha del envase antes de pasar el alimento al congelador."
+  "pastFreezerDate": "La fecha registrada ({date}) ya pasó. Revisa la fecha del envase antes de pasar el alimento al congelador.",
+  "pastLabelDate": "Pasó la fecha del envase",
+  "pastLabelNote": "Revisa el envase. No comas, cocines ni congeles alimentos pasada su fecha de caducidad. La fecha de consumo preferente se refiere a la calidad."
 }

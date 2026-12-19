@@ -82,7 +82,7 @@
   "pastEstimate": "Past estimate",
   "unknown": "Unknown",
   "noDate": "No date",
-  "overdue": "Overdue",
+  "overdue": "Past date",
   "today": "Today",
   "daysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
   "@daysLeft": {
@@ -468,7 +468,7 @@
       }
     }
   },
-  "pastBy": "{count, plural, =1{Past its estimate by 1 day} other{Past its estimate by {count} days}}",
+  "pastBy": "{count, plural, =1{Past its date by 1 day} other{Past its date by {count} days}}",
   "@pastBy": {
     "placeholders": {
       "count": {
@@ -1021,5 +1021,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "pastLabelDate": "Past label date",
+  "pastLabelNote": "Check the label. Don’t eat, cook or freeze food after its use-by date. A best-before date refers to quality."
 }

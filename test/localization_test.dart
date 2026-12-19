@@ -38,6 +38,31 @@ void main() {
     },
   );
   for (final code in ['ar', 'es', 'en']) {
+    test(
+      'past dates distinguish estimates and package dates in $code',
+      () async {
+        final strings = await AppLocalizations.delegate.load(Locale(code));
+        final old = DateTime(2000);
+        final item = InventoryItem(
+          id: 'a',
+          name: 'Milk',
+          quantity: 1,
+          unit: 'L',
+          category: FoodCategory.dairy,
+          storageLocation: StorageLocation.fridge,
+          purchaseDate: old,
+          estimatedExpirationDate: old,
+        );
+        expect(strings.remaining(item), strings.pastEstimate);
+        expect(
+          strings.remaining(item.copyWith(packageDate: old)),
+          strings.pastLabelDate,
+        );
+        expect(strings.pastLabelDate, isNot(strings.pastEstimate));
+        expect(strings.freshness(FreshnessStatus.expired), strings.overdue);
+      },
+    );
+
     test('offline recipes retain every step and ingredient in $code', () async {
       final strings = await AppLocalizations.delegate.load(Locale(code));
       for (final t in kRecipeTemplates) {

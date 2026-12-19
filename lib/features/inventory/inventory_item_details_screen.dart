@@ -97,7 +97,10 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                   children: [
                     ItemHeading(
                       caption: Text(
-                        strings.freshness(status).toUpperCase(),
+                        (status == FreshnessStatus.expired
+                                ? strings.remaining(item)
+                                : strings.freshness(status))
+                            .toUpperCase(),
                         style: AppTypography.caption.copyWith(
                           color: status.color,
                         ),
@@ -211,6 +214,8 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                   Text(
                     item.packageDate == null || frozen
                         ? strings.freshnessNote
+                        : status == FreshnessStatus.expired
+                        ? strings.pastLabelNote
                         : strings.trackingLabelDate,
                     style: text.labelMedium,
                   ),

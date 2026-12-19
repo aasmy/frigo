@@ -45,7 +45,7 @@ extension KitchenLabels on AppLocalizations {
     FreshnessStatus.fresh => fresh,
     FreshnessStatus.useSoon => useSoon,
     FreshnessStatus.frozen => frozen,
-    FreshnessStatus.expired => pastEstimate,
+    FreshnessStatus.expired => overdue,
     FreshnessStatus.unknown => unknown,
   };
 
@@ -53,7 +53,7 @@ extension KitchenLabels on AppLocalizations {
     if (item.status == FreshnessStatus.frozen) return frozen;
     return switch (item.daysUntilExpiration) {
       null => noDate,
-      < 0 => overdue,
+      < 0 => item.packageDate == null ? pastEstimate : pastLabelDate,
       0 => today,
       final n when n <= 14 => daysLeft(n),
       final n when n <= 60 => weeksLeft((n / 7).round()),

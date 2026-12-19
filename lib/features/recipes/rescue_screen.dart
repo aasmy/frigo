@@ -59,7 +59,7 @@ class RescueScreen extends ConsumerWidget {
             if (past.isNotEmpty)
               _Group(
                 items: past,
-                title: context.strings.pastEstimate,
+                title: context.strings.overdue,
                 color: AppColors.expiredSoft,
               ),
             Padding(
