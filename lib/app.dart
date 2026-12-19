@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/repositories/entitlement_repository.dart';
+import 'core/repositories/inventory_repository.dart';
 import 'core/routing/app_router.dart';
+import 'core/services/local_day.dart';
 import 'core/services/kitchen_widget.dart';
 import 'core/services/notifications/notification_scheduler.dart';
 import 'core/theme/app_theme.dart';
@@ -18,6 +20,9 @@ class FrigoApp extends ConsumerWidget {
     // Subscribe before the first screen so pending store updates are delivered.
     ref.read(billingProvider);
     ref.watch(kitchenWidgetProvider);
+    ref.listen(localDayProvider, (_, day) {
+      ref.read(inventoryProvider.notifier).refreshDates();
+    });
     return MaterialApp.router(
       title: 'Frigo',
       locale: locale,

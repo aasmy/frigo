@@ -56,6 +56,9 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
     );
   }
 
+  /// Freshness depends on the calendar even when no items were edited.
+  void refreshDates() => ref.notifyListeners();
+
   // --- reads ---------------------------------------------------------------
   InventoryItem? byId(String id) => state.firstWhereOrNull((e) => e.id == id);
 
