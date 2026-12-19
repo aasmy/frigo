@@ -100,10 +100,16 @@ class RecipeDiet {
     'triple sec', 'grand marnier', 'kirsch', 'schnapps', 'baileys',
   ];
 
-  // Keep compound matches such as eggnog and shellfish. Only skip whole
-  // produce names where the apparent animal or alcohol term is incidental.
-  static final _produce = RegExp(
-    r'\b(?:eggplants?|kale|champignons?|champiñ[oó]n(?:es)?|kidney[ -]beans?)\b',
+  // Skip only complete food names that contain an unrelated diet keyword.
+  // Compound foods such as eggnog, hamburgers and shellfish still count.
+  static final _incidentalMatches = RegExp(
+    r'\b(?:eggplants?|kale|champignons?|champiñ[oó]n(?:es)?|kidney[ -]beans?|'
+    r'graham|veggies?|vegetales?|(?:bread)?crumbs?|crumbles?|crumbled|crab[ -]?apples?|honeydew)\b',
+  );
+
+  // Keep the dairy term for vegan checks, but don't count it as goat meat.
+  static final _goatDairy = RegExp(
+    r"\bgoat(?:['’]s)?[ -](milk|cheese|yogh?urt|butter)\b",
   );
 
   // Keep both the ingredient and any other meat in the dish visible.
@@ -156,7 +162,8 @@ class RecipeDiet {
         ? withoutPlantDrinks(haystack).replaceAll(_plantSpread, ',')
         : haystack.toLowerCase();
     final food = text
-        .replaceAll(_produce, ' ')
+        .replaceAll(_incidentalMatches, ' ')
+        .replaceAllMapped(_goatDairy, (match) => match[1]!)
         .replaceAll(_mincedVegetable, ' ')
         .replaceAllMapped(_fishSteak, (match) => match[1]!);
     bool any(List<String> words, List<String> translated) =>

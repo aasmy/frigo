@@ -499,6 +499,47 @@ void main() {
     );
   });
 
+  test('an incidental diet keyword never hides a second ingredient', () {
+    for (final (diet, allowed, other) in [
+      (DietPreference.vegetarian, 'Graham crackers', 'ham'),
+      (DietPreference.halal, 'Toasted breadcrumbs', 'rum'),
+      (DietPreference.halal, 'Apple crumble', 'rum sauce'),
+      (DietPreference.halal, 'Vegetales con arroz', 'ale'),
+      (DietPreference.vegan, 'Veggie pasta', 'egg noodles'),
+      (DietPreference.vegan, 'Honeydew melon', 'honey'),
+      (DietPreference.vegetarian, 'Crab apples', 'crab'),
+    ]) {
+      expect(RecipeDiet.allows(allowed, diet: diet), isTrue, reason: allowed);
+      expect(
+        RecipeDiet.allows('$allowed, $other', diet: diet),
+        isFalse,
+        reason: other,
+      );
+      expect(
+        RecipeDiet.allows(allowed, diet: diet, exclude: [allowed]),
+        isFalse,
+      );
+    }
+  });
+
+  test('goat dairy counts as dairy while goat meat stays excluded', () {
+    for (final dish in ['Goat cheese', 'Goat’s milk', "Goat's yoghurt"]) {
+      expect(RecipeDiet.allows(dish, diet: DietPreference.vegetarian), isTrue);
+      expect(RecipeDiet.allows(dish, diet: DietPreference.vegan), isFalse);
+      expect(
+        RecipeDiet.allows(
+          '$dish, roast goat',
+          diet: DietPreference.pescatarian,
+        ),
+        isFalse,
+      );
+    }
+    expect(
+      RecipeDiet.allows('Goat, cheese', diet: DietPreference.vegetarian),
+      isFalse,
+    );
+  });
+
   test('produce alone does not imply meat, eggs or alcohol', () {
     const salad = 'Kale, eggplants, champignons and red kidney beans';
     for (final diet in DietPreference.values) {
