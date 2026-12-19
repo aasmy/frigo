@@ -37,13 +37,6 @@ class Fmt {
     return _md.format(t);
   }
 
-  static String greeting([DateTime? now]) {
-    final hour = (now ?? DateTime.now()).hour;
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
-  }
-
   static String quantity(double value, String unit) {
     final q = value != 0 && value.abs() < .001
         ? value.toString()

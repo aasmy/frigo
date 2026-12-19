@@ -39,5 +39,94 @@
         "type": "int"
       }
     }
-  }
+  },
+  "askFrigo": "Ask Frigo",
+  "reminderSettings": "Reminder settings",
+  "shoppingList": "Shopping list",
+  "needToBuy": "{count} to buy",
+  "@needToBuy": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "morning": "Good morning",
+  "afternoon": "Good afternoon",
+  "evening": "Good evening",
+  "helloName": "{label}, {name}",
+  "@helloName": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "useSoon": "Use soon",
+  "rescuePlan": "Rescue plan",
+  "tonight": "What to cook tonight?",
+  "loadRecipeError": "Couldn’t load a recipe. Try again",
+  "recipeHint": "Add a few groceries to find recipes that fit your kitchen.",
+  "nextTrip": "Add something for your next trip",
+  "stockKitchen": "Stock your kitchen",
+  "stockHint": "Add your groceries to see what’s fresh, what to use first and what to cook.",
+  "scanAReceipt": "Scan a receipt",
+  "addByHand": "Add by hand",
+  "inKitchen": "In your kitchen",
+  "findingRecipe": "Finding a recipe for your kitchen…",
+  "fresh": "Fresh",
+  "frozen": "Frozen",
+  "pastEstimate": "Past estimate",
+  "unknown": "Unknown",
+  "noDate": "No date",
+  "overdue": "Overdue",
+  "today": "Today",
+  "daysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
+  "@daysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "weeksLeft": "{count} wks left",
+  "@weeksLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shortMinutes": "{minutes} min",
+  "@shortMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "allOnHand": "All ingredients on hand",
+  "everythingOnHand": "Everything on hand",
+  "ingredientCounts": "{have} on hand, {need} to buy",
+  "@ingredientCounts": {
+    "placeholders": {
+      "have": {
+        "type": "int"
+      },
+      "need": {
+        "type": "int"
+      }
+    }
+  },
+  "chickenRice": "Chicken Avocado Rice Bowl",
+  "chickenPasta": "Creamy Chicken Pasta",
+  "vegetableOmelette": "Vegetable Omelette",
+  "avocadoToast": "Avocado Egg Toast",
+  "roastChicken": "One-Pan Chicken & Vegetables",
+  "tomatoPasta": "Tomato & Spinach Pasta",
+  "yogurtBowl": "Greek Yogurt Breakfast Bowl",
+  "salmonRice": "Salmon Rice Bowl"
 }

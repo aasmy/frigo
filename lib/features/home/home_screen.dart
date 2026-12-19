@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../core/models/enums.dart';
 import '../../core/models/inventory_item.dart';
@@ -13,7 +14,7 @@ import '../../core/repositories/shopping_repository.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/utils/formatting.dart';
+import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/food_image.dart';
 import '../../shared/widgets/frigo_illustration.dart';
@@ -38,6 +39,8 @@ class HomeScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final need = ref.watch(shoppingNeedCountProvider);
     final empty = inventory.isEmpty;
+    final now = DateTime.now();
+    final strings = context.strings;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -57,7 +60,9 @@ class HomeScreen extends ConsumerWidget {
                       child: empty
                           ? const FrigoWordmark()
                           : Text(
-                              Fmt.date(DateTime.now()).toUpperCase(),
+                              DateFormat.yMMMd(
+                                strings.localeName,
+                              ).format(now).toUpperCase(),
                               style: AppTypography.caption.copyWith(
                                 color: AppColors.clay,
                               ),
@@ -66,7 +71,7 @@ class HomeScreen extends ConsumerWidget {
                     if (ref.watch(assistantAvailableProvider))
                       if (compact)
                         IconButton(
-                          tooltip: 'Ask Frigo',
+                          tooltip: strings.askFrigo,
                           icon: const Icon(
                             CupertinoIcons.chat_bubble_2,
                             size: 22,
@@ -80,15 +85,16 @@ class HomeScreen extends ConsumerWidget {
                             CupertinoIcons.chat_bubble_2,
                             size: 19,
                           ),
-                          label: const Text('Ask Frigo'),
+                          label: Text(strings.askFrigo),
                         ),
                     IconButton(
-                      tooltip: 'Reminder settings',
+                      tooltip: strings.reminderSettings,
                       onPressed: () => context.go(Routes.settings),
                       icon: const Icon(CupertinoIcons.bell, size: 23),
                     ),
                     IconButton(
-                      tooltip: 'Shopping list, $need to buy',
+                      tooltip:
+                          '${strings.shoppingList}, ${strings.needToBuy(need)}',
                       onPressed: () => context.push(Routes.shoppingList),
                       icon: Badge(
                         isLabelVisible: need > 0,
@@ -111,9 +117,7 @@ class HomeScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                   child: Text(
-                    name == null || name.isEmpty
-                        ? Fmt.greeting()
-                        : '${Fmt.greeting()}, $name',
+                    strings.greeting(now, name),
                     style: compact
                         ? AppTypography.display(33)
                         : text.displaySmall,
@@ -123,16 +127,16 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 if (soon.isNotEmpty) ...[
                   _Heading(
-                    title: 'Use soon',
-                    action: 'Rescue plan',
+                    title: strings.useSoon,
+                    action: strings.rescuePlan,
                     onTap: () => context.push(Routes.rescue),
                   ),
                   _UseSoon(items: soon.take(8).toList()),
                   const SizedBox(height: 16),
                 ],
                 _Heading(
-                  title: 'What to cook tonight?',
-                  action: 'Recipes',
+                  title: strings.tonight,
+                  action: strings.recipes,
                   onTap: () => context.go(Routes.recipes),
                 ),
                 Padding(
@@ -145,15 +149,11 @@ class HomeScreen extends ConsumerWidget {
                           icon: const Icon(Icons.refresh_rounded),
                           onPressed: () =>
                               ref.invalidate(recipeSuggestionsProvider),
-                          label: const Text(
-                            'Couldn’t load a recipe. Try again',
-                          ),
+                          label: Text(strings.loadRecipeError),
                         ),
                         data: (recipes) {
                           if (recipes.isEmpty) {
-                            return const Text(
-                              'Add a few groceries to find recipes that fit your kitchen.',
-                            );
+                            return Text(strings.recipeHint);
                           }
                           final recipe = recipes.first;
                           return RecipeHeroCard(
@@ -174,11 +174,9 @@ class HomeScreen extends ConsumerWidget {
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
                     onTap: () => context.push(Routes.shoppingList),
-                    title: const Text('Shopping list'),
+                    title: Text(strings.shoppingList),
                     subtitle: Text(
-                      need == 0
-                          ? 'Add something for your next trip'
-                          : '$need to buy',
+                      need == 0 ? strings.nextTrip : strings.needToBuy(need),
                     ),
                     leading: const Icon(CupertinoIcons.bag),
                     trailing: const Icon(Icons.arrow_forward_rounded),
@@ -229,10 +227,10 @@ class _FirstShop extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Stock your kitchen', style: text.displaySmall),
+                Text(context.strings.stockKitchen, style: text.displaySmall),
                 const SizedBox(height: 12),
                 Text(
-                  'Add your groceries to see what’s fresh, what to use first and what to cook.',
+                  context.strings.stockHint,
                   style: text.bodyLarge?.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -241,13 +239,13 @@ class _FirstShop extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: () => context.push(Routes.scan),
                   icon: const Icon(CupertinoIcons.viewfinder),
-                  label: const Text('Scan a receipt'),
+                  label: Text(context.strings.scanAReceipt),
                 ),
                 const SizedBox(height: 6),
                 TextButton.icon(
                   onPressed: () => context.push(Routes.manualAdd),
                   icon: const Icon(Icons.add_rounded),
-                  label: const Text('Add by hand'),
+                  label: Text(context.strings.addByHand),
                 ),
               ],
             ),
@@ -269,7 +267,7 @@ class _Heading extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 0, 12, 6),
+    padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 12, 6),
     child: Row(
       children: [
         Expanded(child: Text(title, style: AppTypography.display(23))),
@@ -351,7 +349,9 @@ class _UseSoon extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    past ? status.label : item.daysLeftLabel,
+                    past
+                        ? context.strings.freshness(status)
+                        : context.strings.remaining(item),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.labelMedium?.copyWith(
@@ -390,7 +390,7 @@ class _KitchenSummary extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'In your kitchen',
+                    context.strings.inKitchen,
                     style: AppTypography.display(23),
                   ),
                 ),
@@ -421,7 +421,7 @@ class _KitchenSummary extends StatelessWidget {
                 for (final status in FreshnessStatus.values)
                   if (counts.containsKey(status))
                     Text(
-                      '${counts[status]} ${status.label.toLowerCase()}',
+                      '${context.strings.freshness(status)} · ${counts[status]}',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
                         color: status.color,
                         fontWeight: FontWeight.w600,
@@ -447,6 +447,6 @@ class _FindingRecipe extends StatelessWidget {
       color: AppColors.surfaceTint,
     ),
     alignment: Alignment.center,
-    child: const Text('Finding a recipe for your kitchen…'),
+    child: Text(context.strings.findingRecipe),
   );
 }

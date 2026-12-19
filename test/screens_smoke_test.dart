@@ -1,3 +1,4 @@
+import 'package:pantry_ai/l10n/strings.dart';
 import 'package:pantry_ai/core/config/demo_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,7 +33,12 @@ Future<Widget> _host(Widget child) async {
         MockAiService(latency: Duration.zero) as AiService,
       ),
     ],
-    child: MaterialApp(theme: AppTheme.light(), home: child),
+    child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: AppTheme.light(),
+      home: child,
+    ),
   );
 }
 

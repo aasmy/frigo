@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/strings.dart';
 import '../../core/config/app_config.dart';
 import '../../core/models/recipe.dart';
 import '../../core/theme/app_colors.dart';
@@ -112,7 +113,7 @@ class RecipeHeroCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        recipe.title,
+                        context.strings.recipeTitle(recipe),
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.display(
@@ -125,7 +126,7 @@ class RecipeHeroCard extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              '${recipe.cookingMinutes} min   ·   ${need == 0 ? 'All ingredients on hand' : '$have on hand, $need to buy'}',
+                              '${context.strings.shortMinutes(recipe.cookingMinutes)}   ·   ${need == 0 ? context.strings.allOnHand : context.strings.ingredientCounts(have, need)}',
                               style: text.labelMedium?.copyWith(
                                 color: AppColors.onInk,
                               ),
@@ -189,14 +190,16 @@ class RecipeCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${recipe.cookingMinutes} MIN',
+                    context.strings
+                        .shortMinutes(recipe.cookingMinutes)
+                        .toUpperCase(),
                     style: AppTypography.caption.copyWith(
                       color: AppColors.clay,
                     ),
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    recipe.title,
+                    context.strings.recipeTitle(recipe),
                     style: AppTypography.display(21),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
@@ -204,8 +207,11 @@ class RecipeCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     need == 0
-                        ? 'Everything on hand'
-                        : '${recipe.availableIngredients.length} on hand, $need to buy',
+                        ? context.strings.everythingOnHand
+                        : context.strings.ingredientCounts(
+                            recipe.availableIngredients.length,
+                            need,
+                          ),
                     style: text.labelMedium?.copyWith(
                       color: need == 0
                           ? AppColors.primary
