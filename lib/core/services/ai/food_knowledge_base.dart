@@ -145,12 +145,13 @@ class FoodKnowledgeBase {
 
   static const List<FoodEntry> _foods = [
     // ---- Meat & seafood ----
+    // https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts
     FoodEntry('Chicken Breast', FoodCategory.meat, 'g', StorageLocation.fridge, 2,
         ['chicken breast', 'chicken']),
     FoodEntry('Boneless Chicken Thighs', FoodCategory.meat, 'g',
-        StorageLocation.fridge, 3, ['chicken thigh', 'boneless thigh']),
+        StorageLocation.fridge, 2, ['chicken thigh', 'boneless thigh']),
     FoodEntry('Chicken Drumsticks', FoodCategory.meat, 'g', StorageLocation.fridge,
-        3, ['chicken drumstick', 'drumstick']),
+        2, ['chicken drumstick', 'drumstick']),
     FoodEntry('Whole Chicken', FoodCategory.meat, 'piece', StorageLocation.fridge,
         2, ['whole chicken']),
     FoodEntry('Rotisserie Chicken', FoodCategory.meat, 'piece',
@@ -163,12 +164,12 @@ class FoodKnowledgeBase {
         ['pork chop', 'pork loin']),
     FoodEntry('Ground Pork', FoodCategory.meat, 'g', StorageLocation.fridge, 2,
         ['ground pork']),
-    FoodEntry('Bacon', FoodCategory.meat, 'package', StorageLocation.fridge, 10,
+    FoodEntry('Bacon', FoodCategory.meat, 'package', StorageLocation.fridge, 7,
         ['bacon']),
     FoodEntry('Breakfast Sausage', FoodCategory.meat, 'package',
-        StorageLocation.fridge, 5, ['sausage']),
+        StorageLocation.fridge, 2, ['sausage']),
     FoodEntry('Sliced Ham', FoodCategory.meat, 'package', StorageLocation.fridge,
-        7, ['ham']),
+        3, ['ham']),
     FoodEntry('Ground Turkey', FoodCategory.meat, 'g', StorageLocation.fridge, 2,
         ['ground turkey', 'turkey']),
     FoodEntry('Salmon Fillet', FoodCategory.meat, 'g', StorageLocation.fridge, 2,

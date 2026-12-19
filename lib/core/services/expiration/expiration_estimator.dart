@@ -62,12 +62,27 @@ class ExpirationEstimator {
     }
 
     final n = groceryLookupName(name);
-    if (category == FoodCategory.produce) {
+    if (category == FoodCategory.produce || category == FoodCategory.meat) {
       final entry =
           suggestion ??
           FoodKnowledgeBase.recognise(
             ReceiptTextTools.expand(ReceiptTextTools.tokenize(n)),
           )?.entry;
+      if (category == FoodCategory.meat) {
+        // A partial match like "bacon" in "bacon wrapped chicken" must
+        // never extend the default for an unknown cut.
+        final exact =
+            entry != null &&
+            entry.category == category &&
+            (n == entry.name.toLowerCase() || entry.keywords.contains(n));
+        return ShelfLifeEstimate(
+          estimatedDays: exact ? entry.shelfLifeDays : 2,
+          confidence: exact
+              ? EstimateConfidence.medium
+              : EstimateConfidence.low,
+          notes: 'Keep refrigerated or frozen.',
+        );
+      }
       if (entry != null && entry.category == category) {
         var days = entry.shelfLifeDays;
         if (storage == StorageLocation.counter) {

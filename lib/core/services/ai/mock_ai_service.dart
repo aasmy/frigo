@@ -130,7 +130,7 @@ class MockAiService implements AiService {
 
     // Prefer a knowledge-base match for the specific item.
     final lookup = groceryLookupName(productName);
-    if (ExpirationEstimator.unchilledMeat(category, storage) ||
+    if (category == FoodCategory.meat ||
         category == FoodCategory.produce ||
         freshProteinKey(lookup) != null ||
         lookup == 'cooked rice' ||

@@ -412,6 +412,42 @@ void main() {
     expect((ItemDraft(null)..rename('Canned tuna')).estimate(now), isNotNull);
   });
 
+  test(
+    'chilled meat uses the same dates for receipts and manual entry',
+    () async {
+      final service = MockAiService(latency: Duration.zero);
+      final start = DateTime(2026, 12, 30);
+      for (final (name, days) in [
+        ('Boneless Chicken Thighs', 2),
+        ('Chicken Drumsticks', 2),
+        ('Whole Chicken', 2),
+        ('Breakfast Sausage', 2),
+        ('Sliced Ham', 3),
+        ('Rotisserie Chicken', 3),
+        ('Bacon', 7),
+        ('Beef Steak', 4),
+        ('Pork Chops', 3),
+        ('Bacon wrapped chicken', 2),
+      ]) {
+        final food = ItemDraft(null)..rename(name);
+        expect(food.category, FoodCategory.meat, reason: name);
+        expect(food.storage, StorageLocation.fridge, reason: name);
+        expect(
+          food.estimate(start),
+          DateTime(2026, 12, 30 + days),
+          reason: name,
+        );
+        final scanned = await service.estimateShelfLife(
+          productName: name,
+          category: food.category,
+          storage: food.storage,
+          purchaseDate: start,
+        );
+        expect(scanned.estimatedDays, days, reason: name);
+      }
+    },
+  );
+
   test('fresh fish and explicitly canned tuna get distinct storage', () async {
     final service = MockAiService(latency: Duration.zero);
     final start = DateTime(2026, 12, 19);
