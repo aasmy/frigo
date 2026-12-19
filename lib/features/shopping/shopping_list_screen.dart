@@ -416,6 +416,10 @@ class _SuggestionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const rose = Color(0xFFE7C7BB);
+    final narrow =
+        MediaQuery.sizeOf(context).width - 40 <
+        MediaQuery.textScalerOf(context).scale(27) * 9;
+    final artWidth = narrow ? 156.0 : 216.0;
     return ClipRRect(
       borderRadius: const BorderRadius.only(
         topLeft: Radius.circular(8),
@@ -444,12 +448,13 @@ class _SuggestionHeader extends StatelessWidget {
                     FrigoArt.emptyShopping.path,
                     matchTextDirection: true,
                     height: double.infinity,
-                    width: 216,
+                    width: artWidth,
                     fit: BoxFit.cover,
                     alignment: Alignment.topLeft,
-                    cacheWidth: (216 * MediaQuery.devicePixelRatioOf(context))
-                        .ceil()
-                        .clamp(1, 1200),
+                    cacheWidth:
+                        (artWidth * MediaQuery.devicePixelRatioOf(context))
+                            .ceil()
+                            .clamp(1, 1200),
                     excludeFromSemantics: true,
                   ),
                 ),
@@ -459,12 +464,12 @@ class _SuggestionHeader extends StatelessWidget {
               padding: const EdgeInsetsDirectional.fromSTEB(18, 28, 8, 28),
               child: Row(
                 children: [
-                  const Spacer(flex: 5),
+                  Spacer(flex: narrow ? 4 : 5),
                   Expanded(
                     flex: 6,
                     child: Text(
                       context.strings.worthChecking,
-                      style: AppTypography.display(27),
+                      style: AppTypography.display(narrow ? 24 : 27),
                     ),
                   ),
                 ],
