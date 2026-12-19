@@ -227,6 +227,56 @@ void main() {
     );
   });
 
+  test('cooked rice is chilled and flagged today across entry paths', () async {
+    final service = MockAiService(latency: Duration.zero);
+    final date = DateTime(2026, 12, 19, 20);
+    for (final name in [
+      'Cooked rice',
+      'Leftover brown rice',
+      'Steamed rice',
+      'Arroz cocido',
+      'Arroz integral hervido',
+      'أرز مطبوخ',
+      'رز بسمتي مسلوق',
+      'بقايا الأرز',
+    ]) {
+      final draft = ItemDraft(null)..rename(name);
+      expect(draft.storage, StorageLocation.fridge, reason: name);
+      expect(draft.unit, 'cup');
+      expect(draft.estimate(date), DateTime(2026, 12, 19));
+      for (final storage in [
+        StorageLocation.fridge,
+        StorageLocation.pantry,
+        StorageLocation.counter,
+      ]) {
+        final scan = await service.estimateShelfLife(
+          productName: name,
+          category: draft.category,
+          purchaseDate: date,
+          storage: storage,
+        );
+        expect(scan.estimatedDays, 0, reason: name);
+      }
+    }
+    for (final name in [
+      'Uncooked rice',
+      'Brown rice',
+      'Rice',
+      'Basmati rice',
+    ]) {
+      final dry = ItemDraft(null)..rename(name);
+      expect(dry.storage, StorageLocation.pantry, reason: name);
+      expect(dry.unit, 'kg');
+    }
+    final result = await service.parseReceipt(
+      ocrText: 'GROCERY\nCOOKED RICE 3.49\nBROWN RICE 5.99\nTOTAL 9.48',
+    );
+    expect(result.receipt.items.map((i) => i.effectiveStorage), [
+      StorageLocation.fridge,
+      StorageLocation.pantry,
+    ]);
+  });
+
   test('a new refrigerated milk entry has the same date as a scan', () async {
     final service = MockAiService(latency: Duration.zero);
     final date = DateTime(2026, 12, 27, 18);

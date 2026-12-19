@@ -3,6 +3,7 @@ import '../../models/shelf_life_estimate.dart';
 import '../ai/food_knowledge_base.dart';
 import '../ai/text_normalizer.dart';
 import '../recipes/ingredients.dart';
+import 'cooked_rice.dart';
 
 /// Pure, synchronous shelf-life fallback.
 ///
@@ -23,6 +24,16 @@ class ExpirationEstimator {
         estimatedDays: 120,
         confidence: EstimateConfidence.low,
         notes: 'Frozen — keeps for months.',
+      );
+    }
+
+    if (isCookedRice(name)) {
+      // A date-only estimate through tomorrow could exceed 24 hours.
+      // https://www.gov.uk/government/publications/home-food-fact-checker/home-food-fact-checker
+      return const ShelfLifeEstimate(
+        estimatedDays: 0,
+        confidence: EstimateConfidence.low,
+        notes: 'Cool quickly, refrigerate and use within 24 hours of cooking.',
       );
     }
 

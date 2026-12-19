@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../models/enums.dart';
+import '../expiration/cooked_rice.dart';
 import 'text_normalizer.dart';
 
 /// One recognised grocery item and how it behaves in a kitchen.
@@ -48,6 +49,13 @@ class FoodKnowledgeBase {
 
   static FoodMatch? recognise(List<String> expandedTokens) {
     if (expandedTokens.isEmpty) return null;
+    if (isCookedRice(expandedTokens.join(' '))) {
+      return const FoodMatch(
+        FoodEntry('Cooked Rice', FoodCategory.grains, 'cup',
+            StorageLocation.fridge, 0, ['cooked rice']),
+        0.95,
+      );
+    }
     final tokens = expandedTokens.toSet();
 
     FoodEntry? best;

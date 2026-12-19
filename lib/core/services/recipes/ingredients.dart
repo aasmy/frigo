@@ -1,4 +1,5 @@
 import '../../utils/search_key.dart';
+import '../expiration/cooked_rice.dart';
 
 // Each phrase refers to one ingredient. Keep the grocery's own name for
 // display, shopping and image lookups.
@@ -251,6 +252,7 @@ const _supplies = <String, String>{
 /// English lookup for local storage and freshness suggestions only.
 /// Keep specific product names when they already have a catalog entry.
 String groceryLookupName(String name) {
+  if (isCookedRice(name)) return 'cooked rice';
   final folded = kitchenSearchKey(name);
   final key = _translatedProducts[folded] ?? _aliases[folded] ?? folded;
   if (key == 'pepper') return 'black pepper';

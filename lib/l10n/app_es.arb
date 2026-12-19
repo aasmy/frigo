@@ -504,5 +504,6 @@
   "trackingLabelDate": "Se usa la fecha que indicaste. Sigue las instrucciones de conservación del envase.",
   "remainingRange": "Introduce un número entre 0 y {amount}.",
   "foodEggplant": "Berenjena",
-  "foodKale": "Col rizada"
+  "foodKale": "Col rizada",
+  "cookedRiceNote": "Enfría el arroz cocido rápidamente, guárdalo en la nevera y consúmelo en las 24 horas siguientes a la cocción."
 }

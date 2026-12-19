@@ -9,6 +9,7 @@ import '../../core/models/receipt_item.dart';
 import '../../core/repositories/inventory_repository.dart';
 import '../../core/repositories/barcode_repository.dart';
 import '../../core/services/barcode_reader.dart';
+import '../../core/services/expiration/cooked_rice.dart';
 import '../../core/services/images/image_resolver.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -512,6 +513,11 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                               Text(
                                 context.strings.packageDate,
                                 style: text.labelMedium,
+                              )
+                            else if (isCookedRice(draft.name))
+                              Text(
+                                context.strings.cookedRiceNote,
+                                style: text.bodyMedium,
                               )
                             else if (widget.line == null)
                               Text(
