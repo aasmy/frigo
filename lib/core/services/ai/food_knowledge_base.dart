@@ -444,6 +444,10 @@ class FoodKnowledgeBase {
         ['sugar']),
 
     // ---- Drinks ----
+    FoodEntry('Lemon Juice', FoodCategory.drinks, 'bottle', StorageLocation.fridge,
+        12, ['lemon juice']),
+    FoodEntry('Lime Juice', FoodCategory.drinks, 'bottle', StorageLocation.fridge,
+        12, ['lime juice']),
     FoodEntry('Orange Juice', FoodCategory.drinks, 'L', StorageLocation.fridge, 12,
         ['orange juice']),
     FoodEntry('Apple Juice', FoodCategory.pantry, 'L', StorageLocation.pantry, 120,

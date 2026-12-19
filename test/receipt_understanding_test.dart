@@ -5,6 +5,7 @@ import 'package:pantry_ai/core/models/receipt_item.dart';
 import 'package:pantry_ai/core/models/user_preferences.dart';
 import 'package:pantry_ai/core/services/ai/mock_ai_service.dart';
 import 'package:pantry_ai/core/services/ocr/mock_ocr_service.dart';
+import 'package:pantry_ai/core/services/recipes/ingredients.dart';
 import 'package:pantry_ai/core/services/recipes/recipe_diet.dart';
 
 void main() {
@@ -126,6 +127,28 @@ void main() {
     final rows = read.receipt.items;
     expect(rows.map((r) => r.quantity), [500, 0.25, 450, 1000, 2]);
     expect(rows.map((r) => r.unit), ['g', 'L', 'g', 'g', 'L']);
+  });
+
+  test('citrus juices keep their volumes and never supply whole fruit', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'LEMON JUICE 1L 2.00',
+      'LME JCE 250ML 1.50',
+      'ZUMO DE LIMÓN 2.00',
+      'عصير برتقال 3.50',
+      'LEMON 1.00',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.normalizedName), [
+      'Lemon Juice', 'Lime Juice', 'Zumo de limón', 'عصير برتقال', 'Lemon',
+    ]);
+    expect(rows.take(4).every((r) => r.category == FoodCategory.drinks), isTrue);
+    expect(rows[1].quantity, 0.25);
+    expect(rows[1].unit, 'L');
+    expect(rows[2].unit, 'bottle');
+    expect(rows.last.category, FoodCategory.produce);
+    final juices = recipeStock(rows.take(4).map((r) => r.normalizedName));
+    expect(juices, {'lemon juice', 'lime juice', 'orange juice'});
   });
 
   test('salmon keeps the cut or preparation printed on the receipt', () async {

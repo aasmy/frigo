@@ -334,6 +334,9 @@ const _plainNames = <String, List<String>>{
   'butter': ['mantequilla', 'زبدة', 'الزبدة'],
   'bread': ['pan', 'خبز', 'الخبز'],
   'lemon': ['limón', 'ليمون', 'lemons', 'limones', 'الليمون'],
+  'lemon juice': ['jugo de limón', 'zumo de limón', 'عصير ليمون', 'عصير الليمون'],
+  'lime juice': ['jugo de lima', 'zumo de lima', 'عصير ليمون أخضر', 'عصير اللايم'],
+  'orange juice': ['jugo de naranja', 'zumo de naranja', 'عصير البرتقال', 'عصير برتقال'],
   'chicken thighs': [
     'muslos de pollo',
     'أفخاذ دجاج',
