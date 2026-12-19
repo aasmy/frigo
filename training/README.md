@@ -352,3 +352,7 @@ This checks single portions and pairs each survey ID with its next sorted
 neighbor, wrapping at the end. It covers both directions and ties across
 four nutrients and three languages. These checks exercise arithmetic and
 routing only. They cannot establish the accuracy of an open-ended reply.
+
+
+The [bilingual evaluation results](RESULTS.md) record the release decision,
+paired review, known limitations and priorities for the next experiments.
