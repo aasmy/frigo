@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/repositories/entitlement_repository.dart';
@@ -35,8 +36,10 @@ class FrigoApp extends ConsumerWidget {
       theme: AppTheme.light(),
       scrollBehavior: const _SmoothScroll(),
       routerConfig: appRouter,
-      builder: (context, child) =>
-          NotificationSync(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: NotificationSync(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }
