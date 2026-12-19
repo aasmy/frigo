@@ -148,6 +148,45 @@ void main() {
       expect(stock, isNot(contains(name)));
     }
   });
+  test('vegetarian tab agrees with every built-in diet selection', () {
+    for (final t in kRecipeTemplates) {
+      final recipe = Recipe(
+        id: t.id,
+        title: t.title,
+        cookingMinutes: t.minutes,
+        tags: t.tags,
+        ingredients: [
+          for (final name in t.allIngredients) RecipeIngredient(name: name),
+        ],
+        steps: t.steps,
+      );
+      expect(
+        RecipeDiet.matchesVegetarianFilter(recipe),
+        t.diets.contains(DietPreference.vegetarian),
+        reason: t.title,
+      );
+    }
+  });
+  test(
+    'vegetarian filter accepts vegan tags and rejects conflicting ingredients',
+    () {
+      bool matches(String tag, String food) =>
+          RecipeDiet.matchesVegetarianFilter(
+            Recipe(
+              id: 'a',
+              title: 'Bowl',
+              cookingMinutes: 10,
+              tags: [tag],
+              ingredients: [RecipeIngredient(name: food)],
+              steps: const [],
+            ),
+          );
+      expect(matches(' Vegan ', 'Rice'), isTrue);
+      expect(matches('Non-vegetarian', 'Rice'), isFalse);
+      expect(matches('Vegetarian', 'Salmon'), isFalse);
+    },
+  );
+
   test('every built-in diet label agrees with the recipe filter', () {
     for (final recipe in kRecipeTemplates) {
       final text = [

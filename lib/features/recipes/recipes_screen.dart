@@ -8,6 +8,7 @@ import '../../core/models/user_preferences.dart';
 import '../../core/repositories/preferences_repository.dart';
 import '../../core/repositories/recipe_repository.dart';
 import '../../core/routing/route_names.dart';
+import '../../core/services/recipes/recipe_diet.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/models/enums.dart';
@@ -36,9 +37,7 @@ enum _RecipeFilter {
   bool matches(Recipe r) => switch (this) {
     _RecipeFilter.all => true,
     _RecipeFilter.quick => r.cookingMinutes <= 30,
-    _RecipeFilter.vegetarian => r.tags.any(
-      (t) => t.toLowerCase().contains('vegetarian'),
-    ),
+    _RecipeFilter.vegetarian => RecipeDiet.matchesVegetarianFilter(r),
     _RecipeFilter.highProtein => r.tags.any(
       (t) => t.toLowerCase().contains('protein'),
     ),

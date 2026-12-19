@@ -116,7 +116,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     description: 'The classic — good for very ripe avocados.',
     coreIngredients: ['bread', 'avocado', 'eggs'],
     pantryIngredients: ['salt', 'pepper', 'lemon', 'olive oil'],
-    tags: ['Under 15 min', 'Breakfast'],
+    tags: ['Under 15 min', 'Breakfast', 'Vegetarian'],
     diets: {
       DietPreference.none,
       DietPreference.vegetarian,
@@ -179,7 +179,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     description: 'Uses up Greek yogurt before it turns.',
     coreIngredients: ['greek yogurt', 'bananas'],
     pantryIngredients: ['apples'],
-    tags: ['Under 15 min', 'Breakfast', 'No cook'],
+    tags: ['Under 15 min', 'Breakfast', 'No cook', 'Vegetarian'],
     diets: {
       DietPreference.none,
       DietPreference.vegetarian,
