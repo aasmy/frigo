@@ -42,6 +42,35 @@ void main() {
     ads.dispose();
     AdsConfig.enabled = enabled;
   });
+  test('either sample placement keeps the profile warning visible', () {
+    const banner = 'ca-app-pub-owner/banner';
+    const rewarded = 'ca-app-pub-owner/rewarded';
+    for (final id in [
+      '',
+      'ca-app-pub-3940256099942544/9214589741',
+      'ca-app-pub-3940256099942544/2435281174',
+    ]) {
+      expect(
+        AdsConfig.hasSamplePlacement(banner: id, rewarded: rewarded),
+        isTrue,
+      );
+    }
+    for (final id in [
+      '',
+      'ca-app-pub-3940256099942544/5224354917',
+      'ca-app-pub-3940256099942544/1712485313',
+    ]) {
+      expect(
+        AdsConfig.hasSamplePlacement(banner: banner, rewarded: id),
+        isTrue,
+      );
+    }
+    expect(
+      AdsConfig.hasSamplePlacement(banner: banner, rewarded: rewarded),
+      isFalse,
+    );
+  });
+
   test(
     'an error never grants permission or initializes ads on its own',
     () async {

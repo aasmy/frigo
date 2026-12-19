@@ -36,25 +36,32 @@ For native process crashes, check the store crash dashboards separately.
 
 ## 2. BLOCKER — swap in your own AdMob IDs
 
-The build currently serves **Google's test ads**, which earn nothing. Shipping
-test IDs is safe but pointless; shipping live IDs you then tap yourself gets the
-account banned.
+The defaults use Google's [adaptive banner](https://developers.google.com/admob/flutter/banner)
+and [rewarded](https://developers.google.com/admob/flutter/rewarded) samples.
+Keep them for development. When testing your own IDs, [register test devices](https://developers.google.com/admob/flutter/test-ads)
+and avoid interacting with live ads.
 
-1. Create an AdMob account, add Frigo as an Android app and as an iOS app.
-2. Create one **banner** unit per platform.
-3. Replace the sample app IDs:
-   - `android/app/src/main/AndroidManifest.xml` →
-     `com.google.android.gms.ads.APPLICATION_ID`
-   - `ios/Runner/Info.plist` → `GADApplicationIdentifier`
-4. Pass the unit IDs at build time:
+1. Add Frigo as an Android app and an iOS app in AdMob.
+2. Create one adaptive banner unit and one rewarded unit for each app.
+3. Replace the sample app IDs in the native files. Check the Android
+   `com.google.android.gms.ads.APPLICATION_ID` in `android/app/src/main/AndroidManifest.xml`
+   and the iOS `GADApplicationIdentifier` in `ios/Runner/Info.plist`.
+4. Include both unit IDs in the release command for each platform alongside
+   any other release flags. Substitute the IDs from the corresponding app.
 
 ```bash
 flutter build appbundle --release \
-  --dart-define=ADMOB_ANDROID_BANNER=ca-app-pub-XXXXXXXX/YYYYYYYY
+  --dart-define=ADMOB_ANDROID_BANNER=ca-app-pub-XXXXXXXX/YYYYYYYY \
+  --dart-define=ADMOB_ANDROID_REWARDED=ca-app-pub-XXXXXXXX/ZZZZZZZZ
+
+flutter build ipa --release \
+  --dart-define=ADMOB_IOS_BANNER=ca-app-pub-XXXXXXXX/AAAAAAAA \
+  --dart-define=ADMOB_IOS_REWARDED=ca-app-pub-XXXXXXXX/BBBBBBBB
 ```
 
-Profile shows a **"Test ads"** notice whenever the build is still on test
-units, so a forgotten flag is visible rather than silent.
+Profile shows **Test ads** when either placement on the current platform
+still uses a sample unit. Check the native app IDs and verify both placements
+on a test device separately. The warning only checks unit IDs.
 
 ## 3. BLOCKER — smoke-test the release build on a real device
 
