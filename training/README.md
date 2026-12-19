@@ -37,3 +37,12 @@ Many records are similar variants. Dairy accounts for 124 accepted examples
 and no snacks were accepted. These numbers do not measure receipt OCR accuracy
 or real-world performance. Uncertain inputs produce no suggestion. The score
 is a selection threshold, not a calibrated probability of correctness.
+
+## Food details
+
+Run `python -B training/nutrition.py path/to/legacy.zip` to rebuild the
+offline reference from the same SR Legacy archive. It contains 150 foods
+with 229 lookup names. Each entry keeps the source record ID, raw flag,
+energy (kcal), protein, carbohydrate and fat (grams) per 100 g edible portion.
+The source record IDs are visible on item details. The classifier cannot
+assign nutrient values. Generic references can differ from a specific brand.

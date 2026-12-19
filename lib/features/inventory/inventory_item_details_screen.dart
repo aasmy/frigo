@@ -10,6 +10,7 @@ import '../../core/repositories/receipt_repository.dart';
 import '../../core/repositories/shopping_repository.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/services/expiration/expiration_estimator.dart';
+import '../../core/services/nutrition.dart';
 import '../../core/services/recipes/ingredients.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -46,6 +47,10 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
         ? null
         : ref.read(receiptsProvider.notifier).byId(item.receiptId!);
 
+    final facts = ref
+        .watch(nutritionProvider)
+        .valueOrNull
+        ?.lookup(item.displayName);
     final status = item.status;
     final estimate = item.trackedDate;
     final frozen = status == FreshnessStatus.frozen;
@@ -242,6 +247,10 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                         onPressed: () => _addPackageDate(context, notifier),
                       ),
                     ),
+                  if (facts != null) ...[
+                    const SizedBox(height: 24),
+                    _Nutrition(facts),
+                  ],
                   const SizedBox(height: 18),
                   const Divider(),
                   if (notifier.canMoveToFreezer(item))
@@ -472,6 +481,59 @@ class _InfoRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Nutrition extends StatelessWidget {
+  const _Nutrition(this.facts);
+  final FoodFacts facts;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.strings;
+    final text = Theme.of(context).textTheme;
+    String grams(double value) =>
+        strings.quantityLabel((value * 10).round() / 10, 'g');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(strings.perHundredGrams, style: text.titleMedium),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 22,
+          runSpacing: 10,
+          children: [
+            for (final (label, value) in [
+              (strings.foodEnergy, '${facts.energy} kcal'),
+              (strings.foodProtein, grams(facts.protein)),
+              (strings.foodCarbs, grams(facts.carbs)),
+              (strings.foodFat, grams(facts.fat)),
+            ])
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    value,
+                    style: text.titleMedium?.copyWith(color: AppColors.primary),
+                  ),
+                  Text(label, style: text.bodySmall),
+                ],
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          [
+            if (facts.id == 171077)
+              strings.rawChickenReference
+            else if (facts.raw)
+              strings.rawReference,
+            'USDA · FDC ${facts.id}',
+          ].join(' · '),
+          style: text.bodySmall,
+        ),
+      ],
     );
   }
 }

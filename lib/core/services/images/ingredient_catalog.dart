@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../recipes/ingredients.dart';
+
 /// A verified vocabulary of 892 ingredient names, every one of which is known
 /// to have a real photo on TheMealDB's CDN.
 ///
@@ -76,6 +78,14 @@ class IngredientCatalog {
   /// The catalog name that best (and safely) describes [query], or null.
   String? match(String query) {
     if (!_loaded || _entries.isEmpty) return null;
+    final original = _match(query);
+    if (original != null) return original;
+    final translated = receiptLookupName(query);
+    if (translated == query.trim().toLowerCase()) return null;
+    return _match(translated == 'cheddar' ? 'cheddar cheese' : translated);
+  }
+
+  String? _match(String query) {
     final qt = _tokens(query);
     if (qt.isEmpty) return null;
     final qs = <String>{
@@ -125,6 +135,7 @@ class IngredientCatalog {
   }
 
   static String _singular(String w) {
+    if (w.endsWith('shes')) return w.substring(0, w.length - 2);
     if (w.length > 3 && w.endsWith('ies')) return '${w.substring(0, w.length - 3)}y';
     if (w.length > 3 && w.endsWith('oes')) return w.substring(0, w.length - 2);
     if (w.length > 3 && w.endsWith('ses')) return w.substring(0, w.length - 2);
