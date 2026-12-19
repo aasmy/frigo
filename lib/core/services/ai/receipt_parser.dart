@@ -65,7 +65,7 @@ class ReceiptParser {
     'ACCOUNT ', 'CARD TYPE', 'CARD NUMBER', 'CARD #', 'DATETIME', 'DATE:',
     'DATE ', 'TIME:', 'REF #', 'REF#', 'REF.', 'REF:', 'AUTH #', 'AUTH#',
     'AUTH:', 'AUTH.', 'GST', 'PST', 'HST', 'QST',
-    'ENTRY METHOD', 'CONTACTLESS', ' PIN', 'TERMINAL', 'MERCHANT',
+    'ENTRY METHOD', 'CONTACTLESS', 'TERMINAL', 'MERCHANT',
     'STORE #', 'STORE#', 'ST#', 'OP#', 'MANAGER', 'CASHIER', 'PHONE', 'TEL:',
     'TEL ', 'WWW', 'HTTP', '.COM', '.CA', 'SURVEY', 'ITEMS SOLD', '# ITEMS',
     'YOU COULD HAVE', 'PURCHASE', 'CHANGE', 'TENDER', 'ROUNDING', 'DEPOSIT',
@@ -279,12 +279,12 @@ class ReceiptParser {
     final lookup = translated ? key : work;
     if (!RegExp(r'[A-Za-z]{2,}').hasMatch(lookup)) return null;
     final brand = ReceiptTextTools.extractBrand(work.toLowerCase());
-    var tokens = ReceiptTextTools.tokenize(lookup);
+    var tokens = ReceiptTextTools.tokenize(ReceiptTextTools.withoutBrands(lookup));
     if (tokens.isNotEmpty && RegExp(r'^\d+$').hasMatch(tokens.first)) {
       tokens = tokens.sublist(1);
     }
     tokens = tokens
-        .where((t) => !kBrandTokens.contains(t) && t != '%' && t.length > 1)
+        .where((t) => t != '%' && t.length > 1)
         .toList();
     if (tokens.isEmpty) return null;
 

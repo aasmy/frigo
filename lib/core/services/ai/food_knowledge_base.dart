@@ -92,6 +92,13 @@ class FoodKnowledgeBase {
       );
     }
     final tokens = expandedTokens.toSet();
+    if (tokens.contains('beans') &&
+        !tokens.any(const {'green', 'string', 'coffee', 'cocoa', 'vanilla'}.contains)) {
+      for (final variety in ['black', 'kidney', 'pinto', 'white']) {
+        if (tokens.contains(variety)) return _pantryBeans(tokens, variety);
+      }
+      return _pantryBeans(tokens, null);
+    }
 
     FoodEntry? best;
     double bestScore = 0;
@@ -154,6 +161,16 @@ class FoodKnowledgeBase {
     }
     if (has(['frozen', 'pizza', 'nugget', 'fries'])) return FoodCategory.frozen;
     return FoodCategory.pantry;
+  }
+
+  static FoodMatch _pantryBeans(Set<String> tokens, String? variety) {
+    final name = variety == null ? 'beans' : '$variety beans';
+    final canned = tokens.any(const {'can', 'canned', 'tinned'}.contains);
+    return FoodMatch(
+      FoodEntry(ReceiptTextTools.titleCase(name), FoodCategory.pantry,
+          canned ? 'can' : 'package', StorageLocation.pantry, 720, [name]),
+      0.9,
+    );
   }
 
   static const List<FoodEntry> _foods = [
@@ -371,8 +388,6 @@ class FoodKnowledgeBase {
         StorageLocation.pantry, 365, ['stock']),
     FoodEntry('Broth', FoodCategory.pantry, 'carton',
         StorageLocation.pantry, 365, ['broth']),
-    FoodEntry('Black Beans', FoodCategory.pantry, 'can', StorageLocation.pantry,
-        720, ['black bean', 'kidney bean', 'beans']),
     FoodEntry('Chickpeas', FoodCategory.pantry, 'can', StorageLocation.pantry, 720,
         ['chickpea', 'garbanzo']),
     FoodEntry('Peanut Butter', FoodCategory.pantry, 'jar', StorageLocation.pantry,

@@ -91,12 +91,14 @@ const Set<String> kBrands = {
   'primo', 'aylmer', 'clover leaf', 'christie', 'dare', 'mccain', 'europes best',
 };
 
-/// Every individual word that appears in a brand name — stripped from the
-/// token stream before food matching.
-final Set<String> kBrandTokens = {
-  for (final b in kBrands) ...b.split(' '),
-  'ks', 'gv', 'pc',
-};
+// Match the full brand so "Black Diamond" never strips "black" from beans.
+final _brandPhrase = RegExp(
+    r'\b(?:' +
+        (kBrands.toList()..sort((a, b) => b.length.compareTo(a.length)))
+            .map(RegExp.escape)
+            .join('|') +
+        r')\b',
+    caseSensitive: false);
 
 /// Descriptor words that survive but shouldn't anchor a food match.
 const Set<String> kStopwords = {
@@ -147,7 +149,7 @@ final _trailingFlags = RegExp(r'\s+[A-Z]\s*$');
 final _roundAdjustment = RegExp(r'^ROUND\b(?:\s*[:+\-\$]?\s*\d|\s*$)');
 // Payment terms also occur in CASHEW, POTATO CHIPS and CHOCOLATE CHIP.
 final _payment = RegExp(
-    r'\bCASH\b|^CHIP(?:$|\s*(?:[&/:#]|\d)|\s+(?:READ|CARD|PIN|TRANSACTION|APPROVED)\b)');
+    r'\b(?:CASH|PIN)\b|^CHIP(?:$|\s*(?:[&/:#]|\d)|\s+(?:READ|CARD|PIN|TRANSACTION|APPROVED)\b)');
 final _storeHeader = RegExp(r'^\s*#\s?\d');
 final _weightAt = RegExp(
     r'(\d+(?:\.\d+)?)\s*(lbs?|kg|g)\b\s*@', caseSensitive: false);
@@ -373,12 +375,12 @@ class ReceiptTextTools {
 
   /// Best-effort brand: the first brand phrase found in the token stream.
   static String? extractBrand(String cleanedLower) {
-    for (final b in kBrands) {
-      final re = RegExp(r'\b' + RegExp.escape(b) + r'\b');
-      if (re.hasMatch(cleanedLower)) return _brandDisplay[b] ?? _titleCase(b);
-    }
-    return null;
+    final brand = _brandPhrase.firstMatch(cleanedLower)?[0]?.toLowerCase();
+    if (brand == null) return null;
+    return _brandDisplay[brand] ?? _titleCase(brand);
   }
+
+  static String withoutBrands(String text) => text.replaceAll(_brandPhrase, ' ');
 
   /// Damerau-lite Levenshtein, capped for speed.
   static int editDistance(String a, String b) {

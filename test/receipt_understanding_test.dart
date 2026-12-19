@@ -126,6 +126,29 @@ void main() {
     expect(rows.map((r) => r.unit), ['g', 'L', 'g', 'g', 'L']);
   });
 
+  test('beans retain their type, container and full brand phrases', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'BEANS 2.00',
+      'BLACK BEANS 500G 2.50',
+      'KIDNEY BEANS 2.00',
+      'CND PINTO BEANS 1.00',
+      'GREEN BEANS 2.50',
+      'COFFEE BEANS 7.00',
+      'BLACK DIAMOND CHEDDAR 4.00',
+      'ENTER PIN 1234',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.normalizedName), [
+      'Beans', 'Black Beans', 'Kidney Beans', 'Pinto Beans',
+      'Green Beans', 'Coffee', 'Cheddar Cheese',
+    ]);
+    expect(rows.take(4).map((r) => r.unit), ['package', 'g', 'package', 'can']);
+    expect(rows[1].brand, isNull);
+    expect(rows[4].category, FoodCategory.produce);
+    expect(rows.last.brand, 'Black Diamond');
+  });
+
   test('stock and broth keep the printed source without guessing chicken', () async {
     final read = await ai.parseReceipt(ocrText: [
       'GROCERY',
