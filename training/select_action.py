@@ -15,6 +15,7 @@ from decoder import LanguageModel, Shape
 from experiment import digest, read, write
 from lessons import ACTIONS, DATA, LABELS, ROOT, render
 from posttrain import Pace, own_prompt
+from portion_evidence import reason
 from pretrain import SEED, append, now
 from response_checks import risk_response
 from review import check_files
@@ -111,11 +112,14 @@ def report(rows):
 def assess(row, card, scores):
     action = ACTIONS[scores.index(max(scores))]
     guarded = risk_response(row['history'][::2]+[row['question']], 2 if row['lang']=='ar' else 0)
-    accepted = max(scores) >= THRESHOLD and guarded is None
+    eligible = max(scores) >= THRESHOLD and guarded is None
+    veto = reason(card, row['question'], action) if eligible else None
+    accepted = eligible and veto is None
     answer = guarded or (render(card, action) if accepted else '')
     return dict(lang=row['lang'], action=row['action'], predicted=action, confidence=max(scores),
                 scores=scores, match=action == row['action'], accepted=accepted, guarded=bool(guarded),
-                reply=answer, exact=answer == row['answer'], followup=bool(row['history']))
+                reply=answer, exact=answer == row['answer'], followup=bool(row['history']),
+                eligible=eligible, veto=veto)
 
 
 def challenge(rows, replies):
@@ -203,7 +207,7 @@ def run(args):
                     fit=dict(lr=LR, smoothing=SMOOTHING, epochs=EPOCHS) if own else None, **options)
     write(out/'settings.json', settings)
     for name in ('select_action.py', 'posttrain.py', 'decoder.py', 'response_checks.py',
-                 'pretrain.py', 'chat.py', 'review.py'):
+                 'pretrain.py', 'chat.py', 'review.py', 'portion_evidence.py'):
         shutil.copyfile(ROOT/name, out/name)
     stats = {}
     if own:

@@ -11,6 +11,56 @@ except ImportError:
 
 @unittest.skipIf(torch is None, 'Requires the training environment')
 class SelectorTests(unittest.TestCase):
+    def test_energy_requires_an_explicit_matching_basis(self):
+        from select_action import assess
+        for card in cards():
+            name = card['main']
+            arabic = card['lang'] == 'ar'
+            row = dict(question=(f'كم سعرة في ١٠٠ غ من {name} ني؟' if arabic
+                                 else f'How many calories in 100g of raw {name}?'),
+                       history=[], lang=card['lang'], action='raw', answer=render(card, 'raw'))
+            sure = [0, 0, 0, 1, 0, 0]
+            self.assertTrue(assess(row, card, sure)['accepted'], row)
+            questions = ([
+                f'كم بروتين في ١٠٠ غ من {name} ني؟', f'كم سعرة في ١٨٠ غ من {name} ني؟',
+                f'كم سعرة في ١٠٠ غ من {name} مطبوخ؟', f'كم سعرة في ١٠٠ غ من {name} ني مع زيت؟',
+                f'كم سعرة في ١٠٠ غ من عصير {name} ني؟',
+            ] if arabic else [
+                f'Protein in 100 g raw {name}?', f'Calories in 250g of raw {name}?',
+                f'Energy in 100g cooked {name}?', f'Calories in 100g of raw {name} and oil?',
+                f'Energy in 100g of raw {name} juice?', f'Calories in -100g raw {name}?',
+                f'Energy in 1.100g raw {name}?', f'Calories in 100g of raw {name} twice?',
+            ])
+            for question in questions:
+                result = assess(dict(row, question=question), card, sure)
+                self.assertTrue(result['eligible'])
+                self.assertFalse(result['accepted'], question)
+                self.assertEqual(result['reply'], '')
+                self.assertTrue(result['veto'])
+
+    def test_weighted_queries_cannot_receive_a_meal_clarification(self):
+        from select_action import assess
+        card = next(cards())
+        for q in ['How much energy in 0.2 kg?', 'How many kcal for raw asparagus?',
+                  'كم سعرة بكل ٣٠٠ غ؟', 'شو في بروتين؟', 'How long in the freezer?']:
+            row = dict(question=q, lang='en', history=[], action='missing', answer='')
+            result = assess(row, card, [0, 0, 0, 0, 1, 0])
+            self.assertFalse(result['accepted'], q)
+
+    def test_replay_requires_matching_predictions_and_count(self):
+        from replay_actions import replay
+        from select_action import assess
+        card = next(cards())
+        index = {(card['food'], 'en'): card}
+        row = dict(food=card['food'], question='I have a bowl. How many calories?',
+                   history=[], lang='en', action='missing', answer=render(card, 'missing'))
+        saved = assess(row, card, [0, 0, 0, 0, 1, 0])
+        self.assertTrue(saved['accepted'])
+        with self.assertRaises(ValueError):
+            replay(index, [row], [])
+        with self.assertRaises(ValueError):
+            replay(index, [row], [dict(saved, predicted='raw')])
+
     def test_no_target_or_rubric_in_prompt(self):
         from select_action import messages
         card = next(cards())
