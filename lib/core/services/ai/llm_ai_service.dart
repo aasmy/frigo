@@ -130,14 +130,17 @@ Return JSON ONLY:
         final nameKey = groceryLookupName(name);
         const tunaLabels = {'tuna', 'tuna steak', 'canned tuna'};
         var label = name;
-        if (tunaLabels.contains(rawKey) && rawKey != nameKey) {
+        if (rawKey == 'canned coconut milk') {
+          label = 'Canned Coconut Milk';
+        } else if (tunaLabels.contains(rawKey) && rawKey != nameKey) {
           label = raw ?? name;
         } else if (drink != null && plantDrink(name) != drink) {
           label = drink;
         } else if (cooked && !isCookedRice(name)) {
           label = 'Cooked Rice';
         }
-        final canned = groceryLookupName(label) == 'canned tuna';
+        final coconutCan = isCannedCoconutMilk(label);
+        final canned = coconutCan || groceryLookupName(label) == 'canned tuna';
         final protein = freshProteinKey(label);
         final chilled = cooked || drink != null || protein != null;
         var storage = StorageLocation.fromName(
@@ -162,7 +165,7 @@ Return JSON ONLY:
           quantity: _num(m['quantity'], 1),
           unit: (m['unit'] as String?)?.trim().isNotEmpty == true
               ? (m['unit'] as String).trim()
-              : 'piece',
+              : coconutCan ? 'can' : 'piece',
           price: m['price'] == null ? null : _num(m['price'], 0),
           isFood: m['is_food'] as bool? ?? true,
           confidence: _num(m['confidence'], 0.8).clamp(0, 1).toDouble(),
@@ -261,7 +264,7 @@ INPUT: "$rawName"''',
     required StorageLocation storage,
     bool opened = false,
   }) async {
-    if (!_live || isCookedRice(productName) ||
+    if (!_live || isCookedRice(productName) || isCannedCoconutMilk(productName) ||
         freshProteinKey(productName) != null || plantDrink(productName) != null) {
       return _fallback.estimateShelfLife(
         productName: productName,

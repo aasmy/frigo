@@ -37,6 +37,14 @@ const _plantDrinks = <String, List<String>>{
     'bebida de arroz',
     'حليب الأرز',
   ],
+  'coconut milk': [
+    'coconutmilk',
+    'coconut drink',
+    'leche de coco',
+    'bebida de coco',
+    'حليب جوز الهند',
+    'مشروب جوز الهند',
+  ],
   'cashew milk': [
     'cashewmilk',
     'cashew drink',
@@ -44,6 +52,28 @@ const _plantDrinks = <String, List<String>>{
     'حليب الكاجو',
   ],
 };
+
+const _coconutCans = [
+  'canned coconut milk',
+  'tinned coconut milk',
+  'coconut milk can',
+  'can of coconut milk',
+  'leche de coco en lata',
+  'lata de leche de coco',
+  'حليب جوز الهند المعلب',
+  'حليب جوز الهند معلب',
+];
+
+String _drinkWords(String name) =>
+    ' ${kitchenSearchKey(name).replaceAll(_separator, ' ')} '.replaceAll(
+      ' mlk ',
+      ' milk ',
+    );
+
+final _canLabels = _coconutCans.map(_drinkWords).toSet();
+
+bool isCannedCoconutMilk(String name) =>
+    _canLabels.any(_drinkWords(name).contains);
 
 final _drinkLabels = {
   for (final entry in _plantDrinks.entries)
@@ -53,8 +83,8 @@ final _drinkLabels = {
 
 /// Preserve the plant source even when a receipt adds a brand or carton size.
 String? plantDrink(String name) {
-  final words = ' ${kitchenSearchKey(name).replaceAll(_separator, ' ')} '
-      .replaceAll(' mlk ', ' milk ');
+  final words = _drinkWords(name);
+  if (_canLabels.any(words.contains)) return null;
   for (final label in _drinkLabels.entries) {
     if (words.contains(label.key)) return label.value;
   }
@@ -63,6 +93,7 @@ String? plantDrink(String name) {
 
 const _plainNames = <String, List<String>>{
   ..._plantDrinks,
+  'canned coconut milk': _coconutCans,
   'eggplant': [
     'eggplants',
     'aubergine',
@@ -427,6 +458,7 @@ String groceryLookupName(String name) {
   final protein = freshProteinKey(name);
   if (protein != null) return protein;
   if (isCookedRice(name)) return 'cooked rice';
+  if (isCannedCoconutMilk(name)) return 'canned coconut milk';
   final drink = plantDrink(name);
   if (drink != null) return drink;
   final folded = kitchenSearchKey(name);

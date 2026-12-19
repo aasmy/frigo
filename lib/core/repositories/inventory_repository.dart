@@ -144,7 +144,11 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
 
     for (final row in rows) {
       final estimate =
-          ExpirationEstimator.unchilledMeat(row.category, row.effectiveStorage)
+          isCannedCoconutMilk(row.normalizedName) ||
+              ExpirationEstimator.unchilledMeat(
+                row.category,
+                row.effectiveStorage,
+              )
           ? null
           : await _estimateFor(ai, row, receipt.purchaseDate);
       additions.add(

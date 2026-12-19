@@ -285,6 +285,32 @@ void main() {
     expect(used(), 1);
   });
 
+  test(
+    'explicit coconut milk cans keep their label across a hosted import',
+    () async {
+      await setup(
+        result: jsonEncode({
+          'items': [
+            {
+              'raw_name': 'CANNED COCONUT MILK',
+              'name': 'Coconut Milk',
+              'category': 'Dairy',
+            },
+            {'raw_name': 'COCONUT MLK', 'name': 'Milk', 'storage': 'Pantry'},
+          ],
+        }),
+      );
+      await scan.start(ScanSource.camera);
+      await scan.confirm();
+      final saved = container.read(inventoryProvider);
+      expect(saved.first.category, FoodCategory.pantry);
+      expect(saved.first.unit, 'can');
+      expect(saved.first.trackedDate, isNull);
+      expect(saved.last.category, FoodCategory.drinks);
+      expect(saved.last.storageLocation, StorageLocation.fridge);
+    },
+  );
+
   test('a cancelled picker does not spend an allowance', () async {
     await setup(picker: (_) async => null);
     await scan.start(ScanSource.camera);

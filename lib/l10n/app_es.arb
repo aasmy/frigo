@@ -519,5 +519,6 @@
   "discardReview": "Perderás los cambios y no se añadirá ningún alimento.",
   "discardReceipt": "Descartar",
   "keepReviewing": "Seguir revisando",
-  "enterUnit": "Escribe una unidad"
+  "enterUnit": "Escribe una unidad",
+  "coconutCanNote": "Consulta la fecha y las indicaciones de la lata. Refrigera después de abrir."
 }

@@ -134,6 +134,7 @@ class MockAiService implements AiService {
         category == FoodCategory.produce ||
         freshProteinKey(lookup) != null ||
         lookup == 'cooked rice' ||
+        isCannedCoconutMilk(lookup) ||
         plantDrink(lookup) != null ||
         suppliedIngredients(lookup).contains('milk')) {
       return ExpirationEstimator.estimate(

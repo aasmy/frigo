@@ -101,7 +101,7 @@ class ItemDraft {
       ExpirationEstimator.unchilledMeat(category, storage);
 
   DateTime? estimate(DateTime now) {
-    if (unchilledMeat) return null;
+    if (unchilledMeat || isCannedCoconutMilk(name)) return null;
     if (sameFood &&
         original!.category == category &&
         original!.storageLocation == storage) {

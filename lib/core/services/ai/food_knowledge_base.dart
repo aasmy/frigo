@@ -68,6 +68,14 @@ class FoodKnowledgeBase {
         0.95,
       );
     }
+    if (isCannedCoconutMilk(label)) {
+      // The can's printed date replaces a generic milk estimate.
+      return const FoodMatch(
+        FoodEntry('Canned Coconut Milk', FoodCategory.pantry,
+            'can', StorageLocation.pantry, 0, ['canned coconut milk']),
+        0.95,
+      );
+    }
     final drink = plantDrink(label);
     if (drink != null) {
       return FoodMatch(

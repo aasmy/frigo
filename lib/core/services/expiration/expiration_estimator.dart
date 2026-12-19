@@ -54,6 +54,14 @@ class ExpirationEstimator {
       );
     }
 
+    if (isCannedCoconutMilk(name)) {
+      return const ShelfLifeEstimate(
+        estimatedDays: 0,
+        confidence: EstimateConfidence.low,
+        notes: 'Follow the date and storage instructions on the can.',
+      );
+    }
+
     if (plantDrink(name) != null) {
       return ShelfLifeEstimate(
         estimatedDays: storage == StorageLocation.fridge

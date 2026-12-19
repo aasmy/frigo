@@ -551,6 +551,11 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                                 context.strings.packageDate,
                                 style: text.labelMedium,
                               )
+                            else if (isCannedCoconutMilk(draft.name))
+                              Text(
+                                context.strings.coconutCanNote,
+                                style: text.bodyMedium,
+                              )
                             else if (isCookedRice(draft.name))
                               Text(
                                 context.strings.cookedRiceNote,

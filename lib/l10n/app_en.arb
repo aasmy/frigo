@@ -1012,5 +1012,6 @@
   "discardReview": "Your changes will be lost. No groceries will be added.",
   "discardReceipt": "Discard",
   "keepReviewing": "Keep reviewing",
-  "enterUnit": "Enter a unit"
+  "enterUnit": "Enter a unit",
+  "coconutCanNote": "Check the date and storage instructions on the can. Refrigerate after opening."
 }

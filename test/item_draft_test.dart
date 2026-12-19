@@ -528,6 +528,36 @@ void main() {
     expect((ItemDraft(null)..rename('Milk')).unit, 'L');
   });
 
+  test('coconut milk drinks and cans stay distinct from dairy', () async {
+    final now = DateTime(2026, 12, 19);
+    for (final name in ['Coconut Milk', 'Leche de coco', 'حليب جوز الهند']) {
+      final drink = ItemDraft(null)..rename(name);
+      expect(drink.category, FoodCategory.drinks, reason: name);
+      expect(drink.storage, StorageLocation.fridge);
+      expect(drink.unit, 'L');
+      expect(drink.estimate(now), DateTime(2026, 12, 26));
+    }
+    for (final name in [
+      'Canned Coconut Milk',
+      'Leche de coco en lata',
+      'حليب جوز الهند المعلب',
+    ]) {
+      final can = ItemDraft(null)..rename(name);
+      expect(can.category, FoodCategory.pantry, reason: name);
+      expect(can.unit, 'can');
+      expect(can.estimate(now), isNull);
+    }
+    final result = await MockAiService(latency: Duration.zero).parseReceipt(
+      ocrText:
+          'GROCERY\nCOCONUT MILK 1L 4.00\nCANNED COCONUT MILK 2.50\nTOTAL 6.50',
+    );
+    expect(result.receipt.items.map((row) => row.normalizedName), [
+      'Coconut Milk',
+      'Canned Coconut Milk',
+    ]);
+    expect(result.receipt.items.map((row) => row.unit), ['L', 'can']);
+  });
+
   test('fresh fish and explicitly canned tuna get distinct storage', () async {
     final service = MockAiService(latency: Duration.zero);
     final start = DateTime(2026, 12, 19);
