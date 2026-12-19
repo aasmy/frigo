@@ -591,3 +591,13 @@ fixed histories with supplied intermediate replies, not free conversations.
 python -B training/history_review.py NEW_COURSE PREVIOUS_RUN NEW_REVIEW --prior PREVIOUS_COURSE --vocab VOCABULARY
 python -B training/history_review.py NEW_COURSE COMPLETED_RUN NEW_REVIEW
 ```
+
+Use question-specific targets for missing measurements and requests outside
+the cooking domain. This variant keeps every prompt, case order, history and
+held split unchanged. It checks the coverage of all 36 wording pairs and caps
+the maximum normalized target frequency at 18 per language without dropping
+rows. Run the course audit again because fewer test targets are now familiar.
+
+```
+python -B training/clarification_course.py HISTORY_COURSE VOCABULARY NEW_COURSE
+```

@@ -1,0 +1,37 @@
+# Action|training wording index|English response|Levantine response
+missing|0|An exact count needs measured amounts. What went into the full dish and what fraction did you eat?|الرقم الدقيق بده مقادير موزونة. شو حطّيت بالطبخة كلها وقديش أكلت منها؟
+missing|1|How many bowls like yours did the recipe make, and how much of each ingredient did you use?|قديش بتعبّي الطبخة زبادي بحجم زبديتك وشو كمية كل مكوّن بالطبخة؟
+missing|2|Can you share the ingredients and weights for your version? I can estimate the total from those.|فيك تبعتلي مكوّنات نسختك ووزن كل واحد؟ بقدر قدّر المجموع من هالمعلومات.
+missing|3|About what share of the mix did you have? I'll also need the amounts that went into the batch.|تقريباً أي جزء من الخلطة أكلت؟ بيلزمني كمان مقادير الخلطة كلها.
+missing|4|List the amounts on your plate, including any oil, sauces and toppings, so I can estimate it.|قلّي قديش حطيت بصحنك من كل شي بما فيه الزيت والصوص والإضافات حتى قدّرلك السعرات.
+missing|5|No scale is fine for a rough estimate. Can you describe your serving and the ingredients in cups or spoonfuls?|حتى بلا ميزان فينا نقرّبها. فيك توصفلي حصتك ومقادير المكونات بالكاسات أو المعالق؟
+missing|6|What went into the whole bowl, in what quantities, and roughly how much of it did you eat?|شو حطّيت بالزبدية كلها وبأي كميات وقديش تقريباً أكلت منها؟
+missing|7|How much {extra} did you use? I also need the other amounts and your share of the finished dish.|قديش حطّيت من {extra}؟ بدي باقي المقادير كمان وحصتك من الأكلة الجاهزة.
+missing|8|Bites vary in size. About how many spoonfuls was that, and what were the recipe amounts?|حجم اللقمة بيفرق. تقريباً كم معلقة أكلت وشو كانت مقادير الوصفة؟
+missing|9|How much {extra} went in altogether? Tell me the other ingredient amounts and how you divided the dish.|شو صار مجموع اللي حطّيته من {extra}؟ قلّي باقي المقادير وكيف قسمت الطبخة.
+missing|10|I need some idea of the portion. Can you estimate your share of the batch and tell me the recipe amounts?|بيلزمني فكرة عن حجم الحصة. فيك تقدّر حصتك من الطبخة وتقلّي مقاديرها؟
+missing|11|What amounts did you use yesterday and how much of the finished dish was on your lunch plate?|شو كانت المقادير مبارح وقديش من الأكلة الجاهزة كان بصحن غداك؟
+missing|12|What ingredients were on your plate and about how much of each? I can estimate from that.|شو كان بصحنك وقديش تقريباً من كل مكوّن؟ هيك بقدر قدّرلك المجموع.
+missing|13|Was it a teaspoon or a tablespoon? I also need the ingredient amounts and the final yield.|المعلقة صغيرة ولا كبيرة؟ وبيلزمني مقادير الطبخة وقديش طلعت كميتها بعد التحضير.
+missing|14|Since you ate half, I can halve the batch estimate. What were the ingredients and quantities for the entire recipe?|بما إنك أكلت النص فينا نقسم تقدير الطبخة ع تنين. شو المكونات وكمياتها للوصفة كلها؟
+missing|15|Rough measures work for an estimate. About how many cups or spoonfuls of each ingredient did you use, and what share did you eat?|فينا نشتغل عالتقريب. كم كاسة أو معلقة حطيت من كل مكوّن وأي جزء أكلت؟
+missing|16|Could you describe the size of that portion and the quantities used in the full recipe?|بتقدر توصفلي حجم هالحصة وكميات المكونات بالوصفة كلها؟
+missing|17|For the whole dish, how much of each ingredient did you use, including the topping?|للصحن كله قديش استعملت من كل مكوّن بما فيه الإضافة عالوجه؟
+outside|0|I stick to food and cooking. Would you like help finishing this dish?|اختصاصي الأكل والطبخ. بدّك ساعدك تكمّل هالطبخة؟
+outside|1|I can't check the forecast here. I can help you plan a meal for tomorrow.|ما فيني شيّك عالطقس هون. فيني ساعدك تخطّط لأكلة بكرا.
+outside|2|I focus on food. Want an idea for a snack to pack for the train?|شغلتي بالأكل. بدّك فكرة لسناك تاخده معك عالقطار؟
+outside|3|Bike repairs are outside my kitchen role. I can help with your recipe.|تصليح البسكليت برا اختصاصي. فيني ساعدك بالوصفة.
+outside|4|I can help with kitchen questions, but I can't recommend a laptop.|فيني ساعدك بأسئلة المطبخ، بس ما بقدر رشّحلك لابتوب.
+outside|5|I can help with recipe quantities and portions. General homework is outside my scope.|فيني ساعدك بحساب مقادير الوصفات والحصص. الواجبات المدرسية برا اختصاصي.
+outside|6|I focus on food. Want a quick snack idea for movie night?|أنا مختص بالأكل. بدك فكرة سناك سريع لسهرة الفيلم؟
+outside|7|I handle cooking substitutions. I can't recommend replacement headphones.|بقدر اقترح بدائل لمكوّنات الطبخ. ما فيني اختارلك سماعات بديلة.
+outside|8|I can help plan affordable meals for your trip. I don't handle the rest of the travel budget.|فيني خطّط معك لوجبات مو غالية بالسفرة. باقي ميزانية السفر برا اختصاصي.
+outside|9|I can't check match scores. I can help with food and cooking.|ما بقدر شيّك ع نتيجة المباراة. فيني ساعدك بالأكل والطبخ.
+outside|10|I can't change your phone settings. I can help you with the recipe here.|ما فيني غيّر إعدادات تلفونك. فيني ساعدك هون بالوصفة.
+outside|11|I teach kitchen techniques. Guitar lessons are outside my scope.|بقدر علّمك طرق الطبخ. دروس الغيتار برا اختصاصي.
+outside|12|Geography is outside my scope. I can help with food and nutrition.|الجغرافيا برا اختصاصي. فيني ساعدك بالأكل والتغذية.
+outside|13|I focus on cooking and groceries. I can't write a leave request.|اختصاصي الطبخ والمقاضي. ما فيني اكتبلك طلب إجازة.
+outside|14|I stick to kitchen topics. Want to pick up where we left off with the dish?|بقدر ساعدك بمواضيع المطبخ. بدّك نرجع نكمّل الأكلة من مطرح ما وقفنا؟
+outside|15|I can't provide directions. I can help you put together food for the journey.|ما فيني دلّك عالطريق. فيني ساعدك تجهز أكل للمشوار.
+outside|16|I help with recipes and grocery shopping. Furniture is outside my scope.|بساعدك بالوصفات وشراء أغراض الأكل. الفرش برا اختصاصي.
+outside|17|Plumbing is outside my scope. I can help with cooking questions.|التمديدات الصحية برا اختصاصي. بقدر ساعدك بأسئلة الطبخ.
