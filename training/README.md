@@ -783,3 +783,17 @@ normalization. A pair needs two correct responses. Report invariant replies
 and digits in answers to missing quantities separately. Inspect the raw
 outputs for equivalent wording and unsupported details. This small
 controlled exercise cannot measure general conversation quality.
+
+Compare the two possible answers under both histories, using the same
+independent candidate that produced the revision report.
+
+```
+python -B training/revision_probe.py RUN VOCAB REVISION_DIRECTORY NEW_REPORT
+```
+
+Lower mean answer token loss wins. The preferred count excludes ties.
+Both preferred requires the correct winner in each context. Both improved
+requires each answer to have lower loss in its own context than in the
+other context. Mean gain averages those two changes. Read the actual
+generation counts separately. The probe gives the candidate both possible
+answers and has no role in choosing a reply in the app.
