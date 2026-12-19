@@ -622,6 +622,40 @@ void main() {
     },
   );
 
+  test(
+    'one weighed portion supports complete nutrient lists in order',
+    () async {
+      await setup();
+      await chat.send('كم بروتين ودهون وكربوهيدرات في ١٠٠ غ تفاح؟');
+      expect(last().text, contains('0.26 غ'));
+      expect(last().text, contains('0.17 غ'));
+      expect(last().text, contains('13.81 غ'));
+      await chat.send('طيب ٢٠٠غ؟');
+      expect(last().text, contains('27.62 غ'));
+      expect(last().portion?.nutrients, hasLength(3));
+      await chat.send(
+        'Fiber, calories, protein, fat, and carbs in 100 g apple?',
+      );
+      final result = last().text;
+      expect(last().portion?.nutrients, hasLength(5));
+      expect(result.indexOf('2.4 g'), lessThan(result.indexOf('52 kcal')));
+      expect('USDA FDC'.allMatches(result), hasLength(1));
+      await chat.send('¿Proteínas, grasas y fibra?');
+      expect(last().text, contains('Fibra ≈ 2.4 g'));
+      await chat.send('السعرات، والألياف، والبروتين والسعرات؟');
+      expect(last().portion?.nutrients, hasLength(3));
+      expect('52 سعرة'.allMatches(last().text), hasLength(1));
+      await chat.send('Carbs, protein and sodium?');
+      expect(last().text, isNot(contains('≈')));
+      expect(last().portion, isNull);
+      await chat.send('Calories, protein and fiber in 150 g purslane?');
+      expect(last().text, contains('fiber value'));
+      expect(last().text, isNot(contains('≈')));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('paired nutrients share a source and follow weight changes', () async {
     await setup();
     await chat.send('كم بروتين ودهون في ١٠٠ غ مانغا؟');

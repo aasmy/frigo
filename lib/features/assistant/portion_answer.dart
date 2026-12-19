@@ -8,18 +8,11 @@ enum Nutrient { energy, protein, carbs, fat, fiber }
 
 /// One raw ingredient, one edible weight. Do not infer a serving from a unit.
 class PortionQuestion {
-  const PortionQuestion(
-    this.food,
-    this.grams,
-    this.nutrient,
-    this.language, [
-    this.second,
-  ]);
+  const PortionQuestion._(this.food, this.grams, this.nutrients, this.language);
 
   final String food;
   final int grams;
-  final Nutrient nutrient;
-  final Nutrient? second;
+  final List<Nutrient> nutrients;
   final String language;
 
   static const _fields = {
@@ -74,12 +67,11 @@ class PortionQuestion {
       for (final name in e.value) name: e.key,
   };
   static final _field = [..._byName.keys, ..._unsupported].join('|');
+  static const _joiner = r'(?: ?[,،] ?(?:(?:and|y) |و ?)?| (?:and |y |و ?|& ))';
+  static final _separator = RegExp(_joiner);
   static final _request = RegExp(
     r'^(?:(?:how many|how much|cuantas?|cuantos?|(?:كم|قديش|شو)(?: في)?|and|y|و) )?'
-    '($_field)'
-    r'(?: (?:and |y |و ?|& )'
-    '($_field)'
-    r')?'
+    '((?:$_field)(?:$_joiner(?:$_field))*)'
     r'(?: (?:(?:(?:is|are)(?: there)? )?in|for|en|de|hay en|tiene|tienen|في|ب))?(?: (.*))?$',
   );
   static const _kiloUnit = r'(?:kg|kilograms?|kilogramos?|كغ|كيلو(?: ?غرام)?)';
@@ -143,8 +135,8 @@ class PortionQuestion {
     final query = _request.firstMatch(text);
     final weighed = _measure.hasMatch(text);
     if (query != null &&
-        (weighed || (previous != null && query[3] == null)) &&
-        (_unsupported.contains(query[1]) || _unsupported.contains(query[2]))) {
+        (weighed || (previous != null && query[2] == null)) &&
+        query[1]!.split(_separator).any(_unsupported.contains)) {
       return lookupAppLocalizations(
         Locale(_language(text, previous, locale)),
       ).portionNutrientHelp;
@@ -188,19 +180,25 @@ class PortionQuestion {
     final query = _request.firstMatch(text);
     if (query == null && previous == null) return null;
     final language = _language(text, previous, locale);
-    final nutrient = query == null ? previous!.nutrient : _byName[query[1]];
-    final second = query == null ? previous!.second : _byName[query[2]];
-    if (nutrient == null || (query?[2] != null && second == null)) return null;
-    final remainder = query == null ? text.replaceFirst(_again, '') : query[3];
+    final List<Nutrient> nutrients;
+    if (query == null) {
+      nutrients = previous!.nutrients;
+    } else {
+      final names = query[1]!.split(_separator);
+      if (names.any(_unsupported.contains)) return null;
+      nutrients = List.unmodifiable(
+        names.map((name) => _byName[name]!).toSet(),
+      );
+    }
+    final remainder = query == null ? text.replaceFirst(_again, '') : query[2];
     if (remainder == null) {
       return previous == null
           ? null
-          : PortionQuestion(
+          : PortionQuestion._(
               previous.food,
               previous.grams,
-              nutrient,
+              nutrients,
               language,
-              second,
             );
     }
     final leading = _weight.firstMatch(remainder);
@@ -230,7 +228,7 @@ class PortionQuestion {
       food = words.sublist(first, end).join(' ');
     }
     if (food.isEmpty || RegExp(r'[0-9]').hasMatch(food)) return null;
-    return PortionQuestion(food, grams, nutrient, language, second);
+    return PortionQuestion._(food, grams, nutrients, language);
   }
 
   String get unavailable =>
@@ -241,7 +239,7 @@ class PortionQuestion {
     return record != null &&
         record.raw &&
         record.fiber == null &&
-        (nutrient == Nutrient.fiber || second == Nutrient.fiber);
+        nutrients.contains(Nutrient.fiber);
   }
 
   String get missingNutrient =>
@@ -273,7 +271,7 @@ class PortionQuestion {
       return '$label ≈ $value $unit';
     }
 
-    final lines = <Nutrient>{nutrient, ?second}.map(line).join('\n');
+    final lines = nutrients.map(line).join('\n');
     final basis = record.id == data.lookup('chicken breast')?.id
         ? strings.rawChickenReference
         : strings.rawReference;

@@ -58,7 +58,11 @@ void main() {
               final input = '$label $link $amount ${names[language]}';
               final portion = PortionQuestion.parse(input, null, code)!;
               expect(portion.language, code, reason: input);
-              expect(portion.nutrient, Nutrient.values[field], reason: input);
+              expect(
+                portion.nutrients.single,
+                Nutrient.values[field],
+                reason: input,
+              );
               expect(portion.grams, weight == 2 ? 280 : 100);
               final reply = portion.answer(data);
               expect(reply, isNotNull, reason: input);
