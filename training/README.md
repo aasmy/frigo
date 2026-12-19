@@ -250,3 +250,26 @@ training question and answer pairs. Token files are little-endian unsigned
 heuristic. Contact and content screening does not prove privacy, accuracy or
 license compliance. Keep this material restricted pending source and output
 review before any commercial use.
+
+
+### Longer language runs
+
+```
+python -B training/pretrain.py TOKEN_DIRECTORY NEW_RUN_DIRECTORY --seconds 8100 --checkpoint 300
+```
+
+The duration counts time spent on optimizer steps. Validation, checkpoint
+writes and idle time for cooling are excluded. Each update uses equal
+numbers of English and Arabic blocks. Each stream shuffles independently
+and cycles only after every full block has been consumed. Limit sampling
+from small dialogue and food streams to five passes. Validation tracks
+each stream separately. The mean of the two general language losses selects
+the best checkpoint. This measures next-token prediction, not answer quality.
+
+Create a PAUSE file in the run directory to stop at a step boundary. Remove
+that file after the process exits and repeat the same command with
+`--resume` to restore weights, optimizer and stream offsets. Resume only
+from trusted local state. The trainer also saves before exiting on high
+temperature. Check the device and let it cool first. Inspect status.json,
+progress.jsonl and validation.jsonl during training. Only a completed or
+early-stopped run produces result.json. Keep all artifacts private.
