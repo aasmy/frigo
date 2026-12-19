@@ -96,7 +96,7 @@
   "frozenFood": "Congelados",
   "bakery": "Panadería",
   "other": "Otros",
-  "unitName": "{unit, select, piece{unidad} g{g} kg{kg} mL{ml} L{l} oz{oz} lb{lb} dozen{docena} bunch{manojo} bag{bolsa} box{caja} can{lata} jar{frasco} bottle{botella} carton{cartón} pack{paquete} package{envase} loaf{barra} bulb{bulbo} head{cabeza} block{bloque} tub{tarrina} stick{barra} clove{diente} slice{rebanada} cup{taza} other{{unit}}}",
+  "unitName": "{unit, select, piece{unidad} g{g} kg{kg} mL{mL} L{L} oz{oz} lb{lb} dozen{docena} bunch{manojo} bag{bolsa} box{caja} can{lata} jar{frasco} bottle{botella} carton{cartón} pack{paquete} package{envase} loaf{barra} bulb{bulbo} head{cabeza} block{bloque} tub{tarrina} stick{barra} clove{diente} slice{rebanada} cup{taza} other{{unit}}}",
   "unit": "Unidad",
   "custom": "Otra…",
   "customUnit": "Otra unidad",

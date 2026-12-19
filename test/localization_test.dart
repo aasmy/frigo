@@ -125,6 +125,9 @@ void main() {
       expect(kitchenSearchKey('تُفَّاح'), 'تفاح');
       expect(es.matchesFood(item, 'congelador'), isFalse);
       expect(es.quantityLabel(1.5, 'kg'), '1,5 kg');
+      expect(es.quantityLabel(1, 'L'), '1 L');
+      expect(es.quantityLabel(250, 'mL'), '250 mL');
+      expect(es.unitName('L'), 'L');
       expect(ar.unitName('piece'), 'قطعة');
       expect(es.unitName('custom tray'), 'custom tray');
       expect(ar.itemCount(2), 'صنفان');
