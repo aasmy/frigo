@@ -195,10 +195,23 @@ final shoppingSuggestionsProvider = Provider<List<ShoppingSuggestion>>((ref) {
   );
 });
 
-/// How many items are still to buy — handy for a nav badge.
-final shoppingNeedCountProvider = Provider<int>(
+final openShoppingItemsProvider = Provider<List<ShoppingListItem>>(
   (ref) => ref
       .watch(shoppingListProvider)
       .where((e) => e.section == ShoppingSection.need && !e.completed)
-      .length,
+      .toList(),
+);
+
+final shoppingIdeasProvider = Provider<List<String>>(
+  (ref) => [
+    ...ref
+        .watch(shoppingListProvider)
+        .where((i) => i.section == ShoppingSection.suggested)
+        .map((i) => i.name),
+    ...ref.watch(shoppingSuggestionsProvider).map((i) => i.name),
+  ].take(ShoppingSuggestionEngine.limit).toList(),
+);
+
+final shoppingNeedCountProvider = Provider<int>(
+  (ref) => ref.watch(openShoppingItemsProvider).length,
 );

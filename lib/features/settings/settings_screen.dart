@@ -227,12 +227,11 @@ class SettingsScreen extends ConsumerWidget {
               label: context.strings.addItem,
               onTap: () => context.push(Routes.manualAdd),
             ),
-            if (aiOn)
-              _Link(
-                icon: CupertinoIcons.chat_bubble_2,
-                label: context.strings.askFrigo,
-                onTap: () => context.push(Routes.assistant),
-              ),
+            _Link(
+              icon: CupertinoIcons.chat_bubble_2,
+              label: context.strings.askFrigo,
+              onTap: () => context.push(Routes.assistant),
+            ),
             _Section(context.strings.reminders.toUpperCase()),
             ReminderSwitch(
               icon: CupertinoIcons.bell,

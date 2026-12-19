@@ -28,6 +28,7 @@ List<Recipe> _filterDiet(
 }
 
 List<RecipeRequestItem> _toRequest(List<InventoryItem> items) => items
+    .where((i) => i.status != FreshnessStatus.expired)
     .map(
       (i) => RecipeRequestItem(
         name: i.displayName,
@@ -40,6 +41,41 @@ List<RecipeRequestItem> _toRequest(List<InventoryItem> items) => items
     )
     .toList();
 
+List<Recipe> _allowed(List<Recipe> recipes, UserPreferences prefs) {
+  final limit = prefs.maxCookingTime.minutes;
+  return _filterDiet(
+    recipes,
+    prefs.diet,
+    prefs.excludedIngredients,
+  ).where((r) => limit == null || r.cookingMinutes <= limit).toList();
+}
+
+List<Recipe> _localMeals(
+  List<RecipeRequestItem> items,
+  UserPreferences prefs,
+  List<String> prioritise,
+) => _allowed(
+  MockAiService.localRecipes(
+    inventory: items,
+    prioritiseNames: prioritise,
+    diet: prefs.diet,
+    maxMinutes: prefs.maxCookingTime.minutes,
+    excludedIngredients: prefs.excludedIngredients,
+  ),
+  prefs,
+);
+
+/// Quick answers must never start a hosted recipe request.
+final dinnerPlanProvider = Provider<List<Recipe>>((ref) {
+  final items = _toRequest(ref.watch(inventoryProvider));
+  final prefs = ref.watch(preferencesProvider);
+  return _localMeals(
+    items,
+    prefs,
+    const [],
+  ).where((r) => !r.tags.contains('Breakfast')).take(3).toList();
+});
+
 /// Keep the first meal stable while additional recipes arrive.
 Stream<List<Recipe>> kitchenRecipes({
   required List<InventoryItem> inventory,
@@ -47,28 +83,13 @@ Stream<List<Recipe>> kitchenRecipes({
   required AiService service,
   List<String> prioritise = const [],
 }) async* {
-  final items = _toRequest(
-    inventory.where((i) => i.status != FreshnessStatus.expired).toList(),
-  );
+  final items = _toRequest(inventory);
   if (items.isEmpty) {
     yield const [];
     return;
   }
   final limit = prefs.maxCookingTime.minutes;
-  List<Recipe> allowed(List<Recipe> recipes) => _filterDiet(
-    recipes,
-    prefs.diet,
-    prefs.excludedIngredients,
-  ).where((r) => limit == null || r.cookingMinutes <= limit).toList();
-  final local = allowed(
-    MockAiService.localRecipes(
-      inventory: items,
-      prioritiseNames: prioritise,
-      diet: prefs.diet,
-      maxMinutes: limit,
-      excludedIngredients: prefs.excludedIngredients,
-    ),
-  );
+  final local = _localMeals(items, prefs, prioritise);
   if (local.isNotEmpty) yield local;
   List<Recipe> suggestions;
   try {
@@ -84,8 +105,9 @@ Stream<List<Recipe>> kitchenRecipes({
     return;
   }
   final seen = local.map((r) => r.title.trim().toLowerCase()).toSet();
-  final extras = allowed(
+  final extras = _allowed(
     suggestions,
+    prefs,
   ).where((r) => seen.add(r.title.trim().toLowerCase())).toList();
   if (local.isEmpty || extras.isNotEmpty) yield [...local, ...extras];
 }

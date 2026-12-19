@@ -6,7 +6,6 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import '../../core/models/enums.dart';
 import '../../core/models/inventory_item.dart';
-import '../../core/providers/service_providers.dart';
 import '../../core/repositories/inventory_repository.dart';
 import '../../core/repositories/preferences_repository.dart';
 import '../../core/repositories/recipe_repository.dart';
@@ -68,25 +67,24 @@ class HomeScreen extends ConsumerWidget {
                               ),
                             ),
                     ),
-                    if (ref.watch(assistantAvailableProvider))
-                      if (compact)
-                        IconButton(
-                          tooltip: strings.askFrigo,
-                          icon: const Icon(
-                            CupertinoIcons.chat_bubble_2,
-                            size: 22,
-                          ),
-                          onPressed: () => context.push(Routes.assistant),
-                        )
-                      else
-                        TextButton.icon(
-                          onPressed: () => context.push(Routes.assistant),
-                          icon: const Icon(
-                            CupertinoIcons.chat_bubble_2,
-                            size: 19,
-                          ),
-                          label: Text(strings.askFrigo),
+                    if (compact)
+                      IconButton(
+                        tooltip: strings.askFrigo,
+                        icon: const Icon(
+                          CupertinoIcons.chat_bubble_2,
+                          size: 22,
                         ),
+                        onPressed: () => context.push(Routes.assistant),
+                      )
+                    else
+                      TextButton.icon(
+                        onPressed: () => context.push(Routes.assistant),
+                        icon: const Icon(
+                          CupertinoIcons.chat_bubble_2,
+                          size: 19,
+                        ),
+                        label: Text(strings.askFrigo),
+                      ),
                     IconButton(
                       tooltip: strings.reminderSettings,
                       onPressed: () => context.go(Routes.settings),

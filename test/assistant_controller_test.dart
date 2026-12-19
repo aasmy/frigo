@@ -6,9 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pantry_ai/core/config/app_config.dart';
+import 'package:pantry_ai/core/config/demo_data.dart';
+import 'package:pantry_ai/core/repositories/preferences_repository.dart';
+import 'package:pantry_ai/core/repositories/recipe_repository.dart';
 import 'package:pantry_ai/core/models/entitlements.dart';
 import 'package:pantry_ai/core/models/enums.dart';
 import 'package:pantry_ai/core/models/inventory_item.dart';
+import 'package:pantry_ai/core/models/user_preferences.dart';
 import 'package:pantry_ai/core/repositories/inventory_repository.dart';
 import 'package:pantry_ai/core/repositories/shopping_repository.dart';
 import 'package:pantry_ai/core/providers/service_providers.dart';
@@ -63,6 +67,55 @@ void main() {
     addTearDown(container.dispose);
     chat = container.read(assistantProvider.notifier);
   }
+
+  test(
+    'local dinners respect dates and preferences even with no replies left',
+    () async {
+      const limit = AppConfig.freeAssistantRepliesPerDay;
+      await setup(spent: limit);
+      final kitchen = container.read(inventoryProvider.notifier);
+      expect(container.read(dinnerPlanProvider), isEmpty);
+      final chicken = DemoData.inventory().first.copyWith(
+        normalizedName: 'Chicken breast',
+        manualStatus: FreshnessStatus.expired,
+      );
+      kitchen.addItem(chicken);
+      expect(container.read(dinnerPlanProvider), isEmpty);
+      kitchen.updateItem(chicken.copyWith(manualStatus: FreshnessStatus.fresh));
+      expect(container.read(dinnerPlanProvider), hasLength(2));
+      kitchen.addItem(
+        DemoData.inventory().first.copyWith(
+          normalizedName: 'Chicken thighs',
+          manualStatus: FreshnessStatus.fresh,
+        ),
+      );
+      final meals = container.read(dinnerPlanProvider);
+      expect(meals.map((r) => r.id).toSet(), hasLength(3));
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(diet: DietPreference.vegan));
+      expect(container.read(dinnerPlanProvider), isEmpty);
+      expect(requests, isEmpty);
+      expect(used(), limit);
+    },
+  );
+
+  test(
+    'shopping answers separate suggestions and drop checked items',
+    () async {
+      await setup(online: false);
+      final list = container.read(shoppingListProvider.notifier);
+      list.addSuggestion('Limes', 'Low stock');
+      list.addNeed('Milk', quantity: 2, unit: 'L');
+      final milk = container.read(openShoppingItemsProvider).single;
+      expect(milk.name, 'Milk');
+      expect(container.read(shoppingIdeasProvider), ['Limes']);
+      list.toggleComplete(milk.id);
+      expect(container.read(openShoppingItemsProvider), isEmpty);
+      expect(container.read(shoppingIdeasProvider), ['Limes']);
+      expect(used(), 0);
+    },
+  );
 
   test(
     'shopping context includes only open needs with their measures',

@@ -1,14 +1,12 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/providers/service_providers.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/repositories/entitlement_repository.dart';
-import '../../shared/widgets/frigo_illustration.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/utils/haptics.dart';
 import '../paywall/paywall_screen.dart';
@@ -17,6 +15,7 @@ import '../../shared/widgets/frigo_logo.dart';
 import '../../l10n/strings.dart';
 import '../../shared/widgets/route_back_button.dart';
 import 'assistant_controller.dart';
+import 'kitchen_answers.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
   const AssistantScreen({super.key});
@@ -126,28 +125,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             ? () => _send(messages[i - 1].text)
                             : null,
                       ),
-                  if (!available) ...[
-                    const FrigoIllustration(FrigoArt.offline),
-                    const SizedBox(height: 24),
-                    Text(
-                      context.strings.chatOffline,
-                      style: AppTypography.display(36),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      context.strings.offlineChatHint,
-                      style: text.bodyLarge,
-                    ),
-                    const SizedBox(height: 22),
-                    FilledButton(
-                      onPressed: () => context.go(Routes.recipes),
-                      child: Text(context.strings.browseRecipes),
-                    ),
-                    TextButton(
-                      onPressed: () => context.go(Routes.settings),
-                      child: Text(context.strings.viewProfile),
-                    ),
-                  ] else if (blocked) ...[
+                  if (available && blocked) ...[
                     const SizedBox(height: 16),
                     if (first)
                       const Align(
@@ -162,10 +140,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     const SizedBox(height: 12),
                     Text(context.strings.spentReplies, style: text.bodyLarge),
                     const SizedBox(height: 22),
-                    FilledButton(
-                      onPressed: () => context.go(Routes.recipes),
-                      child: Text(context.strings.browseRecipes),
-                    ),
                     if (ref.watch(
                       billingProvider.select((billing) => billing.hasPlans),
                     ))
@@ -177,6 +151,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         child: Text(context.strings.seeFrigoPro),
                       ),
                   ],
+                  if (!available || blocked || (!first && messages.last.failed))
+                    _Welcome(showIntro: first && !available),
                 ],
               ),
             ),
@@ -225,39 +201,56 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 }
 
 class _Welcome extends StatelessWidget {
-  const _Welcome({required this.onSend});
-  final ValueChanged<String> onSend;
+  const _Welcome({this.onSend, this.showIntro = true});
+  final ValueChanged<String>? onSend;
+  final bool showIntro;
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 14),
-        const FrigoLogo(size: 56),
-        const SizedBox(height: 22),
-        Text(context.strings.chatWelcome, style: AppTypography.display(41)),
-        const SizedBox(height: 12),
-        Text(context.strings.chatContext, style: text.bodyLarge),
-        const SizedBox(height: 32),
+        if (showIntro) ...[
+          const SizedBox(height: 14),
+          const FrigoLogo(size: 56),
+          const SizedBox(height: 22),
+          Text(context.strings.chatWelcome, style: AppTypography.display(41)),
+          const SizedBox(height: 12),
+          Text(
+            onSend == null
+                ? context.strings.quickHint
+                : context.strings.chatContext,
+            style: text.bodyLarge,
+          ),
+          const SizedBox(height: 32),
+        ],
         Text(
-          context.strings.tryAsking.toUpperCase(),
+          (onSend == null
+                  ? context.strings.quickAnswers
+                  : context.strings.tryAsking)
+              .toUpperCase(),
           style: AppTypography.caption,
         ),
         const SizedBox(height: 6),
-        for (final prompt in [
-          context.strings.askDinner,
-          context.strings.askSoon,
-          context.strings.askShopping,
-          context.strings.askPlan,
-        ]) ...[
+        for (final question in KitchenQuestion.values) ...[
           InkWell(
-            onTap: () => onSend(prompt),
+            onTap: () {
+              if (onSend == null) {
+                showKitchenAnswer(context, question);
+              } else {
+                onSend!(question.prompt(context.strings));
+              }
+            },
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 18),
               child: Row(
                 children: [
-                  Expanded(child: Text(prompt, style: text.titleMedium)),
+                  Expanded(
+                    child: Text(
+                      question.prompt(context.strings),
+                      style: text.titleMedium,
+                    ),
+                  ),
                   const Icon(
                     Icons.arrow_forward_rounded,
                     size: 20,

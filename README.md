@@ -326,16 +326,16 @@ purpose (`AndroidScheduleMode.inexactAllowWhileIdle`) to stay off Android 14's
 `SCHEDULE_EXACT_ALARM` settings gate. `AppConfig.notificationsEnabled` gates it
 for tests.
 
-### AI assistant (chat)
+### Ask Frigo
 
-**Ask Frigo** — a chat screen (`/assistant`) backed by `LlmClient.generateText`
-with a `systemInstruction` and multi-turn history. Every message rebuilds a fresh
-context string from the **current inventory** (item · qty · freshness),
-**preferences** (diet, allergies, max cook time), the **shopping list** and
-**recently cooked** recipes, so answers reflect reality and respect the diet.
-Suggested prompt chips ("What can I cook tonight?", "What's expiring?", "What
-should I buy?", "3-day dinner plan"). Reached from the Home header ✨ button and
-Profile → Ask Frigo. Available when a hosted provider is selected.
+Open **Ask Frigo** from the Home header or Profile. Without a hosted connection,
+choose a question about dinner, upcoming dates, shopping or a three-night plan.
+These answers use the local kitchen and cost no replies. They also work after
+a chat request fails or the daily allowance runs out.
+
+With a hosted provider selected, the same prompts and the text field start a
+conversation. Each turn includes the current inventory, food preferences,
+shopping list and recent meals along with the conversation history.
 
 ### Shopping list
 

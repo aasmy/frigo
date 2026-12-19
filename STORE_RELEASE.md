@@ -14,8 +14,8 @@ Keep all provider credentials on the server. Replace credentials previously
 distributed with any build and review the old keys' usage.
 
 Without a valid HTTPS origin the app uses on-device receipt parsing.
-Opening chat offline offers a shortcut to recipes. Check both configurations
-on a phone before distribution.
+Check the four on-device answers in Ask Frigo and verify that the reply
+allowance stays unchanged. Test free-form chat separately with hosting enabled.
 
 For subscriptions, configure [store verification](worker/README.md) first.
 Test both plans, restoration, interrupted verification and expiry in staging.

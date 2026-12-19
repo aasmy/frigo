@@ -69,8 +69,7 @@ final aiServiceProvider = Provider<AiService>((ref) {
   return LlmAiService(client: client, fallback: offline);
 });
 
-/// True when the chat assistant can run — it is the one feature with no
-/// offline equivalent, so it is hidden rather than degraded.
+/// Free-form chat needs a client. Quick answers run entirely on device.
 final assistantAvailableProvider = Provider<bool>(
   (ref) => ref.watch(llmClientProvider) != null,
 );
