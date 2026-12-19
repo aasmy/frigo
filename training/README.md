@@ -643,3 +643,13 @@ The alternatives differ in length and wording. Ties get no credit.
 ```
 python -B training/preference_probe.py HISTORY_COURSE INDEPENDENT_RUN VOCABULARY NEW_REPORT
 ```
+
+Check CPU decoding with a private attention cache per reply. Only the
+initial prompt uses a causal mask. Each single-token extension reads its
+whole prefix. Keep the original generation path for training comparisons.
+The benchmark checks text, end state and budget against the full-prefix
+baseline before timing four examples in alternating order.
+
+```
+python -B training/incremental.py HISTORY_COURSE INDEPENDENT_RUN VOCABULARY BASELINE_REVIEW NEW_REPORT
+```
