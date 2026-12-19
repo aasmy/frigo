@@ -369,6 +369,48 @@ void main() {
     },
   );
 
+  test('fresh fish and explicitly canned tuna get distinct storage', () async {
+    final service = MockAiService(latency: Duration.zero);
+    final start = DateTime(2026, 12, 19);
+    for (final name in [
+      'Fish',
+      'Fresh tuna',
+      'Tuna steak',
+      'Cod',
+      'Pescado fresco',
+      'Atún fresco',
+      'Filete de pescado',
+      'سمك',
+      'سمك طازج',
+      'تونة طازجة',
+    ]) {
+      final food = ItemDraft(null)..rename(name);
+      expect(food.storage, StorageLocation.fridge, reason: name);
+      expect(food.category, FoodCategory.meat, reason: name);
+      expect(food.estimate(start), DateTime(2026, 12, 21));
+      expect(food.unit, isNot('can'));
+      final scan = await service.estimateShelfLife(
+        productName: name,
+        category: food.category,
+        storage: food.storage,
+        purchaseDate: start,
+      );
+      expect(scan.estimatedDays, 2);
+    }
+    for (final name in ['Canned Tuna', 'Atún en lata', 'تونة معلبة']) {
+      final canned = ItemDraft(null)..rename(name);
+      expect(canned.storage, StorageLocation.pantry, reason: name);
+      expect(canned.unit, 'can');
+    }
+    final result = await service.parseReceipt(
+      ocrText: 'GROCERY\nATÚN FRESCO 4.00\nCANNED TUNA 2.50\nTOTAL 6.50',
+    );
+    expect(result.receipt.items.map((item) => item.effectiveStorage), [
+      StorageLocation.fridge,
+      StorageLocation.pantry,
+    ]);
+  });
+
   test('a new refrigerated milk entry has the same date as a scan', () async {
     final service = MockAiService(latency: Duration.zero);
     final date = DateTime(2026, 12, 27, 18);

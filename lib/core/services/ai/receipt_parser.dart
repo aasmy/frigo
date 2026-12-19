@@ -273,7 +273,10 @@ class ReceiptParser {
 
     // Read the plant source before brand filtering can strip "almond".
     final drink = plantDrink(work);
-    final expanded = drink?.split(' ') ?? ReceiptTextTools.expand(tokens);
+    final seafood = groceryLookupName(work);
+    final recognized = drink ?? freshProteinKey(seafood) ??
+        (seafood == 'canned tuna' ? seafood : null);
+    final expanded = recognized?.split(' ') ?? ReceiptTextTools.expand(tokens);
     final nonFoodHint = ReceiptTextTools.looksNonFood(upper);
     final match = nonFoodHint ? null : FoodKnowledgeBase.recognise(expanded);
 

@@ -126,20 +126,35 @@ Return JSON ONLY:
         final raw = (m['raw_name'] as String?)?.trim();
         final cooked = isCookedRice(name) || isCookedRice(raw ?? '');
         final drink = plantDrink(raw ?? '') ?? plantDrink(name);
-        final protein = freshProteinKey(name);
+        final rawKey = groceryLookupName(raw ?? '');
+        final nameKey = groceryLookupName(name);
+        const tunaLabels = {'tuna', 'tuna steak', 'canned tuna'};
+        var label = name;
+        if (tunaLabels.contains(rawKey) && rawKey != nameKey) {
+          label = raw ?? name;
+        } else if (drink != null && plantDrink(name) != drink) {
+          label = drink;
+        } else if (cooked && !isCookedRice(name)) {
+          label = 'Cooked Rice';
+        }
+        final canned = groceryLookupName(label) == 'canned tuna';
+        final protein = freshProteinKey(label);
         final chilled = cooked || drink != null || protein != null;
-        final storage = StorageLocation.fromName(
+        var storage = StorageLocation.fromName(
             (m['storage'] as String?)?.toLowerCase());
+        if (canned) {
+          storage = StorageLocation.pantry;
+        } else if (chilled && storage != StorageLocation.freezer) {
+          storage = StorageLocation.fridge;
+        }
         items.add(ReceiptItem(
           id: _uuid.v4(),
           rawName: raw == null || raw.isEmpty ? name : raw,
-          normalizedName: drink != null && plantDrink(name) != drink
-              ? drink
-              : cooked && !isCookedRice(name) ? 'Cooked Rice' : name,
+          normalizedName: label,
           brand: (m['brand'] as String?)?.trim().isNotEmpty == true
               ? (m['brand'] as String).trim()
               : null,
-          category: switch ((drink, protein)) {
+          category: canned ? FoodCategory.pantry : switch ((drink, protein)) {
             (String _, _) => FoodCategory.drinks,
             (_, String _) => FoodCategory.meat,
             _ => FoodCategory.fromAny(m['category'] as String?),
@@ -151,9 +166,7 @@ Return JSON ONLY:
           price: m['price'] == null ? null : _num(m['price'], 0),
           isFood: m['is_food'] as bool? ?? true,
           confidence: _num(m['confidence'], 0.8).clamp(0, 1).toDouble(),
-          storageLocation: chilled && storage != StorageLocation.freezer
-              ? StorageLocation.fridge
-              : storage,
+          storageLocation: storage,
         ));
       }
 

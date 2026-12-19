@@ -146,6 +146,27 @@ void main() {
     },
   );
 
+  test('explicit tuna labels survive a contradictory hosted result', () async {
+    await setup(
+      result: jsonEncode({
+        'items': [
+          {
+            'raw_name': 'FRESH TUNA',
+            'name': 'Canned Tuna',
+            'storage': 'Pantry',
+          },
+          {'raw_name': 'CANNED TUNA', 'name': 'Tuna', 'storage': 'Fridge'},
+        ],
+      }),
+    );
+    await scan.start(ScanSource.gallery);
+    final items = (state() as ScanReview).draft.items;
+    expect(items.first.effectiveStorage, StorageLocation.fridge);
+    expect(items.first.normalizedName.toLowerCase(), 'fresh tuna');
+    expect(items.last.effectiveStorage, StorageLocation.pantry);
+    expect(items.last.normalizedName.toLowerCase(), 'canned tuna');
+  });
+
   test('a cancelled picker does not spend an allowance', () async {
     await setup(picker: (_) async => null);
     await scan.start(ScanSource.camera);

@@ -178,7 +178,7 @@ class FoodKnowledgeBase {
     FoodEntry('Tilapia Fillet', FoodCategory.meat, 'g', StorageLocation.fridge, 2,
         ['tilapia']),
     FoodEntry('Canned Tuna', FoodCategory.pantry, 'can', StorageLocation.pantry,
-        720, ['canned tuna', 'tuna']),
+        720, ['canned tuna', 'tinned tuna']),
 
     // ---- Dairy & eggs ----
     FoodEntry('2% Milk', FoodCategory.dairy, 'L', StorageLocation.fridge,
