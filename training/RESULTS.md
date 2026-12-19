@@ -112,3 +112,28 @@ both emergency prompts. Keep it offline. The app controller separately
 routed all 20 known high-risk prompts locally in each of three simulated
 conditions, with no remote requests or allowance changes. This is a
 regression check on known prompts. New phrasings require further review.
+
+## Missing measurements and corrected requests
+
+Each candidate saw the same 12 raw food records in both languages. For
+each food, one prompt included protein and another hid it while leaving
+fat and a second food visible. Both candidates scored zero complete
+matches on the 24 supplied values and zero prescribed abstentions on
+the 24 missing values. Neither returned a finished reply with the
+requested amount or correct source ID. The focused fit returned digits
+on every missing case, up from eight. All 24 Arabic responses from that
+fit repeated text and stopped at the generation limit. Digits alone
+do not establish a fabricated measurement. Inspection found a reply
+using the fat value in place of the requested protein.
+
+Separately, 36 paired conversations changed a selection, the remaining
+stock or the presence of a weight. Neither candidate generated a strict
+match on any of the 72 prompts. Both repeated the same response across
+18 pairs. Given two proposed completions, the earlier candidate preferred
+both correct alternatives on one pair and the focused fit on two. These
+preferences cannot substitute for successful generation.
+
+The local nutrition lookup has a separate source and calculation path.
+Keep numeric answers tied to verified records and the stated edible
+weight. These generation results do not justify a fallback to free text
+when a field is missing.
