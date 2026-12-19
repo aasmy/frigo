@@ -20,6 +20,7 @@ import '../../shared/motion/motion.dart';
 import '../../shared/widgets/food_image.dart';
 import '../../shared/widgets/unit_field.dart';
 import 'item_draft.dart';
+import 'item_heading.dart';
 
 Future<void> showEditItemSheet(
   BuildContext context,
@@ -419,44 +420,33 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                       ),
                     ),
                     padding: EdgeInsets.fromLTRB(20, 0, 20, inSheet ? 2 : 16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.line?.rawName ??
-                                    (widget.reviewDate != null
-                                            ? context.strings.checkReceipt
-                                            : context.strings.myKitchen)
-                                        .toUpperCase(),
-                                style: AppTypography.caption,
-                              ),
-                              const SizedBox(height: 7),
-                              Text(
-                                editing
-                                    ? context.strings.editItem
-                                    : context.strings.addFood,
-                                style: AppTypography.display(inSheet ? 32 : 39),
-                              ),
-                            ],
-                          ),
-                        ),
-                        FoodImage(
-                          name: '',
-                          category: draft.category,
-                          imageUrl: draft.sameFood
-                              ? widget.item?.imageUrl
-                              : ImageResolver.instance.quick(draft.name),
-                          photoPath: draft.sameFood
-                              ? widget.item?.photoPath
-                              : null,
-                          framed: false,
-                          size: inSheet ? 72 : 104,
-                          radius: 28,
-                        ),
-                      ],
+                    child: ItemHeading(
+                      caption: Text(
+                        widget.line?.rawName ??
+                            (widget.reviewDate != null
+                                    ? context.strings.checkReceipt
+                                    : context.strings.myKitchen)
+                                .toUpperCase(),
+                        style: AppTypography.caption,
+                      ),
+                      title: editing
+                          ? context.strings.editItem
+                          : context.strings.addFood,
+                      style: AppTypography.display(inSheet ? 32 : 39),
+                      imageSize: inSheet ? 72 : 104,
+                      image: (size) => FoodImage(
+                        name: '',
+                        category: draft.category,
+                        imageUrl: draft.sameFood
+                            ? widget.item?.imageUrl
+                            : ImageResolver.instance.quick(draft.name),
+                        photoPath: draft.sameFood
+                            ? widget.item?.photoPath
+                            : null,
+                        framed: false,
+                        size: size,
+                        radius: 28,
+                      ),
                     ),
                   ),
                   Padding(
