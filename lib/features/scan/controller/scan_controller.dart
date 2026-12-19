@@ -67,6 +67,9 @@ class ScanReview extends ScanState {
   final Receipt draft;
   final bool edited;
 
+  // Once discarded, corrections and hosted results cannot be recovered.
+  bool get needsDiscardCheck => edited || hosted;
+
   ScanReview copyWith({Receipt? draft}) => ScanReview(
     draft: draft ?? this.draft,
     edited: true,

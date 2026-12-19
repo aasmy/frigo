@@ -513,5 +513,10 @@
   "undoImport": "Deshacer y revisar",
   "keepMeatCold": "Refrigera o congela la carne y el pescado frescos. No hay estimación a temperatura ambiente.",
   "deselectGroceries": "Desmarcar todo",
-  "selectAllGroceries": "Seleccionar todo"
+  "selectAllGroceries": "Seleccionar todo",
+  "discardReviewTitle": "¿Descartar este recibo?",
+  "discardHostedReview": "Perderás la lectura y los cambios. Para recuperar los artículos, tendrás que volver a escanear el recibo.",
+  "discardReview": "Perderás los cambios y no se añadirá ningún alimento.",
+  "discardReceipt": "Descartar",
+  "keepReviewing": "Seguir revisando"
 }

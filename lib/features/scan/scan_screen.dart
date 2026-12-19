@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../l10n/strings.dart';
+import '../../shared/widgets/confirm_dialog.dart';
 import '../../shared/widgets/loading_receipt_state.dart';
 import '../../core/repositories/entitlement_repository.dart';
 import '../paywall/paywall_screen.dart';
@@ -40,14 +41,43 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     });
   }
 
+  Future<void> _close() async {
+    final state = ref.read(scanControllerProvider);
+    if (state is ScanReview && state.needsDiscardCheck) {
+      final strings = context.strings;
+      final discard = await confirmDestructive(
+        context,
+        title: strings.discardReviewTitle,
+        message: state.hosted
+            ? strings.discardHostedReview
+            : strings.discardReview,
+        confirmLabel: strings.discardReceipt,
+        cancelLabel: strings.keepReviewing,
+      );
+      if (!mounted || !discard || ref.read(scanControllerProvider) != state) {
+        return;
+      }
+    }
+    ref.read(scanControllerProvider.notifier).reset();
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(Routes.home);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(scanControllerProvider);
     final controller = ref.read(scanControllerProvider.notifier);
 
+    final protect = state is ScanReview && state.needsDiscardCheck;
     return PopScope(
+      canPop: !protect,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop && ref.read(scanControllerProvider) is! ScanIdle) {
+        if (!didPop && protect) {
+          _close();
+        } else if (didPop && ref.read(scanControllerProvider) is! ScanIdle) {
           controller.reset();
         }
       },
@@ -72,14 +102,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           icon: const Icon(CupertinoIcons.xmark),
-          onPressed: () {
-            controller.reset();
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(Routes.home);
-            }
-          },
+          onPressed: _close,
         ),
         title: Text(switch (state) {
           ScanReview() => context.strings.checkReceipt,

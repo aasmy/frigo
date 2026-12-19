@@ -3,6 +3,10 @@ import 'dart:convert';
 
 import 'package:pantry_ai/core/services/scan_metrics.dart';
 
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:pantry_ai/features/scan/scan_screen.dart';
+import 'package:pantry_ai/l10n/strings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -225,6 +229,60 @@ void main() {
     scan.undoImport();
     final restored = (state() as ScanReview).draft.items;
     expect(restored.where((i) => i.isFood && i.included).single.id, item.id);
+  });
+
+  testWidgets('back keeps corrections until the review is discarded', (
+    tester,
+  ) async {
+    await setup();
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const SizedBox()),
+        GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.push('/scan');
+    await tester.pumpAndSettle();
+    final read = scan.start(ScanSource.demo);
+    await tester.pump(const Duration(milliseconds: 10));
+    await read;
+    expect((state() as ScanReview).needsDiscardCheck, isFalse);
+    scan.setMerchant('Corner shop');
+    final changed = state();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep reviewing'));
+    await tester.pumpAndSettle();
+    expect(state(), same(changed));
+    expect(router.canPop(), isTrue);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(state(), isA<ScanIdle>());
+    expect(router.canPop(), isFalse);
+    expect(container.read(receiptsProvider), isEmpty);
+  });
+
+  test('protect even an unedited hosted read from accidental close', () async {
+    await setup();
+    await scan.start(ScanSource.gallery);
+    final review = state() as ScanReview;
+    expect(review.edited, isFalse);
+    expect(review.needsDiscardCheck, isTrue);
+    expect(used(), 1);
   });
 
   test('a cancelled picker does not spend an allowance', () async {

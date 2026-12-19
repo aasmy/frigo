@@ -1006,5 +1006,10 @@
   "undoImport": "Undo and review",
   "keepMeatCold": "Keep fresh meat and fish refrigerated or frozen. There’s no freshness estimate at room temperature.",
   "deselectGroceries": "Deselect all",
-  "selectAllGroceries": "Select all"
+  "selectAllGroceries": "Select all",
+  "discardReviewTitle": "Discard this receipt?",
+  "discardHostedReview": "You’ll lose this scan and any edits. To see these items again, you’ll need to rescan the receipt.",
+  "discardReview": "Your changes will be lost. No groceries will be added.",
+  "discardReceipt": "Discard",
+  "keepReviewing": "Keep reviewing"
 }
