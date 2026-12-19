@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:pantry_ai/core/services/scan_metrics.dart';
+import 'package:pantry_ai/core/services/receipt_photos.dart';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -60,6 +62,7 @@ void main() {
     bool connected = true,
     int used = 0,
     ReceiptPicker? picker,
+    ReceiptPhotos? photos,
     String? result,
   }) async {
     SharedPreferences.setMockInitialValues({});
@@ -90,6 +93,7 @@ void main() {
     );
     container = ProviderContainer(
       overrides: [
+        if (photos != null) receiptPhotosProvider.overrideWithValue(photos),
         scanReporterProvider.overrideWithValue(reports.add),
         localStoreProvider.overrideWithValue(store),
         llmClientProvider.overrideWithValue(
@@ -111,6 +115,72 @@ void main() {
 
   int used() => container.read(entitlementProvider).aiScansUsed;
   ScanState state() => container.read(scanControllerProvider);
+
+  Future<({ReceiptPhotos photos, File source, Directory root})>
+  photoSetup() async {
+    final root = await Directory.systemTemp.createTemp('receipt-test-');
+    addTearDown(() => root.delete(recursive: true));
+    final source = await File(
+      '${root.path}/gallery.jpg',
+    ).writeAsBytes([3, 9, 2]);
+    final photos = ReceiptPhotos('${root.path}/history');
+    await setup(
+      connected: false,
+      photos: photos,
+      picker: (_) async => source.path,
+    );
+    return (photos: photos, source: source, root: root);
+  }
+
+  test('photo outlives the picker file and survives history undo', () async {
+    final (:photos, :source, root: _) = await photoSetup();
+    await scan.start(ScanSource.gallery);
+    await scan.confirm();
+    final history = container.read(receiptsProvider.notifier);
+    final receipt = container.read(receiptsProvider).single;
+    final saved = File(photos.resolve(receipt.imagePath)!);
+    expect(saved.path, isNot(source.path));
+    await source.delete();
+    history.delete(receipt.id, allowUndo: true);
+    history.save(receipt);
+    await history.finishDelete(receipt);
+    expect(await saved.readAsBytes(), [3, 9, 2]);
+    history.delete(receipt.id, allowUndo: true);
+    await history.finishDelete(receipt);
+    expect(await saved.exists(), isFalse);
+  });
+
+  test('undo import, resave and clear leave the original untouched', () async {
+    final (:photos, :source, root: _) = await photoSetup();
+    await scan.start(ScanSource.camera);
+    await scan.confirm();
+    scan.undoImport();
+    expect((state() as ScanReview).draft.imagePath, source.path);
+    await scan.confirm();
+    final saved = File(
+      photos.resolve(container.read(receiptsProvider).single.imagePath)!,
+    );
+    expect(await saved.exists(), isTrue);
+    await container.read(receiptsProvider.notifier).clear();
+    expect(await saved.exists(), isFalse);
+    expect(await source.readAsBytes(), [3, 9, 2]);
+  });
+
+  test('restart clears abandoned private copies only', () async {
+    final (:photos, :source, :root) = await photoSetup();
+    final keep = (await photos.keep(source.path))!;
+    final orphan = await photos.keep(source.path);
+    final next = ReceiptPhotos('${root.path}/history');
+    next.reconcile({keep});
+    final fresh = await next.keep(source.path);
+    await next.remove(source.path);
+    await next.remove('../gallery.jpg');
+    expect(await File(next.resolve(keep)!).exists(), isTrue);
+    expect(await File(next.resolve(orphan)!).exists(), isFalse);
+    expect(await File(next.resolve(fresh)!).exists(), isTrue);
+    expect(await source.exists(), isTrue);
+    expect(await next.keep('missing.jpg'), 'missing.jpg');
+  });
 
   test(
     'hosted names cannot drop plant sources or cooked rice storage',

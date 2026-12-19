@@ -476,18 +476,19 @@ class SettingsScreen extends ConsumerWidget {
     if (!context.mounted || !ok) return;
     switch (choice) {
       case _Action.receipts:
-        ref.read(receiptsProvider.notifier).clear();
+        await ref.read(receiptsProvider.notifier).clear();
       case _Action.kitchen:
         ref.read(inventoryProvider.notifier).clear();
         ref.read(barcodeNamesProvider.notifier).clear();
       case _Action.demo:
         ref.read(inventoryProvider.notifier).resetToDemo();
       case _Action.profile:
-        ref.read(receiptsProvider.notifier).clear();
         ref.read(inventoryProvider.notifier).clear();
         ref.read(barcodeNamesProvider.notifier).clear();
         ref.read(preferencesProvider.notifier).reset();
+        await ref.read(receiptsProvider.notifier).clear();
     }
+    if (!context.mounted) return;
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(labels.done)));

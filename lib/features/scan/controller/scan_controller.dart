@@ -11,6 +11,7 @@ import '../../../core/repositories/receipt_repository.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/services/ai/ai_service.dart';
 import '../../../core/services/ocr/ocr_service.dart';
+import '../../../core/services/receipt_photos.dart';
 import '../../../core/services/scan_metrics.dart';
 
 enum ScanSource { camera, gallery, demo }
@@ -27,6 +28,7 @@ final receiptPickerProvider = Provider<ReceiptPicker>((ref) {
       maxWidth: AppConfig.receiptMaxDimension.toDouble(),
       maxHeight: AppConfig.receiptMaxDimension.toDouble(),
       imageQuality: AppConfig.receiptJpegQuality,
+      requestFullMetadata: false,
     );
     return image?.path;
   };
@@ -297,10 +299,16 @@ class ScanController extends Notifier<ScanState> {
 
     final generation = _generation;
     final receipts = ref.read(receiptsProvider.notifier);
+    final photos = ref.read(receiptPhotosProvider);
+    final path = await photos.keep(draft.imagePath);
+    if (generation != _generation) {
+      await photos.remove(path);
+      return;
+    }
     final added = await ref
         .read(inventoryProvider.notifier)
         .addFromReceipt(draft);
-    receipts.save(draft);
+    receipts.save(draft.copyWith(imagePath: path));
     if (generation != _generation) return;
 
     Haptics.success();

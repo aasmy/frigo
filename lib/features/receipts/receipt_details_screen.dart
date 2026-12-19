@@ -110,20 +110,24 @@ class ReceiptDetailsScreen extends ConsumerWidget {
                   TextButton.icon(
                     onPressed: () {
                       final messenger = ScaffoldMessenger.of(context);
-                      history.delete(receipt.id);
+                      history.delete(receipt.id, allowUndo: true);
+                      final message = context.strings.receiptRemoved;
+                      final undo = context.strings.undo;
                       context.popOrGo(Routes.receiptHistory);
+                      messenger.hideCurrentSnackBar();
                       messenger
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          SnackBar(
-                            content: Text(context.strings.receiptRemoved),
-                            action: SnackBarAction(
-                              label: context.strings.undo,
-                              textColor: AppColors.butter,
-                              onPressed: () => history.save(receipt),
+                          .showSnackBar(
+                            SnackBar(
+                              content: Text(message),
+                              action: SnackBarAction(
+                                label: undo,
+                                textColor: AppColors.butter,
+                                onPressed: () => history.save(receipt),
+                              ),
                             ),
-                          ),
-                        );
+                          )
+                          .closed
+                          .then((_) => history.finishDelete(receipt));
                     },
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.expired,

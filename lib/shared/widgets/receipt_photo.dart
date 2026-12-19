@@ -3,17 +3,19 @@ import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/services/receipt_photos.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/strings.dart';
 import '../motion/motion.dart';
 
-class ReceiptPhoto extends StatelessWidget {
+class ReceiptPhoto extends ConsumerWidget {
   const ReceiptPhoto(this.path, {super.key});
   final String? path;
   @override
-  Widget build(BuildContext context) {
-    final source = path;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final source = ref.watch(receiptPhotosProvider).resolve(path);
     if (kIsWeb || source == null || !File(source).existsSync()) {
       return const SizedBox.shrink();
     }

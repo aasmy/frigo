@@ -12,6 +12,8 @@ class MainActivity : FlutterActivity() {
                 if (call.method == "updateWidget" && call.arguments is String) {
                     UseSoonWidget.save(applicationContext, call.arguments as String)
                     result.success(null)
+                } else if (call.method == "receiptDirectory") {
+                    result.success(java.io.File(noBackupFilesDir, "receipts").absolutePath)
                 } else {
                     result.notImplemented()
                 }

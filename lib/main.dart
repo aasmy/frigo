@@ -12,6 +12,7 @@ import 'core/services/images/image_resolver.dart';
 import 'core/services/images/ingredient_catalog.dart';
 import 'core/services/ads/ads_service.dart';
 import 'core/services/local_store.dart';
+import 'core/services/receipt_photos.dart';
 import 'core/services/diagnostics.dart';
 
 Future<void> main() async {
@@ -27,6 +28,7 @@ Future<void> main() async {
 
   final prefs = await SharedPreferences.getInstance();
   final store = LocalStore(prefs);
+  final photos = await ReceiptPhotos.open();
 
   // Deterministic images: load the bundled ingredient catalog and re-attach the
   // saved name -> URL map so an item never changes picture between launches.
@@ -39,7 +41,10 @@ Future<void> main() async {
 
   runApp(
     ProviderScope(
-      overrides: [localStoreProvider.overrideWithValue(store)],
+      overrides: [
+        localStoreProvider.overrideWithValue(store),
+        receiptPhotosProvider.overrideWithValue(photos),
+      ],
       child: const FrigoApp(),
     ),
   );

@@ -1,6 +1,6 @@
 # Frigo — Privacy Policy
 
-**Last updated: 18 December 2026**
+**Last updated: 19 December 2026**
 
 Frigo helps you track what is in your kitchen and cook it before it goes to
 waste. This policy explains exactly what happens to your data.
@@ -31,7 +31,8 @@ Stored locally using your device's standard app storage, and removed when you
 uninstall Frigo:
 
 - Items in your kitchen, with quantities, storage location and freshness dates
-- Scanned receipts, including the photo if you took one
+- Saved receipts, including a private copy of the selected photo when
+  storage is available
 - Your shopping list and the names you save for product barcodes
 - Your preferences: display name, diet, cooking time, excluded ingredients,
   reminder settings, and which AI provider you selected
@@ -153,7 +154,8 @@ their data.
 
 Open **Profile → Manage local data** to manage the records stored on this device.
 
-- **Delete all receipts** removes the receipt history and keeps kitchen items.
+- **Delete all receipts** removes receipt history and its private photo copies.
+  It keeps kitchen items and original pictures in your photo library.
 - **Clear kitchen** removes tracked items and saved barcode names and keeps receipt history.
 - **Reset profile and kitchen** removes the name, food preferences, kitchen
   inventory, saved barcode names and receipts. It keeps the shopping list and cooking history.
