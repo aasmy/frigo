@@ -2,6 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/use_soon" android:layout_width="match_parent"
     android:layout_height="match_parent" android:orientation="vertical"
+    android:layoutDirection="locale"
     android:gravity="center_vertical" android:paddingHorizontal="16dp"
     android:paddingVertical="8dp" android:background="@drawable/use_soon_surface">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -9,7 +10,7 @@
         <ImageView android:layout_width="19dp" android:layout_height="19dp"
             android:src="@drawable/launch_mark" android:importantForAccessibility="no"/>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginStart="6dp" android:letterSpacing="0.06"
+            android:layout_marginStart="6dp" android:textDirection="locale"
             android:text="@string/widget_heading" android:textSize="11sp"
             android:textStyle="bold" android:textColor="#174D3A"/>
     </LinearLayout>
@@ -17,7 +18,7 @@
         android:layout_height="wrap_content" android:textSize="23sp" android:maxLines="2"
         android:fontFamily="serif" android:textStyle="bold" android:textColor="#182F27"
         android:text="@string/widget_clear"/>
-    <TextView android:id="@+id/soon_food" android:layout_width="match_parent"
+    <TextView android:id="@+id/soon_food" android:textAlignment="viewStart" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="2"
         android:textSize="14sp" android:textColor="#7F480C" android:text="@string/widget_open"/>
 </LinearLayout>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">فريجو · للاستخدام قريبًا</string>
+    <string name="widget_description">أطعمة يُفضّل استخدامها اليوم أو خلال اليومين المقبلين.</string>
+    <string name="widget_heading">فريجو · للاستخدام قريبًا</string>
+    <string name="widget_clear">لا شيء حاليًا</string>
+    <string name="widget_open">افتح مطبخك</string>
+    <plurals name="widget_soon">
+        <item quantity="zero">لا أصناف</item>
+        <item quantity="one">صنف واحد</item>
+        <item quantity="two">صنفان</item>
+        <item quantity="few">%d أصناف</item>
+        <item quantity="many">%d صنفًا</item>
+        <item quantity="other">%d صنف</item>
+    </plurals>
+</resources>

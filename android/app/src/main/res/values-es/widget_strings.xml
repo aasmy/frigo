@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Frigo · Usar pronto</string>
+    <string name="widget_description">Alimentos que conviene usar hoy o en los próximos dos días.</string>
+    <string name="widget_heading">FRIGO · USAR PRONTO</string>
+    <string name="widget_clear">Nada pendiente</string>
+    <string name="widget_open">Abre tu cocina</string>
+    <plurals name="widget_soon">
+        <item quantity="one">%d alimento</item>
+        <item quantity="other">%d alimentos</item>
+    </plurals>
+</resources>
