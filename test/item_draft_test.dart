@@ -411,6 +411,40 @@ void main() {
     ]);
   });
 
+  test(
+    'fresh meat defaults to a package without overwriting a known weight',
+    () {
+      for (final name in [
+        'Chicken breast',
+        'صدر دجاج',
+        'Carne molida',
+        'سمك',
+        'Salmon',
+      ]) {
+        final draft = ItemDraft(null)..rename(name);
+        expect(draft.unit, 'package', reason: name);
+        draft.chosenUnit = 'g';
+        draft.rename('Ground beef');
+        expect(draft.unit, 'g');
+      }
+      final weighed = InventoryItem(
+        id: 'weighed',
+        name: 'Fish',
+        category: FoodCategory.meat,
+        storageLocation: StorageLocation.fridge,
+        purchaseDate: DateTime(2026),
+        quantity: 0.45,
+        unit: 'kg',
+      );
+      final correction = ItemDraft(weighed);
+      expect(correction.unit, 'kg');
+      correction.rename('Salmon');
+      expect(correction.unit, 'kg');
+      expect((ItemDraft(null)..rename('Rotisserie chicken')).unit, 'piece');
+      expect((ItemDraft(null)..rename('Canned tuna')).unit, 'can');
+    },
+  );
+
   test('a new refrigerated milk entry has the same date as a scan', () async {
     final service = MockAiService(latency: Duration.zero);
     final date = DateTime(2026, 12, 27, 18);

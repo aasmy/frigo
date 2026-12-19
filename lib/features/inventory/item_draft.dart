@@ -22,8 +22,24 @@ class ItemDraft {
       (sameFood
           ? original!.category
           : _suggestion?.category ?? FoodCategory.other);
-  String get unit =>
-      chosenUnit ?? (sameFood ? original!.unit : _suggestion?.unit ?? 'piece');
+
+  String get unit {
+    if (chosenUnit != null) return chosenUnit!;
+    if (sameFood) return original!.unit;
+    final entry = _suggestion;
+    if (entry?.category == FoodCategory.meat && entry?.unit == 'g') {
+      // A name gives us no weight. Keep a measured batch when correcting
+      // its label, otherwise count packages as the receipt reader does.
+      final previous = original?.unit;
+      if (previous != null &&
+          const {'g', 'kg', 'lb', 'oz'}.contains(previous)) {
+        return previous;
+      }
+      return 'package';
+    }
+    return entry?.unit ?? 'piece';
+  }
+
   StorageLocation get storage {
     if (chosenStorage != null) return chosenStorage!;
     if (sameFood && original!.category == category) {
