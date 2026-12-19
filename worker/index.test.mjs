@@ -238,6 +238,32 @@ test('broken private chat configuration and upstream failure never switch provid
 })
 
 
+test('rejects looping chat replies without filtering receipt lines', async () => {
+  const chat = { format: 'text', prompt: 'How do I finish it?' }
+  for (const [text, expected] of [
+    ['Mix well. Mix well! MIX WELL', 502],
+    ['حرّك شوي، حرّك شوي، حرك شوي', 502],
+    ['1.5–1.5–1.5–1.5', 502],
+    ['1 cup milk, 1 cup flour, 1 cup sugar', 200],
+    ['Stir again. Stir again.', 200],
+  ]) {
+    for (const [route, settings, body] of [
+      ['vision', env, { candidates: [{ finishReason: 'STOP', content: { parts: [{ text }] } }] }],
+      ['text', env, { choices: [{ finish_reason: 'stop', message: { content: text } }] }],
+      ['text', { ...env, KITCHEN_CHAT_URL: 'https://example.org/v1/text',
+        KITCHEN_CHAT_TOKEN: 'x'.repeat(32) }, { text, complete: true }],
+    ]) {
+      const result = await handle(request(route, chat), settings, async () => Response.json(body))
+      assert.equal(result.status, expected)
+      assert.deepEqual(await result.json(), expected === 200 ? { text } : {})
+    }
+  }
+  const items = JSON.stringify(['1 cup milk', '1 cup milk', '1 cup milk'])
+  const result = await handle(request('text', receipt), env, async () =>
+    Response.json({ choices: [{ message: { content: items } }] }))
+  assert.deepEqual(await result.json(), { text: items })
+})
+
 test('never forwards partial or filtered text as a completed reply', async () => {
   const chat = { format: 'text', prompt: 'What comes next?' }
   for (const [route, settings, body, status] of [

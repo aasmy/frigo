@@ -110,6 +110,20 @@ function kitchenRequest({ prompt, history, system }, env) {
   }
 }
 
+// Catch adjacent copies even when the upstream reports a normal stop.
+// Different ingredients with the same measurement should still pass.
+export function hasReplyLoop(text) {
+  const words = text.toLowerCase().replace(/[\p{M}\p{Cf}ـ]/gu, '').match(/[\p{L}\p{N}_]+/gu) ?? []
+  for (let width = 1; width <= 16 && width * 3 <= words.length; width++) {
+    let matched = 0
+    for (let i = width; i < words.length; i++) {
+      matched = words[i] === words[i - width] ? matched + 1 : 0
+      if (matched + width >= Math.max(6, width * 3)) return true
+    }
+  }
+  return false
+}
+
 export async function handle(request, env, send = fetch) {
   const { pathname } = new URL(request.url)
   const vision = pathname === '/v1/vision'
@@ -167,6 +181,7 @@ export async function handle(request, env, send = fetch) {
     if (!response.ok) return reply(response.status === 429 ? 429 : 502)
     const text = upstream.extract(await response.json())
     if (typeof text !== 'string' || !text.trim()) return reply(502)
+    if (!input.json && hasReplyLoop(text)) return reply(502)
     return reply(200, { text })
   } catch {
     return reply(502)

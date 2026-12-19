@@ -240,6 +240,28 @@ void main() {
       expect(container.read(assistantProvider), isEmpty);
     },
   );
+  test('a looping answer can be retried without losing a reply', () async {
+    await setup();
+    for (final text in [
+      'Mix well. Mix well! MIX WELL',
+      'حرّك شوي، حرّك شوي، حرك شوي',
+      '1.5–1.5–1.5–1.5',
+    ]) {
+      reply = (_) async =>
+          http.Response.bytes(utf8.encode(jsonEncode({'text': text})), 200);
+      await chat.send('What goes into the bowl?');
+      expect(last().failed, isTrue);
+      expect(last().text, isEmpty);
+      expect(used(), 0);
+    }
+    reply = (_) async => ok('1 cup milk, 1 cup flour, 1 cup sugar');
+    await chat.send('What goes into the bowl?');
+    expect(requests.last['history'], isEmpty);
+    expect(container.read(assistantProvider), hasLength(2));
+    expect(last().failed, isFalse);
+    expect(used(), 1);
+  });
+
   test(
     'an incomplete reply stays out of history and does not use quota',
     () async {

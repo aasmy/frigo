@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../config/app_config.dart';
 import '../frigo_api.dart';
 import 'llm_client.dart';
+import 'reply_quality.dart';
 
 class ProxyClient implements LlmClient {
   ProxyClient(this._api, this._provider);
@@ -26,8 +27,13 @@ class ProxyClient implements LlmClient {
       throw const LlmException('Incomplete reply.');
     }
     final text = result['text'];
-    if (text is String && text.trim().isNotEmpty) return text.trim();
-    throw const LlmException('Empty reply.');
+    if (text is! String || text.trim().isEmpty) {
+      throw const LlmException('Empty reply.');
+    }
+    if (body['format'] == 'text' && hasReplyLoop(text)) {
+      throw const LlmException('Repetitive reply.');
+    }
+    return text.trim();
   }
 
   @override
