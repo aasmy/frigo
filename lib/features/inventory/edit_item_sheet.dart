@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/models/enums.dart';
@@ -10,7 +9,6 @@ import '../../core/models/receipt_item.dart';
 import '../../core/repositories/inventory_repository.dart';
 import '../../core/repositories/barcode_repository.dart';
 import '../../core/services/barcode_reader.dart';
-import '../../core/routing/route_names.dart';
 import '../../core/services/images/image_resolver.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -41,10 +39,17 @@ Future<void> showEditItemSheet(
 );
 
 class ItemEditor extends ConsumerStatefulWidget {
-  const ItemEditor({super.key, this.item}) : line = null;
+  const ItemEditor({super.key, required InventoryItem this.item})
+    : line = null,
+      onAdded = null;
+
+  const ItemEditor.add({super.key, required ValueChanged<String> this.onAdded})
+    : line = null,
+      item = null;
 
   ItemEditor.review(ReceiptItem row, DateTime bought, {super.key})
-    : line = row,
+    : onAdded = null,
+      line = row,
       item = InventoryItem(
         id: row.id,
         name: row.normalizedName,
@@ -55,6 +60,7 @@ class ItemEditor extends ConsumerStatefulWidget {
         purchaseDate: bought,
         imageUrl: ImageResolver.instance.quick(row.normalizedName),
       );
+  final ValueChanged<String>? onAdded;
   final ReceiptItem? line;
   final InventoryItem? item;
   @override
@@ -233,19 +239,10 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
       if (code != null) {
         ref.read(barcodeNamesProvider.notifier).remember(code, draft.name);
       }
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(context.strings.addedToKitchen(draft.name))),
-        );
+      widget.onAdded!(draft.name);
+      return;
     }
-    if (editing) {
-      Navigator.pop(context);
-    } else if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go(Routes.kitchen);
-    }
+    Navigator.pop(context);
   }
 
   Future<void> _pickCategory() async {
