@@ -10,7 +10,7 @@ import '../../core/repositories/recipe_repository.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/utils/formatting.dart';
+import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/food_image.dart';
 import '../../shared/widgets/recipe_card.dart';
@@ -57,11 +57,11 @@ class _CookState extends ConsumerState<CookUpdateScreen> {
         SnackBar(
           content: Text(
             used.isEmpty
-                ? 'Meal recorded'
-                : 'Updated ${used.length} ${used.length == 1 ? 'item' : 'items'}',
+                ? context.strings.mealRecorded
+                : context.strings.itemsUpdated(used.length),
           ),
           action: SnackBarAction(
-            label: 'Undo',
+            label: context.strings.undo,
             textColor: AppColors.butter,
             onPressed: () {
               restore();
@@ -82,7 +82,7 @@ class _CookState extends ConsumerState<CookUpdateScreen> {
         body: Center(
           child: TextButton(
             onPressed: () => context.go(Routes.recipes),
-            child: const Text('Browse recipes'),
+            child: Text(context.strings.browseRecipes),
           ),
         ),
       );
@@ -93,7 +93,10 @@ class _CookState extends ConsumerState<CookUpdateScreen> {
         .length;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AFTER COOKING', style: AppTypography.caption),
+        title: Text(
+          context.strings.afterCooking.toUpperCase(),
+          style: AppTypography.caption,
+        ),
       ),
       body: SafeArea(
         child: Column(
@@ -112,20 +115,25 @@ class _CookState extends ConsumerState<CookUpdateScreen> {
                       ),
                       const SizedBox(width: 14),
                       Expanded(
-                        child: Text(recipe.title, style: text.titleMedium),
+                        child: Text(
+                          context.strings.recipeTitle(recipe),
+                          style: text.titleMedium,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    _matched.isEmpty ? 'Meal complete' : 'What’s left?',
+                    _matched.isEmpty
+                        ? context.strings.mealComplete
+                        : context.strings.whatsLeft,
                     style: AppTypography.display(37),
                   ),
                   const SizedBox(height: 10),
                   Text(
                     _matched.isEmpty
-                        ? 'None of these ingredients are tracked. Save the meal to your history.'
-                        : 'Only change what you used. Tap Some to set the amount left.',
+                        ? context.strings.saveHistoryHint
+                        : context.strings.portionHint,
                     style: text.bodyMedium,
                   ),
                   const SizedBox(height: 14),
@@ -148,16 +156,10 @@ class _CookState extends ConsumerState<CookUpdateScreen> {
                 child: FilledButton(
                   onPressed: () => _save(recipe),
                   child: count == 0
-                      ? const Text('Save meal only')
-                      : Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text('Update '),
-                            AnimatedCounter(
-                              count,
-                              suffix: count == 1 ? ' item' : ' items',
-                            ),
-                          ],
+                      ? Text(context.strings.saveMeal)
+                      : AnimatedCounter(
+                          count,
+                          format: context.strings.updateItems,
                         ),
                 ),
               ),
@@ -195,7 +197,11 @@ class _Portion extends StatelessWidget {
         item.quantity == item.quantity.roundToDouble();
     final half = item.quantity / 2;
     final values = [item.quantity, pieces ? half.ceilToDouble() : half, 0.0];
-    const options = ['Unchanged', 'Some', 'Finished'];
+    final options = [
+      context.strings.unchanged,
+      context.strings.portionSome,
+      context.strings.usedAll,
+    ];
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),
       child: Column(
@@ -212,13 +218,20 @@ class _Portion extends StatelessWidget {
                 framed: false,
               ),
               const SizedBox(width: 10),
-              Expanded(child: Text(item.displayName, style: text.titleSmall)),
+              Expanded(
+                child: Text(
+                  context.strings.productName(item.displayName),
+                  style: text.titleSmall,
+                ),
+              ),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   selected == 2
-                      ? 'None left'
-                      : '${Fmt.quantity(amount, item.unit)} left',
+                      ? context.strings.finishedFood
+                      : context.strings.quantityLeft(
+                          context.strings.quantityLabel(amount, item.unit),
+                        ),
                   textAlign: TextAlign.end,
                   style: text.labelMedium?.copyWith(
                     color: selected == 0
@@ -281,7 +294,9 @@ class _Portion extends StatelessWidget {
               max: item.quantity,
               divisions: pieces ? item.quantity.round() : 20,
               semanticFormatterCallback: (value) =>
-                  '${Fmt.quantity(value, item.unit)} left',
+                  context.strings.quantityLeft(
+                    context.strings.quantityLabel(value, item.unit),
+                  ),
               onChanged: onChange,
             ),
         ],

@@ -340,5 +340,19 @@
   "salmonRiceStep1": "Cuece el arroz.",
   "salmonRiceStep2": "Salpimienta el salmón y dóralo en aceite de oliva con la piel hacia abajo hasta que esté hecho por dentro.",
   "salmonRiceStep3": "Saltea las espinacas con ajo hasta que se ablanden.",
-  "salmonRiceStep4": "Sirve el arroz, las espinacas y el salmón con un chorrito de lima."
+  "salmonRiceStep4": "Sirve el arroz, las espinacas y el salmón con un chorrito de lima.",
+  "mealRecorded": "Comida registrada",
+  "itemsUpdated": "{count, plural, =1{Se actualizó 1 alimento} other{Se actualizaron {count} alimentos}}",
+  "afterCooking": "Después de cocinar",
+  "mealComplete": "Comida lista",
+  "whatsLeft": "¿Qué queda?",
+  "saveHistoryHint": "No tienes estos ingredientes en tu cocina. Guarda la comida en tu historial.",
+  "portionHint": "Cambia solo lo que usaste. Toca «Una parte» para indicar cuánto queda.",
+  "saveMeal": "Guardar solo la comida",
+  "updateItems": "{count, plural, =1{Actualizar 1 alimento} other{Actualizar {count} alimentos}}",
+  "unchanged": "Sin cambios",
+  "portionSome": "Una parte",
+  "usedAll": "Todo",
+  "finishedFood": "No queda",
+  "quantityLeft": "Restante · {amount}"
 }

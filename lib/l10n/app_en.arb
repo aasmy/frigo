@@ -655,5 +655,40 @@
   "salmonRiceStep1": "Cook the rice.",
   "salmonRiceStep2": "Season the salmon with salt and pepper and sear skin-side down in olive oil until cooked through.",
   "salmonRiceStep3": "Wilt spinach with garlic.",
-  "salmonRiceStep4": "Plate rice, greens and salmon; finish with lime."
+  "salmonRiceStep4": "Plate rice, greens and salmon; finish with lime.",
+  "mealRecorded": "Meal recorded",
+  "itemsUpdated": "{count, plural, =1{Updated 1 item} other{Updated {count} items}}",
+  "@itemsUpdated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "afterCooking": "After cooking",
+  "mealComplete": "Meal complete",
+  "whatsLeft": "What’s left?",
+  "saveHistoryHint": "None of these ingredients are tracked. Save the meal to your history.",
+  "portionHint": "Only change what you used. Tap Some to set the amount left.",
+  "saveMeal": "Save meal only",
+  "updateItems": "{count, plural, =1{Update 1 item} other{Update {count} items}}",
+  "@updateItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unchanged": "Unchanged",
+  "portionSome": "Some",
+  "usedAll": "Finished",
+  "finishedFood": "None left",
+  "quantityLeft": "{amount} left",
+  "@quantityLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }
