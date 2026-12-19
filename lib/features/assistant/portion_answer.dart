@@ -22,6 +22,8 @@ class PortionQuestion {
       'kcal',
       'calorias',
       'energia',
+      'سعرة حرارية',
+      'سعرات حرارية',
       'سعرة',
       'سعرات',
       'السعرات',
@@ -45,38 +47,66 @@ class PortionQuestion {
     Nutrient.fat: ['fat', 'grasa', 'grasas', 'دهون', 'الدهون'],
   };
   static final _request = RegExp(
-    r'^(?:(?:how many|how much|cuantas?|cuantos?|كم|قديش|شو|and|y|و) )?(' +
+    r'^(?:(?:how many|how much|cuantas?|cuantos?|(?:كم|قديش|شو)(?: في)?|and|y|و) )?(' +
         _fields.values.expand((v) => v).join('|') +
         r')(?: (?:in|for|en|de|hay en|في|ب))?(?: (.*))?$',
   );
+  static const _grams = r'([0-9]{1,4})\s*(?:grams?|gramos?|g|غرام|جرام|غ)';
   static final _weight = RegExp(
-    r'^([0-9]{1,4})\s*(?:grams?|gramos?|g|غرام|جرام|غ)(?: (?:of |de |من )?(.+))?$',
+    '^$_grams'
+    r'(?: (?:of |de |من )?(.+))?$',
+  );
+  static final _trailingWeight = RegExp(
+    r'^(.+?) '
+    '($_grams)'
+    r'$',
+  );
+  static final _measure = RegExp(
+    r'[0-9]\s*(?:grams?|gramos?|g|kg|غرام|جرام|غ|كغ|كيلو)(?: |$)',
   );
   static final _again = RegExp(r'^(?:what about|how about|and|y|طيب|وكمان|و) ');
   static final _raw = RegExp(r'^raw | (?:raw|crud[oa]s?|ني|نيء|نية|نيئة)$');
 
-  static PortionQuestion? parse(
+  static String _clean(String input) => input
+      .trim()
+      .replaceFirst(RegExp(r'^[¿]'), '')
+      .replaceFirst(RegExp(r'[?؟.]+$'), '')
+      .trim()
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAllMapped(
+        RegExp('[٠-٩۰-۹]'),
+        (m) => (m[0]!.codeUnitAt(0) % 16).toString(),
+      )
+      .replaceFirst(RegExp(r' بـ*(?=[0-9])'), ' ب ');
+
+  static String _fold(String cleaned) => kitchenSearchKey(cleaned).replaceFirst(
+    RegExp(
+      r'^و(?=البروتين|الدهون|الكربوهيدرات|السعرات|بروتين|دهون|كربوهيدرات|سعرات|[0-9])',
+    ),
+    'و ',
+  );
+  // Keep a malformed weighed lookup out of chat, even with a previous portion.
+  static String? measureHelp(
     String input,
     PortionQuestion? previous,
     String locale,
   ) {
-    final cleaned = input
-        .trim()
-        .replaceFirst(RegExp(r'^[¿]'), '')
-        .replaceFirst(RegExp(r'[?؟.]+$'), '')
-        .trim()
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .replaceAllMapped(
-          RegExp('[٠-٩]'),
-          (m) => (m[0]!.codeUnitAt(0) - 0x660).toString(),
-        );
-    final text = kitchenSearchKey(cleaned).replaceFirst(
-      RegExp(
-        r'^و(?=البروتين|الدهون|الكربوهيدرات|السعرات|بروتين|دهون|كربوهيدرات|سعرات|[0-9])',
-      ),
-      'و ',
-    );
-    final query = _request.firstMatch(text);
+    final text = _fold(_clean(input));
+    if (!_measure.hasMatch(text)) return null;
+    final followup =
+        previous != null &&
+        RegExp(r'^[+\-.,0-9]').hasMatch(text.replaceFirst(_again, ''));
+    if (!followup && !_request.hasMatch(text)) return null;
+    return lookupAppLocalizations(
+      Locale(_language(text, previous, locale)),
+    ).portionWeightHelp;
+  }
+
+  static String _language(
+    String text,
+    PortionQuestion? previous,
+    String locale,
+  ) {
     final language = RegExp('[ء-ي]').hasMatch(text)
         ? 'ar'
         : RegExp(
@@ -88,7 +118,19 @@ class PortionQuestion {
           ).hasMatch(text)
         ? 'en'
         : previous?.language ?? (['ar', 'es'].contains(locale) ? locale : 'en');
+    return language;
+  }
+
+  static PortionQuestion? parse(
+    String input,
+    PortionQuestion? previous,
+    String locale,
+  ) {
+    final cleaned = _clean(input);
+    final text = _fold(cleaned);
+    final query = _request.firstMatch(text);
     if (query == null && previous == null) return null;
+    final language = _language(text, previous, locale);
     final nutrient = query == null
         ? previous!.nutrient
         : _fields.entries
@@ -100,17 +142,26 @@ class PortionQuestion {
           ? null
           : PortionQuestion(previous.food, previous.grams, nutrient, language);
     }
-    final match = _weight.firstMatch(remainder);
-    if (match == null) return null;
-    final grams = int.parse(match[1]!);
+    final leading = _weight.firstMatch(remainder);
+    final trailing = leading == null && query != null
+        ? _trailingWeight.firstMatch(remainder)
+        : null;
+    if (leading == null && trailing == null) return null;
+    final grams = int.parse(leading != null ? leading[1]! : trailing![3]!);
     if (grams < 1 || grams > 5000) return null;
-    final name = match[2];
+    final name = leading != null ? leading[2] : trailing![1];
     if (name == null && previous == null) return null;
     if (query == null && name != null) return null;
     // Use folded words for matching but preserve accents in the displayed name.
     var food = previous?.food ?? '';
     if (name != null) {
       final words = cleaned.split(' ');
+      if (trailing != null) {
+        words.removeRange(
+          words.length - trailing[2]!.split(' ').length,
+          words.length,
+        );
+      }
       final start = words.length - name.split(' ').length;
       final raw = _raw.firstMatch(name);
       final first = start + (raw?.start == 0 ? 1 : 0);

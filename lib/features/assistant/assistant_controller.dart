@@ -93,11 +93,13 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     }
 
     // Honor the promise made by the composer even if connectivity changes.
-    if (localHelp != null) {
+    final guidance =
+        PortionQuestion.measureHelp(question, previous, language) ?? localHelp;
+    if (guidance != null) {
       state = [
         ...state,
         user,
-        ChatMessage(fromUser: false, text: localHelp, local: true),
+        ChatMessage(fromUser: false, text: guidance, local: true),
       ];
       return;
     }

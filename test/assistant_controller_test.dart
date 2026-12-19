@@ -452,6 +452,50 @@ void main() {
     expect(used(), 0);
   });
 
+  test('ingredient-first weights preserve names and support dialect', () async {
+    await setup();
+    await chat.send('Calories in raw apple 150 grams?');
+    expect(last().text, contains('78 kcal'));
+    await chat.send('¿Calorías en plátano crudo 100g?');
+    expect(last().text, contains('plátano'));
+    expect(last().text, contains('89 kcal'));
+    await chat.send('قديش في سعرات بـ١٥٠غ تفاح؟');
+    expect(last().text, contains('78 سعرة'));
+    await chat.send('كم سعرة حرارية في التفاح ۱۰۰ غ؟');
+    expect(last().text, contains('52 سعرة'));
+    await chat.send('والبروتين؟');
+    expect(last().text, contains('0.26 غ'));
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
+  test(
+    'bad weights cannot fall through to a paid answer or reuse a portion',
+    () async {
+      await setup();
+      for (final question in [
+        'Calories in apple 0 g',
+        'Calories in apple 5001g',
+        'Fat in -100g apple',
+        'Calories in 150g apple 20 g pear',
+        'And 0.5 kg?',
+        'طيب ١٫٥ غ؟',
+        'Calorías en manzana 0,25 kg',
+      ]) {
+        await chat.send('Calories in 100g apple');
+        await chat.send(question);
+        expect(last().local, isTrue, reason: question);
+        expect(last().text, isNot(contains('USDA')), reason: question);
+        expect(last().portion, isNull);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+      await chat.send('What can I cook with 200 g rice?');
+      expect(requests, hasLength(1));
+      expect(requests.single['history'], isEmpty);
+    },
+  );
+
   test('offline chat spends nothing', () async {
     await setup(online: false);
     await chat.send('Dinner?');

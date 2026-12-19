@@ -481,6 +481,7 @@
   "chatHint": "Pregunta sobre tu cocina…",
   "localFoodLabel": "Nutrición en el dispositivo",
   "localFoodExample": "Calorías en 150 g de manzana",
+  "portionWeightHelp": "Indica un ingrediente crudo y un peso entero entre 1 y 5000 g. Prueba con «Calorías en manzana 150 g».",
   "localFoodHelp": "Aquí puedo calcular las calorías, proteínas, grasas o carbohidratos de un solo ingrediente crudo. Incluye su peso en gramos, por ejemplo «Proteínas en 150 g de manzana».",
   "sendChat": "Enviar",
   "chatWelcome": "¿Qué tienes en mente?",

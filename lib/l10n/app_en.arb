@@ -953,6 +953,7 @@
   "chatHint": "Ask about your kitchen…",
   "localFoodLabel": "Nutrition on this device",
   "localFoodExample": "Calories in 150 g of apple",
+  "portionWeightHelp": "Use one raw ingredient and a whole weight from 1 to 5000 g. Try “Calories in apple 150 g”.",
   "localFoodHelp": "I can check calories, protein, carbs or fat for one raw ingredient here. Include its weight in grams, like “Protein in 150 g of apple”.",
   "sendChat": "Send",
   "chatWelcome": "What’s on your mind?",
