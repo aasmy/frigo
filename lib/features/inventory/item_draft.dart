@@ -52,6 +52,16 @@ class ItemDraft {
   }
 
   static double? amount(String input) {
+    final value = _number(input);
+    return value != null && value > 0 ? value : null;
+  }
+
+  static double? remaining(String input, double original) {
+    final value = _number(input);
+    return value != null && value <= original ? value : null;
+  }
+
+  static double? _number(String input) {
     final plain = input.trim().replaceAll(RegExp('[,٫]'), '.').replaceAllMapped(
       RegExp('[٠-٩۰-۹]'),
       (match) {
@@ -61,7 +71,7 @@ class ItemDraft {
     );
     if (!RegExp(r'^\d*\.?\d*$').hasMatch(plain)) return null;
     final value = double.tryParse(plain);
-    return value != null && value.isFinite && value > 0 ? value : null;
+    return value != null && value.isFinite ? value : null;
   }
 
   DateTime? estimate(DateTime now) {

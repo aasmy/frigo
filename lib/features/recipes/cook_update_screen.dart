@@ -14,6 +14,7 @@ import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/food_image.dart';
 import '../../shared/widgets/recipe_card.dart';
+import '../inventory/remaining_amount_button.dart';
 
 class CookUpdateScreen extends ConsumerStatefulWidget {
   const CookUpdateScreen({super.key, required this.recipe});
@@ -226,18 +227,10 @@ class _Portion extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Flexible(
-                child: Text(
-                  selected == 2
-                      ? context.strings.finishedFood
-                      : context.strings.quantityLeft(
-                          context.strings.quantityLabel(amount, item.unit),
-                        ),
-                  textAlign: TextAlign.end,
-                  style: text.labelMedium?.copyWith(
-                    color: selected == 0
-                        ? AppColors.textSecondary
-                        : AppColors.clay,
-                  ),
+                child: RemainingAmountButton(
+                  item: item,
+                  value: amount,
+                  onChanged: onChange,
                 ),
               ),
             ],
@@ -265,7 +258,9 @@ class _Portion extends StatelessWidget {
                         borderRadius: BorderRadius.circular(18),
                         clipBehavior: Clip.antiAlias,
                         child: InkWell(
-                          onTap: () => onChange(values[i]),
+                          onTap: () {
+                            if (i != selected) onChange(values[i]);
+                          },
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(minHeight: 46),
                             child: Center(

@@ -987,5 +987,13 @@
   "packageDate": "Date on package",
   "usePackageDate": "Use date on package",
   "useEstimate": "Use estimate",
-  "trackingLabelDate": "Using the date you entered. Follow the storage instructions on the package."
+  "trackingLabelDate": "Using the date you entered. Follow the storage instructions on the package.",
+  "remainingRange": "Enter a number from 0 to {amount}.",
+  "@remainingRange": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

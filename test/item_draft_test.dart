@@ -11,6 +11,20 @@ import 'package:pantry_ai/features/inventory/item_draft.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('remaining quantity allows finishing or keeping the whole batch', () {
+    expect(ItemDraft.remaining('3,75', 4), 3.75);
+    expect(ItemDraft.remaining('٣٫٧٥', 4), 3.75);
+    expect(ItemDraft.remaining('۰', 4), 0);
+    expect(ItemDraft.remaining('4', 4), 4);
+    expect(ItemDraft.amount('0'), isNull);
+  });
+
+  test('remaining quantity cannot increase stock or go negative', () {
+    for (final invalid in ['4.01', '-1', '٥', 'NaN', '', '.', '1,2,3']) {
+      expect(ItemDraft.remaining(invalid, 4), isNull);
+    }
+  });
+
   test(
     'mixed storage reminders count all items and preserve original names',
     () async {
