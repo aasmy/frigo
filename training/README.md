@@ -601,3 +601,13 @@ rows. Run the course audit again because fewer test targets are now familiar.
 ```
 python -B training/clarification_course.py HISTORY_COURSE VOCABULARY NEW_COURSE
 ```
+
+Check generation artifacts for adjacent repeated phrases up to sixteen
+tokens long. A loop needs three copies and at least six tokens. Also count
+truncation, empty output, question echoes and copies of earlier assistant
+messages. These flags can overlap. Legitimate requests to repeat a step
+can produce earlier replies. Review echoes before interpreting them.
+
+```
+python -B training/repetition.py HISTORY_COURSE BASELINE_REVIEW NEW_REPORT
+```
