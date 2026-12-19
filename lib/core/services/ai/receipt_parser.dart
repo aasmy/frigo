@@ -87,18 +87,12 @@ class ReceiptParser {
   static final RegExp _leadingParenQty = RegExp(r'^\s*\((\d{1,3})\)\s*');
   static final RegExp _leadingCode = RegExp(r'^\s*#?\d{3,}\s+');
   static final RegExp _trailingPrice = RegExp(r'(\d+[.,]\d{2})\s*$');
-  // A decimal weight can look like a price, including the first two
-  // digits of a three-place scale reading.
-  static final RegExp _price = RegExp(
-      r'\d+[.,]\d{2}(?!\d|\s*(?:kg|g|lbs?|oz|ml|l|gal|pt|qt)\b)',
-      caseSensitive: false);
+  static final _price = ReceiptTextTools.pricePattern;
   static final RegExp _weight =
       RegExp(r'(-?\d*\.?\d+)\s*(kg|lbs?|g)\b', caseSensitive: false);
   static final RegExp _netWeight =
       RegExp(r'(-?\d*\.?\d+)\s*(kg|lbs?|g)\s*net\b', caseSensitive: false);
-  static final RegExp _rate = RegExp(
-      r'@\s*\$?(\d+[.,]\d{2})(?!\d)(?:\s*/\s*(kg|g|lbs?|ea)\b)?',
-      caseSensitive: false);
+  static final _rate = ReceiptTextTools.ratePattern;
   static final RegExp _nAt = RegExp(r'(?<![\d.,])\(?(\d+)\)?\s*@');
 
   ReceiptParseResult parse(String rawOcr) {
@@ -401,7 +395,7 @@ class ReceiptParser {
     items[items.length - 1] = last.copyWith(
       quantity: qty ?? last.quantity,
       unit: unit ?? last.unit,
-      price: _priceOf(line) ?? last.price,
+      price: _priceOf(line, previous: last.price) ?? last.price,
     );
   }
 
@@ -547,7 +541,7 @@ class ReceiptParser {
   // ---------------------------------------------------------------------------
   static const _massUnits = {'g', 'kg', 'mL', 'L'};
 
-  double? _priceOf(String line) {
+  double? _priceOf(String line, {double? previous}) {
     // A printed total includes any store discounts. Only calculate a
     // missing total when both a quantity and its rate are available.
     final rate = _rate.firstMatch(line);
@@ -558,6 +552,9 @@ class ReceiptParser {
     if (rate == null) return null;
 
     final each = double.parse(rate[1]!.replaceAll(',', '.'));
+    // Some stores print the discounted total beside the item, then the
+    // calculation below it. A repeated unit price is not a separate total.
+    if (previous != null && previous != each) return previous;
     final basis = rate[2]?.toLowerCase();
     final count = _nAt.firstMatch(line);
     double units;

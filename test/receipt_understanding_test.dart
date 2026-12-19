@@ -47,6 +47,37 @@ void main() {
     expect(read.receipt.total, closeTo(6.15, 0.001));
   });
 
+  test('split totals beat rate math before and after a detail line', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'APPLES 3.00',
+      '3 @ 1.25',
+      'PEARS 1.25',
+      '3 @ 1.25',
+      'CHICKEN 0.50 kg @ 4.00/kg',
+      '1.75',
+      'CARROTS 0.50 KG',
+      '1.80',
+      'MANGO',
+      '3 @ 1.25',
+      '3.20',
+      'TOTAL 13.50',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.price), [3.00, 3.75, 1.75, 1.80, 3.20]);
+    expect(read.receipt.total, closeTo(13.50, 0.001));
+  });
+
+  test('an extra price never replaces a printed total', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'APPLES 3 @ 1.25 3.00',
+      '4.00',
+      'TOTAL 3.00',
+    ].join('\n'));
+    expect(read.receipt.items.single.price, 3.00);
+  });
+
   test('payment terms only skip payment lines', () async {
     final read = await ai.parseReceipt(ocrText: [
       'GROCERY',

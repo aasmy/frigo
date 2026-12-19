@@ -170,10 +170,19 @@ class QuantityGuess {
 }
 
 final _numericToken = RegExp(r'(?<![A-Za-z])[\$OolIiSB\d][\dOolIiSB.,]{2,}(?![A-Za-z])');
-final _bareaPrice = RegExp(r'^\$?\d{1,4}[.,]\d{2}$');
+final _barePrice = RegExp(r'^\$?\d{1,4}[.,]\d{2}$');
 
 class ReceiptTextTools {
   const ReceiptTextTools._();
+
+  // A decimal weight can look like a price, including the first two
+  // digits of a three-place scale reading.
+  static final RegExp pricePattern = RegExp(
+      r'\d+[.,]\d{2}(?!\d|\s*(?:kg|g|lbs?|oz|ml|l|gal|pt|qt)\b)',
+      caseSensitive: false);
+  static final RegExp ratePattern = RegExp(
+      r'@\s*\$?(\d+[.,]\d{2})(?!\d)(?:\s*/\s*(kg|g|lbs?|ea)\b)?',
+      caseSensitive: false);
 
   /// Clean a raw OCR dump before line parsing: normalise whitespace, fix the
   /// classic digit/letter confusions *inside number-looking tokens only*, drop
@@ -197,10 +206,11 @@ class ReceiptTextTools {
     // Then re-join a lone price line onto the previous product line.
     final joined = <String>[];
     for (final line in lines) {
-      if (_bareaPrice.hasMatch(line) &&
+      if (_barePrice.hasMatch(line) &&
           joined.isNotEmpty &&
-          RegExp(r'[A-Za-z]{3,}|[ء-ي]').hasMatch(joined.last) &&
-          !_priceLike.hasMatch(joined.last)) {
+          (RegExp(r'[A-Za-z]{3,}|[ء-ي]').hasMatch(joined.last) ||
+              ratePattern.hasMatch(joined.last)) &&
+          !pricePattern.hasMatch(joined.last.replaceAll(ratePattern, ' '))) {
         joined[joined.length - 1] = '${joined.last}  $line';
       } else {
         joined.add(line);
