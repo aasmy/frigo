@@ -227,10 +227,6 @@ class MockAiService implements AiService {
           .where((i) => (i.expiresInDays ?? 999) <= 2)
           .map((i) => i.name),
     ]);
-    final excluded = excludedIngredients
-        .map(ingredientKey)
-        .where((e) => e.isNotEmpty)
-        .toList();
     final avoid = avoidTitles.map((e) => e.toLowerCase()).toSet();
 
     final scored = <_ScoredRecipe>[];
@@ -238,8 +234,9 @@ class MockAiService implements AiService {
       if (diet != DietPreference.none && !t.diets.contains(diet)) continue;
       if (maxMinutes != null && t.minutes > maxMinutes) continue;
       if (avoid.contains(t.title.toLowerCase())) continue;
-      if (t.allIngredients.any(
-        (ing) => excluded.any((ex) => ing.contains(ex) || ex.contains(ing)),
+      if (containsExcludedIngredient(
+        t.allIngredients.join(' '),
+        excludedIngredients,
       )) {
         continue;
       }

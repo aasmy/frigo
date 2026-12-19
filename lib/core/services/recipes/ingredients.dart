@@ -3,6 +3,42 @@ import '../../utils/search_key.dart';
 // Each phrase refers to one ingredient. Keep the grocery's own name for
 // display, shopping and image lookups.
 const _names = <String, List<String>>{
+  'olives': ['olive', 'aceituna', 'aceitunas', 'زيتون', 'الزيتون'],
+  'mushrooms': [
+    'mushroom',
+    'champiñón',
+    'champiñones',
+    'setas',
+    'hongos',
+    'فطر',
+    'الفطر',
+    'مشروم',
+  ],
+  'peanut': [
+    'peanuts',
+    'cacahuete',
+    'cacahuetes',
+    'maní',
+    'cacahuate',
+    'cacahuates',
+    'فول سوداني',
+    'الفول السوداني',
+  ],
+  'almond': ['almonds', 'almendra', 'almendras', 'لوز', 'اللوز'],
+  'soy': ['soja', 'soya', 'صويا', 'الصويا'],
+  'sesame': ['sésamo', 'ajonjolí', 'سمسم', 'السمسم'],
+  'shrimp': [
+    'prawn',
+    'prawns',
+    'gambas',
+    'camarones',
+    'camarón',
+    'جمبري',
+    'روبيان',
+  ],
+  'wheat': ['trigo', 'قمح', 'القمح'],
+  'fish': ['pescado', 'سمك', 'السمك'],
+  'walnut': ['walnuts', 'nuez', 'nueces', 'جوز', 'الجوز'],
   'chicken breast': [
     'pechuga de pollo',
     'صدر دجاج',
@@ -186,3 +222,30 @@ Iterable<String> suppliedIngredients(String grocery) sync* {
 
 Set<String> recipeStock(Iterable<String> groceries) =>
     groceries.expand(suppliedIngredients).toSet();
+
+final _separator = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
+
+/// Check the original wording as well as the names used by the recipe book.
+/// Match translated phrases at word boundaries so Spanish sal skips salmon.
+bool containsExcludedIngredient(String text, Iterable<String> exclude) {
+  if (exclude.isEmpty) return false;
+  final folded = kitchenSearchKey(text);
+  final words = ' ${folded.replaceAll(_separator, ' ')} ';
+  for (final entry in exclude) {
+    final term = kitchenSearchKey(entry);
+    if (term.isEmpty) continue;
+    final key = ingredientKey(term);
+    final variants = _names[key];
+    if (variants == null) {
+      if (folded.contains(term)) return true;
+      continue;
+    }
+    if (folded.contains(key)) return true;
+    if (variants.any(
+      (variant) => words.contains(' ${kitchenSearchKey(variant)} '),
+    )) {
+      return true;
+    }
+  }
+  return false;
+}

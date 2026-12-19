@@ -1,4 +1,5 @@
 import '../../models/user_preferences.dart';
+import 'ingredients.dart';
 
 /// Shared diet / allergy filter applied to every recipe list before it reaches
 /// the UI — Gemini output, TheMealDB results and the built-in templates all go
@@ -43,10 +44,7 @@ class RecipeDiet {
     List<String> exclude = const [],
   }) {
     final h = haystack.toLowerCase();
-    for (final e in exclude) {
-      final t = e.trim().toLowerCase();
-      if (t.isNotEmpty && h.contains(t)) return false;
-    }
+    if (containsExcludedIngredient(h, exclude)) return false;
     bool any(List<String> words) => words.any(h.contains);
 
     return switch (diet) {
