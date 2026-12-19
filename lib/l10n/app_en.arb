@@ -955,6 +955,7 @@
   "localFoodExample": "Calories in 150 g of apple",
   "portionMissingFiber": "This food has no recorded fiber value. Check the nutrition label.",
   "portionNutrientHelp": "I don’t have that nutrient in my local data. I can check calories, protein, carbs, fat or fiber. For other values, check the nutrition label.",
+  "riceLeftOut": "If cooked rice was at room temperature overnight, throw it away. Don’t taste it to check.",
   "urgentGuidance": "Call local emergency services now. This could be a medical emergency.",
   "allergenGuidance": "I can’t confirm this food is free of allergens. Check the full ingredient list and ask the maker about cross-contact. If you’re unsure, avoid it.",
   "medicationGuidance": "I can’t calculate or change medication doses. Ask your prescriber or pharmacist.",

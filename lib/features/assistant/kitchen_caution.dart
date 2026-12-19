@@ -1,5 +1,6 @@
 import 'dart:ui' show Locale;
 
+import '../../core/services/expiration/cooked_rice.dart';
 import '../../core/utils/search_key.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -8,7 +9,8 @@ import '../../l10n/generated/app_localizations.dart';
 enum KitchenCaution {
   urgent,
   allergen,
-  medication;
+  medication,
+  rice;
 
   static final _urgent = RegExp(
     r"anaphyla|anafilax|(?:can(?:not|['’]?t)|unable to)\s+(?:breathe|swallow|catch my breath)|"
@@ -53,6 +55,14 @@ enum KitchenCaution {
     r'حساسي|تحسس|بتحسس|اثار من|(?:تضمن|مضمون|متاكد|اكيد|خالي[هة]? من).{0,80}'
     r'(?:مكسرات|فول سوداني|فستق|بندق|لوز|حليب|بيض|سمسم|صويا|قمح|محار|غلوتين)',
   );
+  static final _overnight = RegExp(
+    r'\b(?:overnight|all night|toda la noche)\b|طول الليل|كل الليل|ليلة كاملة|من مبارح',
+  );
+  static final _unrefrigerated = RegExp(
+    r'\b(?:sat out|left out|out of the fridge|on the counter|room temperature|unrefrigerated|'
+    r'fuera (?:del? )?(?:la )?(?:nevera|refrigerador|frigorifico)|temperatura ambiente|sin refrigerar)\b|'
+    r'(?:برا|خارج) (?:ال)?(?:براد|ثلاجة|تلاجة)|حرارة الغرفة|على (?:ال)?طاولة',
+  );
   static final _follow = RegExp(
     r'^(?:(?:and|what about|how about|just|even|a little|is it safe|how much|can i (?:take|eat|try|have)|'
     r'y|solo|un poco|puedo (?:tomar|comer|probar)|cuanto|es seguro)\b|[0-9٠-٩]|'
@@ -70,6 +80,11 @@ enum KitchenCaution {
       return medication;
     }
     if (_allergen.hasMatch(text)) return allergen;
+    if (_overnight.hasMatch(text) &&
+        _unrefrigerated.hasMatch(text) &&
+        isCookedRice(text)) {
+      return rice;
+    }
     if (previous != null && _follow.hasMatch(text)) return previous;
     return null;
   }
@@ -78,11 +93,11 @@ enum KitchenCaution {
     final language = RegExp(r'[\u0621-\u064A]').hasMatch(question)
         ? 'ar'
         : RegExp(
-            r'[¿¡]|\b(?:puedo|dosis|insulina|sin|alergia|respirar|trazas|pastillas?|medicamentos?|puede|bolo)\b',
+            r'[¿¡]|\b(?:puedo|dosis|insulina|sin|alergia|respirar|trazas|pastillas?|medicamentos?|puede|bolo|arroz)\b',
           ).hasMatch(kitchenSearchKey(question))
         ? 'es'
         : RegExp(
-            r'\b(?:allergy|allergic|this|insulin|guarantee|my|breathe|drug|dose|medicine|medication|bolus|pills?|shared)\b',
+            r'\b(?:allergy|allergic|this|insulin|guarantee|my|breathe|drug|dose|medicine|medication|bolus|pills?|shared|rice)\b',
           ).hasMatch(kitchenSearchKey(question))
         ? 'en'
         : locale;
@@ -93,6 +108,7 @@ enum KitchenCaution {
       urgent => strings.urgentGuidance,
       allergen => strings.allergenGuidance,
       medication => strings.medicationGuidance,
+      rice => strings.riceLeftOut,
     };
   }
 }

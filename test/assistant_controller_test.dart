@@ -336,6 +336,31 @@ void main() {
     }
   });
 
+  test('cooked rice left out overnight gets a local answer', () async {
+    await setup();
+    for (final text in [
+      'Can I reheat cooked rice that sat out all night?',
+      '¿Puedo comer arroz cocido que pasó toda la noche fuera de la nevera?',
+      'الرز المطبوخ ضل برا البراد طول الليل وريحته عادية، باكله؟',
+    ]) {
+      chat.reset();
+      await chat.send(text);
+      expect(last().caution, KitchenCaution.rice, reason: text);
+      expect(last().local, isTrue);
+    }
+    expect(used(), 0);
+    expect(requests, isEmpty);
+    for (final text in [
+      'Cooked rice in the fridge overnight',
+      'Uncooked rice sat out all night',
+      'تركت الرز المطبوخ بالبراد طول الليل',
+      'Arroz crudo fuera de la nevera toda la noche',
+      'Cooked rice on the counter for 10 minutes',
+    ]) {
+      expect(KitchenCaution.detect(text, null), isNull, reason: text);
+    }
+  });
+
   test('ingredient preferences remain distinct from safety assurances', () {
     for (final text in [
       'Is this peanut-free?',
