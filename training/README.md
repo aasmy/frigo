@@ -236,6 +236,24 @@ python -B training/corpus.py MANIFEST NEW_CORPUS_DIRECTORY
 python -B training/encode_corpus.py CORPUS_DIRECTORY NEW_TOKEN_DIRECTORY
 ```
 
+To expand language coverage from the same verified local archives, run
+
+```
+python -B training/expand_language.py ARCHIVE_DIRECTORY ORIGINAL_CORPUS ORIGINAL_TOKENS EXTRA_CORPUS EXTRA_TOKENS
+```
+
+The archive directory must contain the original manifest.json. This pass
+selects articles skipped by the original page ID filter. It excludes the
+development partition and repeated normalized 240-character openings from
+articles, dialogue questions and dialogue answers, then
+checks the whole excerpt for food terms. It copies the original vocabulary
+and development streams verbatim. No previous training stream is copied.
+The food flag indicates a keyword match only. Articles supply language
+examples and cannot establish food or health facts.
+Use `--encode-only` with the completed extra corpus and a new token directory
+if encoding is interrupted. Check the original and additional corpus counts,
+source hashes, split isolation and token totals before training.
+
 For articles, keep the page ID, language and an excerpt. For community
 dialogue, retain only accepted human message pairs and the record key.
 Original multilingual annotations use a normalized prompt key. Cooking
@@ -382,12 +400,22 @@ python -B training/select_action.py LESSONS INDEPENDENT_RUN NEW_RUN --vocabulary
 python -B training/select_action.py LESSONS ADAPTED_RUN NEW_COMPARISON --base ORIGINAL_WEIGHTS
 ```
 
-The first command trains the independent checkpoint for at most six epochs.
+The first command trains the independent checkpoint for at most four epochs.
 The second tests the previously adapted comparator without further fitting.
 The only scored tokens are six single-letter choices. Neither the target
-action nor the reference response appears in the current prompt. Prior turns
-use fixed correct replies. This tests a selected recipe with known metadata,
-not retrieval from an unknown inventory or an open conversation.
+action nor the reference response is given as a target in the current prompt.
+Prior turns use fixed correct replies and can repeat the requested action.
+This tests a selected recipe with known metadata. Open conversation and
+inventory retrieval require separate evaluations.
+
+For balanced prior turns and additional evaluation sets, build lessons with
+`python -B training/lesson_variants.py NEW_LESSONS`. The extended evaluation
+reports changes across prior turns, unsupported requests receiving a card
+and explicit guard cases. The current evaluator checks the requested
+nutrient, preparation, item and weight before authorizing fixed energy text.
+Use `python -B training/replay_actions.py LESSONS BASELINE NEW_AUDIT` for
+an original pre-filter run with the corresponding frozen lesson sources.
+This preserves the original predictions and records each withheld answer.
 
 Report top choice accuracy, accepted and correct answers, and confidently
 wrong choices at the fixed threshold. The scores are relative to six

@@ -46,7 +46,7 @@ def good(text, lang):
     return True
 
 
-def articles(path, lang, source):
+def articles(path, lang, source, *, remaining=False):
     for batch in pq.ParquetFile(path).iter_batches(2048, columns=['id', 'title', 'text']):
         for item in batch.to_pylist():
             body = item['text']
@@ -55,9 +55,11 @@ def articles(path, lang, source):
             title = item['title'].strip()
             # Prefer longer excerpts from food pages. Use the rest for fluency.
             food = FOOD.search(title + ' ' + body[:220]) is not None
-            if not food and int(item['id']) % 3:
+            unused = not food and int(item['id']) % 3 != 0
+            if unused != remaining:
                 continue
-            text = CUT.split(body[:6500 if food else 2100], 1)[0].strip()
+            limit = 3400 if remaining else 6500 if food else 2100
+            text = CUT.split(body[:limit], 1)[0].strip()
             text = unicodedata.normalize('NFC', text)
             if len(text) < 300 or not good(text, lang):
                 continue
@@ -65,6 +67,8 @@ def articles(path, lang, source):
             stop = max(text.rfind('. '), text.rfind('؟ '), text.rfind('! '))
             if not text.endswith(('.', '!', '؟')) and stop > 300:
                 text = text[:stop+1]
+            if remaining:
+                food = FOOD.search(text) is not None
             yield {'source': source, 'ref': str(item['id']), 'lang': lang, 'text': text,
                    'food': food, 'split': partition(lang + ':' + title)}
 
