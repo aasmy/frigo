@@ -148,6 +148,51 @@ void main() {
     }
   });
 
+  test(
+    'fresh eggplant and kale have matching produce estimates on both paths',
+    () async {
+      final start = DateTime(2026, 12, 19);
+      final service = MockAiService(latency: Duration.zero);
+      for (final (days, names) in [
+        (
+          3,
+          ['Eggplant', 'Eggplants', 'Fresh aubergine', 'Berenjena', 'باذنجان'],
+        ),
+        (4, ['Kale', 'Baby kale', 'Col rizada', 'كرنب أجعد']),
+      ]) {
+        for (final name in names) {
+          final draft = ItemDraft(null)..rename(name);
+          expect(draft.category, FoodCategory.produce, reason: name);
+          expect(draft.storage, StorageLocation.fridge, reason: name);
+          expect(
+            draft.estimate(start),
+            DateTime(2026, 12, 19 + days),
+            reason: name,
+          );
+          final scan = await service.estimateShelfLife(
+            productName: name,
+            category: draft.category,
+            purchaseDate: start,
+            storage: draft.storage,
+          );
+          expect(scan.estimatedDays, days, reason: name);
+        }
+      }
+    },
+  );
+  test('egg estimates stay with eggs and sale labels do not become kale', () {
+    final date = DateTime(2026, 12, 1);
+    for (final name in ['Large eggs', 'Egg', 'بيض', 'Huevos']) {
+      expect(
+        (ItemDraft(null)..rename(name)).estimate(date),
+        DateTime(2026, 12, 29),
+      );
+    }
+    expect(
+      (ItemDraft(null)..rename('Sale')).category,
+      isNot(FoodCategory.produce),
+    );
+  });
   test('a new refrigerated milk entry has the same date as a scan', () async {
     final service = MockAiService(latency: Duration.zero);
     final date = DateTime(2026, 12, 27, 18);

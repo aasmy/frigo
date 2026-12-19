@@ -112,6 +112,8 @@ extension InventoryLabels on AppLocalizations {
     'cheese' => foodCheese,
     'milk' => foodMilk,
     'eggs' => foodEggs,
+    'eggplant' => foodEggplant,
+    'kale' => foodKale,
     'spinach' => foodSpinach,
     'tomatoes' => foodTomatoes,
     'butter' => foodButter,

@@ -37,7 +37,16 @@ class ExpirationEstimator {
       FoodCategory.other => 14,
     };
 
-    if (n.contains('egg')) days = 28;
+    final tokens = n.split(RegExp(r'[^a-z]+'));
+    if (tokens.any(
+      const {'eggplant', 'eggplants', 'aubergine', 'aubergines'}.contains,
+    )) {
+      days = FoodKnowledgeBase.eggplantDays;
+    } else if (tokens.contains('kale')) {
+      days = FoodKnowledgeBase.kaleDays;
+    } else if (suppliedIngredients(n).contains('eggs')) {
+      days = 28;
+    }
     if (suppliedIngredients(n).contains('milk')) {
       final cold = storage == StorageLocation.fridge;
       return ShelfLifeEstimate(

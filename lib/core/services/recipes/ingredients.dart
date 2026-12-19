@@ -3,6 +3,16 @@ import '../../utils/search_key.dart';
 // Each phrase refers to one ingredient. Keep the grocery's own name for
 // display, shopping and image lookups.
 const _plainNames = <String, List<String>>{
+  'eggplant': [
+    'eggplants',
+    'aubergine',
+    'aubergines',
+    'berenjena',
+    'berenjenas',
+    'باذنجان',
+    'الباذنجان',
+  ],
+  'kale': ['col rizada', 'كرنب أجعد', 'الكرنب الأجعد', 'كيل'],
   'olives': ['olive', 'aceituna', 'aceitunas', 'زيتون', 'الزيتون'],
   'mushrooms': [
     'mushroom',

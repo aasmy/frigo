@@ -502,5 +502,7 @@
   "usePackageDate": "استخدم تاريخ العبوة",
   "useEstimate": "استخدم التقدير",
   "trackingLabelDate": "نعتمد التاريخ الذي أدخلته. اتبع تعليمات التخزين على العبوة.",
-  "remainingRange": "أدخل رقمًا من ٠ إلى {amount}."
+  "remainingRange": "أدخل رقمًا من ٠ إلى {amount}.",
+  "foodEggplant": "باذنجان",
+  "foodKale": "كرنب أجعد"
 }

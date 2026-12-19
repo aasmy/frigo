@@ -995,5 +995,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "foodEggplant": "Eggplant",
+  "foodKale": "Kale"
 }

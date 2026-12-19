@@ -40,6 +40,12 @@ class FoodKnowledgeBase {
   // https://food.unl.edu/free-resource/food-storage/
   static const refrigeratedMilkDays = 7;
 
+  // Refrigerated produce estimates, in days.
+  // https://publications.mgcafe.uky.edu/sites/publications.ca.uky.edu/files/fcs3595-recommended-food-storage-times.pdf
+  static const eggplantDays = 3;
+  // https://content.ces.ncsu.edu/kale
+  static const kaleDays = 4;
+
   static FoodMatch? recognise(List<String> expandedTokens) {
     if (expandedTokens.isEmpty) return null;
     final tokens = expandedTokens.toSet();
@@ -53,8 +59,10 @@ class FoodKnowledgeBase {
       int phraseLen = 0;
       for (final kw in entry.keywords) {
         final parts = kw.split(' ');
-        final hits =
-            parts.where((p) => ReceiptTextTools.fuzzyContains(tokens, p)).length;
+        // "Sale" on a receipt is one letter away from "kale".
+        final hits = parts.where((p) => p == 'kale'
+            ? tokens.contains(p)
+            : ReceiptTextTools.fuzzyContains(tokens, p)).length;
         if (hits == parts.length) {
           score += 3.0 * parts.length;
           phraseLen = max(phraseLen, parts.length);
@@ -83,6 +91,7 @@ class FoodKnowledgeBase {
         'salmon', 'fish', 'shrimp', 'ham', 'meat', 'lamb'])) {
       return FoodCategory.meat;
     }
+    if (has(['eggplant', 'aubergine'])) return FoodCategory.produce;
     if (has(['milk', 'cheese', 'yogurt', 'cream', 'butter', 'egg', 'margarine'])) {
       return FoodCategory.dairy;
     }
@@ -172,6 +181,10 @@ class FoodKnowledgeBase {
         ['heavy cream', 'whipping cream']),
 
     // ---- Produce ----
+    FoodEntry('Eggplant', FoodCategory.produce, 'piece', StorageLocation.fridge,
+        eggplantDays, ['eggplant', 'aubergine']),
+    FoodEntry('Kale', FoodCategory.produce, 'bunch', StorageLocation.fridge,
+        kaleDays, ['kale']),
     FoodEntry('Bananas', FoodCategory.produce, 'bunch', StorageLocation.counter, 6,
         ['banana']),
     FoodEntry('Apples', FoodCategory.produce, 'piece', StorageLocation.fridge, 21,
