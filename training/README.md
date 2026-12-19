@@ -766,3 +766,20 @@ python -B training/fiber.py SR_LEGACY_ZIP
 Join nutrient 1079 in grams per 100 g by exact food ID. Keep the separate
 asset so existing instruction datasets still reference the same four
 original values. Omit absent measurements and preserve reported zeroes.
+
+Check preference revisions, inventory changes and missing quantities on a
+completed independent candidate. Include the actual instruction training
+course and any other courses to exclude. Keep these fictional questions
+out of training.
+
+```
+python -B training/revision_check.py RUN VOCAB NEW_DIRECTORY --course COURSE [COURSE ...]
+```
+
+Each pair changes just one earlier user turn. The last question and the
+rest of the conversation stay identical. Count strict matches only for
+completed answers after case, digit, diacritic and outer punctuation
+normalization. A pair needs two correct responses. Report invariant replies
+and digits in answers to missing quantities separately. Inspect the raw
+outputs for equivalent wording and unsupported details. This small
+controlled exercise cannot measure general conversation quality.
