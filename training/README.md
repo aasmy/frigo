@@ -663,3 +663,14 @@ Review it before drawing conclusions. Loop flags can overlap all outcomes.
 ```
 python -B training/list_review.py CHECKS INDEPENDENT_RUN VOCABULARY NEW_REVIEW
 ```
+
+Build a separate focused comparison from the clarification course. Remove
+free-form cookbook lists, encyclopedia leads and unreviewed public replies
+from the fitting split only. This reduces target diversity and changes the
+training budget per epoch. Compare with the original under explicit budgets
+and retain the untouched evaluation splits. Unknown source and topic pairs
+stop the build.
+
+```
+python -B training/focused_course.py CLARIFICATION_COURSE VOCABULARY NEW_COURSE
+```
