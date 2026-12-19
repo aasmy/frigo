@@ -112,6 +112,7 @@ void main() {
     await setup(picker: (_) async => throw StateError('unavailable'));
     await scan.start(ScanSource.camera);
     expect(state(), isA<ScanError>());
+    expect((state() as ScanError).issue, ScanIssue.camera);
     expect(reports.single.outcome, ScanOutcome.pickerError);
     expect(ocr.paths, isEmpty);
     expect(used(), 0);
@@ -164,6 +165,7 @@ void main() {
     await scan.start(ScanSource.gallery);
     expect(state(), isA<ScanError>());
     expect(used(), 0);
+    expect((state() as ScanError).issue, ScanIssue.photo);
     ocr.fail = false;
     await scan.retry();
     expect((state() as ScanReview).hosted, isTrue);

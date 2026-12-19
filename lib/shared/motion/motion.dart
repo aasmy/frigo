@@ -208,6 +208,7 @@ class AnimatedCounter extends StatelessWidget {
     this.value, {
     this.style,
     this.suffix = '',
+    this.format,
     this.duration = const Duration(milliseconds: 650),
     super.key,
   });
@@ -215,16 +216,19 @@ class AnimatedCounter extends StatelessWidget {
   final int value;
   final TextStyle? style;
   final String suffix;
+  final String Function(int)? format;
+
+  String _label(int count) => format?.call(count) ?? '$count$suffix';
   final Duration duration;
 
   @override
   Widget build(BuildContext context) {
-    if (reduceMotion(context)) return Text('$value$suffix', style: style);
+    if (reduceMotion(context)) return Text(_label(value), style: style);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value.toDouble()),
       duration: duration,
       curve: AppMotion.enter,
-      builder: (context, v, _) => Text('${v.round()}$suffix', style: style),
+      builder: (context, v, _) => Text(_label(v.round()), style: style),
     );
   }
 }

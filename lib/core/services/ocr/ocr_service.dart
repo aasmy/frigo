@@ -9,7 +9,8 @@ class OcrResult {
 }
 
 class OcrException implements Exception {
-  const OcrException(this.message);
+  const OcrException(this.message, {this.requiresPhone = false});
+  final bool requiresPhone;
   final String message;
   @override
   String toString() => 'OcrException: $message';

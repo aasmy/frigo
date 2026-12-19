@@ -40,10 +40,19 @@ class ScanIdle extends ScanState {
   const ScanIdle();
 }
 
+enum ScanStep {
+  opening(.15),
+  reading(.4),
+  finding(.7),
+  saving(.9);
+
+  const ScanStep(this.progress);
+  final double progress;
+}
+
 class ScanProcessing extends ScanState {
-  const ScanProcessing({required this.message, required this.progress});
-  final String message;
-  final double progress; // 0..1
+  const ScanProcessing(this.step);
+  final ScanStep step;
 }
 
 class ScanReview extends ScanState {
@@ -71,9 +80,11 @@ class ScanQuotaExhausted extends ScanState {
   const ScanQuotaExhausted();
 }
 
+enum ScanIssue { camera, gallery, unreadable, noFood, photo, phoneOnly, failed }
+
 class ScanError extends ScanState {
-  const ScanError({required this.message, this.canRetry = true});
-  final String message;
+  const ScanError(this.issue, {this.canRetry = true});
+  final ScanIssue issue;
   final bool canRetry;
 }
 
@@ -144,7 +155,7 @@ class ScanController extends Notifier<ScanState> {
     }
 
     final generation = ++_generation;
-    state = const ScanProcessing(message: 'Opening receipt…', progress: 0.15);
+    state = const ScanProcessing(ScanStep.opening);
     if (!demo && _path == null) {
       try {
         final picked = await ref.read(receiptPickerProvider)(source);
@@ -159,29 +170,25 @@ class ScanController extends Notifier<ScanState> {
         if (generation != _generation) return;
         _report(ScanOutcome.pickerError);
         state = ScanError(
-          message: source == ScanSource.camera
-              ? "Couldn't open the camera. Check camera access or choose a photo."
-              : "Couldn't open your photo library. Check photo access and try again.",
+          source == ScanSource.camera ? ScanIssue.camera : ScanIssue.gallery,
         );
         return;
       }
     }
 
     try {
-      state = const ScanProcessing(message: 'Reading items…', progress: 0.4);
+      state = const ScanProcessing(ScanStep.reading);
       final ocr = await ref
           .read(ocrServiceProvider)
           .extractText(imagePath: _path);
       if (generation != _generation) return;
       if (!ocr.looksUsable && client?.supportsVision != true) {
         _report(ScanOutcome.unreadable);
-        state = const ScanError(
-          message: "We couldn't read enough of this receipt.",
-        );
+        state = const ScanError(ScanIssue.unreadable);
         return;
       }
 
-      state = const ScanProcessing(message: 'Finding food…', progress: 0.7);
+      state = const ScanProcessing(ScanStep.finding);
       final ai = ref.read(client == null ? localAiProvider : aiServiceProvider);
       final read = await ai.parseReceipt(
         ocrText: ocr.rawText,
@@ -199,18 +206,21 @@ class ScanController extends Notifier<ScanState> {
     } on OcrException catch (e) {
       if (generation != _generation) return;
       _report(ScanOutcome.readError);
-      state = ScanError(message: e.message);
+      state = ScanError(
+        e.requiresPhone ? ScanIssue.phoneOnly : ScanIssue.photo,
+      );
     } on AiException catch (e) {
       if (generation == _generation) {
         _report(ScanOutcome.readError);
-        state = ScanError(message: e.message, canRetry: e.recoverable);
+        state = ScanError(
+          e is NoGroceriesException ? ScanIssue.noFood : ScanIssue.unreadable,
+          canRetry: e.recoverable,
+        );
       }
     } catch (_) {
       if (generation != _generation) return;
       _report(ScanOutcome.readError);
-      state = const ScanError(
-        message: "Couldn't read this receipt. Try a clearer photo.",
-      );
+      state = const ScanError(ScanIssue.failed);
     }
   }
 
@@ -245,10 +255,7 @@ class ScanController extends Notifier<ScanState> {
     final draft = s.draft;
     if (!draft.items.any((row) => row.isFood && row.included)) return;
 
-    state = const ScanProcessing(
-      message: 'Adding to your kitchen…',
-      progress: 0.9,
-    );
+    state = const ScanProcessing(ScanStep.saving);
 
     final generation = _generation;
     final receipts = ref.read(receiptsProvider.notifier);

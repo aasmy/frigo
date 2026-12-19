@@ -7,7 +7,7 @@ import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/utils/formatting.dart';
+import '../../l10n/strings.dart';
 import '../../shared/widgets/loading_receipt_state.dart';
 import '../../core/repositories/entitlement_repository.dart';
 import '../paywall/paywall_screen.dart';
@@ -69,7 +69,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           _ => AppColors.background,
         },
         leading: IconButton(
-          tooltip: 'Close',
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           icon: const Icon(CupertinoIcons.xmark),
           onPressed: () {
             controller.reset();
@@ -81,9 +81,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           },
         ),
         title: Text(switch (state) {
-          ScanReview() => 'CHECK YOUR RECEIPT',
-          ScanComplete() => 'RECEIPT SAVED',
-          _ => 'RECEIPT SCAN',
+          ScanReview() => context.strings.checkReceipt,
+          ScanComplete() => context.strings.receiptSaved,
+          _ => context.strings.receiptScan,
         }, style: AppTypography.caption),
       ),
       body: SafeArea(
@@ -109,11 +109,26 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 onGallery: () => controller.start(ScanSource.gallery),
                 onDemo: () => controller.start(ScanSource.demo),
               ),
-              ScanProcessing(:final message, :final progress) =>
-                LoadingReceiptState(message: message, progress: progress),
+              ScanProcessing(:final step) => LoadingReceiptState(
+                message: switch (step) {
+                  ScanStep.opening => context.strings.openingReceipt,
+                  ScanStep.reading => context.strings.readingItems,
+                  ScanStep.finding => context.strings.findingFood,
+                  ScanStep.saving => context.strings.addingToKitchen,
+                },
+                progress: step.progress,
+              ),
               ScanReview() => const ReceiptConfirmationScreen(),
-              ScanError(:final message, :final canRetry) => _ErrorView(
-                message: message,
+              ScanError(:final issue, :final canRetry) => _ErrorView(
+                message: switch (issue) {
+                  ScanIssue.camera => context.strings.cameraError,
+                  ScanIssue.gallery => context.strings.galleryError,
+                  ScanIssue.unreadable => context.strings.tooLittleText,
+                  ScanIssue.noFood => context.strings.noGroceries,
+                  ScanIssue.photo => context.strings.openPhotoError,
+                  ScanIssue.phoneOnly => context.strings.receiptPhoneOnly,
+                  ScanIssue.failed => context.strings.readFailure,
+                },
                 canRetry: canRetry,
                 onRetry: controller.retry,
                 onAnother: controller.reset,
@@ -169,10 +184,13 @@ class _IdleView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Scan a receipt', style: AppTypography.display(39)),
+            Text(
+              context.strings.scanAReceipt,
+              style: AppTypography.display(39),
+            ),
             const SizedBox(height: 12),
             Text(
-              'Lay it flat in good light and fit the whole receipt in the photo. You can edit the items before saving.',
+              context.strings.scanInstructions,
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             const SizedBox(height: 26),
@@ -180,18 +198,18 @@ class _IdleView extends StatelessWidget {
               style: FilledButton.styleFrom(backgroundColor: AppColors.clay),
               onPressed: onCamera,
               icon: const Icon(CupertinoIcons.camera),
-              label: const Text('Take photo'),
+              label: Text(context.strings.takePhoto),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: onGallery,
               icon: const Icon(CupertinoIcons.photo),
-              label: const Text('Choose from library'),
+              label: Text(context.strings.choosePhoto),
             ),
             const SizedBox(height: 8),
             TextButton(
               onPressed: onDemo,
-              child: const Text('Try a sample receipt'),
+              child: Text(context.strings.sampleReceipt),
             ),
           ],
         ),
@@ -222,7 +240,7 @@ class _ErrorView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Scan paused',
+              context.strings.scanPaused,
               style: AppTypography.display(36, color: AppColors.clay),
             ),
             const SizedBox(height: 12),
@@ -235,16 +253,19 @@ class _ErrorView extends StatelessWidget {
             ),
             const SizedBox(height: 26),
             if (canRetry) ...[
-              PrimaryButton(label: 'Try again', onPressed: onRetry),
+              PrimaryButton(
+                label: context.strings.tryAgain,
+                onPressed: onRetry,
+              ),
               const SizedBox(height: 12),
             ],
             OutlinedButton(
               onPressed: onAnother,
-              child: const Text('Back to scan options'),
+              child: Text(context.strings.scanOptions),
             ),
             TextButton(
               onPressed: onManual,
-              child: const Text('Add food manually'),
+              child: Text(context.strings.addManually),
             ),
           ],
         ),
@@ -260,7 +281,7 @@ class _QuotaView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final reset = Fmt.shortDate(DateTime(now.year, now.month + 1));
+    final reset = context.strings.dateLabel(DateTime(now.year, now.month + 1));
     return ListView(
       padding: const EdgeInsets.fromLTRB(22, 16, 22, 16),
       children: [
@@ -276,41 +297,41 @@ class _QuotaView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('FREE AI SCANS', style: AppTypography.caption),
+              Text(context.strings.freeScans, style: AppTypography.caption),
               const SizedBox(height: 6),
               Text(
-                '0 left',
+                context.strings.noneLeft,
                 style: AppTypography.display(58, color: AppColors.primary),
               ),
               const SizedBox(height: 12),
               Text(
-                'Your scans renew on $reset.',
+                context.strings.scanRenewal(reset),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ],
           ),
         ),
         const SizedBox(height: 32),
-        Text('Keep scanning for free', style: AppTypography.display(33)),
+        Text(context.strings.keepScanning, style: AppTypography.display(33)),
         const SizedBox(height: 12),
         Text(
-          'Read the receipt on this device and check the items yourself. There’s no limit on these scans.',
+          context.strings.localInstructions,
           style: Theme.of(context).textTheme.bodyLarge,
         ),
         const SizedBox(height: 28),
         PrimaryButton(
-          label: 'Read on this device',
+          label: context.strings.readLocally,
           icon: CupertinoIcons.device_phone_portrait,
           onPressed: onLocal,
         ),
         const SizedBox(height: 12),
         OutlinedButton(
           onPressed: onUpgrade,
-          child: const Text('Get more AI scans'),
+          child: Text(context.strings.moreScans),
         ),
         TextButton(
           onPressed: () => context.pushReplacement(Routes.manualAdd),
-          child: const Text('Add food manually'),
+          child: Text(context.strings.addManually),
         ),
       ],
     );
@@ -381,7 +402,7 @@ class _SuccessView extends StatelessWidget {
                   Expanded(
                     child: Text(
                       merchant.trim().isEmpty
-                          ? 'RECEIPT SAVED'
+                          ? context.strings.receiptSaved
                           : merchant.toUpperCase(),
                       style: AppTypography.caption,
                     ),
@@ -391,16 +412,16 @@ class _SuccessView extends StatelessWidget {
               const SizedBox(height: 18),
               AnimatedCounter(
                 addedCount,
-                suffix: ' item${addedCount == 1 ? '' : 's'} added',
+                format: context.strings.itemsAdded,
                 style: AppTypography.display(41),
               ),
               const SizedBox(height: 10),
-              Text(
-                'See what to use first and where everything is stored.',
-                style: text.bodyLarge,
-              ),
+              Text(context.strings.afterScan, style: text.bodyLarge),
               const SizedBox(height: 32),
-              PrimaryButton(label: 'See my kitchen', onPressed: onDone),
+              PrimaryButton(
+                label: context.strings.seeKitchen,
+                onPressed: onDone,
+              ),
             ],
           ),
         ),

@@ -47,9 +47,7 @@ class MockAiService implements AiService {
     final parsed = ReceiptParser(_uuid).parse(ocrText);
 
     if (!parsed.items.any((i) => i.isFood)) {
-      throw const AiException(
-        "We couldn't find any groceries on this receipt.",
-      );
+      throw const NoGroceriesException();
     }
 
     final receipt = Receipt(

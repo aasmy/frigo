@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../l10n/strings.dart';
 import '../motion/motion.dart';
 
 class LoadingReceiptState extends StatelessWidget {
@@ -37,8 +38,8 @@ class LoadingReceiptState extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Text(
             saving
-                ? 'Saving your choices and freshness estimates.'
-                : 'You’ll review each item before it goes into your kitchen.',
+                ? context.strings.savingEstimates
+                : context.strings.reviewBeforeSave,
             style: Theme.of(context).textTheme.bodyLarge,
           ),
         ),

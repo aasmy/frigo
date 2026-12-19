@@ -268,5 +268,53 @@
   },
   "removeFromKitchen": "Remove from kitchen",
   "howMuchLeft": "How much is left?",
-  "save": "Save"
+  "save": "Save",
+  "checkReceipt": "CHECK YOUR RECEIPT",
+  "receiptSaved": "RECEIPT SAVED",
+  "receiptScan": "RECEIPT SCAN",
+  "scanInstructions": "Lay it flat in good light and fit the whole receipt in the photo. You can edit the items before saving.",
+  "takePhoto": "Take photo",
+  "choosePhoto": "Choose from library",
+  "sampleReceipt": "Try a sample receipt",
+  "scanPaused": "Scan paused",
+  "tryAgain": "Try again",
+  "scanOptions": "Back to scan options",
+  "addManually": "Add food manually",
+  "freeScans": "FREE AI SCANS",
+  "noneLeft": "0 left",
+  "scanRenewal": "Your scans renew on {date}.",
+  "@scanRenewal": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "keepScanning": "Keep scanning for free",
+  "localInstructions": "Read the receipt on this device and check the items yourself. There’s no limit on these scans.",
+  "readLocally": "Read on this device",
+  "moreScans": "Get more AI scans",
+  "itemsAdded": "{count, plural, =1{1 item added} other{{count} items added}}",
+  "@itemsAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "afterScan": "See what to use first and where everything is stored.",
+  "seeKitchen": "See my kitchen",
+  "openingReceipt": "Opening receipt…",
+  "readingItems": "Reading items…",
+  "findingFood": "Finding food…",
+  "addingToKitchen": "Adding to your kitchen…",
+  "savingEstimates": "Saving your choices and freshness estimates.",
+  "reviewBeforeSave": "You’ll review each item before it goes into your kitchen.",
+  "cameraError": "Couldn’t open the camera. Check camera access or choose a photo.",
+  "galleryError": "Couldn’t open your photo library. Check photo access and try again.",
+  "tooLittleText": "We couldn’t read enough of this receipt. Try a clearer photo.",
+  "noGroceries": "We couldn’t find any groceries on this receipt.",
+  "openPhotoError": "Couldn’t open this receipt. Try another photo or add items by hand.",
+  "receiptPhoneOnly": "Open Frigo on your phone to read a photo, or use a sample receipt.",
+  "readFailure": "Couldn’t read this receipt. Try a clearer photo."
 }

@@ -14,6 +14,11 @@ class AiException implements Exception {
   String toString() => 'AiException: $message';
 }
 
+class NoGroceriesException extends AiException {
+  const NoGroceriesException()
+    : super("We couldn't find any groceries on this receipt.");
+}
+
 /// Result of AI Task B — normalizing one messy product name.
 class NormalizationResult {
   const NormalizationResult({
@@ -46,11 +51,11 @@ class RecipeRequestItem {
   final int? expiresInDays;
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'quantity': quantity,
-        'unit': unit,
-        if (expiresInDays != null) 'expires_in_days': expiresInDays,
-      };
+    'name': name,
+    'quantity': quantity,
+    'unit': unit,
+    if (expiresInDays != null) 'expires_in_days': expiresInDays,
+  };
 }
 
 /// The source belongs to this particular read, even when another request

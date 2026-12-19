@@ -79,6 +79,7 @@ DEBIT              55.68
     if (imagePath != null) {
       throw const OcrException(
         'Open Frigo on your phone to read a photo, or use a sample receipt.',
+        requiresPhone: true,
       );
     }
     await Future<void>.delayed(latency);
@@ -86,7 +87,11 @@ DEBIT              55.68
     _cursor++;
     return OcrResult(
       rawText: text.trim(),
-      blockCount: text.trim().split('\n').where((l) => l.trim().isNotEmpty).length,
+      blockCount: text
+          .trim()
+          .split('\n')
+          .where((l) => l.trim().isNotEmpty)
+          .length,
     );
   }
 
