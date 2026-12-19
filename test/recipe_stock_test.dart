@@ -134,6 +134,70 @@ void main() {
     expect(container.read(discoverMoreProvider).requireValue, isEmpty);
   });
 
+  test(
+    'a failed ingredient search stops without trying every grocery',
+    () async {
+      var calls = 0;
+      final service = RecipeApiService(
+        MockClient((_) async {
+          calls++;
+          return http.Response('', 429);
+        }),
+      );
+      expect(
+        await service.discoverByInventory(
+          inventoryNames: ['rice', 'apples', 'milk'],
+        ),
+        isEmpty,
+      );
+      expect(calls, 1);
+    },
+  );
+
+  test('valid misses continue but a lookup failure ends the batch', () async {
+    var calls = 0;
+    final service = RecipeApiService(
+      MockClient((_) async {
+        calls++;
+        return switch (calls) {
+          1 => http.Response('{"meals":null}', 200),
+          2 => http.Response(
+            '{"meals":[{"idMeal":"1"},{"idMeal":"2"},{"idMeal":"3"}]}',
+            200,
+          ),
+          3 => http.Response(bowl, 200),
+          _ => throw http.ClientException('offline'),
+        };
+      }),
+    );
+    final recipes = await service.discoverByInventory(
+      inventoryNames: ['Kale', 'Spinach'],
+    );
+    expect(recipes.single.title, 'Bowl');
+    expect(calls, 4);
+  });
+
+  test(
+    'earlier filter hits can still use cached details after a failure',
+    () async {
+      var calls = 0;
+      final service = RecipeApiService(
+        MockClient((_) async {
+          calls++;
+          if (calls == 2) return http.Response(bowl, 200);
+          if (calls == 4) return http.Response('', 503);
+          return http.Response('{"meals":[{"idMeal":"1"}]}', 200);
+        }),
+      );
+      await service.discoverByInventory(inventoryNames: ['Spinach']);
+      final results = await service.discoverByInventory(
+        inventoryNames: ['Spinach', 'Milk'],
+      );
+      expect(results.single.title, 'Bowl');
+      expect(calls, 4);
+    },
+  );
+
   test('a hosted recipe cannot mark missing food as available', () async {
     final api = FrigoApi(
       Uri.parse('https://api.example.org'),

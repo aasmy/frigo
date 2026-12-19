@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
@@ -25,6 +24,23 @@ class RecipeApiService {
 
   final Map<String, Recipe> _lookupCache = {};
 
+  Future<List<dynamic>> _meals(String path, Stopwatch elapsed) async {
+    const budget = Duration(seconds: 10);
+    const perRequest = Duration(seconds: 5);
+    final remaining = budget - elapsed.elapsed;
+    if (remaining <= Duration.zero) throw const RecipeLibraryUnavailable();
+    final response = await _http
+        .get(Uri.parse('$_base/$path'))
+        .timeout(remaining < perRequest ? remaining : perRequest);
+    if (response.statusCode != 200) throw const RecipeLibraryUnavailable();
+    final body = jsonDecode(response.body);
+    if (body is! Map || !body.containsKey('meals')) {
+      throw const RecipeLibraryUnavailable();
+    }
+    // The library returns null for an ingredient with no matching dishes.
+    return body['meals'] as List? ?? const [];
+  }
+
   /// Recipes built around what the user actually has, expiring items first.
   Future<List<Recipe>> discoverByInventory({
     required List<String> inventoryNames,
@@ -39,31 +55,33 @@ class RecipeApiService {
     ].map(_ingredientKey).where((s) => s.isNotEmpty).toSet().take(7).toList();
     if (seeds.isEmpty) return const [];
 
+    final elapsed = Stopwatch()..start();
     final ids = <String>{};
     for (final seed in seeds) {
       try {
-        final res = await _http
-            .get(Uri.parse('$_base/filter.php?i=$seed'))
-            .timeout(const Duration(seconds: 5));
-        if (res.statusCode != 200) continue;
-        final meals = (jsonDecode(res.body) as Map)['meals'];
-        if (meals is List) {
-          for (final m in meals.take(8)) {
-            final id = (m as Map)['idMeal'];
-            if (id is String) ids.add(id);
-          }
+        final meals = await _meals('filter.php?i=$seed', elapsed);
+        for (final meal in meals.take(8)) {
+          final id = (meal as Map)['idMeal'];
+          if (id is String) ids.add(id);
         }
-      } catch (e) {
-        debugPrint('themealdb filter($seed) failed: $e');
+      } catch (_) {
+        // Resolve earlier hits from cache without sending more requests.
+        ids.removeWhere((id) => !_lookupCache.containsKey(id));
+        break;
       }
-      if (ids.length > want * 3) break;
+      if (ids.length >= want * 3) break;
     }
 
     final available = recipeStock(inventoryNames);
     final soon = recipeStock(prioritise);
     final recipes = <Recipe>[];
     for (final id in ids) {
-      final r = await _lookup(id, available, soon);
+      final Recipe? r;
+      try {
+        r = await _lookup(id, available, soon, elapsed);
+      } catch (_) {
+        break;
+      }
       if (r == null) continue;
       if (!RecipeDiet.allowsRecipe(r, diet: diet, exclude: exclude)) {
         continue;
@@ -85,27 +103,13 @@ class RecipeApiService {
   }) async {
     final available = recipeStock(inventoryNames);
     final out = <Recipe>[];
-    const budget = Duration(seconds: 10);
-    const perRequest = Duration(seconds: 5);
     final elapsed = Stopwatch()..start();
     // Allow some duplicates and diet rejections, but stop at the first
     // service failure. A slow connection shares one budget across the batch.
     for (var attempt = 0; attempt < count * 2 && out.length < count; attempt++) {
-      final remaining = budget - elapsed.elapsed;
-      if (remaining <= Duration.zero) {
-        if (out.isEmpty) throw const RecipeLibraryUnavailable();
-        break;
-      }
       try {
-        final response = await _http
-            .get(Uri.parse('$_base/random.php'))
-            .timeout(remaining < perRequest ? remaining : perRequest);
-        if (response.statusCode != 200) throw const RecipeLibraryUnavailable();
-        final body = jsonDecode(response.body);
-        final meals = body is Map ? body['meals'] : null;
-        if (meals is! List || meals.isEmpty || meals.first is! Map<String, dynamic>) {
-          throw const RecipeLibraryUnavailable();
-        }
+        final meals = await _meals('random.php', elapsed);
+        if (meals.isEmpty) throw const RecipeLibraryUnavailable();
         final recipe = _parseMeal(meals.first, available, {});
         if (recipe == null || out.any((e) => e.title == recipe.title)) continue;
         if (RecipeDiet.allowsRecipe(recipe, diet: diet, exclude: exclude)) {
@@ -121,24 +125,15 @@ class RecipeApiService {
 
   // --- internals ------------------------------------------------------------
   Future<Recipe?> _lookup(
-      String id, Set<String> available, Set<String> soon) async {
+      String id, Set<String> available, Set<String> soon, Stopwatch elapsed) async {
     if (_lookupCache.containsKey(id)) {
       return _reconcile(_lookupCache[id]!, available, soon);
     }
-    try {
-      final res = await _http
-          .get(Uri.parse('$_base/lookup.php?i=$id'))
-          .timeout(const Duration(seconds: 5));
-      if (res.statusCode != 200) return null;
-      final meals = (jsonDecode(res.body) as Map)['meals'];
-      if (meals is! List || meals.isEmpty) return null;
-      final r = _parseMeal(meals.first as Map<String, dynamic>, available, soon);
-      if (r != null) _lookupCache[id] = r;
-      return r;
-    } catch (e) {
-      debugPrint('themealdb lookup($id) failed: $e');
-      return null;
-    }
+    final meals = await _meals('lookup.php?i=$id', elapsed);
+    if (meals.isEmpty) return null;
+    final recipe = _parseMeal(meals.first, available, soon);
+    if (recipe != null) _lookupCache[id] = recipe;
+    return recipe;
   }
 
   Recipe _reconcile(Recipe r, Set<String> available, Set<String> soon) {
