@@ -173,3 +173,22 @@ The run records the pre-training and post-training outputs, per-step losses,
 gradient norms, batch sizes, split counts and source files. Review complete
 answers for safety, exclusions and practical relevance. Neither loss nor
 completion is a release criterion on its own.
+
+## From-scratch comparison
+
+```
+python -B training/own.py PATH_TO_ARCHIVE PRIVATE_OUTPUT
+python -B training/experiment.py PRIVATE_OUTPUT
+```
+
+The small causal decoder starts with random weights. Its byte-level vocabulary
+is learned only from training messages and answers. No checkpoint or inherited
+tokenizer is used. It consumes the same 503 training, 24 validation and 54 test
+records as the larger candidate. The baseline file contains outputs before any
+updates. The adapted file contains outputs from the best validation epoch.
+The vocabulary differs, so loss values across architectures are incomparable.
+
+This is a data sufficiency experiment. The 3,843,584-parameter decoder learned
+some recurring phrasing but failed all twelve held-out survey comparisons.
+Never use this checkpoint to answer users. Review the saved weights, tokenizer,
+per-epoch losses, split hashes and individual replies in the private run folder.

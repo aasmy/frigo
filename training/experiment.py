@@ -27,6 +27,9 @@ def start_run(out, base, rows, settings):
     files = ['chat.py', 'dialogues.py', 'conversations.txt', 'experiment.py']
     if settings.get('course'):
         files.extend(['adapt.py', 'course.py', 'challenge.txt', 'foods.py', 'survey.py'])
+    if settings.get('scratch'):
+        files.remove('adapt.py')
+        files.append('own.py')
     for name in files:
         shutil.copyfile(here / name, snapshot / name)
     shutil.copyfile(here.parent / 'assets/data/nutrition.json', snapshot / 'nutrition.json')
@@ -34,9 +37,9 @@ def start_run(out, base, rows, settings):
     for name, group in rows.items():
         write(out / f'{name}.json', group)
         counts[name] = {key: dict(Counter(r[key] for r in group)) for key in ('lang', 'topic')}
-    files = [f for f in base.iterdir() if f.is_file() and
+    files = [f for f in (base.iterdir() if base else []) if f.is_file() and
              (f.suffix in ('.safetensors', '.json', '.jinja') or f.name in ('merges.txt', 'LICENSE'))]
-    if not any(f.suffix == '.safetensors' for f in files):
+    if not settings.get('scratch') and not any(f.suffix == '.safetensors' for f in files):
         raise ValueError('No local weights found')
     write(out / 'run.json', {
         'started_utc': datetime.now(timezone.utc).isoformat(),
@@ -64,6 +67,8 @@ def check_results(out):
                 or sum(r.get('match', False) for r in replies) != metrics[phase]['numeric_matches']
                 or any((a['topic'], a['lang']) != (b['topic'], b['lang']) for a, b in zip(test, replies))):
             raise ValueError('Incomplete or inconsistent ' + phase + ' evaluation')
+    if (out / 'weights.safetensors').is_file() and (out / 'tokenizer.json').is_file():
+        return metrics
     if not (out / 'adapter/adapter_model.safetensors').is_file():
         raise ValueError('Missing adapter')
     return metrics
@@ -72,6 +77,7 @@ def check_results(out):
 def finish_run(out):
     metrics = check_results(out)
     selection = read(out / 'run.json')['settings'].get('selection', 'lowest validation loss')
+    scratch = read(out / 'run.json')['settings'].get('scratch', False)
     lines = ['# Conversation training record', '', 'Research only. Independent review required.', '',
              f"Finished {datetime.now(timezone.utc).isoformat()}.",
              f"Selected epoch {metrics['selected_epoch']} ({selection}).",
@@ -85,7 +91,8 @@ def finish_run(out):
     for phase in ('base', 'adapted'):
         score = metrics[phase]
         matches = f"{score['numeric_matches']}/{tasks}" if tasks else 'Not evaluated'
-        lines.append(f"| {phase} | {score['loss']:.6f} | {score['completed']}/{metrics['counts']['test']} | {matches} |")
+        label = {'base': 'random initialization', 'adapted': 'trained from scratch'}[phase] if scratch else phase
+        lines.append(f"| {label} | {score['loss']:.6f} | {score['completed']}/{metrics['counts']['test']} | {matches} |")
     lines += ['', 'Review test.json beside base.json and adapted.json in the same order.',
               'Completion measures the end marker. Number matching does not check units or safety.',
               'See run.json for settings, dependency versions, data counts and base checksums.',
@@ -99,7 +106,11 @@ def verify(out, base=None):
     root = out.resolve()
     expected = {name.replace('\\', '/'): value for name, value in read(out / 'hashes.json').items()}
     required = {'metrics.json', 'train.json', 'validation.json', 'test.json', 'adapted.json',
-                'base.json', 'adapter/adapter_model.safetensors', 'adapter/adapter_config.json'}
+                'base.json'}
+    if (out / 'run.json').exists() and read(out / 'run.json')['settings'].get('scratch'):
+        required.update(('weights.safetensors', 'tokenizer.json'))
+    else:
+        required.update(('adapter/adapter_model.safetensors', 'adapter/adapter_config.json'))
     if (out / 'run.json').exists():
         required.update(('run.json', 'REPORT.md'))
     if not required.issubset(expected):
