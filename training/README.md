@@ -579,3 +579,15 @@ The blind file is unchanged. Keep the old course for comparison.
 ```
 python -B training/history_course.py ANSWER_COURSE VOCABULARY NEW_COURSE
 ```
+
+Review the previous independent candidate on the new history questions
+using two CPU threads. For a completed run on the new course, omit the two
+optional flags to audit its recorded before and after replies. Familiarity
+uses the fitting course of the evaluated candidate. A complete reply naming
+the selected ingredient alone does not establish useful advice. These are
+fixed histories with supplied intermediate replies, not free conversations.
+
+```
+python -B training/history_review.py NEW_COURSE PREVIOUS_RUN NEW_REVIEW --prior PREVIOUS_COURSE --vocab VOCABULARY
+python -B training/history_review.py NEW_COURSE COMPLETED_RUN NEW_REVIEW
+```
