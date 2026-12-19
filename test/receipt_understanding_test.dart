@@ -66,6 +66,35 @@ void main() {
     expect(read.receipt.total, 9);
   });
 
+  test('inline and separate rates use the purchased amount', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'APPLES 3 @ 1.25',
+      'CARROTS',
+      r'0.275 kg @ $6.59/kg',
+      'GROUND BEEF 250G @ 8.00/kg',
+      'BANANAS',
+      '1.5lbs @ 2.00/lb',
+      'MANGO 2 @ 1.75/ea',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.price), [3.75, 1.81, 2, 3, 3.50]);
+    expect(read.receipt.total, closeTo(14.06, 0.001));
+  });
+
+  test('printed totals win over rate calculations and loose rates are skipped', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'APPLES 3 @ 1.25 3.00',
+      'GROUND BEEF 250G @ 8.00/kg 1.75',
+      'CARROTS',
+      '0.750 kg Net @ 6.59/kg 4.50',
+      'BANANAS @ 1.99/lb',
+    ].join('\n'));
+    expect(read.receipt.items.map((r) => r.price), [3, 1.75, 4.50, null]);
+    expect(read.receipt.total, 9.25);
+  });
+
   test('the printed weight controls the unit even with a different rate', () async {
     final read = await ai.parseReceipt(ocrText: [
       'GROCERY',

@@ -305,13 +305,15 @@ class ReceiptTextTools {
     return const QuantityGuess(1, 'piece');
   }
 
+  static double gramsPerUnit(String unit) => switch (unit) {
+        'lb' || 'lbs' => 453.592,
+        'oz' => 28.35,
+        'kg' => 1000,
+        _ => 1,
+      };
+
   static QuantityGuess metricMass(double value, String unit) {
-    final grams = switch (unit) {
-      'lb' || 'lbs' => value * 453.592,
-      'oz' => value * 28.35,
-      'kg' => value * 1000,
-      _ => value,
-    };
+    final grams = value * gramsPerUnit(unit);
     if (grams >= 1000) {
       return QuantityGuess(
           double.parse((grams / 1000).toStringAsFixed(3)), 'kg', explicit: true);

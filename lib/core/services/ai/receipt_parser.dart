@@ -91,10 +91,12 @@ class ReceiptParser {
       caseSensitive: false);
   static final RegExp _weight =
       RegExp(r'(-?\d*\.?\d+)\s*(kg|lbs?|g)\b', caseSensitive: false);
-  static final RegExp _rate =
-      RegExp(r'@\s*\$?(\d+[.,]\d{2})\s*/\s*(kg|lb|ea)', caseSensitive: false);
-  static final RegExp _nAt =
-      RegExp(r'^\(?(\d+)\)?\s*@\s*\$?(\d+[.,]\d{2})', caseSensitive: false);
+  static final RegExp _netWeight =
+      RegExp(r'(-?\d*\.?\d+)\s*(kg|lbs?|g)\s*net\b', caseSensitive: false);
+  static final RegExp _rate = RegExp(
+      r'@\s*\$?(\d+[.,]\d{2})(?!\d)(?:\s*/\s*(kg|g|lbs?|ea)\b)?',
+      caseSensitive: false);
+  static final RegExp _nAt = RegExp(r'(?<![\d.,])\(?(\d+)\)?\s*@');
 
   ReceiptParseResult parse(String rawOcr) {
     final text = ReceiptTextTools.preprocessOcr(rawOcr);
@@ -198,7 +200,7 @@ class ReceiptParser {
     final hasGrossTareNet = RegExp(r'\b(GROSS|TARE|NET)\b').hasMatch(u);
     if (!hasWeight && !hasAtPrice && !hasGrossTareNet) return false;
 
-    var s = ' $u ';
+    var s = u.replaceAll(_weight, ' ');
     for (final w in ['KG', 'LB', 'LBS', 'ML', 'EA', 'NET', 'GROSS', 'TARE']) {
       s = s.replaceAll(RegExp('\\b$w\\b'), ' ');
     }
@@ -253,8 +255,7 @@ class ReceiptParser {
     // Drop every price token and the "@ 1.29" unit-price clause, then any
     // trailing tax-code flags ("F", "MRJ").
     work = work
-        .replaceAll(RegExp(r'@\s*\$?\d+[.,]\d{2}(?:\s*/\s*(?:kg|g|lbs?|ea)\b)?',
-            caseSensitive: false), ' ')
+        .replaceAll(_rate, ' ')
         .replaceAll(_price, ' ')
         .replaceAll(RegExp(r'\s{2,}'), ' ')
         .trim();
@@ -376,38 +377,17 @@ class ReceiptParser {
     final last = items.last;
     double? qty;
     String? unit;
-    double? price = _priceOf(line);
-
-    final nAt = _nAt.firstMatch(line.trim());
-    if (nAt != null) {
-      qty = double.tryParse(nAt.group(1)!);
-      final each = double.tryParse(nAt.group(2)!.replaceAll(',', '.'));
-      // The unit price belongs to the expression, not the line total.
-      price = _priceOf(line.substring(nAt.end));
-      if (price == null && qty != null && each != null) {
-        price = _round(qty * each);
-      }
+    final count = _nAt.firstMatch(line);
+    if (count != null) {
+      qty = double.tryParse(count[1]!);
     } else {
-      // Prefer the number attached to "Net", else the first weight on the line.
-      final netM = RegExp(r'(-?\d*\.?\d+)\s*(kg|lbs?|g)\s*net',
-              caseSensitive: false)
-          .firstMatch(line);
-      final wM = netM ?? _weight.firstMatch(line);
-      if (wM != null) {
-        final value = double.tryParse(wM.group(1)!) ?? 0;
-        final u2 = wM.group(2)!.toLowerCase();
+      final weight = _netWeight.firstMatch(line) ?? _weight.firstMatch(line);
+      if (weight != null) {
+        final value = double.tryParse(weight[1]!) ?? 0;
         if (value > 0) {
-          final mass = ReceiptTextTools.metricMass(value, u2);
+          final mass = ReceiptTextTools.metricMass(value, weight[2]!.toLowerCase());
           qty = mass.quantity;
           unit = mass.unit;
-        }
-        if (price == null) {
-          final rateM = _rate.firstMatch(line);
-          final rate =
-              rateM == null ? null : double.tryParse(rateM.group(1)!.replaceAll(',', '.'));
-          if (rate != null && qty != null) {
-            price = (unit == 'g' ? qty / 1000 : qty) * rate;
-          }
         }
       }
     }
@@ -415,7 +395,7 @@ class ReceiptParser {
     items[items.length - 1] = last.copyWith(
       quantity: qty ?? last.quantity,
       unit: unit ?? last.unit,
-      price: price ?? last.price,
+      price: _priceOf(line) ?? last.price,
     );
   }
 
@@ -534,12 +514,35 @@ class ReceiptParser {
   static const _massUnits = {'g', 'kg', 'mL', 'L'};
 
   double? _priceOf(String line) {
-    final m = _price.allMatches(line).toList();
-    if (m.isEmpty) return null;
-    return double.tryParse(m.last[0]!.replaceAll(',', '.'));
-  }
+    // A printed total includes any store discounts. Only calculate a
+    // missing total when both a quantity and its rate are available.
+    final rate = _rate.firstMatch(line);
+    final prices = _price.allMatches(line.replaceAll(_rate, ' '));
+    if (prices.isNotEmpty) {
+      return double.tryParse(prices.last[0]!.replaceAll(',', '.'));
+    }
+    if (rate == null) return null;
 
-  double _round(double v) => (v * 100).round() / 100;
+    final each = double.parse(rate[1]!.replaceAll(',', '.'));
+    final basis = rate[2]?.toLowerCase();
+    final count = _nAt.firstMatch(line);
+    double units;
+    if (count != null && (basis == null || basis == 'ea')) {
+      units = double.parse(count[1]!);
+    } else {
+      final before = line.substring(0, rate.start);
+      final weight = _netWeight.firstMatch(before) ?? _weight.firstMatch(before);
+      if (weight == null || basis == 'ea') return null;
+      units = double.parse(weight[1]!);
+      final printed = weight[2]!.toLowerCase();
+      if (basis != null && printed != basis) {
+        units *= ReceiptTextTools.gramsPerUnit(printed) /
+            ReceiptTextTools.gramsPerUnit(basis);
+      }
+    }
+    final cents = (each * 100).round();
+    return (units * cents).round() / 100;
+  }
 
   String _defaultUnitFor(FoodCategory c) => switch (c) {
         FoodCategory.meat => 'package',
