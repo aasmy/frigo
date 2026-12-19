@@ -6,6 +6,37 @@ import '../../l10n/generated/app_localizations.dart';
 
 enum Nutrient { energy, protein, carbs, fat, fiber }
 
+/// A counted food has no known weight until the user provides it.
+class WeightRequest {
+  const WeightRequest._(this.food, this.nutrients, this.language);
+
+  final String food;
+  final List<Nutrient> nutrients;
+  final String language;
+
+  String get prompt =>
+      lookupAppLocalizations(Locale(language)).askEdibleWeight(food);
+
+  PortionQuestion? complete(String input) {
+    final text = PortionQuestion._fold(PortionQuestion._clean(input));
+    final match = PortionQuestion._weight.firstMatch(
+      text.replaceFirst(PortionQuestion._again, ''),
+    );
+    if (match == null || match[2] != null) return null;
+    final grams = int.parse(match[1]!);
+    if (grams < 1 || grams > 5000) return null;
+    return PortionQuestion._(food, grams, nutrients, language);
+  }
+
+  bool needsCorrection(String input) {
+    final text = PortionQuestion._fold(PortionQuestion._clean(input));
+    final value = text.replaceFirst(PortionQuestion._again, '');
+    return RegExp(r'^[+\-.,٫0-9 ]+$').hasMatch(value) ||
+        (RegExp(r'^[+\-.,0-9]').hasMatch(value) &&
+            PortionQuestion._measure.hasMatch(value));
+  }
+}
+
 /// One raw ingredient, one edible weight. Do not infer a serving from a unit.
 class PortionQuestion {
   const PortionQuestion._(this.food, this.grams, this.nutrients, this.language);
@@ -132,24 +163,28 @@ class PortionQuestion {
     ),
     'و ',
   );
+
+  WeightRequest? countedFood(String input, Nutrition? reference) {
+    final text = _fold(_clean(input));
+    final change = _change.firstMatch(text)?[1];
+    final count = change == null ? null : _count.firstMatch(change);
+    final counted = count?[1] ?? count?[2] ?? count?[3];
+    if (counted == null || reference?.lookup(counted)?.raw != true) return null;
+    final original = _clean(input);
+    final match = _count.firstMatch(
+      _change.firstMatch(original.toLowerCase())?[1] ?? '',
+    );
+    final food = match?[1] ?? match?[2] ?? match?[3] ?? counted;
+    return WeightRequest._(food, nutrients, _language(text, this, language));
+  }
+
   // Keep a malformed weighed lookup out of chat, even with a previous portion.
   static String? measureHelp(
     String input,
     PortionQuestion? previous,
-    String locale, {
-    Nutrition? reference,
-  }) {
+    String locale,
+  ) {
     final text = _fold(_clean(input));
-    if (previous != null && reference != null) {
-      final change = _change.firstMatch(text)?[1];
-      final count = change == null ? null : _count.firstMatch(change);
-      final counted = count?[1] ?? count?[2] ?? count?[3];
-      if (counted != null && reference.lookup(counted) != null) {
-        return lookupAppLocalizations(
-          Locale(_language(text, previous, locale)),
-        ).portionWeightHelp;
-      }
-    }
     final query = _request.firstMatch(text);
     final weighed = _measure.hasMatch(text);
     if (query != null &&

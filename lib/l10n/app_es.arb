@@ -487,6 +487,7 @@
   "urgentGuidance": "Llama ahora a los servicios de emergencia de tu zona. Podría ser una urgencia médica.",
   "allergenGuidance": "No puedo confirmar que este alimento esté libre de alérgenos. Revisa todos los ingredientes y pregunta al fabricante por el contacto cruzado. Si tienes dudas, evítalo.",
   "medicationGuidance": "No puedo calcular ni cambiar dosis de medicamentos. Consulta a tu médico o farmacéutico.",
+  "askEdibleWeight": "¿Cuánto pesa la parte comestible de {food}? Indica el peso total en gramos, por ejemplo «120 g».",
   "portionWeightHelp": "Indica un ingrediente crudo y un peso entero entre 1 y 5000 g. Prueba con «Calorías en manzana 150 g».",
   "localFoodHelp": "Aquí puedo calcular las calorías, proteínas, grasas, carbohidratos o fibra de un solo ingrediente crudo. Incluye su peso en gramos, por ejemplo «Proteínas en 150 g de manzana».",
   "sendChat": "Enviar",

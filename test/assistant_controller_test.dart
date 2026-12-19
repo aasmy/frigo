@@ -775,6 +775,37 @@ void main() {
     },
   );
 
+  test(
+    'weights after counted foods apply to the requested food only',
+    () async {
+      await setup();
+      await chat.send('كم سعرة وألياف في ١٥٠ غ تفاح؟');
+      await chat.send('وموزة وحدة؟');
+      expect(last().text, contains('موزة'));
+      expect(last().text, isNot(contains('تفاح')));
+      expect(last().portion, isNull);
+      await chat.send('١٢٠');
+      expect(last().weightRequest?.food, 'موزة');
+      await chat.send('١٢٠ غ');
+      expect(last().text, contains('106.8 سعرة'));
+      expect(last().text, contains('3.12 غ'));
+      expect(last().text, contains('173944'));
+      await chat.send('¿Y un plátano?');
+      expect(last().text, contains('plátano'));
+      await chat.send('0 g');
+      expect(last().weightRequest, isNotNull);
+      await chat.send('0,2 kg');
+      expect(last().text, contains('178 kcal'));
+      await chat.send('And one apple?');
+      await chat.send('2 dinner ideas?');
+      expect(requests.single['history'], isEmpty);
+      expect(last().weightRequest, isNull);
+      await chat.send('110 g');
+      expect(last().portion, isNull);
+      expect(used(), 2);
+    },
+  );
+
   test('paired nutrients share a source and follow weight changes', () async {
     await setup();
     await chat.send('كم بروتين ودهون في ١٠٠ غ مانغا؟');

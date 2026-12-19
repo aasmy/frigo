@@ -24,6 +24,7 @@ class ChatMessage {
     this.offline = false,
     this.quotaBlocked = false,
     this.portion,
+    this.weightRequest,
     this.caution,
     this.local = false,
   });
@@ -34,6 +35,7 @@ class ChatMessage {
   final bool failed;
   final bool offline;
   final PortionQuestion? portion;
+  final WeightRequest? weightRequest;
   final KitchenCaution? caution;
   final bool local;
 
@@ -70,12 +72,15 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     final reference = previous == null
         ? null
         : ref.read(nutritionProvider).asData?.value;
-    final portion = PortionQuestion.parse(
-      question,
-      previous,
-      language,
-      reference: reference,
-    );
+    final pendingWeight = state.isEmpty ? null : state.last.weightRequest;
+    final portion =
+        pendingWeight?.complete(question) ??
+        PortionQuestion.parse(
+          question,
+          previous,
+          language,
+          reference: reference,
+        );
     final caution = KitchenCaution.detect(
       question,
       state.isEmpty || portion != null ? null : state.last.caution,
@@ -124,20 +129,26 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       return;
     }
 
+    final weightRequest =
+        previous?.countedFood(question, reference) ??
+        (pendingWeight?.needsCorrection(question) == true
+            ? pendingWeight
+            : null);
     // Honor the promise made by the composer even if connectivity changes.
     final guidance =
-        PortionQuestion.measureHelp(
-          question,
-          previous,
-          language,
-          reference: reference,
-        ) ??
+        weightRequest?.prompt ??
+        PortionQuestion.measureHelp(question, previous, language) ??
         localHelp;
     if (guidance != null) {
       state = [
         ...state,
         user,
-        ChatMessage(fromUser: false, text: guidance, local: true),
+        ChatMessage(
+          fromUser: false,
+          text: guidance,
+          local: true,
+          weightRequest: weightRequest,
+        ),
       ];
       return;
     }
