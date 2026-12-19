@@ -497,6 +497,7 @@
   "suggestCategory": "Usar la categoría {category}",
   "@suggestCategory": {"placeholders":{"category":{"type":"String"}}},
   "perHundredGrams": "Nutrientes por 100 g",
+  "portionUnknown": "No encuentro un ingrediente crudo que coincida. Prueba «Calorías en 150 g de manzana». Para un plato preparado, consulta la receta o la etiqueta.",
   "foodEnergy": "Energía",
   "foodProtein": "Proteínas",
   "foodCarbs": "Carbohidratos",

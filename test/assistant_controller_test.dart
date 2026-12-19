@@ -256,6 +256,88 @@ void main() {
     },
   );
 
+  test('weighed raw answers and follow-ups stay free and private', () async {
+    await setup();
+    await chat.send('Calories in 100 g of raw apple?');
+    expect(last().text, contains('52 kcal'));
+    expect(last().text, contains('USDA FDC 171688'));
+    await chat.send('What about 150 g?');
+    expect(last().text, contains('78 kcal'));
+    await chat.send('And protein?');
+    expect(last().text, contains('0.39 g'));
+    expect(requests, isEmpty);
+    expect(used(), 0);
+    await chat.send('Dinner?');
+    expect(requests.single['history'], isEmpty);
+    expect(used(), 1);
+    await chat.send('And protein?');
+    expect(requests, hasLength(2));
+  });
+
+  test('Arabic and Spanish reference requests work offline', () async {
+    await setup(online: false);
+    await chat.send('كم سعرة في ١٠٠ غ تفاح؟', language: 'ar');
+    expect(last().text, contains('52 سعرة'));
+    await chat.send('طيب ١٥٠ غ؟', language: 'ar');
+    expect(last().text, contains('78 سعرة'));
+    await chat.send('والبروتين؟', language: 'ar');
+    expect(last().text, contains('0.39 غ'));
+    await chat.send('¿Cuántas calorías en 200 g de manzana?', language: 'es');
+    expect(last().text, contains('104 kcal'));
+    expect(last().text, contains('Energía'));
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
+  test(
+    'no number for a preparation or unknown food and no stale follow-up',
+    () async {
+      await setup(spent: AppConfig.freeAssistantRepliesPerDay);
+      await chat.send('Protein in 50g of spinach');
+      expect(last().text, contains('1.43 g'));
+      for (final q in [
+        'Calories in 150 g apple pie?',
+        'Fat in 50 g fried eggs?',
+        'Protein in 200 g of milk?',
+      ]) {
+        await chat.send(q);
+        expect(last().text, isNot(contains('USDA FDC')));
+        expect(last().portion, isNull);
+        expect(last().local, isTrue);
+      }
+      await chat.send('What about 100 g?');
+      expect(last().quotaBlocked, isTrue);
+      expect(used(), AppConfig.freeAssistantRepliesPerDay);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test('local lookup in progress cannot revive a reset conversation', () async {
+    await setup();
+    final pending = chat.send('Calories in 100g of apple?');
+    chat.reset();
+    await pending;
+    expect(container.read(assistantProvider), isEmpty);
+    expect(used(), 0);
+  });
+
+  test(
+    'keeps source names and rounds small values without a false zero',
+    () async {
+      await setup(online: false);
+      await chat.send('Calorías en 100 gramos de plátano crudo');
+      expect(last().text, contains('plátano'));
+      expect(last().text, contains('89 kcal'));
+      await chat.send('Fat in 1g of apple');
+      expect(last().text, contains('<0.01 g'));
+      await chat.send('Fat in 100 g of raw chicken breast');
+      expect(last().text, contains('skinless'));
+      expect(last().text, contains('2.62 g'));
+      await chat.send('Calories in 5000 g of raw banana');
+      expect(last().text, contains('4450 kcal'));
+    },
+  );
+
   test('offline chat spends nothing', () async {
     await setup(online: false);
     await chat.send('Dinner?');

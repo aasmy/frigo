@@ -10,6 +10,8 @@ import '../../core/repositories/preferences_repository.dart';
 import '../../core/repositories/recipe_repository.dart';
 import '../../core/repositories/shopping_repository.dart';
 import '../../core/services/ai/ai_health.dart';
+import '../../core/services/nutrition.dart';
+import 'portion_answer.dart';
 
 @immutable
 class ChatMessage {
@@ -20,6 +22,8 @@ class ChatMessage {
     this.failed = false,
     this.offline = false,
     this.quotaBlocked = false,
+    this.portion,
+    this.local = false,
   });
 
   final bool fromUser;
@@ -27,6 +31,8 @@ class ChatMessage {
   final bool pending;
   final bool failed;
   final bool offline;
+  final PortionQuestion? portion;
+  final bool local;
 
   /// Rendered with an upgrade affordance rather than as a failure.
   final bool quotaBlocked;
@@ -53,6 +59,35 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     if (question.isEmpty || (state.isNotEmpty && state.last.pending)) return;
 
     final user = ChatMessage(fromUser: true, text: question);
+    final previous = state.isEmpty ? null : state.last.portion;
+    final portion = PortionQuestion.parse(question, previous, language);
+    if (portion != null) {
+      final ticket = _conversation;
+      final turns = [...state, user];
+      state = [
+        ...turns,
+        const ChatMessage(fromUser: false, text: '', pending: true),
+      ];
+      String? result;
+      try {
+        final records = await ref.read(nutritionProvider.future);
+        result = portion.answer(records);
+      } on Exception {
+        // Keep local requests private even if the reference failed to load.
+      }
+      if (ticket != _conversation) return;
+      state = [
+        ...turns,
+        ChatMessage(
+          fromUser: false,
+          text: result ?? portion.unavailable,
+          portion: result == null ? null : portion,
+          local: true,
+        ),
+      ];
+      return;
+    }
+
     final client = ref.read(assistantClientProvider);
     if (client == null) {
       state = [
@@ -114,12 +149,17 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     state = [...turns, ChatMessage(fromUser: false, text: reply)];
   }
 
-  // Leave both sides of failed or blocked turns out of the next request.
+  // Local lookups and failed or blocked turns stay off the network.
   List<Map<String, String>> _history() {
     final history = <Map<String, String>>[];
     for (var i = 1; i < state.length; i += 2) {
       final answer = state[i];
-      if (answer.failed || answer.quotaBlocked || answer.pending) continue;
+      if (answer.local ||
+          answer.failed ||
+          answer.quotaBlocked ||
+          answer.pending) {
+        continue;
+      }
       history.add({'role': 'user', 'text': state[i - 1].text});
       history.add({'role': 'model', 'text': answer.text});
     }

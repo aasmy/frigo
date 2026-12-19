@@ -969,6 +969,7 @@
   "suggestCategory": "Use {category} as category",
   "@suggestCategory": {"placeholders":{"category":{"type":"String"}}},
   "perHundredGrams": "Nutrition per 100 g",
+  "portionUnknown": "I couldn’t match that to one raw ingredient. Try “Calories in 150 g of apple”. For a prepared dish, check the recipe or label.",
   "foodEnergy": "Energy",
   "foodProtein": "Protein",
   "foodCarbs": "Carbs",

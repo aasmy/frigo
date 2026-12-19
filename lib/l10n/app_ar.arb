@@ -497,6 +497,7 @@
   "suggestCategory": "اختيار فئة {category}",
   "@suggestCategory": {"placeholders":{"category":{"type":"String"}}},
   "perHundredGrams": "القيم الغذائية لكل 100 غ",
+  "portionUnknown": "لم أجد تطابقًا مع مكوّن نيّئ واحد. جرّب «كم سعرة في 150 غ تفاح؟». للأطباق المحضّرة، راجع الوصفة أو الملصق.",
   "foodEnergy": "الطاقة",
   "foodProtein": "بروتين",
   "foodCarbs": "كربوهيدرات",
