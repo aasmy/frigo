@@ -31,7 +31,10 @@ void main() {
       expect(ar.recipeText('قلّب جيدًا.'), 'قلّب جيدًا.');
       expect(en.recipeText('قلّب جيدًا.'), '\u2068قلّب جيدًا.\u2069');
       expect(en.recipeTitle(dish), dish.title);
-      expect(ar.stepsFor(dish).single, '1. Boil the pasta.');
+      final step = ar.stepsFor(dish).single;
+      expect(step, 'Boil the pasta.');
+      expect(ar.recipeText(step), '\u2068Boil the pasta.\u2069');
+      expect(dish.steps.single, '1. Boil the pasta.');
     },
   );
   for (final code in ['ar', 'es', 'en']) {

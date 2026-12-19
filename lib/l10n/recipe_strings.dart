@@ -1,4 +1,5 @@
 import '../core/models/recipe.dart';
+import '../core/services/recipes/recipe_steps.dart';
 import 'strings.dart';
 
 extension RecipeLabels on AppLocalizations {
@@ -60,7 +61,7 @@ extension RecipeLabels on AppLocalizations {
       salmonRiceStep3,
       salmonRiceStep4,
     ],
-    _ => recipe.steps,
+    _ => recipeSteps(recipe.steps),
   };
 
   String ingredientFor(Recipe recipe, String name) =>

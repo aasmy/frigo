@@ -7,6 +7,7 @@ import '../../models/recipe.dart';
 import '../../models/user_preferences.dart';
 import 'ingredients.dart';
 import 'recipe_diet.dart';
+import 'recipe_steps.dart';
 
 class RecipeLibraryUnavailable implements Exception {
   const RecipeLibraryUnavailable();
@@ -196,31 +197,10 @@ class RecipeApiService {
       cookingMinutes: _estimateMinutes(instr, m['strCategory'] as String?),
       heroEmoji: _emojiFor(m['strCategory'] as String?),
       tags: tags,
-      steps: _steps(instr),
+      steps: parseRecipeInstructions(instr),
       ingredients: ingredients,
       imageUrl: (m['strMealThumb'] as String?),
     );
-  }
-
-  List<String> _steps(String instr) {
-    var parts = instr
-        .replaceAll('\r\n', '\n')
-        .split(RegExp(r'\n+'))
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
-    if (parts.length < 2) {
-      parts = instr
-          .split(RegExp(r'(?<=[.!?])\s+(?=[A-Z0-9])'))
-          .map((s) => s.trim())
-          .where((s) => s.length > 3)
-          .toList();
-    }
-    return parts
-        .map((s) => s.replaceFirst(RegExp(r'^(step\s*)?\d+[\.\):]\s*',
-            caseSensitive: false), ''))
-        .take(10)
-        .toList();
   }
 
   int _estimateMinutes(String instr, String? category) {
