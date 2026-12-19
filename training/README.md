@@ -6,6 +6,28 @@ changes inventory, freshness, food identity or storage. The classifier uses
 English words and character sequences of length three and four. The app also
 recognizes translated names through the existing grocery vocabulary.
 
+## How to trace a conversation experiment
+
+Start with the [measured results and release decision](RESULTS.md).
+The evidence stays in the private experiment directory. Keep an index
+there with relative links to the following files for each run.
+
+| Question | What to inspect |
+| --- | --- |
+| Which examples and licenses were used? | [Corpus preparation](#bilingual-language-corpus), source revisions, attribution records and split digests |
+| Which language weights were selected? | [Continuation checks](#check-a-continuation), configuration, validation history, selected step and final result |
+| Which replies were taught? | [Answer courses](#full-recipe-replies), course manifest, screening report and the original split files |
+| Was the instruction fit complete? | Settings, per-epoch validation, final metrics and candidate file hashes |
+| Did the candidate follow a correction? | [History checks](#check-history-sensitive-replies), paired transcripts, stop flags and both branches of each pair |
+| Did the candidate use a supplied value? | [Paired checks](#independent-paired-request-check), reference data version, hidden-field cases and exact generated text |
+
+For live runs, link the changing progress log separately. Preserve the
+selected weights, vocabulary, resume state, code snapshot and final
+digests together when the run completes. A candidate file may appear
+before selection is final. Record the exact command and parent run for
+each attempt, including interrupted or rejected attempts. Never treat a
+lower loss on supplied answers as a count of correct generated replies.
+
 ## Data and reproduction
 
 Source: U.S. Department of Agriculture, Agricultural Research Service,
