@@ -26,6 +26,9 @@ class ScaffoldWithNav extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final current = navigationShell.currentIndex;
+    final compact =
+        MediaQuery.sizeOf(context).width <
+        MediaQuery.textScalerOf(context).scale(12) * 23;
     final showAds = ref.watch(showAdsProvider);
     return Scaffold(
       body: navigationShell,
@@ -48,6 +51,7 @@ class ScaffoldWithNav extends ConsumerWidget {
                     children: [
                       for (final tab in _Tab.values)
                         Expanded(
+                          flex: compact ? tab.compactFlex : 10,
                           child: _Destination(
                             tab: tab,
                             active: tab.branch == current,
@@ -81,6 +85,14 @@ enum _Tab {
   profile(3);
 
   const _Tab(this.branch);
+
+  // Shift equal space from both ends so the scan button stays centered.
+  int get compactFlex => switch (this) {
+    home || profile => 9,
+    kitchen || recipes => 11,
+    scan => 10,
+  };
+
   String label(AppLocalizations strings) => switch (this) {
     home => strings.home,
     kitchen => strings.kitchen,
