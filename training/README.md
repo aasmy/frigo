@@ -510,3 +510,13 @@ then validation, then training. A collision in either language excludes the
 later pair. Only the two text fields, prompt ID and intent enter a derived
 record. This task covers recipe requests, takeaway orders, takeaway queries
 and coffee machine controls. It cannot establish the accuracy of an answer.
+
+
+The independent intent baseline learns character fragments from training
+texts only, predicts a recipe request versus the other three intents and
+selects a shared threshold on validation. Paired accuracy requires both
+utterances to be classified correctly. No user-facing route is changed.
+
+```
+python -B training/request_baseline.py PAIRED_REQUESTS NEW_BASELINE
+```
