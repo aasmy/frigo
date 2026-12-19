@@ -656,6 +656,64 @@ void main() {
     },
   );
 
+  test(
+    'a named food change keeps the last exact weight and nutrient list',
+    () async {
+      await setup();
+      await chat.send('كم سعرة وألياف في ١٥٠ غ تفاح؟');
+      await chat.send('والموز؟');
+      expect(last().text, contains('الموز · 150 غ'));
+      expect(last().text, contains('133.5 سعرة'));
+      expect(last().text, contains('3.9 غ'));
+      expect(last().text, contains('173944'));
+      await chat.send('What about spinach?');
+      expect(last().text, contains('spinach · 150 g'));
+      expect(last().text, contains('34.5 kcal'));
+      await chat.send('¿Y plátano?');
+      expect(last().text, contains('plátano · 150 g'));
+      expect(last().text, contains('Fibra ≈ 3.9 g'));
+      await chat.send('How about 50 g of apple?');
+      expect(last().text, contains('26 kcal'));
+      expect(last().text, contains('1.2 g'));
+      await chat.send('And 125 g apple pie?');
+      expect(last().portion, isNull);
+      expect(last().text, isNot(contains('USDA')));
+      expect(used(), 0);
+      expect(requests, isEmpty);
+      await chat.send('What about spinach?');
+      expect(requests.single['history'], isEmpty);
+    },
+  );
+
+  test(
+    'ordinary conversation and unit counts do not inherit a food weight',
+    () async {
+      await setup();
+      for (final next in [
+        'And one banana?',
+        'What about a banana?',
+        '¿Y dos manzanas?',
+        'و٢ موز؟',
+        'وموزة وحدة؟',
+        'وموزة؟',
+      ]) {
+        await chat.send('Calories in 100g apple');
+        await chat.send(next);
+        expect(last().local, isTrue, reason: next);
+        expect(last().portion, isNull);
+        expect(last().text, isNot(contains('USDA')));
+      }
+      expect(requests, isEmpty);
+      for (final next in ['What about dinner?', 'ووجبة الغدا؟']) {
+        await chat.send('Calories in 100g apple');
+        await chat.send(next);
+        expect(last().portion, isNull, reason: next);
+        expect(last().text, isNot(contains('USDA')));
+      }
+      expect(requests, hasLength(2));
+    },
+  );
+
   test('paired nutrients share a source and follow weight changes', () async {
     await setup();
     await chat.send('كم بروتين ودهون في ١٠٠ غ مانغا؟');

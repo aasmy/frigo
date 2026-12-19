@@ -99,6 +99,13 @@ class PortionQuestion {
     r')(?: |$)',
   );
   static final _again = RegExp(r'^(?:what about|how about|and|y|طيب|وكمان|و) ');
+  static final _change = RegExp(
+    r'^(?:(?:what about|how about|and|y|طيب|وكمان) |و ?)(.+)$',
+    caseSensitive: false,
+  );
+  static final _count = RegExp(
+    r'^(?:an?|one|two|un[ao]?|dos|[0-9]+|حبة) (.+)$|^(.+?) (?:واحدة|وحدة|واحد)$|^(موزة|تفاحة)$',
+  );
   static final _raw = RegExp(r'^raw | (?:raw|crud[oa]s?|ني|نيء|نية|نيئة)$');
 
   static String _clean(String input) => input
@@ -129,9 +136,20 @@ class PortionQuestion {
   static String? measureHelp(
     String input,
     PortionQuestion? previous,
-    String locale,
-  ) {
+    String locale, {
+    Nutrition? reference,
+  }) {
     final text = _fold(_clean(input));
+    if (previous != null && reference != null) {
+      final change = _change.firstMatch(text)?[1];
+      final count = change == null ? null : _count.firstMatch(change);
+      final counted = count?[1] ?? count?[2] ?? count?[3];
+      if (counted != null && reference.lookup(counted) != null) {
+        return lookupAppLocalizations(
+          Locale(_language(text, previous, locale)),
+        ).portionWeightHelp;
+      }
+    }
     final query = _request.firstMatch(text);
     final weighed = _measure.hasMatch(text);
     if (query != null &&
@@ -173,8 +191,9 @@ class PortionQuestion {
   static PortionQuestion? parse(
     String input,
     PortionQuestion? previous,
-    String locale,
-  ) {
+    String locale, {
+    Nutrition? reference,
+  }) {
     final cleaned = _clean(input);
     final text = _fold(cleaned);
     final query = _request.firstMatch(text);
@@ -205,12 +224,24 @@ class PortionQuestion {
     final trailing = leading == null && query != null
         ? _trailingWeight.firstMatch(remainder)
         : null;
-    if (leading == null && trailing == null) return null;
+    if (leading == null && trailing == null) {
+      // Carry over weight only for an explicit switch to a known food.
+      // Never assign the previous weight to a count such as "one banana".
+      if (previous == null || query != null || reference == null) return null;
+      final change = _change.firstMatch(cleaned);
+      final other = change?[1];
+      if (other == null ||
+          _count.hasMatch(kitchenSearchKey(other)) ||
+          reference.lookup(other) == null) {
+        return null;
+      }
+      return PortionQuestion._(other, previous.grams, nutrients, language);
+    }
     final grams = int.parse(leading != null ? leading[1]! : trailing![3]!);
     if (grams < 1 || grams > 5000) return null;
     final name = leading != null ? leading[2] : trailing![1];
     if (name == null && previous == null) return null;
-    if (query == null && name != null) return null;
+    if (query == null && name != null && !_again.hasMatch(text)) return null;
     // Use folded words for matching but preserve accents in the displayed name.
     var food = previous?.food ?? '';
     if (name != null) {

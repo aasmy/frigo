@@ -67,7 +67,15 @@ class AssistantController extends Notifier<List<ChatMessage>> {
 
     final user = ChatMessage(fromUser: true, text: question);
     final previous = state.isEmpty ? null : state.last.portion;
-    final portion = PortionQuestion.parse(question, previous, language);
+    final reference = previous == null
+        ? null
+        : ref.read(nutritionProvider).asData?.value;
+    final portion = PortionQuestion.parse(
+      question,
+      previous,
+      language,
+      reference: reference,
+    );
     final caution = KitchenCaution.detect(
       question,
       state.isEmpty || portion != null ? null : state.last.caution,
@@ -118,7 +126,13 @@ class AssistantController extends Notifier<List<ChatMessage>> {
 
     // Honor the promise made by the composer even if connectivity changes.
     final guidance =
-        PortionQuestion.measureHelp(question, previous, language) ?? localHelp;
+        PortionQuestion.measureHelp(
+          question,
+          previous,
+          language,
+          reference: reference,
+        ) ??
+        localHelp;
     if (guidance != null) {
       state = [
         ...state,
