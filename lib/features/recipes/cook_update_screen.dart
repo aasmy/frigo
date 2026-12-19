@@ -158,12 +158,21 @@ class _CookState extends ConsumerState<CookUpdateScreen> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: () => _save(recipe),
-                  child: count == 0
-                      ? Text(context.strings.saveMeal)
-                      : AnimatedCounter(
-                          count,
-                          format: context.strings.updateItems,
-                        ),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                  ),
+                  child: DefaultTextStyle.merge(
+                    textAlign: TextAlign.center,
+                    child: count == 0
+                        ? Text(context.strings.saveMeal)
+                        : AnimatedCounter(
+                            count,
+                            format: context.strings.updateItems,
+                          ),
+                  ),
                 ),
               ),
             ),
@@ -188,6 +197,18 @@ class _Portion extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final amount = left ?? item.quantity;
+    final remaining = RemainingAmountButton(
+      item: item,
+      value: amount,
+      onChanged: onChange,
+    );
+    final name = Text(
+      context.strings.productName(item.displayName),
+      style: text.titleSmall,
+    );
+    final narrow =
+        MediaQuery.sizeOf(context).width - 40 <
+        MediaQuery.textScalerOf(context).scale(15) * 21;
     final selected = amount == 0
         ? 2
         : amount == item.quantity
@@ -215,20 +236,18 @@ class _Portion extends StatelessWidget {
                 framed: false,
               ),
               const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  context.strings.productName(item.displayName),
-                  style: text.titleSmall,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: RemainingAmountButton(
-                  item: item,
-                  value: amount,
-                  onChanged: onChange,
-                ),
-              ),
+              if (narrow)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [name, remaining],
+                  ),
+                )
+              else ...[
+                Expanded(child: name),
+                const SizedBox(width: 8),
+                Flexible(child: remaining),
+              ],
             ],
           ),
           const SizedBox(height: 12),
@@ -237,37 +256,46 @@ class _Portion extends StatelessWidget {
               color: AppColors.surfaceSunken,
               borderRadius: BorderRadius.circular(18),
             ),
-            child: Row(
-              children: [
-                for (final (i, label) in options.indexed)
-                  Expanded(
-                    flex: i == 0 ? 5 : 4,
-                    child: Semantics(
-                      selected: selected == i,
-                      button: true,
-                      child: Material(
-                        color: selected != i
-                            ? Colors.transparent
-                            : i == 0
-                            ? AppColors.primary
-                            : AppColors.clay,
-                        borderRadius: BorderRadius.circular(18),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () {
-                            if (i != selected) onChange(values[i]);
-                          },
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 46),
-                            child: Center(
-                              child: Text(
-                                label,
-                                textAlign: TextAlign.center,
-                                style: text.labelMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: selected == i
-                                      ? AppColors.onPrimary
-                                      : AppColors.ink,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, label) in options.indexed)
+                    Expanded(
+                      flex: i == 0 ? 5 : 4,
+                      child: Semantics(
+                        selected: selected == i,
+                        button: true,
+                        child: Material(
+                          color: selected != i
+                              ? Colors.transparent
+                              : i == 0
+                              ? AppColors.primary
+                              : AppColors.clay,
+                          borderRadius: BorderRadius.circular(18),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () {
+                              if (i != selected) onChange(values[i]);
+                            },
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 46),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 6,
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    label,
+                                    textAlign: TextAlign.center,
+                                    style: text.labelMedium?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: selected == i
+                                          ? AppColors.onPrimary
+                                          : AppColors.ink,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -275,8 +303,8 @@ class _Portion extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           if (selected == 1)

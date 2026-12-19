@@ -105,7 +105,7 @@ class RemainingAmountButton extends StatelessWidget {
             : value == 0
             ? strings.finishedFood
             : strings.quantityLeft(amount),
-        textAlign: TextAlign.end,
+        textAlign: TextAlign.start,
         style: prominent ? AppTypography.display(36) : null,
       ),
     );
