@@ -237,6 +237,25 @@ void main() {
       expect(container.read(assistantProvider), isEmpty);
     },
   );
+  test(
+    'an incomplete reply stays out of history and does not use quota',
+    () async {
+      await setup();
+      reply = (_) async =>
+          http.Response('{"text":"Add the","complete":false}', 200);
+      await chat.send('First step?');
+      expect(last().failed, isTrue);
+      expect(last().text, isEmpty);
+      expect(used(), 0);
+      reply = (_) async => ok('Dice the cucumber.');
+      await chat.send('First step?');
+      expect(requests.last['history'], isEmpty);
+      expect(container.read(assistantProvider), hasLength(2));
+      expect(last().text, 'Dice the cucumber.');
+      expect(used(), 1);
+    },
+  );
+
   test('offline chat spends nothing', () async {
     await setup(online: false);
     await chat.send('Dinner?');

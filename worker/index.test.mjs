@@ -236,3 +236,24 @@ test('broken private chat configuration and upstream failure never switch provid
   assert.equal((await handle(chat, configured, failed)).status, 502)
   assert.equal(calls, 1)
 })
+
+
+test('never forwards partial or filtered text as a completed reply', async () => {
+  const chat = { format: 'text', prompt: 'What comes next?' }
+  for (const [route, settings, body, status] of [
+    ...['STOP', 'MAX_TOKENS', 'SAFETY', null].map(finishReason => [
+      'vision', env, { candidates: [{ finishReason, content: { parts: [{ text: 'Add' }] } }] },
+      finishReason === 'STOP' ? 200 : 502,
+    ]),
+    ...['stop', 'length', 'content_filter', 'tool_calls', null].map(finish_reason => [
+      'text', env, { choices: [{ finish_reason, message: { content: 'Add' } }] },
+      finish_reason === 'stop' ? 200 : 502,
+    ]),
+    ['text', { ...env, KITCHEN_CHAT_URL: 'https://example.org/v1/text',
+      KITCHEN_CHAT_TOKEN: 'x'.repeat(32) }, { text: 'Add', complete: false }, 502],
+  ]) {
+    const result = await handle(request(route, chat), settings, async () => Response.json(body))
+    assert.equal(result.status, status)
+    assert.deepEqual(await result.json(), status === 200 ? { text: 'Add' } : {})
+  }
+})

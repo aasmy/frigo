@@ -22,6 +22,9 @@ class ProxyClient implements LlmClient {
       body,
       timeout: timeout ?? AppConfig.aiTimeout,
     );
+    if (result['complete'] == false) {
+      throw const LlmException('Incomplete reply.');
+    }
     final text = result['text'];
     if (text is String && text.trim().isNotEmpty) return text.trim();
     throw const LlmException('Empty reply.');

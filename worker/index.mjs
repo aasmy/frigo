@@ -58,8 +58,11 @@ function visionRequest({ prompt, system, history, image, mime, json }, env) {
         ...(json && { responseMimeType: 'application/json' }),
       },
     },
-    extract: data => data.candidates?.[0]?.content?.parts
-      ?.filter(p => !p.thought).map(p => p.text).join(''),
+    extract: data => {
+      const candidate = data.candidates?.[0]
+      if (candidate?.finishReason !== undefined && candidate.finishReason !== 'STOP') return
+      return candidate?.content?.parts?.filter(p => !p.thought).map(p => p.text).join('')
+    },
   }
 }
 
@@ -80,7 +83,11 @@ function textRequest({ prompt, system, history, json }, env) {
       max_tokens: json ? 4096 : 2048,
       ...(json && { response_format: { type: 'json_object' } }),
     },
-    extract: data => data.choices?.[0]?.message?.content,
+    extract: data => {
+      const choice = data.choices?.[0]
+      if (choice?.finish_reason !== undefined && choice.finish_reason !== 'stop') return
+      return choice?.message?.content
+    },
   }
 }
 
@@ -99,7 +106,7 @@ function kitchenRequest({ prompt, history, system }, env) {
     url: url.href,
     headers: { Authorization: 'Bearer ' + token },
     body: { format: 'text', prompt, system, history: history.map(({ role, text }) => ({ role, text })) },
-    extract: data => data.text,
+    extract: data => data.complete === false ? undefined : data.text,
   }
 }
 
