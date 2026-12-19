@@ -296,6 +296,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 message: context.strings.scanForRecipes,
                 label: context.strings.scanAReceipt,
                 onTap: () => context.push(Routes.scan),
+                allowManualAdd: true,
               )
             else if (all.isEmpty)
               _NoRecipes(
@@ -304,6 +305,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 message: context.strings.adjustMeals,
                 label: context.strings.viewPreferences,
                 onTap: () => context.push(Routes.preferences),
+                allowManualAdd: true,
               )
             else if (recipes.isEmpty && extras.isEmpty)
               _NoRecipes(
@@ -373,7 +375,9 @@ class _NoRecipes extends StatelessWidget {
     required this.message,
     required this.label,
     required this.onTap,
+    this.allowManualAdd = false,
   });
+  final bool allowManualAdd;
   final FrigoArt art;
   final String title, message, label;
   final VoidCallback onTap;
@@ -390,6 +394,12 @@ class _NoRecipes extends StatelessWidget {
         Text(message, style: Theme.of(context).textTheme.bodyLarge),
         const SizedBox(height: 22),
         PrimaryButton(label: label, onPressed: onTap, expand: false),
+        if (allowManualAdd)
+          TextButton.icon(
+            onPressed: () => context.push(Routes.manualAdd),
+            icon: const Icon(CupertinoIcons.plus, size: 18),
+            label: Text(context.strings.addManually),
+          ),
       ],
     ),
   );
