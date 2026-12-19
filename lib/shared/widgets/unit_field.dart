@@ -20,12 +20,13 @@ class UnitField extends StatefulWidget {
 
   static const common = <String>[
     'piece',
+    'package',
     'g',
     'kg',
-    'mL',
-    'L',
     'oz',
     'lb',
+    'mL',
+    'L',
     'dozen',
     'bunch',
     'bag',
@@ -35,7 +36,6 @@ class UnitField extends StatefulWidget {
     'bottle',
     'carton',
     'pack',
-    'package',
     'loaf',
     'bulb',
     'head',
