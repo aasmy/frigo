@@ -6,15 +6,16 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/recipe.dart';
 import '../../models/user_preferences.dart';
+import 'ingredients.dart';
 import 'recipe_diet.dart';
 
 /// Real recipe data from TheMealDB (free, no key). Used to give the Recipes tab
 /// far more variety than the built-in templates, and as a "discover more" feed.
 class RecipeApiService {
-  RecipeApiService._();
-  static final RecipeApiService instance = RecipeApiService._();
+  RecipeApiService(this._http);
+  static final RecipeApiService instance = RecipeApiService(http.Client());
 
-  final _http = http.Client();
+  final http.Client _http;
   final _uuid = const Uuid();
   static const _base = 'https://www.themealdb.com/api/json/v1/1';
 
@@ -54,11 +55,11 @@ class RecipeApiService {
       if (ids.length > want * 3) break;
     }
 
-    final invLower = inventoryNames.map((e) => e.toLowerCase()).toList();
-    final soon = prioritise.map((e) => e.toLowerCase()).toSet();
+    final available = recipeStock(inventoryNames);
+    final soon = recipeStock(prioritise);
     final recipes = <Recipe>[];
     for (final id in ids) {
-      final r = await _lookup(id, invLower, soon);
+      final r = await _lookup(id, available, soon);
       if (r == null) continue;
       if (!RecipeDiet.allows(_haystack(r), diet: diet, exclude: exclude)) {
         continue;
@@ -78,7 +79,7 @@ class RecipeApiService {
     List<String> exclude = const [],
     List<String> inventoryNames = const [],
   }) async {
-    final invLower = inventoryNames.map((e) => e.toLowerCase()).toList();
+    final available = recipeStock(inventoryNames);
     final out = <Recipe>[];
     var tries = 0;
     while (out.length < count && tries < count * 4) {
@@ -90,7 +91,7 @@ class RecipeApiService {
         if (res.statusCode != 200) continue;
         final meals = (jsonDecode(res.body) as Map)['meals'];
         if (meals is! List || meals.isEmpty) continue;
-        final r = _parseMeal(meals.first as Map<String, dynamic>, invLower, {});
+        final r = _parseMeal(meals.first as Map<String, dynamic>, available, {});
         if (r == null || out.any((e) => e.title == r.title)) continue;
         if (!RecipeDiet.allows(_haystack(r), diet: diet, exclude: exclude)) {
           continue;
@@ -105,9 +106,9 @@ class RecipeApiService {
 
   // --- internals ------------------------------------------------------------
   Future<Recipe?> _lookup(
-      String id, List<String> invLower, Set<String> soon) async {
+      String id, Set<String> available, Set<String> soon) async {
     if (_lookupCache.containsKey(id)) {
-      return _reconcile(_lookupCache[id]!, invLower, soon);
+      return _reconcile(_lookupCache[id]!, available, soon);
     }
     try {
       final res = await _http
@@ -116,7 +117,7 @@ class RecipeApiService {
       if (res.statusCode != 200) return null;
       final meals = (jsonDecode(res.body) as Map)['meals'];
       if (meals is! List || meals.isEmpty) return null;
-      final r = _parseMeal(meals.first as Map<String, dynamic>, invLower, soon);
+      final r = _parseMeal(meals.first as Map<String, dynamic>, available, soon);
       if (r != null) _lookupCache[id] = r;
       return r;
     } catch (e) {
@@ -125,12 +126,13 @@ class RecipeApiService {
     }
   }
 
-  Recipe _reconcile(Recipe r, List<String> invLower, Set<String> soon) {
+  Recipe _reconcile(Recipe r, Set<String> available, Set<String> soon) {
     final ings = r.ingredients.map((i) {
-      final have = _has(invLower, i.name);
+      final key = recipeFoodKey(i.name);
+      final have = available.contains(key);
       return i.copyWith(
         available: have,
-        useSoon: have && soon.any((s) => i.name.toLowerCase().contains(s)),
+        useSoon: have && soon.contains(key),
       );
     }).toList();
     return Recipe(
@@ -147,7 +149,7 @@ class RecipeApiService {
   }
 
   Recipe? _parseMeal(
-      Map<String, dynamic> m, List<String> invLower, Set<String> soon) {
+      Map<String, dynamic> m, Set<String> available, Set<String> soon) {
     final title = (m['strMeal'] as String?)?.trim();
     if (title == null || title.isEmpty) return null;
 
@@ -156,13 +158,14 @@ class RecipeApiService {
       final name = (m['strIngredient$i'] as String?)?.trim() ?? '';
       if (name.isEmpty || name.toLowerCase() == 'null') continue;
       final measure = (m['strMeasure$i'] as String?)?.trim();
-      final have = _has(invLower, name);
+      final key = recipeFoodKey(name);
+      final have = available.contains(key);
       ingredients.add(RecipeIngredient(
         name: name,
         quantityLabel:
             (measure == null || measure.isEmpty || measure == ' ') ? null : measure,
         available: have,
-        useSoon: have && soon.any((s) => name.toLowerCase().contains(s)),
+        useSoon: have && soon.contains(key),
       ));
     }
     if (ingredients.isEmpty) return null;
@@ -192,18 +195,6 @@ class RecipeApiService {
   String _haystack(Recipe r) =>
       '${r.title} ${r.tags.join(' ')} ${r.ingredients.map((e) => e.name).join(' ')}'
           .toLowerCase();
-
-  bool _has(List<String> invLower, String ingredient) {
-    final ing = ingredient.toLowerCase();
-    final words = ing.split(RegExp(r'\s+')).where((w) => w.length > 2).toList();
-    for (final inv in invLower) {
-      if (inv.contains(ing) || ing.contains(inv)) return true;
-      final iw = inv.split(RegExp(r'\s+')).where((w) => w.length > 2).toSet();
-      if (words.isNotEmpty && words.every(iw.contains)) return true;
-      if (words.length == 1 && iw.contains(words.first)) return true;
-    }
-    return false;
-  }
 
   List<String> _steps(String instr) {
     var parts = instr
@@ -267,8 +258,7 @@ class RecipeApiService {
   };
 
   String _ingredientKey(String name) {
-    final words = name
-        .toLowerCase()
+    final words = recipeFoodKey(name)
         .replaceAll(RegExp(r'[^a-z\s]'), ' ')
         .split(RegExp(r'\s+'))
         .where((w) => w.length > 2 && !_stop.contains(w))

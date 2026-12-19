@@ -11,6 +11,7 @@ import '../../models/receipt_item.dart';
 import '../../models/recipe.dart';
 import '../../models/shelf_life_estimate.dart';
 import '../../models/user_preferences.dart';
+import '../recipes/ingredients.dart';
 import 'ai_health.dart';
 import 'ai_service.dart';
 import 'llm_client.dart';
@@ -321,21 +322,19 @@ Return JSON ONLY:
   "steps": [string],              // 3-6 short steps
   "ingredients": [{
     "name": string,
-    "quantity_label": string|null,
-    "have": boolean,              // true only if it is in the inventory above
-    "use_soon": boolean
+    "quantity_label": string|null
   }]
 }]}''',
         timeout: const Duration(seconds: 40),
       );
 
-      final invNames = inventory.map((i) => i.name.toLowerCase()).toList();
-      final soon = {
-        ...prioritiseNames.map((e) => e.toLowerCase()),
+      final available = recipeStock(inventory.map((i) => i.name));
+      final soon = recipeStock([
+        ...prioritiseNames,
         ...inventory
             .where((i) => (i.expiresInDays ?? 999) <= 2)
-            .map((i) => i.name.toLowerCase()),
-      };
+            .map((i) => i.name),
+      ]);
 
       final recipesJson = ((data as Map)['recipes'] as List?) ?? const [];
       final recipes = <Recipe>[];
@@ -346,11 +345,9 @@ Return JSON ONLY:
           final im = ig as Map<String, dynamic>;
           final iname = (im['name'] as String?)?.trim() ?? '';
           if (iname.isEmpty) continue;
-          // Trust Gemini, but verify against the real inventory.
-          final have = (im['have'] as bool? ?? false) ||
-              _inventoryHas(invNames, iname);
-          final useSoon = have &&
-              ((im['use_soon'] as bool? ?? false) || _matchesSoon(soon, iname));
+          final key = recipeFoodKey(iname);
+          final have = available.contains(key);
+          final useSoon = have && soon.contains(key);
           ings.add(RecipeIngredient(
             name: iname,
             quantityLabel: (im['quantity_label'] as String?)?.trim(),
@@ -396,26 +393,6 @@ Return JSON ONLY:
   // ---------------------------------------------------------------------------
   // helpers
   // ---------------------------------------------------------------------------
-  bool _inventoryHas(List<String> invNames, String ingredient) {
-    final ing = ingredient.toLowerCase();
-    final words = ing.split(RegExp(r'\s+')).where((w) => w.length > 2).toList();
-    for (final inv in invNames) {
-      if (inv.contains(ing) || ing.contains(inv)) return true;
-      final iw = inv.split(RegExp(r'\s+')).where((w) => w.length > 2).toSet();
-      if (words.isNotEmpty && words.every(iw.contains)) return true;
-      if (words.length == 1 && iw.contains(words.first)) return true;
-    }
-    return false;
-  }
-
-  bool _matchesSoon(Set<String> soon, String ingredient) {
-    final ing = ingredient.toLowerCase();
-    return soon.any((s) =>
-        s.contains(ing) ||
-        ing.contains(s) ||
-        ing.split(' ').any((w) => w.length > 2 && s.contains(w)));
-  }
-
   double _num(Object? v, double fallback) {
     if (v is num) return v.toDouble();
     if (v is String) return double.tryParse(v) ?? fallback;
