@@ -653,3 +653,13 @@ baseline before timing four examples in alternating order.
 ```
 python -B training/incremental.py HISTORY_COURSE INDEPENDENT_RUN VOCABULARY BASELINE_REVIEW NEW_REPORT
 ```
+
+Generate a reply to every list case using the verified independent CPU
+candidate. Report strict matches, normalized whole-line matches, already
+owned lines, missing-item denials, incomplete replies and other text.
+Other text may be a paraphrase, a longer answer or an unrelated invention.
+Review it before drawing conclusions. Loop flags can overlap all outcomes.
+
+```
+python -B training/list_review.py CHECKS INDEPENDENT_RUN VOCABULARY NEW_REVIEW
+```
