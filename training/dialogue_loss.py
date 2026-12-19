@@ -59,7 +59,7 @@ def score(model, samples):
     return totals
 
 
-def compare(parent, run, tokens, out):
+def compare(parent, run, tokens, out, course=None):
     import numpy as np
     from safetensors.torch import load_file
     import torch
@@ -70,12 +70,16 @@ def compare(parent, run, tokens, out):
     torch.set_num_threads(2)
     info = audit(parent, run)
     config = read(run/'config.json')
-    samples = {}
+    samples, topics = {}, None
+    if course is not None:
+        from kitchen_validation import kitchen_samples
+        samples, topics = kitchen_samples(course, tokens, config)
     for lang in ('en', 'ar'):
         name = f'dev-{lang}-chat.bin'
         if digest(tokens/name) != config['hashes'][name]:
             raise ValueError('Wrong development stream')
-        samples[lang] = list(turns(np.fromfile(tokens/name, dtype='<u2').tolist()))
+        if course is None:
+            samples[lang] = list(turns(np.fromfile(tokens/name, dtype='<u2').tolist()))
     model = LanguageModel(Shape(**config['shape'])).eval()
     model.load_state_dict(load_file(str(parent/'best.safetensors')))
     before = {lang: score(model, rows) for lang, rows in samples.items()}
@@ -96,7 +100,13 @@ def compare(parent, run, tokens, out):
         rows[lang] = [dict(index=i, tokens=len(ids)-cut, parent=a, selected=b, change=b-a)
                       for i, ((ids, cut), a, b) in enumerate(zip(cases, before[lang], after, strict=True))]
         totals[lang] = summarize(rows[lang])
-    write(out, dict(parent=info['parent'], step=info['selected_step'], configuration=info['configuration'],
+    extra = {}
+    if course is not None:
+        from kitchen_validation import breakdown
+        extra = dict(kitchen=breakdown(rows, topics), course=digest(course/'manifest.json'),
+                     evaluator=digest(Path(__file__).with_name('kitchen_validation.py')))
+        print(extra['kitchen']['paired'])
+    write(out, dict(**extra, parent=info['parent'], step=info['selected_step'], configuration=info['configuration'],
                     checkpoint=sha, implementation=digest(Path(__file__)), totals=totals, details=rows))
     print(totals)
 
@@ -105,5 +115,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     for name in ('parent', 'run', 'tokens', 'out'):
         parser.add_argument(name, type=Path)
+    parser.add_argument('--kitchen', type=Path)
     args = parser.parse_args()
-    compare(args.parent, args.run, args.tokens, args.out)
+    compare(args.parent, args.run, args.tokens, args.out, args.kitchen)

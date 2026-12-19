@@ -694,3 +694,13 @@ selected weights. A completed run uses the recorded selected digest.
 ```
 python -B training/dialogue_loss.py PARENT CONTINUATION TOKENS NEW_REPORT
 ```
+
+For kitchen-specific development loss, use the verified validation file
+only. Keep paired recipe scenarios and longer histories together. Compare
+per-topic token loss and count both languages improving on the same case.
+These are likelihood checks before instruction training. They do not measure
+factual correctness or fluency of generated responses.
+
+```
+python -B training/dialogue_loss.py PARENT CONTINUATION TOKENS NEW_REPORT --kitchen COURSE
+```
