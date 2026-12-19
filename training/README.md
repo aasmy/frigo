@@ -916,3 +916,20 @@ the files unchanged during use. The benchmark regroups examples and
 checks losses and gradients against ordinary CPU computation. Include
 creation and verification costs when reading the timings. Optimizer
 updates and full-course training are outside this measurement.
+
+Check for a preference for the recorded quantity even when it was
+removed. Use the completed food card generation directory and the
+candidate's own course. Reconstruct every card from the pinned archive.
+
+```
+python -B training/field_probe.py ARCHIVE FIT RUN VOCAB CARDS NEW_REPORT
+```
+
+Each two-by-two matrix contains mean answer token losses. The first row
+has the measurement and the second omits it. The first column supplies
+the quantity and source and the second declines. Lower loss wins. Count
+a pair only when the preferred answer changes in the correct direction
+on both rows. A smaller loss for the same answer in its matching context
+can still leave the wrong answer ahead. Report these outcomes separately
+from the actual generated replies. Different lengths and phrasing can
+bias the choice.
