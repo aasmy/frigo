@@ -5,97 +5,81 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'ads_config.dart';
 
-/// Owns SDK start-up and the privacy consent flow.
-///
-/// Nothing requests an ad until consent has been resolved, because serving a
-/// personalised ad to an EEA/UK user before they have answered the form is the
-/// fastest way to lose an AdMob account.
-class AdsService extends ChangeNotifier {
-  AdsService._();
-  static final AdsService instance = AdsService._();
+class AdPlatform {
+  const AdPlatform();
 
-  bool _ready = false;
-  bool _consentResolved = false;
-  String? _lastError;
-
-  /// True once the SDK is up and consent has been settled, so ads may load.
-  bool get canRequestAds => _ready && _consentResolved && AdsConfig.enabled;
-  String? get lastError => _lastError;
-
-  Future<void> init() async {
-    if (_ready || !AdsConfig.enabled) return;
-    try {
-      await _resolveConsent();
-      await MobileAds.instance.initialize();
-      _ready = true;
-      notifyListeners();
-    } catch (e) {
-      _lastError = '$e';
-      debugPrint('AdMob init failed: $e');
-      // A failed ad stack must never break the app — it just means no ads.
-    }
-  }
-
-  /// Google's User Messaging Platform decides whether a form is required
-  /// (EEA/UK) and remembers the answer across launches.
-  Future<void> _resolveConsent() async {
-    try {
-      final params = ConsentRequestParameters();
-      await _requestConsentInfo(params);
-      if (await ConsentInformation.instance.isConsentFormAvailable()) {
-        await _loadAndShowFormIfRequired();
-      }
-    } catch (e) {
-      debugPrint('Consent flow failed: $e');
-    } finally {
-      // Outside the EEA, or if the form errors, carry on — the SDK falls back
-      // to non-personalised ads rather than serving nothing.
-      _consentResolved = true;
-    }
-  }
-
-  Future<void> _requestConsentInfo(ConsentRequestParameters params) {
-    final done = Completer<void>();
+  Future<void> updateConsent() async {
+    final done = Completer<bool>();
     ConsentInformation.instance.requestConsentInfoUpdate(
-      params,
-      done.complete,
-      (error) {
-        debugPrint('Consent info update: ${error.message}');
-        if (!done.isCompleted) done.complete();
-      },
+      ConsentRequestParameters(),
+      () => done.complete(true),
+      (_) => done.complete(false),
     );
-    return done.future;
+    if (await done.future) {
+      await ConsentForm.loadAndShowConsentFormIfRequired((_) {});
+    }
   }
 
-  Future<void> _loadAndShowFormIfRequired() {
-    final done = Completer<void>();
-    ConsentForm.loadAndShowConsentFormIfRequired((error) {
-      if (error != null) debugPrint('Consent form: ${error.message}');
-      if (!done.isCompleted) done.complete();
-    });
-    return done.future;
-  }
+  Future<void> openOptions() => ConsentForm.showPrivacyOptionsForm((_) {});
 
-  /// Lets the user reopen the privacy options form, which the GDPR rules
-  /// require to stay reachable after the first answer.
-  Future<void> showPrivacyOptions() async {
-    if (!AdsConfig.enabled) return;
-    final done = Completer<void>();
-    ConsentForm.showPrivacyOptionsForm((error) {
-      if (error != null) debugPrint('Privacy options: ${error.message}');
-      if (!done.isCompleted) done.complete();
-    });
-    return done.future;
-  }
+  Future<bool> allowed() => ConsentInformation.instance.canRequestAds();
 
-  Future<bool> get privacyOptionsRequired async {
-    if (!AdsConfig.enabled) return false;
+  Future<bool> optionsRequired() async =>
+      await ConsentInformation.instance.getPrivacyOptionsRequirementStatus() ==
+      PrivacyOptionsRequirementStatus.required;
+
+  Future<void> initialize() async {
+    await MobileAds.instance.initialize();
+  }
+}
+
+/// The SDK decides whether the latest privacy choices allow requests.
+class AdsService extends ChangeNotifier {
+  AdsService(this._platform);
+  static final AdsService instance = AdsService(const AdPlatform());
+  final AdPlatform _platform;
+  bool _initialized = false;
+  bool _allowed = false;
+  bool _checking = false;
+  bool _optionsRequired = false;
+  int _revision = 0;
+
+  bool get canRequestAds => AdsConfig.enabled && _allowed && _initialized;
+  bool get privacyOptionsRequired => _optionsRequired;
+  int get revision => _revision;
+
+  Future<void> init() => _refresh(_platform.updateConsent);
+
+  Future<void> showPrivacyOptions() => _refresh(_platform.openOptions);
+
+  Future<void> _refresh(Future<void> Function() prompt) async {
+    if (!AdsConfig.enabled || _checking) return;
+    _checking = true;
+    _allowed = false;
+    _revision++;
+    notifyListeners();
     try {
-      return await ConsentInformation.instance
-              .getPrivacyOptionsRequirementStatus() ==
-          PrivacyOptionsRequirementStatus.required;
+      try {
+        await prompt();
+      } catch (_) {
+        // An earlier choice may still be valid. Ask the SDK below.
+      }
+      try {
+        _optionsRequired = await _platform.optionsRequired();
+      } catch (_) {
+        // Keep a previously visible privacy link available for retry.
+      }
+      if (!await _platform.allowed()) return;
+      if (!_initialized) {
+        await _platform.initialize();
+        _initialized = true;
+      }
+      _allowed = true;
     } catch (_) {
-      return false;
+      // No permission result or no SDK means no ad requests.
+    } finally {
+      _checking = false;
+      notifyListeners();
     }
   }
 }

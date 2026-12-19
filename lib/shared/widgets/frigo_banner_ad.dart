@@ -12,14 +12,29 @@ import '../../core/theme/app_colors.dart';
 ///    broken, and reserving height shifts content when the ad arrives.
 /// 2. Never inside a task flow (scanning, confirming, cooking). Ads live on
 ///    browse surfaces only, where an interruption costs the user nothing.
-class FrigoBannerAd extends StatefulWidget {
+class FrigoBannerAd extends StatelessWidget {
   const FrigoBannerAd({super.key});
 
   @override
-  State<FrigoBannerAd> createState() => _FrigoBannerAdState();
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: AdsService.instance,
+    builder: (context, _) {
+      final ads = AdsService.instance;
+      return ads.canRequestAds
+          ? _Banner(key: ValueKey(ads.revision))
+          : const SizedBox.shrink();
+    },
+  );
 }
 
-class _FrigoBannerAdState extends State<FrigoBannerAd> {
+class _Banner extends StatefulWidget {
+  const _Banner({super.key});
+
+  @override
+  State<_Banner> createState() => _BannerState();
+}
+
+class _BannerState extends State<_Banner> {
   BannerAd? _ad;
   bool _loaded = false;
   bool _requested = false;
@@ -34,13 +49,20 @@ class _FrigoBannerAdState extends State<FrigoBannerAd> {
   }
 
   Future<void> _load() async {
-    if (!AdsService.instance.canRequestAds) return;
+    final ads = AdsService.instance;
+    final revision = ads.revision;
+    if (!ads.canRequestAds) return;
 
     // Adaptive size is keyed to the screen width, so the banner matches the
     // device instead of being letterboxed at a fixed 320x50.
     final width = MediaQuery.sizeOf(context).width.truncate();
     final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
-    if (size == null || !mounted) return;
+    if (size == null ||
+        !mounted ||
+        !ads.canRequestAds ||
+        revision != ads.revision) {
+      return;
+    }
 
     final ad = BannerAd(
       size: size,

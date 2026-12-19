@@ -13,7 +13,11 @@ import 'ads_service.dart';
 /// ("watch an ad, get 3 more scans"), which is why rewarded inventory earns
 /// several times what a banner does without feeling like an interruption.
 class RewardedAdService {
-  RewardedAdService._();
+  RewardedAdService._() {
+    AdsService.instance.addListener(() {
+      if (!AdsService.instance.canRequestAds) dispose();
+    });
+  }
   static final RewardedAdService instance = RewardedAdService._();
 
   RewardedAd? _ad;
@@ -25,6 +29,7 @@ class RewardedAdService {
   /// paywall opens, not at launch.
   Future<void> preload() async {
     if (!AdsService.instance.canRequestAds || _ad != null || _loading) return;
+    final revision = AdsService.instance.revision;
     _loading = true;
     final done = Completer<void>();
     RewardedAd.load(
@@ -32,7 +37,12 @@ class RewardedAdService {
       request: const AdRequest(),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) {
-          _ad = ad;
+          if (AdsService.instance.canRequestAds &&
+              revision == AdsService.instance.revision) {
+            _ad = ad;
+          } else {
+            ad.dispose();
+          }
           _loading = false;
           if (!done.isCompleted) done.complete();
         },
@@ -52,7 +62,8 @@ class RewardedAdService {
     if (!AdsService.instance.canRequestAds) return false;
     if (_ad == null) await preload();
     final ad = _ad;
-    if (ad == null) return false;
+    if (ad == null || !AdsService.instance.canRequestAds) return false;
+    _ad = null;
 
     var earned = false;
     final closed = Completer<void>();
@@ -60,7 +71,6 @@ class RewardedAdService {
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
-        _ad = null;
         if (!closed.isCompleted) closed.complete();
         // Warm the next one so a second request is instant.
         unawaited(preload());
@@ -68,7 +78,6 @@ class RewardedAdService {
       onAdFailedToShowFullScreenContent: (ad, error) {
         debugPrint('Rewarded show failed: ${error.message}');
         ad.dispose();
-        _ad = null;
         if (!closed.isCompleted) closed.complete();
       },
     );

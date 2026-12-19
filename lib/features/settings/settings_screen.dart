@@ -261,9 +261,10 @@ class SettingsScreen extends ConsumerWidget {
                 },
               ),
             if (AdsConfig.enabled)
-              FutureBuilder<bool>(
-                future: AdsService.instance.privacyOptionsRequired,
-                builder: (context, snap) => snap.data == true
+              ListenableBuilder(
+                listenable: AdsService.instance,
+                builder: (context, _) =>
+                    AdsService.instance.privacyOptionsRequired
                     ? _Link(
                         icon: CupertinoIcons.hand_raised,
                         label: context.strings.adPrivacy,
