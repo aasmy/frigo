@@ -977,3 +977,17 @@ Both reports must agree on the course digests. Require eligible courses,
 no screening issues and no routing misses before a fit. A changed batch
 or course requires a new review. Preserve the screening implementation
 and the original course files alongside the run.
+
+Check where paired training answers diverge. The command reads the
+reviewed training batch and shared vocabulary, then records counts.
+
+```
+python -B training/paired_loss.py COURSE VOCAB NEW_REPORT
+```
+
+At the first differing token, compare the correct and alternative
+scores within each history and reverse the labels for the other history.
+The binary loss supplements standard vocabulary prediction only at this
+position. A shorter answer can compete via its stop token. Shared words
+stay in the prefix. No evaluation prompts or negatives from other
+kitchens are used. The inventory command does not train the decoder.
