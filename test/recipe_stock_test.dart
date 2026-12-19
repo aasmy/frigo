@@ -3,6 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pantry_ai/core/config/app_config.dart';
+import 'package:pantry_ai/core/config/demo_data.dart';
+import 'package:pantry_ai/core/models/user_preferences.dart';
 import 'package:pantry_ai/core/providers/service_providers.dart';
 import 'package:pantry_ai/core/repositories/preferences_repository.dart';
 import 'package:pantry_ai/core/repositories/recipe_repository.dart';
@@ -195,6 +198,46 @@ void main() {
       );
       expect(results.single.title, 'Bowl');
       expect(calls, 4);
+    },
+  );
+
+  test(
+    'a single library match can fill an otherwise empty kitchen feed',
+    () async {
+      final network = AppConfig.networkImagesEnabled;
+      AppConfig.networkImagesEnabled = true;
+      addTearDown(() => AppConfig.networkImagesEnabled = network);
+      final library = RecipeApiService(
+        MockClient((request) async {
+          if (request.url.path.endsWith('filter.php')) {
+            return http.Response('{"meals":[{"idMeal":"7"}]}', 200);
+          }
+          return http.Response(bowl.replaceFirst('Spinach', 'Kale'), 200);
+        }),
+      );
+      final service = MockAiService(recipeLibrary: library);
+      final kale = DemoData.inventory().first.copyWith(normalizedName: 'Kale');
+      final single = await kitchenRecipes(
+        inventory: [kale],
+        prefs: const UserPreferences(),
+        service: service,
+      ).single;
+      expect(single.single.title, 'Bowl');
+      expect(single.single.availableIngredients.single.name, 'Kale');
+      final updates = await kitchenRecipes(
+        inventory: [
+          kale,
+          DemoData.inventory().first.copyWith(normalizedName: 'Rice'),
+        ],
+        prefs: const UserPreferences(),
+        service: service,
+      ).toList();
+      expect(updates, hasLength(2));
+      expect(updates.first.first.id, startsWith('local-'));
+      expect(updates.last.map((r) => r.title), [
+        ...updates.first.map((r) => r.title),
+        'Bowl',
+      ]);
     },
   );
 

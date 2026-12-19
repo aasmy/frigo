@@ -24,7 +24,12 @@ import 'text_normalizer.dart';
 /// against a food knowledge base → category / unit / storage inference. Swap in
 /// a server-backed [AiService] and nothing in the UI changes.
 class MockAiService implements AiService {
-  MockAiService({this.latency = const Duration(milliseconds: 1100)});
+  MockAiService({
+    this.latency = const Duration(milliseconds: 1100),
+    RecipeApiService? recipeLibrary,
+  }) : _library = recipeLibrary;
+
+  final RecipeApiService? _library;
 
   final Duration latency;
   final _uuid = const Uuid();
@@ -189,7 +194,8 @@ class MockAiService implements AiService {
     // Prefer real, varied recipes from TheMealDB built around the kitchen.
     if (AppConfig.networkImagesEnabled && inventory.isNotEmpty) {
       try {
-        final api = await RecipeApiService.instance.discoverByInventory(
+        final library = _library ?? RecipeApiService.instance;
+        final api = await library.discoverByInventory(
           inventoryNames: inventory.map((i) => i.name).toList(),
           prioritise: prioritiseNames,
           diet: diet,
@@ -204,7 +210,8 @@ class MockAiService implements AiService {
             )
             .where((r) => maxMinutes == null || r.cookingMinutes <= maxMinutes)
             .toList();
-        if (fresh.length >= 3) return fresh;
+        // The kitchen stream already supplies local matches first.
+        if (fresh.isNotEmpty) return fresh;
       } catch (_) {
         // fall through to templates
       }
