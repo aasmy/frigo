@@ -28,6 +28,7 @@ WIDTH = 512
 TOKENS = MICRO * ACCUMULATION * WIDTH
 PEAK_LR = 0.00045
 CONTINUE_LR = 0.00015
+REPLAY_LR = 0.000045
 
 
 def now():
@@ -82,11 +83,31 @@ def inputs(folder):
     return {p.stem: np.memmap(p, dtype='<u2', mode='r') for p in paths}, hashes
 
 
+def replay_topic(u, lang):
+    if u < (0.006 if lang == 'ar' else 0.018):
+        return 'prior-chat'
+    if u < 0.06:
+        return 'prior-food'
+    if u < 0.26:
+        return 'prior-general'
+    return 'food' if u < 0.33 else 'general'
+
+
+def add_replay(data, folder, expected):
+    prior, hashes = inputs(folder)
+    if hashes != expected:
+        raise ValueError('Different rehearsal source')
+    for lang in ('ar', 'en'):
+        for topic in ('general', 'food', 'chat'):
+            data[f'train-{lang}-prior-{topic}'] = prior[f'train-{lang}-{topic}']
+
+
 class Mixer:
     def __init__(self, data):
         self.streams = {k: Stream(v, SEED+1000*i) for i, (k, v) in enumerate(sorted(data.items()))
                         if k.startswith('train-')}
         self.counts = Counter()
+        self.replay = 'train-en-prior-chat' in self.streams
 
     def batch(self, step, sub):
         rng = random.Random((SEED + step * ACCUMULATION + sub) * 1721)
@@ -94,7 +115,10 @@ class Mixer:
         for i in range(MICRO):
             lang = ('en', 'ar')[i % 2]
             u = rng.random()
-            topic = 'food' if u < 0.06 else 'chat' if u < 0.12 else 'general'
+            if self.replay:
+                topic = replay_topic(u, lang)
+            else:
+                topic = 'food' if u < 0.06 else 'chat' if u < 0.12 else 'general'
             key = f'train-{lang}-{topic}'
             # Avoid allowing small pools of recurring phrases to dominate.
             if topic != 'general' and (key not in self.streams or
@@ -184,6 +208,16 @@ def thermal_pause(heat):
     return heat is None or not math.isfinite(heat) or heat >= 84
 
 
+def restore_moments(model, opt, saved, parent):
+    if saved['state']['step'] != parent['step'] or saved['state']['best_step'] != parent['step']:
+        raise ValueError('Optimizer must correspond to the selected parent')
+    weights = model.state_dict()
+    if weights.keys() != saved['weights'].keys() or any(
+            not torch.equal(t.cpu(), saved['weights'][name]) for name, t in weights.items()):
+        raise ValueError('Different optimizer weights')
+    opt.load_state_dict(saved['optimizer'])
+
+
 def train(args):
     out = args.output
     torch.manual_seed(SEED)
@@ -196,7 +230,13 @@ def train(args):
     parent = verified_parent(args.parent, cfg, hashes) if args.parent else None
     if parent and read(args.tokens/'input.json').get('previous') != read(args.parent/'config.json')['hashes']:
         raise ValueError('Token expansion is unrelated to parent')
-    peak = CONTINUE_LR if parent else PEAK_LR
+    replay = None
+    if args.replay:
+        if not parent:
+            raise ValueError('Rehearsal requires a parent')
+        add_replay(data, args.replay, read(args.parent/'config.json')['hashes'])
+        replay = dict(optimizer=digest(args.parent/'resume.pt'), tokens=digest(args.replay/'hashes.json'))
+    peak = REPLAY_LR if replay else CONTINUE_LR if parent else PEAK_LR
     mixer = Mixer(data)
     model = LanguageModel(cfg).cuda()
     if parent and not args.resume:
@@ -206,13 +246,18 @@ def train(args):
         {'params': [p for p in model.parameters() if p.ndim >= 2], 'weight_decay': 0.1},
         {'params': [p for p in model.parameters() if p.ndim < 2], 'weight_decay': 0.0}],
         lr=peak, betas=(0.9, 0.95), fused=True)
+    if replay and not args.resume:
+        saved = torch.load(args.parent/'resume.pt', map_location='cpu', weights_only=True)
+        restore_moments(model, opt, saved, parent)
+        del saved
     config = dict(shape=asdict(cfg), parameters=parameters, seed=SEED, device=torch.cuda.get_device_name(),
                   micro=MICRO, accumulation=ACCUMULATION, tokens_per_step=TOKENS,
-                  peak_lr=peak, parent=parent, duration=args.seconds, torch=str(torch.__version__),
+                  peak_lr=peak, parent=parent, replay=replay, duration=args.seconds, torch=str(torch.__version__),
                   cuda=torch.version.cuda, hashes=hashes, precision='bf16 autocast, fp32 parameters')
     if args.resume:
         recorded = json.loads((out/'config.json').read_text())
         recorded.setdefault('parent', None)
+        recorded.setdefault('replay', None)
         if (out/'result.json').exists():
             raise ValueError('Run already completed')
         if config != recorded:
@@ -319,6 +364,7 @@ if __name__ == '__main__':
     parser.add_argument('--seconds', type=int, default=8100)
     parser.add_argument('--checkpoint', type=int, default=300)
     parser.add_argument('--parent', type=Path)
+    parser.add_argument('--replay', type=Path)
     parser.add_argument('--resume', action='store_true')
     options = parser.parse_args()
     if options.seconds <= 0 or options.checkpoint <= 0:

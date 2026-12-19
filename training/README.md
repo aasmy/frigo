@@ -297,6 +297,18 @@ A missing or nonfinite reading or a reading of 84 C or higher checkpoints
 the current state and exits with a temperature pause in the status file.
 Check status and results even when the command exits successfully.
 
+When a weights-only continuation loses earlier language skills, a separate
+run can mix the parent training streams back in. Append
+`--replay ORIGINAL_TOKEN_DIRECTORY` to the continuation command. Use a new
+output path. The original training hashes must match exactly. This option
+restores the parent optimizer only if the final parent step was selected
+and its saved parameters are tensor-identical to the selected weights.
+The maximum rate is 0.000045. Draw 20% of each language from its prior
+general stream and 6% from prior dialogue and food combined. Within this
+6%, dialogue accounts for 0.6 percentage points in Arabic and 1.8 in
+English. The remainder comes from new general and food streams. The
+per-stream repeat limit still applies. Use the same arguments on resume.
+
 The duration counts time spent on optimizer steps. Validation, checkpoint
 writes and idle time for cooling are excluded. Each update uses equal
 numbers of English and Arabic blocks. Each stream shuffles independently

@@ -90,6 +90,26 @@ class PretrainingTests(unittest.TestCase):
         self.assertAlmostEqual(schedule(.03, CONTINUE_LR), CONTINUE_LR)
         self.assertAlmostEqual(schedule(1, CONTINUE_LR), CONTINUE_LR/10)
 
+    def test_rehearsal_distribution_and_ancestry(self):
+        from collections import Counter
+        from pretrain import replay_topic, restore_moments
+        for lang, chat in [('en', 18), ('ar', 6)]:
+            mix = Counter(replay_topic(i/1000, lang) for i in range(1000))
+            self.assertEqual(mix, {'prior-chat': chat, 'prior-food': 60-chat,
+                                   'prior-general': 200, 'food': 70, 'general': 670})
+        model = torch.nn.Linear(2, 1)
+        optimizer = torch.optim.AdamW(model.parameters(), lr=.01)
+        record = dict(state=dict(step=9, best_step=9), weights=model.state_dict(),
+                      optimizer=optimizer.state_dict())
+        other = torch.optim.AdamW(model.parameters(), lr=.03)
+        restore_moments(model, other, record, dict(step=9))
+        self.assertEqual(other.param_groups[0]['lr'], .01)
+        with self.assertRaises(ValueError):
+            restore_moments(model, other, record, dict(step=8))
+        changed = {name: value.clone()+1 for name, value in model.state_dict().items()}
+        with self.assertRaises(ValueError):
+            restore_moments(model, other, dict(record, weights=changed), dict(step=9))
+
     def test_no_future_leakage(self):
         from decoder import Shape, LanguageModel
         small = Shape(vocab=128, width=32, heads=4, layers=2, hidden=48, context=10)
