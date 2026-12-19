@@ -294,3 +294,25 @@ questions in blind.json carry no target text. Review criteria are outside
 the conversation. Generate using only the messages field. Record skipped
 or truncated prompts and never score a completed sentence as a correct
 answer solely because generation ended.
+
+
+### Paired instruction runs
+
+```
+python -B training/posttrain.py COURSE NEW_RUN --own COMPLETED_LANGUAGE_DIRECTORY
+python -B training/posttrain.py COURSE NEW_RUN --base ORIGINAL_WEIGHTS --reference PREVIOUS_RUN_JSON
+```
+
+Use different output directories, one device job at a time. Both tracks
+verify the private data and checkpoint digests before training. In the first
+track every parameter can learn. In the second track learn only the low-rank
+query and value projections on the frozen four-bit base. Mask prompts and
+padding from the loss. Weight gradients by supervised token counts. Preserve
+raw greedy generations before and after training, including incomplete answers.
+
+Check metrics.json for a finish time and hashes.json for the output inventory.
+An interrupted instruction experiment needs a new output directory. A PAUSE
+file stops it at the next pacing check. Only pretraining supports full resume.
+The field comparison is a format check. Even a response that contains the
+right numbers can contradict itself. Review the full reply before judging
+quality. Training and evaluation have no release or serving side effects.
