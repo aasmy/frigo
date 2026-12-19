@@ -95,6 +95,43 @@ void main() {
     },
   );
 
+  test('long multilingual chats keep only complete pairs that fit', () async {
+    final history = [
+      {'role': 'user', 'text': 'old question'},
+      {'role': 'model', 'text': 'م' * 18000},
+      {'role': 'user', 'text': 'new question'},
+      {'role': 'model', 'text': 'ن' * 14000},
+      {'role': 'user', 'text': 'last question'},
+      {'role': 'model', 'text': 'okay'},
+    ];
+    final kitchen = 'a\n' * 2000;
+    await client(vision: false).generateText(
+      prompt: 'Dinner?',
+      systemInstruction: kitchen,
+      history: history,
+    );
+    final request = requests.single;
+    final body = jsonDecode(utf8.decode(request.bodyBytes));
+    expect(request.bodyBytes.length, lessThanOrEqualTo(64 * 1024));
+    expect(body['prompt'], 'Dinner?');
+    expect(body['system'], kitchen);
+    expect(body['history'], history.sublist(2));
+    expect(history, hasLength(6));
+  });
+
+  test('an oversized last reply never leaves an orphan question', () async {
+    await client(vision: false).generateText(
+      prompt: 'Next',
+      history: [
+        {'role': 'user', 'text': 'question'},
+        {'role': 'model', 'text': '"' * 33000},
+      ],
+    );
+    final body = jsonDecode(requests.single.body);
+    expect(body['history'], isEmpty);
+    expect(body['prompt'], 'Next');
+  });
+
   test('receipt photos are only attached when local OCR is thin', () async {
     final api = FrigoApi(
       Uri.parse(origin),

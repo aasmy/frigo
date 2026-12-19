@@ -33,14 +33,28 @@ class ProxyClient implements LlmClient {
     String? systemInstruction,
     List<Map<String, String>> history = const [],
     Duration? timeout,
-  }) => _request({
-    'format': 'text',
-    'prompt': prompt,
-    'system': ?systemInstruction,
-    'history': history.length > 20
-        ? history.sublist(history.length - 20)
-        : history,
-  }, timeout);
+  }) {
+    final recent = <Map<String, String>>[];
+    final body = <String, Object>{
+      'format': 'text',
+      'prompt': prompt,
+      'system': ?systemInstruction,
+      'history': recent,
+    };
+    // The text endpoint limits the whole encoded request to 64 KiB.
+    // Keep the newest complete exchanges, including JSON escaping in the cost.
+    var remaining = 64 * 1024 - utf8.encode(jsonEncode(body)).length;
+    for (var end = history.length; end >= 2 && recent.length < 20; end -= 2) {
+      final pair = history.sublist(end - 2, end);
+      // The array brackets are already counted. Further pairs need a comma.
+      final size =
+          utf8.encode(jsonEncode(pair)).length - 2 + (recent.isEmpty ? 0 : 1);
+      if (size > remaining) break;
+      recent.insertAll(0, pair);
+      remaining -= size;
+    }
+    return _request(body, timeout);
+  }
 
   @override
   Future<Object> generateJson({
