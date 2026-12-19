@@ -1069,3 +1069,18 @@ nutrient labels and short responses are bilingual. These are constructed
 reading exercises using historical public records. Do not use them as
 current product labels or as a source of personal dietary guidance.
 Review the files before using them. This command never starts fitting.
+
+Re-read every visible title, record number, nutrient, value and unit
+from the cards and compare against a fresh scan of the pinned archive.
+
+```
+python -B training/measurement_audit.py ARCHIVE CARDS VOCAB NEW_REPORT COURSE [COURSE ...]
+```
+
+The audit derives the target from the question and visible records
+before checking the saved answer and labels. Pass the same exclusion
+courses used for preparation. Inspect the longest tokenized turn, true
+zero values, absent measurements and distractor counts for each split.
+Repeated question patterns within the practice set are intentional.
+Do not use the reserved records to select settings. Passing this audit
+establishes consistency with the supplied reference only.
