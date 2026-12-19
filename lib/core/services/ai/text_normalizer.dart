@@ -157,7 +157,7 @@ final _nForPrice =
 final _packSize = RegExp(
     r'(\d+(?:\.\d+)?)\s?(pk|pack|ct|count|dozen|doz|dz|l|ml|kg|g|lb|lbs|oz|gal|qt|pt)\b',
     caseSensitive: false);
-final _leadingCount = RegExp(r'^(\d{1,2})\s+(?=[a-z])', caseSensitive: false);
+final _leadingCount = RegExp(r'^(\d{1,2})(?:\s+(?=[a-z])|\s*[x×]\s*(?=\d))', caseSensitive: false);
 
 /// A parsed quantity + unit lifted off a receipt line.
 class QuantityGuess {
@@ -262,21 +262,18 @@ class ReceiptTextTools {
       return metricMass(value, weight.group(2)!);
     }
 
-    final nAt = _nAtPrice.firstMatch(lower);
-    if (nAt != null) {
-      return QuantityGuess(
-          double.tryParse(nAt.group(1)!) ?? 1, 'piece', explicit: true);
-    }
-
-    final nFor = _nForPrice.firstMatch(lower);
-    if (nFor != null) {
-      return QuantityGuess(
-          double.tryParse(nFor.group(1)!) ?? 1, 'piece', explicit: true);
-    }
-
     final pack = _packSize.firstMatch(lower);
+    final priced = _nAtPrice.firstMatch(lower) ?? _nForPrice.firstMatch(lower);
+    // A leading "2 L" describes a single size. Only use the leading
+    // number as a count when it is separate from the size itself.
+    final leading = pack?.start == 0 ? null : _leadingCount.firstMatch(lower);
+    final count = priced ?? leading;
+    final number = count == null ? null : double.tryParse(count[1]!);
+    final copies = number != null && number > 0 && (priced != null || number <= 30)
+        ? number : null;
     if (pack != null) {
-      final value = double.tryParse(pack.group(1)!) ?? 1;
+      final size = double.tryParse(pack.group(1)!) ?? 1;
+      final value = size * (copies ?? 1);
       final unit = pack.group(2)!.toLowerCase();
       return switch (unit) {
         'pk' || 'pack' || 'ct' || 'count' => QuantityGuess(value, 'piece', explicit: true),
@@ -294,14 +291,9 @@ class ReceiptTextTools {
       };
     }
 
-    final lead = _leadingCount.firstMatch(rawLine);
-    if (lead != null) {
-      final n = double.tryParse(lead.group(1)!) ?? 1;
-      if (n >= 1 && n <= 30) {
-        return QuantityGuess(n, 'piece', explicit: true);
-      }
+    if (copies != null) {
+      return QuantityGuess(copies, 'piece', explicit: true);
     }
-
     return const QuantityGuess(1, 'piece');
   }
 

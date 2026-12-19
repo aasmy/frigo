@@ -295,29 +295,24 @@ class ReceiptParser {
     final match = nonFoodHint ? null : FoodKnowledgeBase.recognise(expanded);
 
     final qtyGuess = ReceiptTextTools.quantity(rawLine);
-    final baseQty = parenQty ?? (qtyGuess.explicit ? qtyGuess.quantity : 1);
+    final measured = qtyGuess.explicit && qtyGuess.unit != 'piece';
+    final baseQty = measured
+        ? qtyGuess.quantity * (parenQty ?? 1.0)
+        : parenQty ?? qtyGuess.quantity;
 
     if (match != null) {
       final entry = match.entry;
-      String unit;
-      double quantity;
-      if (qtyGuess.explicit && qtyGuess.unit != 'piece') {
-        unit = qtyGuess.unit;
-        quantity = qtyGuess.quantity;
-      } else if (_massUnits.contains(entry.unit)) {
-        unit = 'package';
-        quantity = parenQty ?? 1;
-      } else {
-        unit = entry.unit;
-        quantity = baseQty.toDouble();
-      }
+      // Without a printed weight or volume, keep the count in packages.
+      final unit = measured
+          ? qtyGuess.unit
+          : _massUnits.contains(entry.unit) ? 'package' : entry.unit;
       return ReceiptItem(
         id: _uuid.v4(),
         rawName: work.isEmpty ? rawLine.trim() : work,
         normalizedName: arabicName ?? entry.name,
         brand: brand,
         category: entry.category,
-        quantity: quantity,
+        quantity: baseQty,
         unit: unit,
         isFood: true,
         confidence: match.confidence,
@@ -341,7 +336,7 @@ class ReceiptParser {
         normalizedName: displayName,
         brand: brand,
         category: FoodCategory.other,
-        quantity: baseQty.toDouble(),
+        quantity: baseQty,
         unit: qtyGuess.explicit ? qtyGuess.unit : 'piece',
         isFood: false,
         confidence: 0.9,
@@ -357,7 +352,7 @@ class ReceiptParser {
       normalizedName: displayName,
       brand: brand,
       category: category,
-      quantity: baseQty.toDouble(),
+      quantity: baseQty,
       unit: qtyGuess.explicit ? qtyGuess.unit : _defaultUnitFor(category),
       isFood: true,
       confidence: 0.55,
@@ -379,7 +374,8 @@ class ReceiptParser {
     String? unit;
     final count = _nAt.firstMatch(line);
     if (count != null) {
-      qty = double.tryParse(count[1]!);
+      final copies = double.parse(count[1]!);
+      qty = _massUnits.contains(last.unit) ? last.quantity * copies : copies;
     } else {
       final weight = _netWeight.firstMatch(line) ?? _weight.firstMatch(line);
       if (weight != null) {

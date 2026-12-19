@@ -66,6 +66,35 @@ void main() {
     expect(read.receipt.total, 9);
   });
 
+  test('counts stay in packages when no weight or volume is printed', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      '2 BUTTER 8.00',
+      'MILK 3 @ 2.00 6.00',
+      '(4) GREEK YOGURT 12.00',
+      'GROUND BEEF 6.00',
+      '2% MILK 3.50',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.quantity), [2, 3, 4, 1, 1]);
+    expect(rows.every((r) => r.unit == 'package'), isTrue);
+  });
+
+  test('a count multiplies the size of each measured package', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      '2 BUTTER 250G 8.00',
+      'MILK 125ML 2 @ 1.00 2.00',
+      'YOGURT 150G',
+      '3 @ 2.00 6.00',
+      '(2) CHICKEN 500G 12.00',
+      '2 L MILK 4.00',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.quantity), [500, 0.25, 450, 1000, 2]);
+    expect(rows.map((r) => r.unit), ['g', 'L', 'g', 'g', 'L']);
+  });
+
   test('inline and separate rates use the purchased amount', () async {
     final read = await ai.parseReceipt(ocrText: [
       'GROCERY',
