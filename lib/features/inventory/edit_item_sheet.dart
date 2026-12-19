@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/inventory_item.dart';
 import '../../core/models/receipt_item.dart';
+import '../../core/models/shopping_list_item.dart';
 import '../../core/repositories/inventory_repository.dart';
 import '../../core/repositories/barcode_repository.dart';
 import '../../core/services/barcode_reader.dart';
@@ -43,17 +44,22 @@ Future<void> showEditItemSheet(
 
 class ItemEditor extends ConsumerStatefulWidget {
   const ItemEditor({super.key, required InventoryItem this.item})
-    : reviewDate = null,
+    : purchase = null,
+      reviewDate = null,
       line = null,
       onAdded = null;
 
-  const ItemEditor.add({super.key, required ValueChanged<String> this.onAdded})
-    : reviewDate = null,
-      line = null,
-      item = null;
+  const ItemEditor.add({
+    super.key,
+    this.purchase,
+    required ValueChanged<String> this.onAdded,
+  }) : reviewDate = null,
+       line = null,
+       item = null;
 
   ItemEditor.review(ReceiptItem? row, DateTime bought, {super.key})
-    : onAdded = null,
+    : purchase = null,
+      onAdded = null,
       reviewDate = bought,
       line = row,
       item = row == null
@@ -69,6 +75,7 @@ class ItemEditor extends ConsumerStatefulWidget {
               packageDate: row.packageDate,
               imageUrl: ImageResolver.instance.quick(row.normalizedName),
             );
+  final ShoppingListItem? purchase;
   final ValueChanged<String>? onAdded;
   final DateTime? reviewDate;
   final ReceiptItem? line;
@@ -78,11 +85,24 @@ class ItemEditor extends ConsumerStatefulWidget {
 }
 
 class _ItemEditorState extends ConsumerState<ItemEditor> {
-  late final draft = ItemDraft(widget.item);
+  late final draft = _initialDraft();
+
+  ItemDraft _initialDraft() {
+    final draft = ItemDraft(widget.item);
+    final purchase = widget.purchase;
+    if (purchase != null) {
+      draft.rename(purchase.name);
+      if (purchase.unit?.trim().isNotEmpty == true) {
+        draft.chosenUnit = purchase.unit;
+      }
+    }
+    return draft;
+  }
+
   late DateTime? _packageDate = widget.item?.packageDate;
   final _form = GlobalKey<FormState>();
   late final _initialAmount = context.strings.amountLabel(
-    widget.item?.quantity ?? 1,
+    widget.item?.quantity ?? widget.purchase?.quantity ?? 1,
   );
   late final _amount = TextEditingController(text: _initialAmount);
   late bool _isFood = widget.line?.isFood ?? true;

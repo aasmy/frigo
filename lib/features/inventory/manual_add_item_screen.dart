@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/models/shopping_list_item.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/strings.dart';
@@ -8,7 +9,8 @@ import '../../shared/widgets/route_back_button.dart';
 import 'edit_item_sheet.dart';
 
 class ManualAddItemScreen extends StatelessWidget {
-  const ManualAddItemScreen({super.key});
+  const ManualAddItemScreen({super.key, this.purchase});
+  final ShoppingListItem? purchase;
 
   void _added(BuildContext context, String name) {
     if (!context.canPop()) {
@@ -47,7 +49,10 @@ class ManualAddItemScreen extends StatelessWidget {
       ),
       body: SafeArea(
         top: false,
-        child: ItemEditor.add(onAdded: (name) => _added(context, name)),
+        child: ItemEditor.add(
+          purchase: purchase,
+          onAdded: (name) => _added(context, name),
+        ),
       ),
     ),
   );

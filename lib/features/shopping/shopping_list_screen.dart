@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/models/shopping_list_item.dart';
 import '../../core/repositories/shopping_repository.dart';
@@ -272,7 +273,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
   }
 }
 
-enum _ShoppingAction { edit, remove }
+enum _ShoppingAction { addToKitchen, edit, remove }
 
 class _ListLine extends StatelessWidget {
   const _ListLine({
@@ -379,6 +380,8 @@ class _ListLine extends StatelessWidget {
               ),
               onSelected: (action) {
                 switch (action) {
+                  case _ShoppingAction.addToKitchen:
+                    context.push(Routes.manualAdd, extra: item);
                   case _ShoppingAction.edit:
                     showShoppingEditor(context, item, measure);
                   case _ShoppingAction.remove:
@@ -386,6 +389,26 @@ class _ListLine extends StatelessWidget {
                 }
               },
               itemBuilder: (context) => [
+                if (item.completed)
+                  PopupMenuItem(
+                    value: _ShoppingAction.addToKitchen,
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.kitchen_outlined,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Text(
+                            strings.addToKitchen,
+                            style: text.labelLarge,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 PopupMenuItem(
                   value: _ShoppingAction.edit,
                   child: Row(

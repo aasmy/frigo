@@ -20,6 +20,7 @@ import '../../features/assistant/assistant_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/shopping/shopping_list_screen.dart';
 import '../models/recipe.dart';
+import '../models/shopping_list_item.dart';
 import '../../shared/motion/motion.dart';
 import 'route_names.dart';
 
@@ -66,7 +67,8 @@ final appRouter = GoRouter(
     GoRoute(
       path: Routes.manualAdd,
       parentNavigatorKey: _rootKey,
-      builder: (_, __) => const ManualAddItemScreen(),
+      builder: (_, state) =>
+          ManualAddItemScreen(purchase: state.extra as ShoppingListItem?),
     ),
     GoRoute(
       path: Routes.itemDetailsPattern,
