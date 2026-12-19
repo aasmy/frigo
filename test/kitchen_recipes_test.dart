@@ -411,6 +411,40 @@ void main() {
     },
   );
 
+  test('vegan meals and exclusions catch translated honey and mayonnaise', () {
+    for (final (name, dish) in [
+      ('عسل', 'Tostada con miel'),
+      ('miel', 'شوفان بالعسل'),
+      ('honey', 'اللوز والعسل'),
+      ('mayonnaise', 'Papas con mayonesa'),
+      ('مايونيز', 'Salsa de mahonesa'),
+      ('mayonesa', 'بطاطس بالمايونيز'),
+    ]) {
+      expect(
+        RecipeDiet.allows(dish, diet: DietPreference.vegan),
+        isFalse,
+        reason: dish,
+      );
+      expect(
+        RecipeDiet.allows(dish, diet: DietPreference.vegetarian),
+        isTrue,
+        reason: dish,
+      );
+      expect(
+        RecipeDiet.allows(dish, diet: DietPreference.none, exclude: [name]),
+        isFalse,
+        reason: name,
+      );
+    }
+    for (final name in ['Lentejas', 'سلطة', 'Jarabe de arce']) {
+      expect(
+        RecipeDiet.allows(name, diet: DietPreference.vegan),
+        isTrue,
+        reason: name,
+      );
+    }
+  });
+
   test('halal checks match wine and beer in translated dishes', () {
     for (final dish in [
       'Pollo al vino blanco',

@@ -214,6 +214,8 @@ class RecipeDiet {
           'eggs',
           'yogurt',
           'greek yogurt',
+          'honey',
+          'mayonnaise',
         ]);
   }
 }

@@ -153,6 +153,8 @@ const _plainNames = <String, List<String>>{
     'جمبري',
     'روبيان',
   ],
+  'honey': ['miel', 'عسل', 'العسل'],
+  'mayonnaise': ['mayonesa', 'mahonesa', 'مايونيز', 'المايونيز'],
   'wine': ['vino', 'vinos', 'نبيذ', 'النبيذ', 'أنبذة'],
   'beer': ['cerveza', 'cervezas', 'بيرة', 'البيرة', 'جعة', 'الجعة'],
   'wheat': ['trigo', 'قمح', 'القمح'],
