@@ -273,3 +273,24 @@ from trusted local state. The trainer also saves before exiting on high
 temperature. Check the device and let it cool first. Inspect status.json,
 progress.jsonl and validation.jsonl during training. Only a completed or
 early-stopped run produces result.json. Keep all artifacts private.
+
+
+### Bilingual cooking instruction data
+
+```
+python -B training/bilingual.py DATA CORPUS VOCABULARY_JSON RECIPE_JSON SURVEY_ZIP NEW_DIRECTORY
+```
+
+Use verified private inputs from the training notebook. The course adds
+paired conversational turns, short Arabic culinary definitions, English
+recipe ingredient excerpts and cooking forum answers to the English and
+Arabic portions of the previous course. Inspect each topic separately.
+The two languages have different source distributions. A definition or
+shopping list does not demonstrate the ability to cook a meal.
+
+Only train.json provides supervision. Use validation.json for selection.
+Keep test.json for regression. The 30 paired-language cases and 50 external
+questions in blind.json carry no target text. Review criteria are outside
+the conversation. Generate using only the messages field. Record skipped
+or truncated prompts and never score a completed sentence as a correct
+answer solely because generation ended.
