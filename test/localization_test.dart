@@ -3,11 +3,60 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pantry_ai/core/models/user_preferences.dart';
 import 'package:pantry_ai/core/models/inventory_item.dart';
 import 'package:pantry_ai/core/models/enums.dart';
+import 'package:pantry_ai/core/models/recipe.dart';
+import 'package:pantry_ai/core/services/ai/recipe_templates.dart';
+import 'package:pantry_ai/l10n/recipe_strings.dart';
 import 'package:pantry_ai/l10n/strings.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   for (final code in ['ar', 'es', 'en']) {
+    test('offline recipes retain every step and ingredient in $code', () async {
+      final strings = await AppLocalizations.delegate.load(Locale(code));
+      for (final t in kRecipeTemplates) {
+        final recipe = Recipe(
+          id: t.id,
+          title: t.title,
+          cookingMinutes: t.minutes,
+          ingredients: const [],
+          steps: t.steps,
+          description: t.description,
+        );
+        final steps = strings.stepsFor(recipe);
+        expect(steps, hasLength(t.steps.length));
+        if (code == 'en') {
+          expect(steps, t.steps);
+          expect(strings.descriptionFor(recipe), t.description);
+          for (final name in t.allIngredients) {
+            expect(strings.ingredientFor(recipe, name).toLowerCase(), name);
+          }
+        } else {
+          expect(strings.descriptionFor(recipe), isNot(t.description));
+          for (final step in steps) {
+            expect(step, isNotEmpty);
+            expect(t.steps, isNot(contains(step)));
+          }
+          for (final name in t.allIngredients) {
+            if (code == 'es' && name == 'pasta') continue;
+            expect(
+              strings.ingredientFor(recipe, name).toLowerCase(),
+              isNot(name),
+            );
+          }
+        }
+      }
+      const remote = Recipe(
+        id: 'remote',
+        title: 'Custom recipe',
+        cookingMinutes: 8,
+        ingredients: [],
+        steps: ['Custom step'],
+        description: 'Original',
+      );
+      expect(strings.stepsFor(remote), remote.steps);
+      expect(strings.descriptionFor(remote), remote.description);
+      expect(strings.ingredientFor(remote, 'Rice'), 'Rice');
+    });
     test('regional $code locales resolve all cooking preferences', () async {
       final locale = Locale(code, {'ar': 'SA', 'es': 'MX', 'en': 'GB'}[code]);
       final resolved = basicLocaleListResolution([

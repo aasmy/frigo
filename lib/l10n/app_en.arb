@@ -534,5 +534,126 @@
     }
   },
   "foodSeparator": " and ",
-  "checkSeparately": "Check these separately. Recipes won’t count them as on hand."
+  "checkSeparately": "Check these separately. Recipes won’t count them as on hand.",
+  "browseRecipes": "Browse recipes",
+  "jumpToMethod": "Jump to method",
+  "toBuy": "To buy",
+  "addMissing": "Add {count} to shopping list",
+  "@addMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewShopping": "View shopping list",
+  "method": "Method",
+  "stepsDone": "{done} of {total} done",
+  "@stepsDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cookedThis": "I cooked this",
+  "recipeStep": "Step {index}",
+  "@recipeStep": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "onList": "{name} is on your list",
+  "@onList": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addIngredient": "Add {name} to shopping list",
+  "@addIngredient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "oneBowl": "One bowl",
+  "comfortFood": "Comfort",
+  "familyDish": "Family",
+  "underFifteen": "Under 15 min",
+  "breakfastDish": "Breakfast",
+  "handsOff": "Hands off",
+  "pantryDish": "Pantry",
+  "noCook": "No cook",
+  "foodChickenBreast": "Chicken Breast",
+  "foodAvocado": "Avocado",
+  "foodRice": "Rice",
+  "foodOnion": "Onion",
+  "foodGarlic": "Garlic",
+  "foodOliveOil": "Olive Oil",
+  "foodSalt": "Salt",
+  "foodPepper": "Pepper",
+  "foodLime": "Lime",
+  "foodPasta": "Pasta",
+  "foodCheese": "Cheese",
+  "foodMilk": "Milk",
+  "foodEggs": "Eggs",
+  "foodSpinach": "Spinach",
+  "foodTomatoes": "Tomatoes",
+  "foodButter": "Butter",
+  "foodBread": "Bread",
+  "foodLemon": "Lemon",
+  "foodChickenThighs": "Chicken Thighs",
+  "foodCarrots": "Carrots",
+  "foodGreekYogurt": "Greek Yogurt",
+  "foodBananas": "Bananas",
+  "foodApples": "Apples",
+  "foodSalmon": "Salmon",
+  "chickenRiceDescription": "A fast, balanced bowl that uses up ripe avocado and chicken.",
+  "chickenRiceStep1": "Cook the rice and set aside.",
+  "chickenRiceStep2": "Season and sear the chicken breast until cooked through, then slice.",
+  "chickenRiceStep3": "Soften the diced onion and garlic in olive oil.",
+  "chickenRiceStep4": "Top the rice with the onion, garlic, chicken and sliced avocado.",
+  "chickenRiceStep5": "Finish with salt, pepper and a squeeze of lime.",
+  "chickenPastaDescription": "Weeknight pasta that leans on chicken and whatever cheese you have.",
+  "chickenPastaStep1": "Boil the pasta until al dente; reserve a cup of pasta water.",
+  "chickenPastaStep2": "Sear diced chicken in olive oil with garlic and onion until cooked through.",
+  "chickenPastaStep3": "Add milk and grated cheese, stir into a light sauce.",
+  "chickenPastaStep4": "Toss in the pasta, loosening with pasta water as needed.",
+  "chickenPastaStep5": "Season and serve.",
+  "vegetableOmeletteDescription": "Three-egg omelette to clear out fridge vegetables.",
+  "vegetableOmeletteStep1": "Whisk the eggs with salt and pepper.",
+  "vegetableOmeletteStep2": "Wilt spinach and onion in butter.",
+  "vegetableOmeletteStep3": "Pour in the eggs, scatter cheese and diced tomato.",
+  "vegetableOmeletteStep4": "Fold once the base is set, slide onto a plate.",
+  "avocadoToastDescription": "The classic — good for very ripe avocados.",
+  "avocadoToastStep1": "Toast the bread.",
+  "avocadoToastStep2": "Mash avocado with lemon, salt and pepper.",
+  "avocadoToastStep3": "Fry the eggs in olive oil.",
+  "avocadoToastStep4": "Spread avocado on toast, top with egg.",
+  "roastChickenDescription": "Sheet-pan dinner that flexes around whatever vegetables need using.",
+  "roastChickenStep1": "Heat the oven to 220°C / 425°F.",
+  "roastChickenStep2": "Toss chopped carrots and onion with olive oil, salt and pepper.",
+  "roastChickenStep3": "Nestle in the chicken thighs, scatter smashed garlic.",
+  "roastChickenStep4": "Roast 30–35 minutes until the chicken is cooked and vegetables caramelised.",
+  "tomatoPastaDescription": "Meatless pasta built on crushed tomatoes and greens.",
+  "tomatoPastaStep1": "Cook the pasta.",
+  "tomatoPastaStep2": "Simmer garlic and onion in olive oil, add tomatoes.",
+  "tomatoPastaStep3": "Stir spinach through until wilted.",
+  "tomatoPastaStep4": "Toss with the pasta and season with salt and pepper.",
+  "yogurtBowlDescription": "Uses up Greek yogurt before it turns.",
+  "yogurtBowlStep1": "Spoon Greek yogurt into a bowl.",
+  "yogurtBowlStep2": "Top with sliced banana and apple.",
+  "salmonRiceDescription": "Quick seared salmon over rice with a fridge-vegetable pile.",
+  "salmonRiceStep1": "Cook the rice.",
+  "salmonRiceStep2": "Season the salmon with salt and pepper and sear skin-side down in olive oil until cooked through.",
+  "salmonRiceStep3": "Wilt spinach with garlic.",
+  "salmonRiceStep4": "Plate rice, greens and salmon; finish with lime."
 }

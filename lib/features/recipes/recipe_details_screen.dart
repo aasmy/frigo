@@ -9,6 +9,8 @@ import '../../core/repositories/shopping_repository.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../l10n/recipe_strings.dart';
+import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/ingredient_status_row.dart';
 import '../../shared/widgets/primary_button.dart';
@@ -35,18 +37,23 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
         body: Center(
           child: TextButton(
             onPressed: () => context.go(Routes.recipes),
-            child: const Text('Browse recipes'),
+            child: Text(context.strings.browseRecipes),
           ),
         ),
       );
     }
+    final strings = context.strings;
+    final steps = strings.stepsFor(recipe);
+    String nameOf(RecipeIngredient ingredient) =>
+        strings.ingredientFor(recipe, ingredient.name);
     final onList = ref
         .watch(shoppingListProvider)
         .where((i) => !i.completed && i.section == ShoppingSection.need)
         .map((i) => i.name.trim().toLowerCase())
         .toSet();
     bool needed(RecipeIngredient ing) =>
-        !onList.contains(ing.name.trim().toLowerCase());
+        !onList.contains(ing.name.trim().toLowerCase()) &&
+        !onList.contains(nameOf(ing).trim().toLowerCase());
     final missing = recipe.missingIngredients;
     final pending = missing.where(needed).toList();
     final have = recipe.availableIngredients;
@@ -66,8 +73,11 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (recipe.description.isNotEmpty)
-                      Text(recipe.description, style: text.bodyLarge),
-                    if (recipe.steps.isNotEmpty)
+                      Text(
+                        strings.descriptionFor(recipe),
+                        style: text.bodyLarge,
+                      ),
+                    if (steps.isNotEmpty)
                       TextButton.icon(
                         style: TextButton.styleFrom(padding: EdgeInsets.zero),
                         icon: const Icon(CupertinoIcons.arrow_down, size: 17),
@@ -78,14 +88,17 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
                               : const Duration(milliseconds: 300),
                           curve: Curves.easeOut,
                         ),
-                        label: const Text('Jump to method'),
+                        label: Text(context.strings.jumpToMethod),
                       ),
                     if (have.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      Text('In your kitchen', style: AppTypography.display(27)),
+                      Text(
+                        context.strings.inKitchen,
+                        style: AppTypography.display(27),
+                      ),
                       const SizedBox(height: 10),
                       for (final ing in have)
-                        IngredientStatusRow(ingredient: ing),
+                        IngredientStatusRow(ingredient: ing, name: nameOf(ing)),
                     ],
                   ],
                 ),
@@ -104,13 +117,17 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('To buy', style: AppTypography.display(27)),
+                    Text(
+                      context.strings.toBuy,
+                      style: AppTypography.display(27),
+                    ),
                     const SizedBox(height: 6),
                     for (final ing in missing)
                       IngredientStatusRow(
                         ingredient: ing,
+                        name: nameOf(ing),
                         add: needed(ing)
-                            ? () => shopping.addNeed(ing.name)
+                            ? () => shopping.addNeed(nameOf(ing))
                             : null,
                       ),
                     const SizedBox(height: 14),
@@ -122,15 +139,15 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
                         ),
                         onPressed: () {
                           for (final ing in pending) {
-                            shopping.addNeed(ing.name);
+                            shopping.addNeed(nameOf(ing));
                           }
                         },
-                        label: Text('Add ${pending.length} to shopping list'),
+                        label: Text(strings.addMissing(pending.length)),
                       )
                     else
                       TextButton.icon(
                         icon: const Icon(CupertinoIcons.bag, size: 19),
-                        label: const Text('View shopping list'),
+                        label: Text(context.strings.viewShopping),
                         onPressed: () => context.push(Routes.shoppingList),
                       ),
                   ],
@@ -143,30 +160,32 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (recipe.steps.isNotEmpty) ...[
+                    if (steps.isNotEmpty) ...[
                       Padding(
                         key: _method,
                         padding: EdgeInsets.only(
                           top: MediaQuery.paddingOf(context).top + 24,
                           bottom: 10,
                         ),
-                        child: Row(
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 12,
                           children: [
-                            Expanded(
-                              child: Text(
-                                'Method',
-                                style: AppTypography.display(31),
-                              ),
+                            Text(
+                              context.strings.method,
+                              style: AppTypography.display(31),
                             ),
                             AnimatedCounter(
                               _done.length,
-                              suffix: ' of ${recipe.steps.length} done',
+                              format: (count) =>
+                                  strings.stepsDone(count, steps.length),
                               style: text.labelMedium,
                             ),
                           ],
                         ),
                       ),
-                      for (final (index, step) in recipe.steps.indexed) ...[
+                      for (final (index, step) in steps.indexed) ...[
                         _Step(
                           index: index + 1,
                           step: step,
@@ -180,7 +199,7 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
                     ],
                     const SizedBox(height: 24),
                     PrimaryButton(
-                      label: 'I cooked this',
+                      label: context.strings.cookedThis,
                       icon: CupertinoIcons.checkmark_alt,
                       onPressed: () =>
                           context.push(Routes.cookUpdate, extra: recipe),
@@ -211,7 +230,7 @@ class _Step extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     checked: done,
     button: true,
-    label: 'Step $index',
+    label: context.strings.recipeStep(index),
     child: InkWell(
       onTap: onTap,
       child: Padding(
@@ -224,7 +243,7 @@ class _Step extends StatelessWidget {
               child: ExcludeSemantics(
                 child: done
                     ? const Align(
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: Icon(
                           CupertinoIcons.checkmark_circle_fill,
                           size: 26,
@@ -284,14 +303,14 @@ class _Cover extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                recipe.title,
+                context.strings.recipeTitle(recipe),
                 style: AppTypography.display(38, color: AppColors.onInk),
               ),
               const SizedBox(height: 14),
               Text(
                 [
-                  '${recipe.cookingMinutes} min',
-                  ...recipe.tags.take(2),
+                  context.strings.shortMinutes(recipe.cookingMinutes),
+                  ...recipe.tags.take(2).map(context.strings.recipeTag),
                 ].join('   ·   '),
                 style: text.titleSmall?.copyWith(color: AppColors.butter),
               ),

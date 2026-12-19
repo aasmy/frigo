@@ -4,15 +4,22 @@ import 'package:flutter/material.dart';
 import '../../core/models/recipe.dart';
 import '../../core/theme/app_colors.dart';
 
+import '../../l10n/strings.dart';
+
 class IngredientStatusRow extends StatelessWidget {
-  const IngredientStatusRow({super.key, required this.ingredient, this.add});
+  const IngredientStatusRow({
+    super.key,
+    required this.ingredient,
+    required this.name,
+    this.add,
+  });
   final RecipeIngredient ingredient;
+  final String name;
   final VoidCallback? add;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final name = ingredient.name;
     final measure = ingredient.quantityLabel?.trim() ?? '';
     final available = ingredient.available;
     return Padding(
@@ -30,13 +37,16 @@ class IngredientStatusRow extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(name, style: text.bodyLarge),
+              child: Text(
+                context.strings.productName(name),
+                style: text.bodyLarge,
+              ),
             ),
           ),
           if (measure.isNotEmpty)
             Flexible(
               child: Padding(
-                padding: const EdgeInsets.only(left: 10),
+                padding: const EdgeInsetsDirectional.only(start: 10),
                 child: Text(
                   measure,
                   textAlign: TextAlign.end,
@@ -46,9 +56,9 @@ class IngredientStatusRow extends StatelessWidget {
             ),
           if (ingredient.useSoon && available)
             Padding(
-              padding: const EdgeInsets.only(left: 12),
+              padding: const EdgeInsetsDirectional.only(start: 12),
               child: Text(
-                'Use soon',
+                context.strings.useSoon,
                 style: text.labelMedium?.copyWith(
                   color: AppColors.useSoon,
                   fontWeight: FontWeight.bold,
@@ -58,8 +68,8 @@ class IngredientStatusRow extends StatelessWidget {
           if (!available)
             IconButton(
               tooltip: add == null
-                  ? '$name is on your list'
-                  : 'Add $name to shopping list',
+                  ? context.strings.onList(name)
+                  : context.strings.addIngredient(name),
               onPressed: add,
               disabledColor: AppColors.primary,
               icon: Icon(
