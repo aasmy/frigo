@@ -684,3 +684,13 @@ this task, so treat it as a regression benchmark during further tuning.
 ```
 python -B training/pantry_course.py FOCUSED_COURSE VOCABULARY NEW_COURSE
 ```
+
+For a continuation check, isolate development conversations and score the
+answer tokens plus their end marker under both sets of weights. Reset the
+context for each question. Report both turn and token averages. A running
+checkpoint can only be evaluated when the current saved step matches the
+selected weights. A completed run uses the recorded selected digest.
+
+```
+python -B training/dialogue_loss.py PARENT CONTINUATION TOKENS NEW_REPORT
+```
