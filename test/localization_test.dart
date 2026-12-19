@@ -77,6 +77,14 @@ void main() {
       expect(ar.itemCount(2), 'صنفان');
     },
   );
+  test('selection and saved counts use the current quantity', () async {
+    final ar = await AppLocalizations.delegate.load(const Locale('ar'));
+    final es = await AppLocalizations.delegate.load(const Locale('es'));
+    expect(ar.addCount(2), contains('صنفين'));
+    expect(ar.itemsAdded(3), contains('3 أصناف'));
+    expect(es.selectedOf(3, 4), '3 de 4 elegidos');
+    expect(es.itemsAdded(1), '1 alimento añadido');
+  });
   test('unsupported locales use English', () {
     expect(
       basicLocaleListResolution(const [

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/receipt_item.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/strings.dart';
 import 'food_image.dart';
 
 class ReceiptItemRow extends StatelessWidget {
@@ -23,11 +24,12 @@ class ReceiptItemRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final selected = item.isFood && item.included;
     final check = item.isFood && item.isLowConfidence;
+    final owned = existing;
     final caption = check
-        ? 'Check “${item.rawName}”'
-        : existing == null
+        ? context.strings.checkRaw(item.rawName)
+        : owned == null
         ? null
-        : 'Already have $existing';
+        : context.strings.alreadyHave(owned);
     return Material(
       color: check && selected ? AppColors.useSoonSoft : AppColors.background,
       child: Row(
@@ -36,7 +38,7 @@ class ReceiptItemRow extends StatelessWidget {
           if (item.isFood)
             Checkbox(
               value: selected,
-              semanticLabel: 'Include ${item.normalizedName}',
+              semanticLabel: context.strings.includeFood(item.normalizedName),
               shape: const CircleBorder(),
               activeColor: AppColors.primary,
               onChanged: (v) => onChanged(item.copyWith(included: v)),
@@ -53,7 +55,7 @@ class ReceiptItemRow extends StatelessWidget {
             child: InkWell(
               onTap: onEdit,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(0, 12, 18, 12),
+                padding: const EdgeInsetsDirectional.fromSTEB(0, 12, 18, 12),
                 child: Row(
                   children: [
                     if (item.isFood) ...[
@@ -70,7 +72,7 @@ class ReceiptItemRow extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item.normalizedName,
+                            context.strings.productName(item.normalizedName),
                             style: text.titleSmall?.copyWith(
                               color: selected
                                   ? AppColors.ink
@@ -83,8 +85,8 @@ class ReceiptItemRow extends StatelessWidget {
                           const SizedBox(height: 3),
                           Text(
                             item.isFood
-                                ? '${item.quantityLabel}  ·  ${item.effectiveStorage.label}'
-                                : 'Not food',
+                                ? '${context.strings.quantityLabel(item.quantity, item.unit)}  ·  ${context.strings.storage(item.effectiveStorage)}'
+                                : context.strings.notFood,
                             style: text.labelMedium,
                           ),
                           if (selected && caption != null) ...[

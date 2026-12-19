@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../l10n/strings.dart';
 import '../motion/motion.dart';
 
 class ReceiptPhoto extends StatelessWidget {
@@ -18,7 +19,7 @@ class ReceiptPhoto extends StatelessWidget {
     }
     return IconButton(
       icon: const Icon(CupertinoIcons.photo),
-      tooltip: 'See original receipt',
+      tooltip: context.strings.seeOriginal,
       onPressed: () => showDialog<void>(
         context: context,
         animationStyle: reduceMotion(context)
@@ -30,7 +31,7 @@ class ReceiptPhoto extends StatelessWidget {
             child: Column(
               children: [
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: CloseButton(color: AppColors.onInk),
                 ),
                 Expanded(
@@ -43,10 +44,10 @@ class ReceiptPhoto extends StatelessWidget {
                           (MediaQuery.sizeOf(context).width *
                                   MediaQuery.devicePixelRatioOf(context))
                               .ceil(),
-                      errorBuilder: (_, _, _) => const Center(
+                      errorBuilder: (_, _, _) => Center(
                         child: Text(
-                          'Couldn’t open this photo.',
-                          style: TextStyle(color: AppColors.onInk),
+                          context.strings.photoFailure,
+                          style: const TextStyle(color: AppColors.onInk),
                         ),
                       ),
                     ),

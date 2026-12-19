@@ -51,7 +51,7 @@ class InventoryItemTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.displayName,
+                      context.strings.productName(item.displayName),
                       style: text.titleMedium,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,

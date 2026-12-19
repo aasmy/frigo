@@ -316,5 +316,88 @@
   "noGroceries": "We couldn’t find any groceries on this receipt.",
   "openPhotoError": "Couldn’t open this receipt. Try another photo or add items by hand.",
   "receiptPhoneOnly": "Open Frigo on your phone to read a photo, or use a sample receipt.",
-  "readFailure": "Couldn’t read this receipt. Try a clearer photo."
+  "readFailure": "Couldn’t read this receipt. Try a clearer photo.",
+  "purchaseDate": "Purchase date",
+  "localRead": "Read on this device. No AI scan used.",
+  "retry": "Retry",
+  "groceries": "Groceries",
+  "selectedOf": "{count} of {total} selected",
+  "@selectedOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hideKitchen": "Hide kitchen quantities",
+  "kitchenMatches": "{count} already in your kitchen",
+  "@kitchenMatches": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leftOff": "LEFT OFF YOUR LIST",
+  "selectGroceries": "Select groceries",
+  "addCount": "{count, plural, =1{Add 1 item to kitchen} other{Add {count} items to kitchen}}",
+  "@addCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storeName": "Store name",
+  "cancel": "Cancel",
+  "checkRaw": "Check “{name}”",
+  "@checkRaw": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alreadyHave": "Already have {amount}",
+  "@alreadyHave": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "includeFood": "Include {name}",
+  "@includeFood": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notFood": "Not food",
+  "seeOriginal": "See original receipt",
+  "photoFailure": "Couldn’t open this photo.",
+  "groceryTrips": "Your grocery trips",
+  "historyHint": "Scan a receipt to keep a record of what you bought, where and when.",
+  "seeHistory": "See receipt history",
+  "purchase": "PURCHASE",
+  "itemsSubtotal": "Items subtotal",
+  "priceNote": "Based on {count} of {total} scanned prices. The checkout total may differ.",
+  "@priceNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "receiptRemoved": "Receipt removed. Your groceries are unchanged.",
+  "removeHistory": "Remove from history",
+  "nonFood": "Non-food",
+  "skipped": "Skipped"
 }

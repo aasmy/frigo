@@ -342,7 +342,7 @@ class _UseSoon extends StatelessWidget {
                   ),
                   const Spacer(),
                   Text(
-                    item.displayName,
+                    context.strings.productName(item.displayName),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: text.titleMedium,

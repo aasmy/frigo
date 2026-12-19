@@ -8,8 +8,8 @@ import '../../core/models/receipt_item.dart';
 import '../../core/repositories/receipt_repository.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/strings.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/utils/formatting.dart';
 import '../../shared/widgets/receipt_photo.dart';
 
 class ReceiptDetailsScreen extends ConsumerWidget {
@@ -28,22 +28,23 @@ class ReceiptDetailsScreen extends ConsumerWidget {
         body: Center(
           child: TextButton(
             onPressed: () => context.go(Routes.receiptHistory),
-            child: const Text('See receipt history'),
+            child: Text(context.strings.seeHistory),
           ),
         ),
       );
     }
     final currency = receipt.currency.trim().toUpperCase();
     final formatter = NumberFormat.currency(
+      locale: context.strings.localeName,
       name: currency,
-      symbol: currency == 'USD' ? r'$' : '$currency ',
+      symbol: currency == 'USD' ? r'$' : currency,
     );
     final priced = receipt.items.where((i) => i.price != null).length;
     final added = receipt.items.where((i) => i.isFood && i.included).length;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.primarySoft,
-        title: const Text('PURCHASE', style: AppTypography.caption),
+        title: Text(context.strings.purchase, style: AppTypography.caption),
         actions: [ReceiptPhoto(receipt.imagePath)],
       ),
       body: SafeArea(
@@ -60,7 +61,7 @@ class ReceiptDetailsScreen extends ConsumerWidget {
                   Text(receipt.merchant, style: AppTypography.display(38)),
                   const SizedBox(height: 10),
                   Text(
-                    '${Fmt.date(receipt.purchaseDate)}   ·   $added ${added == 1 ? 'item' : 'items'} added',
+                    '${context.strings.dateLabel(receipt.purchaseDate)}   ·   ${context.strings.itemsAdded(added)}',
                     style: text.bodyMedium,
                   ),
                 ],
@@ -88,7 +89,10 @@ class ReceiptDetailsScreen extends ConsumerWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: 14,
                       children: [
-                        Text('Items subtotal', style: text.titleMedium),
+                        Text(
+                          context.strings.itemsSubtotal,
+                          style: text.titleMedium,
+                        ),
                         Text(
                           formatter.format(receipt.total!),
                           style: AppTypography.display(
@@ -100,7 +104,7 @@ class ReceiptDetailsScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Based on $priced of ${receipt.items.length} scanned prices. The checkout total may differ.',
+                      context.strings.priceNote(priced, receipt.items.length),
                       style: text.labelMedium,
                     ),
                   ],
@@ -118,11 +122,9 @@ class ReceiptDetailsScreen extends ConsumerWidget {
                         ..hideCurrentSnackBar()
                         ..showSnackBar(
                           SnackBar(
-                            content: const Text(
-                              'Receipt removed. Your groceries are unchanged.',
-                            ),
+                            content: Text(context.strings.receiptRemoved),
                             action: SnackBarAction(
-                              label: 'Undo',
+                              label: context.strings.undo,
                               textColor: AppColors.butter,
                               onPressed: () => history.save(receipt),
                             ),
@@ -133,7 +135,7 @@ class ReceiptDetailsScreen extends ConsumerWidget {
                       foregroundColor: AppColors.expired,
                     ),
                     icon: const Icon(CupertinoIcons.trash, size: 19),
-                    label: const Text('Remove from history'),
+                    label: Text(context.strings.removeHistory),
                   ),
                 ],
               ),
@@ -153,10 +155,10 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final flag = !item.isFood
-        ? 'Non-food'
+        ? context.strings.nonFood
         : !item.included
-        ? 'Skipped'
-        : item.effectiveStorage.label;
+        ? context.strings.skipped
+        : context.strings.storage(item.effectiveStorage);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -167,10 +169,13 @@ class _Line extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.normalizedName, style: text.titleSmall),
+                Text(
+                  context.strings.productName(item.normalizedName),
+                  style: text.titleSmall,
+                ),
                 const SizedBox(height: 2),
                 Text(
-                  '${item.quantityLabel}  ·  $flag',
+                  '${context.strings.quantityLabel(item.quantity, item.unit)}  ·  $flag',
                   style: text.labelMedium,
                 ),
               ],

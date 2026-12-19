@@ -71,6 +71,10 @@ extension KitchenLabels on AppLocalizations {
 }
 
 extension InventoryLabels on AppLocalizations {
+  /// Isolate mixed-direction product names, including leading quantities like 2% Milk.
+  String productName(String name) =>
+      localeName == 'ar' ? '\u2068$name\u2069' : name;
+
   String storage(StorageLocation location) => switch (location) {
     StorageLocation.fridge => fridge,
     StorageLocation.pantry => pantry,

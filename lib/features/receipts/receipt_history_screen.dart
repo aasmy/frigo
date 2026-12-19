@@ -8,6 +8,7 @@ import '../../core/models/receipt.dart';
 import '../../core/repositories/receipt_repository.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/strings.dart';
 import '../../core/theme/app_typography.dart';
 import '../../shared/widgets/loading_receipt_state.dart';
 
@@ -17,16 +18,19 @@ class ReceiptHistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final receipts = ref.watch(receiptsProvider);
     final text = Theme.of(context).textTheme;
-    final month = DateFormat('MMMM yyyy');
+    final month = DateFormat.yMMMM(context.strings.localeName);
     void scan() => context.push(Routes.scan);
     return Scaffold(
       appBar: AppBar(
         backgroundColor: receipts.isEmpty ? AppColors.useSoonSoft : null,
-        title: const Text('RECEIPT HISTORY', style: AppTypography.caption),
+        title: Text(
+          context.strings.receiptHistory.toUpperCase(),
+          style: AppTypography.caption,
+        ),
         actions: [
           if (receipts.isNotEmpty)
             IconButton(
-              tooltip: 'Scan a receipt',
+              tooltip: context.strings.scanAReceipt,
               onPressed: scan,
               icon: const Icon(CupertinoIcons.viewfinder),
             ),
@@ -44,18 +48,18 @@ class ReceiptHistoryScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Your grocery trips',
+                          context.strings.groceryTrips,
                           style: AppTypography.display(36),
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Scan a receipt to keep a record of what you bought, where and when.',
+                          context.strings.historyHint,
                           style: text.bodyLarge,
                         ),
                         const SizedBox(height: 20),
                         FilledButton(
                           onPressed: scan,
-                          child: const Text('Scan a receipt'),
+                          child: Text(context.strings.scanAReceipt),
                         ),
                       ],
                     ),
@@ -118,7 +122,9 @@ class _Trip extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    DateFormat('EEE').format(date).toUpperCase(),
+                    DateFormat.E(
+                      context.strings.localeName,
+                    ).format(date).toUpperCase(),
                     style: AppTypography.caption,
                   ),
                   Text(
@@ -136,12 +142,20 @@ class _Trip extends StatelessWidget {
                   Text(receipt.merchant, style: text.titleMedium),
                   const SizedBox(height: 3),
                   Text(
-                    '${groceries.length} ${groceries.length == 1 ? 'item' : 'items'} added',
+                    context.strings.itemsAdded(groceries.length),
                     style: text.labelMedium,
                   ),
                   if (groceries.isNotEmpty)
                     Text(
-                      groceries.take(4).map((i) => i.normalizedName).join(', '),
+                      groceries
+                          .take(4)
+                          .map(
+                            (i) =>
+                                context.strings.productName(i.normalizedName),
+                          )
+                          .join(
+                            context.strings.localeName == 'ar' ? '، ' : ', ',
+                          ),
                       style: text.bodyMedium,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -150,7 +164,7 @@ class _Trip extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 14),
-            const Icon(CupertinoIcons.chevron_right, size: 16),
+            const Icon(Icons.arrow_forward_ios_rounded, size: 16),
           ],
         ),
       ),

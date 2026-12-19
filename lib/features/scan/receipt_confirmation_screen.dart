@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/receipt_item.dart';
 import '../../core/repositories/inventory_repository.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/strings.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/utils/formatting.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/receipt_item_row.dart';
 import '../../shared/widgets/receipt_photo.dart';
@@ -40,7 +40,10 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
       final existing = inventory
           .matching(item.normalizedName)
           .take(2)
-          .map((match) => match.quantityLabel)
+          .map(
+            (match) =>
+                context.strings.quantityLabel(match.quantity, match.unit),
+          )
           .join(' + ');
       if (existing.isNotEmpty) matches[item.id] = existing;
     }
@@ -126,7 +129,7 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
                               ? AnimationStyle.noAnimation
                               : null,
                           builder: (_) => DatePickerDialog(
-                            helpText: 'Purchase date',
+                            helpText: context.strings.purchaseDate,
                             initialDate: initial,
                             firstDate: DateTime(initial.year - 10),
                             lastDate: now,
@@ -137,7 +140,9 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
                         }
                       },
                       icon: const Icon(CupertinoIcons.calendar, size: 18),
-                      label: Text(Fmt.date(draft.purchaseDate)),
+                      label: Text(
+                        context.strings.dateLabel(draft.purchaseDate),
+                      ),
                     ),
                   ],
                 ),
@@ -150,31 +155,34 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Read on this device. No AI scan used.',
+                          context.strings.localRead,
                           style: text.bodyMedium,
                         ),
                       ),
                       if (!state.edited)
                         TextButton(
                           onPressed: controller.retry,
-                          child: const Text('Retry'),
+                          child: Text(context.strings.retry),
                         ),
                     ],
                   ),
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
-                child: Row(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
                   children: [
-                    Expanded(
-                      child: Text(
-                        'Groceries',
-                        style: AppTypography.display(26),
-                      ),
+                    Text(
+                      context.strings.groceries,
+                      style: AppTypography.display(26),
                     ),
                     AnimatedCounter(
                       count,
-                      suffix: ' of ${food.length} selected',
+                      format: (value) =>
+                          context.strings.selectedOf(value, food.length),
                       style: text.labelMedium,
                     ),
                   ],
@@ -183,7 +191,7 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
               if (matches.length > 2)
                 TextButton.icon(
                   style: TextButton.styleFrom(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                   ),
                   icon: Icon(
@@ -195,17 +203,17 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
                   onPressed: () => setState(() => compare = !compare),
                   label: Text(
                     compare
-                        ? 'Hide kitchen quantities'
-                        : '${matches.length} already in your kitchen',
+                        ? context.strings.hideKitchen
+                        : context.strings.kitchenMatches(matches.length),
                   ),
                 ),
               for (final item in food) line(item),
               if (other.isNotEmpty) ...[
                 const Divider(),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(20, 20, 20, 2),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 2),
                   child: Text(
-                    'LEFT OFF YOUR LIST',
+                    context.strings.leftOff,
                     style: AppTypography.caption,
                   ),
                 ),
@@ -223,8 +231,9 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
               onPressed: count > 0 ? controller.confirm : null,
               child: Text(
                 count == 0
-                    ? 'Select groceries'
-                    : 'Add $count ${count == 1 ? 'item' : 'items'} to kitchen',
+                    ? context.strings.selectGroceries
+                    : context.strings.addCount(count),
+                textAlign: TextAlign.center,
               ),
             ),
           ),
@@ -243,7 +252,7 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
       context: context,
       animationStyle: reduceMotion(context) ? AnimationStyle.noAnimation : null,
       builder: (context) => AlertDialog(
-        title: const Text('Store name'),
+        title: Text(context.strings.storeName),
         content: TextFormField(
           initialValue: name,
           autofocus: true,
@@ -253,11 +262,11 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.strings.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, name.trim()),
-            child: const Text('Save'),
+            child: Text(context.strings.save),
           ),
         ],
       ),

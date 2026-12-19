@@ -137,7 +137,10 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 14),
-                    Text(item.displayName, style: text.displaySmall),
+                    Text(
+                      context.strings.productName(item.displayName),
+                      style: text.displaySmall,
+                    ),
                     const SizedBox(height: 8),
                     Text(
                       '${strings.quantityLabel(item.quantity, item.unit)}   ·   $shelf   ·   ${strings.foodCategory(item.category)}',
