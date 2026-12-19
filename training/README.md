@@ -878,3 +878,19 @@ requires the same evaluation code and generation budget. Record gains and
 losses separately so replacements are visible even at a flat aggregate
 score. Read changed responses side by side, especially those with no
 reference. Never report an accuracy for the blind questions.
+
+Check a local disk cache on up to 24 training examples. Run only on a
+completed base with fixed embeddings and all but the final two blocks
+frozen. Use a fresh private folder for the states and reports.
+
+```
+python -B training/prefix_store.py COURSE COMPLETED_BASE NEW_DIR
+```
+
+The index binds the frozen weights, implementation, encoded inputs,
+labels, row order and unpadded state file. Retain its digest separately.
+Reopening verifies these inputs before mapping the file read-only. Keep
+the files unchanged during use. The benchmark regroups examples and
+checks losses and gradients against ordinary CPU computation. Include
+creation and verification costs when reading the timings. Optimizer
+updates and full-course training are outside this measurement.
