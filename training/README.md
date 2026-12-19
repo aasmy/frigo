@@ -823,3 +823,17 @@ The report includes the ordinary instruction screen as recorded at audit
 time. A reproduced batch can still be ineligible. Never treat the presence
 of this report as permission to bypass the fitting screen. If examples
 change, inspect the source and review the new batch separately.
+
+Check the independent candidate against new protein questions grounded in
+the pinned SR Legacy data. Use the course that fitted the candidate.
+
+```
+python -B training/field_check.py SR_LEGACY_ZIP COURSE RUN VOCAB NEW_DIRECTORY
+```
+
+The exercise uses twelve raw food IDs absent from the instruction file.
+Each question has two cards. Only the requested protein field changes
+between the supplied and hidden variants. The distractor record remains
+visible in both. Check the ID, amount and paired response separately.
+Digits when a field is hidden are review flags, including any echoed ID.
+No claim is made about pretraining overlap or general nutrition accuracy.
