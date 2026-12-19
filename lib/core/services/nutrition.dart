@@ -9,12 +9,17 @@ final nutritionProvider = FutureProvider((ref) => Nutrition.load());
 /// Reference values for the edible portion per 100 grams. No serving size
 /// is inferred from a carton, number of pieces or weight including packaging.
 class Nutrition {
-  Nutrition._(this._records);
+  Nutrition._(this._records, this._fiber);
+  final Map<String, dynamic> _fiber;
   final Map<String, dynamic> _records;
 
   static Future<Nutrition> load() async {
     final source = await rootBundle.loadString('assets/data/nutrition.json');
-    return Nutrition._(jsonDecode(source) as Map<String, dynamic>);
+    final fiber = await rootBundle.loadString('assets/data/fiber.json');
+    return Nutrition._(
+      jsonDecode(source) as Map<String, dynamic>,
+      jsonDecode(fiber) as Map<String, dynamic>,
+    );
   }
 
   FoodFacts? lookup(String name) {
@@ -27,6 +32,7 @@ class Nutrition {
       protein: (row[3] as num).toDouble(),
       carbs: (row[4] as num).toDouble(),
       fat: (row[5] as num).toDouble(),
+      fiber: (_fiber[row[0].toString()] as num?)?.toDouble(),
     );
   }
 }
@@ -39,6 +45,7 @@ class FoodFacts {
     required this.protein,
     required this.carbs,
     required this.fat,
+    this.fiber,
   });
   final int id;
   final bool raw;
@@ -46,4 +53,5 @@ class FoodFacts {
   final double protein;
   final double carbs;
   final double fat;
+  final double? fiber;
 }

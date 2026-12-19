@@ -547,6 +547,8 @@ class _NutritionState extends State<_Nutrition> {
                 (strings.foodProtein, grams(facts.protein)),
                 (strings.foodCarbs, grams(facts.carbs)),
                 (strings.foodFat, grams(facts.fat)),
+                if (facts.fiber case final fiber?)
+                  (strings.foodFiber, grams(fiber)),
               ])
                 TableRow(
                   children: [

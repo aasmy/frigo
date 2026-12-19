@@ -93,9 +93,13 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         const ChatMessage(fromUser: false, text: '', pending: true),
       ];
       String? result;
+      var unavailable = portion.unavailable;
       try {
         final records = await ref.read(nutritionProvider.future);
         result = portion.answer(records);
+        if (result == null && portion.missingFiber(records)) {
+          unavailable = portion.missingNutrient;
+        }
       } on Exception {
         // Keep local requests private even if the reference failed to load.
       }
@@ -104,7 +108,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         ...turns,
         ChatMessage(
           fromUser: false,
-          text: result ?? portion.unavailable,
+          text: result ?? unavailable,
           portion: result == null ? null : portion,
           local: true,
         ),

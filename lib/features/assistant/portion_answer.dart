@@ -4,7 +4,7 @@ import '../../core/services/nutrition.dart';
 import '../../core/utils/search_key.dart';
 import '../../l10n/generated/app_localizations.dart';
 
-enum Nutrient { energy, protein, carbs, fat }
+enum Nutrient { energy, protein, carbs, fat, fiber }
 
 /// One raw ingredient, one edible weight. Do not infer a serving from a unit.
 class PortionQuestion {
@@ -51,22 +51,18 @@ class PortionQuestion {
       'كربوهيدرات',
       'الكربوهيدرات',
     ],
+    Nutrient.fiber: ['fiber', 'fibre', 'fibra', 'الياف', 'الالياف'],
     Nutrient.fat: ['fat', 'grasa', 'grasas', 'دهون', 'الدهون'],
   };
   static const _unsupported = {
-    'fiber',
-    'fibre',
     'sugar',
     'sodium',
     'iron',
     'calcium',
-    'fibra',
     'azucar',
     'sodio',
     'hierro',
     'calcio',
-    'الياف',
-    'الالياف',
     'سكر',
     'السكر',
     'صوديوم',
@@ -133,7 +129,7 @@ class PortionQuestion {
 
   static String _fold(String cleaned) => kitchenSearchKey(cleaned).replaceFirst(
     RegExp(
-      r'^و(?=البروتين|الدهون|الكربوهيدرات|السعرات|بروتين|دهون|كربوهيدرات|سعرات|[0-9])',
+      r'^و(?=الالياف|الياف|البروتين|الدهون|الكربوهيدرات|السعرات|بروتين|دهون|كربوهيدرات|سعرات|[0-9])',
     ),
     'و ',
   );
@@ -240,10 +236,22 @@ class PortionQuestion {
   String get unavailable =>
       lookupAppLocalizations(Locale(language)).portionUnknown;
 
+  bool missingFiber(Nutrition data) {
+    final record = data.lookup(food);
+    return record != null &&
+        record.raw &&
+        record.fiber == null &&
+        (nutrient == Nutrient.fiber || second == Nutrient.fiber);
+  }
+
+  String get missingNutrient =>
+      lookupAppLocalizations(Locale(language)).portionMissingFiber;
+
   String? answer(Nutrition data) {
     final record = data.lookup(food);
     if (record == null || !record.raw) return null;
     final strings = lookupAppLocalizations(Locale(language));
+    if (missingFiber(data)) return null;
     final arabic = language == 'ar';
     final g = arabic ? 'غ' : 'g';
     String line(Nutrient field) {
@@ -252,6 +260,7 @@ class PortionQuestion {
         Nutrient.protein => (strings.foodProtein, record.protein),
         Nutrient.carbs => (strings.foodCarbs, record.carbs),
         Nutrient.fat => (strings.foodFat, record.fat),
+        Nutrient.fiber => (strings.foodFiber, record.fiber!),
       };
       // Source values have at most two decimals. Round once after scaling.
       final hundredths = ((per100 * 100).round() * grams + 50) ~/ 100;

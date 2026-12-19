@@ -9,38 +9,42 @@ void main() {
     'raw food lookups preserve source, nutrient and quantity across languages',
     () async {
       final data = await Nutrition.load();
-      // Source ID, localized ingredient, energy, protein, carbohydrate, fat per 100 g.
+      // Source ID, localized ingredient, energy, protein, carbohydrate, fat, fiber per 100 g.
       const references = [
-        (169910, ['mango', 'مانغا', 'mango'], [60, .82, 14.98, .38]),
-        (169387, ['arugula', 'جرجير', 'rúcula'], [25, 2.58, 3.65, .66]),
+        (169910, ['mango', 'مانغا', 'mango'], [60, .82, 14.98, .38, 1.6]),
+        (169387, ['arugula', 'جرجير', 'rúcula'], [25, 2.58, 3.65, .66, 1.6]),
         (
           170427,
           ['green bell pepper', 'فليفلة خضرا', 'pimiento verde dulce'],
-          [20, .86, 4.64, .17],
+          [20, .86, 4.64, .17, 1.7],
         ),
         (
           173946,
           ['blackberry', 'توت العليق الأسود', 'zarzamora'],
-          [43, 1.39, 9.61, .49],
+          [43, 1.39, 9.61, .49, 5.3],
         ),
-        (168421, ['kale', 'كرنب أجعد', 'col rizada'], [35, 2.92, 4.42, 1.49]),
+        (
+          168421,
+          ['kale', 'كرنب أجعد', 'col rizada'],
+          [35, 2.92, 4.42, 1.49, 4.1],
+        ),
       ];
       const forms = [
         (
           'en',
-          ['Calories', 'Protein', 'Carbs', 'Fat'],
+          ['Calories', 'Protein', 'Carbs', 'Fat', 'Fiber'],
           'in',
           ['100 g', '0.1 kg', '280g'],
         ),
         (
           'ar',
-          ['سعرات', 'بروتين', 'كربوهيدرات', 'دهون'],
+          ['سعرات', 'بروتين', 'كربوهيدرات', 'دهون', 'ألياف'],
           'في',
           ['١٠٠ غ', '٠٫١ كغ', '٢٨٠غ'],
         ),
         (
           'es',
-          ['Calorías', 'Proteínas', 'Carbohidratos', 'Grasas'],
+          ['Calorías', 'Proteínas', 'Carbohidratos', 'Grasas', 'Fibra'],
           'en',
           ['100 g', '0,1 kg', '280g'],
         ),
@@ -70,7 +74,7 @@ void main() {
           }
         }
       }
-      expect(checked, 180);
+      expect(checked, 225);
     },
   );
 

@@ -755,3 +755,14 @@ language pretraining. Inspect actual replies, especially caution cases.
 Blind items have no reference answers and no automated accuracy score.
 Report target familiarity, truncation, loops and both sides of paired
 history changes alongside any exact matches.
+
+To refresh dietary fiber for the app, run this against the same pinned
+SR Legacy archive used by the food reference.
+
+```
+python -B training/fiber.py SR_LEGACY_ZIP
+```
+
+Join nutrient 1079 in grams per 100 g by exact food ID. Keep the separate
+asset so existing instruction datasets still reference the same four
+original values. Omit absent measurements and preserve reported zeroes.

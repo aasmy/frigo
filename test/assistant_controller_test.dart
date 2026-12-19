@@ -642,14 +642,36 @@ void main() {
   });
 
   test(
+    'fiber follows the last portion and distinguishes zero from absent',
+    () async {
+      await setup();
+      await chat.send('Calories in 150 g apple');
+      await chat.send('والألياف؟');
+      expect(last().text, contains('ألياف ≈ 3.6 غ'));
+      await chat.send('And fibre?');
+      expect(last().text, contains('Fiber ≈ 3.6 g'));
+      await chat.send('¿Fibra en 100 g de manzana?');
+      expect(last().text, contains('Fibra ≈ 2.4 g'));
+      await chat.send('Fiber in 100 g egg');
+      expect(last().text, contains('Fiber ≈ 0 g'));
+      await chat.send('Fiber in 100 g purslane');
+      expect(last().text, contains('fiber value'));
+      expect(last().portion, isNull);
+      expect(last().text, isNot(contains('≈')));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'missing nutrient data never returns a partial nutrition answer',
     () async {
       await setup();
       for (final question in [
-        'Fiber in 100 g of apple',
+        'Fiber and protein in 100 g of purslane',
         'How much protein and sodium are in 100 g of apple?',
-        'كم ألياف في ١٠٠ غ مانغا؟',
-        '¿Fibra en 150 g de manzana?',
+        'كم حديد في ١٠٠ غ مانغا؟',
+        '¿Sodio en 150 g de manzana?',
         'And calcium?',
       ]) {
         await chat.send('Calories in 100g apple');
