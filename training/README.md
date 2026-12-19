@@ -46,3 +46,41 @@ with 229 lookup names. Each entry keeps the source record ID, raw flag,
 energy (kcal), protein, carbohydrate and fat (grams) per 100 g edible portion.
 The source record IDs are visible on item details. The classifier cannot
 assign nutrient values. Generic references can differ from a specific brand.
+
+## Cooking conversations
+
+These experiments customize a pretrained multilingual causal language model
+with a small, separate adapter. The weights and run outputs stay outside
+version control. Use a local directory with the approved base and tokenizer,
+a GPU environment with the locked packages, and a new private output directory.
+The workstation training notebook records the exact snapshot, environment,
+commands, checksums, individual error reviews and recovery steps.
+
+```
+python -B -m unittest discover -s training
+python -B training/chat.py BASE PRIVATE_OUTPUT_01
+python -B training/chat.py BASE PRIVATE_OUTPUT_02 --conversation
+```
+
+The first run mixes fictional kitchen conversations with USDA reference
+questions. Each food stays in one split across languages. The second removes
+numeric templates, adds extra dialogue turns and halves the learning rate.
+The final answer and end marker are the only supervised tokens. Follow-ups
+use scripted prior replies. No customer data is needed.
+
+Each output directory contains the split records, adapter, validation losses,
+greedy generations with and without the adapter, metrics and hashes. Match
+test rows to replies by index. Keep every candidate separate. Evaluate
+independent prompts and complete conversations before release. Reusing
+examples after reviewing failures makes them regression tests.
+
+| Experiment | Train / validation / test | Best epoch | Validation loss before / after |
+| --- | --- | --- | --- |
+| Mixed | 163 / 15 / 36 | 2 | 2.260 / 0.561 |
+| Conversation | 83 / 3 / 12 | 2 | 5.754 / 3.493 |
+
+In the mixed run, exact number sets matched 16/24 before adaptation and
+24/24 afterwards. This measures copying supplied values. It does not verify
+units, cooking advice, ingredient constraints or safe refusal. Open answers
+missed exclusions and medication boundaries. Keep both candidates out of
+public builds pending fresh evaluation and independent safety review.
