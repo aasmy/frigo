@@ -940,5 +940,32 @@
   "expiredPlan": "This subscription is no longer active.",
   "activePlan": "Frigo Pro is active.",
   "verifyFailed": "Could not verify your purchase. Reconnect and tap Restore purchases before trying to buy again.",
-  "finishFailed": "The store could not finish this purchase. Tap Restore purchases."
+  "finishFailed": "The store could not finish this purchase. Tap Restore purchases.",
+  "repliesLeft": "{count, plural, =1{1 reply left} other{{count} replies left}}",
+  "@repliesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newChat": "New chat",
+  "chatOffline": "Chat is offline",
+  "offlineChatHint": "You can still find recipes with the ingredients in your kitchen.",
+  "viewProfile": "View profile",
+  "moreTomorrow": "More replies tomorrow",
+  "spentReplies": "You’ve used today’s free replies. Your recipes and shopping list are still available.",
+  "seeFrigoPro": "See Frigo Pro",
+  "chatHint": "Ask about your kitchen…",
+  "sendChat": "Send",
+  "chatWelcome": "What’s on your mind?",
+  "chatContext": "I can use your groceries, shopping list and food preferences to help you plan.",
+  "tryAsking": "Try asking",
+  "askDinner": "What can I cook tonight?",
+  "askSoon": "What’s expiring soon?",
+  "askShopping": "What should I buy?",
+  "askPlan": "Give me a 3-day dinner plan",
+  "waitingForReply": "Waiting for a reply…",
+  "chatUnavailable": "Chat is unavailable in on-device mode.",
+  "chatFailure": "Couldn’t get a reply. Try again in a moment. Your daily allowance hasn’t changed."
 }

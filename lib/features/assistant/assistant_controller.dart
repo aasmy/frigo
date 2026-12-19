@@ -16,6 +16,7 @@ class ChatMessage {
     required this.text,
     this.pending = false,
     this.failed = false,
+    this.offline = false,
     this.quotaBlocked = false,
   });
 
@@ -23,6 +24,7 @@ class ChatMessage {
   final String text;
   final bool pending;
   final bool failed;
+  final bool offline;
 
   /// Rendered with an upgrade affordance rather than as a failure.
   final bool quotaBlocked;
@@ -31,36 +33,22 @@ class ChatMessage {
 /// The kitchen chat assistant. Builds a fresh context string from the current
 /// inventory + preferences on every turn so answers reflect reality.
 class AssistantController extends Notifier<List<ChatMessage>> {
-  static const _greeting = ChatMessage(
-    fromUser: false,
-    text:
-        "Hi — I'm Frigo. Ask me what to cook, what's expiring, what to buy, "
-        "or anything about the food in your kitchen.",
-  );
-
-  static const suggestedPrompts = [
-    'What can I cook tonight?',
-    "What's expiring soon?",
-    'What should I buy?',
-    'Give me a 3-day dinner plan',
-  ];
-
   int _conversation = 0;
 
   @override
   List<ChatMessage> build() {
     ref.onDispose(() => _conversation++);
-    return const [_greeting];
+    return const [];
   }
 
   void reset() {
     _conversation++;
-    state = const [_greeting];
+    state = const [];
   }
 
-  Future<void> send(String raw) async {
+  Future<void> send(String raw, {String language = "en"}) async {
     final question = raw.trim();
-    if (question.isEmpty || state.last.pending) return;
+    if (question.isEmpty || (state.isNotEmpty && state.last.pending)) return;
 
     final user = ChatMessage(fromUser: true, text: question);
     final client = ref.read(llmClientProvider);
@@ -71,7 +59,8 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         const ChatMessage(
           fromUser: false,
           failed: true,
-          text: 'Chat is unavailable in on-device mode.',
+          text: '',
+          offline: true,
         ),
       ];
       return;
@@ -81,13 +70,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       state = [
         ...state,
         user,
-        const ChatMessage(
-          fromUser: false,
-          quotaBlocked: true,
-          text:
-              "That's today's free replies. They reset tomorrow, or Frigo "
-              'Pro makes them unlimited.',
-        ),
+        const ChatMessage(fromUser: false, quotaBlocked: true, text: ''),
       ];
       return;
     }
@@ -95,7 +78,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     final conversation = _conversation;
     final history = _history();
     final retry =
-        state.length >= 3 &&
+        state.length >= 2 &&
         state.last.failed &&
         state[state.length - 2].text == question;
     final turns = [...(retry ? state.take(state.length - 2) : state), user];
@@ -108,7 +91,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     try {
       reply = (await client.generateText(
         prompt: question,
-        systemInstruction: _system(_kitchenContext()),
+        systemInstruction: _system(_kitchenContext(), language),
         history: history,
         timeout: const Duration(seconds: 40),
       )).trim();
@@ -118,13 +101,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       AiHealth.instance.recordFailure(AiTask.assistant, e);
       state = [
         ...turns,
-        const ChatMessage(
-          fromUser: false,
-          failed: true,
-          text:
-              "I couldn't reach the assistant. Try again in a moment. "
-              "This didn't count toward your daily replies.",
-        ),
+        const ChatMessage(fromUser: false, failed: true, text: ''),
       ];
       return;
     }
@@ -138,7 +115,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
   // Leave both sides of failed or blocked turns out of the next request.
   List<Map<String, String>> _history() {
     final history = <Map<String, String>>[];
-    for (var i = 2; i < state.length; i += 2) {
+    for (var i = 1; i < state.length; i += 2) {
       final answer = state[i];
       if (answer.failed || answer.quotaBlocked || answer.pending) continue;
       history.add({'role': 'user', 'text': state[i - 1].text});
@@ -147,16 +124,24 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     return history;
   }
 
-  String _system(String context) => '''
+  String _system(String context, String language) {
+    final locale = switch (language) {
+      'ar' => 'Arabic',
+      'es' => 'Spanish',
+      _ => 'English',
+    };
+    return '''
 You are Frigo, a warm, practical kitchen assistant living inside a food-inventory
 app. Keep answers short and useful (a few sentences or a tight list). When asked
 what to cook, give 1–3 concrete ideas that mostly use what the user already has,
 and say which key items are missing. Respect the user's diet and allergies.
 Never invent inventory the user doesn't have. If the user has almost nothing,
-say so and suggest what to buy.
+say so and suggest what to buy. Reply in the user's language. For short or
+ambiguous questions, use $locale unless the user asks for another language.
 
 CURRENT KITCHEN
 $context''';
+  }
 
   String _kitchenContext() {
     final inv = ref.read(inventoryProvider);

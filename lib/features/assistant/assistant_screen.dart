@@ -14,6 +14,7 @@ import '../../core/utils/haptics.dart';
 import '../paywall/paywall_screen.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/frigo_logo.dart';
+import '../../l10n/strings.dart';
 import 'assistant_controller.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
@@ -36,10 +37,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   void _send([String? preset]) {
     final t = (preset ?? _input.text).trim();
-    if (t.isEmpty || ref.read(assistantProvider).last.pending) return;
+    final messages = ref.read(assistantProvider);
+    if (t.isEmpty || (messages.isNotEmpty && messages.last.pending)) return;
     Haptics.light();
     if (preset == null) _input.clear();
-    ref.read(assistantProvider.notifier).send(t);
+    ref
+        .read(assistantProvider.notifier)
+        .send(t, language: context.strings.localeName);
   }
 
   void _follow() {
@@ -66,25 +70,28 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final ent = ref.watch(entitlementProvider).rolled();
     final left = ent.assistantRepliesLeft;
     final text = Theme.of(context).textTheme;
-    final first = messages.length == 1;
-    final busy = messages.last.pending;
+    final first = messages.isEmpty;
+    final busy = messages.isNotEmpty && messages.last.pending;
     final blocked = !ent.canAskAssistant;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ASK FRIGO', style: AppTypography.caption),
+        title: Text(
+          context.strings.askFrigo.toUpperCase(),
+          style: AppTypography.caption,
+        ),
         actions: [
           if (available && !ent.isPro && !blocked)
             Padding(
-              padding: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsetsDirectional.only(end: 12),
               child: AnimatedCounter(
                 left,
-                suffix: left == 1 ? ' reply left' : ' replies left',
+                format: context.strings.repliesLeft,
                 style: text.labelMedium,
               ),
             ),
           if (!first)
             IconButton(
-              tooltip: 'New chat',
+              tooltip: context.strings.newChat,
               icon: const Icon(CupertinoIcons.square_pencil),
               onPressed: () {
                 _input.clear();
@@ -105,7 +112,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 children: [
                   if (first && available && !blocked) _Welcome(onSend: _send),
                   if (!first)
-                    for (var i = 1; i < messages.length; i++)
+                    for (var i = 0; i < messages.length; i++)
                       _Message(
                         message: messages[i],
                         onRetry:
@@ -120,49 +127,49 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   if (!available) ...[
                     const FrigoIllustration(FrigoArt.offline),
                     const SizedBox(height: 24),
-                    Text('Chat is offline', style: AppTypography.display(36)),
+                    Text(
+                      context.strings.chatOffline,
+                      style: AppTypography.display(36),
+                    ),
                     const SizedBox(height: 12),
                     Text(
-                      'You can still find recipes with the ingredients in your kitchen.',
+                      context.strings.offlineChatHint,
                       style: text.bodyLarge,
                     ),
                     const SizedBox(height: 22),
                     FilledButton(
                       onPressed: () => context.go(Routes.recipes),
-                      child: const Text('Browse recipes'),
+                      child: Text(context.strings.browseRecipes),
                     ),
                     TextButton(
                       onPressed: () => context.go(Routes.settings),
-                      child: const Text('View profile'),
+                      child: Text(context.strings.viewProfile),
                     ),
                   ] else if (blocked) ...[
                     const SizedBox(height: 16),
                     if (first)
                       const Align(
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: FrigoLogo(size: 54),
                       ),
                     const SizedBox(height: 14),
                     Text(
-                      'More replies tomorrow',
+                      context.strings.moreTomorrow,
                       style: AppTypography.display(33),
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      'You’ve used today’s free replies. Your recipes and shopping list are still available.',
-                      style: text.bodyLarge,
-                    ),
+                    Text(context.strings.spentReplies, style: text.bodyLarge),
                     const SizedBox(height: 22),
                     FilledButton(
                       onPressed: () => context.go(Routes.recipes),
-                      child: const Text('Browse recipes'),
+                      child: Text(context.strings.browseRecipes),
                     ),
                     TextButton(
                       onPressed: () => PaywallScreen.show(
                         context,
                         reason: PaywallReason.outOfAssistant,
                       ),
-                      child: const Text('See Frigo Pro'),
+                      child: Text(context.strings.seeFrigoPro),
                     ),
                   ],
                 ],
@@ -182,8 +189,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         textInputAction: TextInputAction.send,
                         textCapitalization: TextCapitalization.sentences,
                         onSubmitted: (_) => _send(),
-                        decoration: const InputDecoration(
-                          hintText: 'Ask about your kitchen…',
+                        decoration: InputDecoration(
+                          hintText: context.strings.chatHint,
                         ),
                       ),
                     ),
@@ -195,7 +202,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           backgroundColor: AppColors.primary,
                           minimumSize: const Size(50, 50),
                         ),
-                        tooltip: 'Send',
+                        tooltip: context.strings.sendChat,
                         onPressed: busy || value.text.trim().isEmpty
                             ? null
                             : () => _send(),
@@ -224,16 +231,21 @@ class _Welcome extends StatelessWidget {
         const SizedBox(height: 14),
         const FrigoLogo(size: 56),
         const SizedBox(height: 22),
-        Text('What’s on your mind?', style: AppTypography.display(41)),
+        Text(context.strings.chatWelcome, style: AppTypography.display(41)),
         const SizedBox(height: 12),
-        Text(
-          'I can use your groceries, shopping list and food preferences to help you plan.',
-          style: text.bodyLarge,
-        ),
+        Text(context.strings.chatContext, style: text.bodyLarge),
         const SizedBox(height: 32),
-        const Text('TRY ASKING', style: AppTypography.caption),
+        Text(
+          context.strings.tryAsking.toUpperCase(),
+          style: AppTypography.caption,
+        ),
         const SizedBox(height: 6),
-        for (final prompt in AssistantController.suggestedPrompts) ...[
+        for (final prompt in [
+          context.strings.askDinner,
+          context.strings.askSoon,
+          context.strings.askShopping,
+          context.strings.askPlan,
+        ]) ...[
           InkWell(
             onTap: () => onSend(prompt),
             child: Padding(
@@ -242,7 +254,7 @@ class _Welcome extends StatelessWidget {
                 children: [
                   Expanded(child: Text(prompt, style: text.titleMedium)),
                   const Icon(
-                    CupertinoIcons.arrow_up_right,
+                    Icons.arrow_forward_rounded,
                     size: 20,
                     color: AppColors.clay,
                   ),
@@ -267,7 +279,7 @@ class _Message extends StatelessWidget {
     if (message.quotaBlocked) return const SizedBox.shrink();
     if (message.fromUser) {
       return Align(
-        alignment: Alignment.centerRight,
+        alignment: AlignmentDirectional.centerEnd,
         child: Container(
           constraints: BoxConstraints(
             maxWidth: MediaQuery.sizeOf(context).width * .78,
@@ -276,11 +288,11 @@ class _Message extends StatelessWidget {
           margin: const EdgeInsets.only(top: 10, bottom: 20),
           decoration: const BoxDecoration(
             color: AppColors.primary,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(22),
-              topRight: Radius.circular(22),
-              bottomLeft: Radius.circular(22),
-              bottomRight: Radius.circular(5),
+            borderRadius: BorderRadiusDirectional.only(
+              topStart: Radius.circular(22),
+              topEnd: Radius.circular(22),
+              bottomStart: Radius.circular(22),
+              bottomEnd: Radius.circular(5),
             ),
           ),
           child: Text(
@@ -309,7 +321,13 @@ class _Message extends StatelessWidget {
               const _Typing()
             else
               SelectableText(
-                message.pending ? 'Waiting for a reply…' : message.text,
+                message.pending
+                    ? context.strings.waitingForReply
+                    : message.offline
+                    ? context.strings.chatUnavailable
+                    : message.failed
+                    ? context.strings.chatFailure
+                    : message.text,
                 style: text.bodyLarge?.copyWith(
                   height: 1.5,
                   color: message.failed ? AppColors.expired : AppColors.ink,
@@ -319,7 +337,7 @@ class _Message extends StatelessWidget {
               TextButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(CupertinoIcons.refresh, size: 17),
-                label: const Text('Try again'),
+                label: Text(context.strings.tryAgain),
               ),
           ],
         ),

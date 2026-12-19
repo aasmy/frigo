@@ -76,6 +76,24 @@ void main() {
     },
   );
 
+  test(
+    'the language hint follows the app while questions stay unchanged',
+    () async {
+      await setup();
+      expect(container.read(assistantProvider), isEmpty);
+      await chat.send('أرز؟', language: 'ar');
+      expect(requests.last['system'], contains('Arabic'));
+      expect(requests.last['prompt'], 'أرز؟');
+      await chat.send('¿Y mañana?', language: 'es');
+      expect(requests.last['system'], contains('Spanish'));
+      expect(requests.last['history'], [
+        {'role': 'user', 'text': 'أرز؟'},
+        {'role': 'model', 'text': 'answer'},
+      ]);
+      chat.reset();
+      expect(container.read(assistantProvider), isEmpty);
+    },
+  );
   test('offline chat spends nothing', () async {
     await setup(online: false);
     await chat.send('Dinner?');
@@ -115,11 +133,11 @@ void main() {
       reply = (_) async => http.Response('{}', 503);
       await chat.send('lunch');
       await chat.send('lunch');
-      expect(container.read(assistantProvider), hasLength(3));
+      expect(container.read(assistantProvider), hasLength(2));
       expect(used(), 0);
       reply = (_) async => ok('soup');
       await chat.send(' lunch ');
-      expect(container.read(assistantProvider), hasLength(3));
+      expect(container.read(assistantProvider), hasLength(2));
       expect(last().text, 'soup');
       expect(used(), 1);
     },
@@ -152,7 +170,7 @@ void main() {
       delayed.complete(http.Response('{"text":"old"}', status));
       await first;
       expect(last().text, 'current');
-      expect(container.read(assistantProvider), hasLength(3));
+      expect(container.read(assistantProvider), hasLength(2));
       expect(used(), 1);
     });
   }
