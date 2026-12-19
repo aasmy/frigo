@@ -7,7 +7,33 @@ import '../../models/receipt.dart';
 class ShoppingSuggestion {
   const ShoppingSuggestion(this.name, this.reason);
   final String name;
-  final String reason;
+  final ShoppingReason reason;
+}
+
+sealed class ShoppingReason {
+  const ShoppingReason();
+}
+
+class RepeatPurchase extends ShoppingReason {
+  const RepeatPurchase(this.interval, this.elapsed);
+  final int interval;
+  final int elapsed;
+}
+
+class PastEstimate extends ShoppingReason {
+  const PastEstimate(this.days);
+  final int days;
+}
+
+class UseSoon extends ShoppingReason {
+  const UseSoon(this.item, this.days);
+  final InventoryItem item;
+  final int days;
+}
+
+class LowStock extends ShoppingReason {
+  const LowStock(this.item);
+  final InventoryItem item;
 }
 
 /// Missing from the kitchen is not evidence that someone buys a particular food.
@@ -37,7 +63,7 @@ class ShoppingSuggestionEngine {
     final seen = alreadyListed.map(_key).toSet();
     final stock = groupBy(inventory, (i) => _key(i.displayName));
     final suggestions = <ShoppingSuggestion>[];
-    void add(String name, String reason) {
+    void add(String name, ShoppingReason reason) {
       if (suggestions.length < limit &&
           name.trim().isNotEmpty &&
           seen.add(_key(name))) {
@@ -79,15 +105,7 @@ class ShoppingSuggestionEngine {
           elapsed > interval + 4) {
         continue;
       }
-      final cadence = interval == 7
-          ? 'week'
-          : interval == 14
-          ? 'two weeks'
-          : '$interval days';
-      add(
-        names[entry.key]!,
-        'Bought every $cadence or so · $elapsed days since your last purchase',
-      );
+      add(names[entry.key]!, RepeatPurchase(interval, elapsed));
     }
 
     // Never suggest replacing an older batch while a second one is in stock.
@@ -99,26 +117,13 @@ class ShoppingSuggestionEngine {
     for (final item in singles) {
       final days = item.daysUntilExpiration;
       if (item.status == FreshnessStatus.expired && days != null && days < 0) {
-        add(
-          item.displayName,
-          'Past its estimate by ${-days} ${days == -1 ? 'day' : 'days'}',
-        );
+        add(item.displayName, PastEstimate(-days));
       } else if (item.status == FreshnessStatus.useSoon &&
           days != null &&
           item.quantity <= 1) {
-        add(
-          item.displayName,
-          '${item.quantityLabel} · ${days == 0
-              ? 'best today'
-              : days == 1
-              ? 'about a day left'
-              : 'about $days days left'}',
-        );
+        add(item.displayName, UseSoon(item, days));
       } else if (item.quantity <= 1 && _singleUnits.contains(_key(item.unit))) {
-        add(
-          item.displayName,
-          '${item.quantityLabel} left in your ${item.storageLocation.label.toLowerCase()}',
-        );
+        add(item.displayName, LowStock(item));
       }
     }
     return suggestions;

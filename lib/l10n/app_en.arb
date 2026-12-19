@@ -399,5 +399,92 @@
   "receiptRemoved": "Receipt removed. Your groceries are unchanged.",
   "removeHistory": "Remove from history",
   "nonFood": "Non-food",
-  "skipped": "Skipped"
+  "skipped": "Skipped",
+  "clearDone": "Clear done",
+  "clearedCount": "Cleared {count} completed",
+  "@clearedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boughtOf": "{count} of {total} bought",
+  "@boughtOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shoppingAdd": "Add to list",
+  "whatToBuy": "What’s on your list?",
+  "shoppingHint": "Type your first item above, then check it off as you shop.",
+  "fromRecipe": "Saved from a recipe",
+  "recentlyBought": "Recently bought",
+  "buyAgain": "Buy {name} again",
+  "@buyAgain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dismissName": "Dismiss {name}",
+  "@dismissName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addName": "Add {name}",
+  "@addName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worthChecking": "Worth\nchecking",
+  "weekly": "Bought every week or so",
+  "fortnightly": "Bought every two weeks or so",
+  "everyDays": "Bought every {count} days or so",
+  "@everyDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sincePurchase": "{count} days since your last purchase",
+  "@sincePurchase": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pastBy": "{count, plural, =1{Past its estimate by 1 day} other{Past its estimate by {count} days}}",
+  "@pastBy": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leftIn": "{amount} left in your {label}",
+  "@leftIn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -7,6 +7,7 @@ import '../../core/services/shopping/shopping_suggestions.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/haptics.dart';
+import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/frigo_illustration.dart';
 
@@ -37,7 +38,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
           action: undo == null
               ? null
               : SnackBarAction(
-                  label: 'Undo',
+                  label: context.strings.undo,
                   textColor: AppColors.butter,
                   onPressed: undo,
                 ),
@@ -49,7 +50,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
     final name = (suggestion ?? _controller.text).trim();
     if (name.isEmpty) return;
     if (!ref.read(shoppingListProvider.notifier).addNeed(name)) {
-      _show('$name is already on your list.');
+      _show(context.strings.alreadyOnList(name));
       return;
     }
     Haptics.light();
@@ -77,7 +78,10 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
 
     void remove(ShoppingListItem item) {
       notifier.remove(item.id);
-      _show('Removed ${item.name}', undo: () => notifier.restore([item]));
+      _show(
+        context.strings.removedItem(item.name),
+        undo: () => notifier.restore([item]),
+      );
     }
 
     return Scaffold(
@@ -88,11 +92,11 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
               onPressed: () {
                 notifier.clearCompleted();
                 _show(
-                  'Cleared ${done.length} completed',
+                  context.strings.clearedCount(done.length),
                   undo: () => notifier.restore(done),
                 );
               },
-              child: const Text('Clear done'),
+              child: Text(context.strings.clearDone),
             ),
         ],
       ),
@@ -108,15 +112,16 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    'Shopping list',
+                    context.strings.shoppingList,
                     style: AppTypography.display(36),
                   ),
                 ),
                 if (needs.isNotEmpty)
                   Semantics(
-                    label: '${done.length} of ${needs.length} bought',
+                    label: context.strings.boughtOf(done.length, needs.length),
                     excludeSemantics: true,
                     child: Row(
+                      textDirection: TextDirection.ltr,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         AnimatedCounter(
@@ -126,7 +131,11 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                             color: AppColors.primary,
                           ),
                         ),
-                        Text(' / ${needs.length}', style: text.labelLarge),
+                        Text(
+                          ' / ${needs.length}',
+                          textDirection: TextDirection.ltr,
+                          style: text.labelLarge,
+                        ),
                       ],
                     ),
                   ),
@@ -151,11 +160,11 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _add(),
               decoration: InputDecoration(
-                hintText: 'Add an item',
+                hintText: context.strings.addItem,
                 suffixIcon: Padding(
                   padding: const EdgeInsets.all(6),
                   child: IconButton.filled(
-                    tooltip: 'Add to list',
+                    tooltip: context.strings.shoppingAdd,
                     onPressed: () => _add(),
                     icon: const Icon(Icons.add_rounded),
                     style: IconButton.styleFrom(
@@ -190,10 +199,10 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-              Text('What’s on your list?', style: text.headlineMedium),
+              Text(context.strings.whatToBuy, style: text.headlineMedium),
               const SizedBox(height: 8),
               Text(
-                'Type your first item above, then check it off as you shop.',
+                context.strings.shoppingHint,
                 style: text.bodyLarge?.copyWith(color: AppColors.textSecondary),
               ),
             ],
@@ -229,14 +238,14 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
                       for (final item in saved)
                         _Idea(
                           name: item.name,
-                          reason: item.reason ?? 'Saved from a recipe',
+                          reason: item.reason ?? context.strings.fromRecipe,
                           add: () => _add(item.name),
                           dismiss: () => remove(item),
                         ),
                       for (final idea in ideas)
                         _Idea(
                           name: idea.name,
-                          reason: idea.reason,
+                          reason: _reason(context.strings, idea.reason),
                           add: () => _add(idea.name),
                         ),
                     ],
@@ -246,13 +255,13 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
             ],
             if (recent.isNotEmpty) ...[
               const SizedBox(height: 26),
-              Text('Recently bought', style: text.headlineSmall),
+              Text(context.strings.recentlyBought, style: text.headlineSmall),
               for (final item in recent)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(item.name),
                   trailing: IconButton(
-                    tooltip: 'Buy ${item.name} again',
+                    tooltip: context.strings.buyAgain(item.name),
                     icon: const Icon(Icons.add_rounded),
                     onPressed: () => _add(item.name),
                   ),
@@ -286,9 +295,9 @@ class _ListLine extends StatelessWidget {
       background: const ColoredBox(
         color: AppColors.expiredSoft,
         child: Align(
-          alignment: Alignment.centerRight,
+          alignment: AlignmentDirectional.centerEnd,
           child: Padding(
-            padding: EdgeInsets.only(right: 18),
+            padding: EdgeInsetsDirectional.only(end: 18),
             child: Icon(Icons.delete_outline_rounded, color: AppColors.expired),
           ),
         ),
@@ -318,7 +327,7 @@ class _ListLine extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    item.name,
+                    context.strings.productName(item.name),
                     style: text.bodyLarge?.copyWith(
                       fontWeight: FontWeight.w600,
                       decoration: item.completed
@@ -330,8 +339,16 @@ class _ListLine extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (item.quantityLabel != null)
-                  Text(item.quantityLabel!, style: text.labelMedium),
+                if (item.quantity != null)
+                  Flexible(
+                    child: Text(
+                      context.strings.quantityLabel(
+                        item.quantity!,
+                        item.unit ?? '',
+                      ),
+                      style: text.labelMedium,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -364,7 +381,7 @@ class _Idea extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: text.titleSmall),
+                Text(context.strings.productName(name), style: text.titleSmall),
                 const SizedBox(height: 2),
                 Text(reason, style: text.labelMedium),
               ],
@@ -373,12 +390,12 @@ class _Idea extends StatelessWidget {
           if (dismiss != null)
             IconButton(
               onPressed: dismiss,
-              tooltip: 'Dismiss $name',
+              tooltip: context.strings.dismissName(name),
               icon: const Icon(Icons.close_rounded, size: 19),
             ),
           IconButton(
             onPressed: add,
-            tooltip: 'Add $name',
+            tooltip: context.strings.addName(name),
             icon: const Icon(
               Icons.add_circle_outline_rounded,
               color: AppColors.primary,
@@ -407,15 +424,22 @@ class _SuggestionHeader extends StatelessWidget {
           children: [
             Positioned.fill(
               child: Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: ShaderMask(
                   blendMode: BlendMode.dstIn,
-                  shaderCallback: (rect) => const LinearGradient(
-                    colors: [Colors.black, Colors.transparent],
-                    stops: [.48, .82],
-                  ).createShader(rect),
+                  shaderCallback: (rect) =>
+                      LinearGradient(
+                        begin: AlignmentDirectional.centerStart,
+                        end: AlignmentDirectional.centerEnd,
+                        colors: const [Colors.black, Colors.transparent],
+                        stops: const [.48, .82],
+                      ).createShader(
+                        rect,
+                        textDirection: Directionality.of(context),
+                      ),
                   child: Image.asset(
                     FrigoArt.emptyShopping.path,
+                    matchTextDirection: true,
                     height: double.infinity,
                     width: 216,
                     fit: BoxFit.cover,
@@ -429,14 +453,14 @@ class _SuggestionHeader extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 28, 8, 28),
+              padding: const EdgeInsetsDirectional.fromSTEB(18, 28, 8, 28),
               child: Row(
                 children: [
                   const Spacer(flex: 5),
                   Expanded(
                     flex: 6,
                     child: Text(
-                      'Worth\nchecking',
+                      context.strings.worthChecking,
                       style: AppTypography.display(27),
                     ),
                   ),
@@ -447,5 +471,29 @@ class _SuggestionHeader extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+String _reason(AppLocalizations strings, ShoppingReason reason) {
+  switch (reason) {
+    case RepeatPurchase(:final interval, :final elapsed):
+      final pattern = switch (interval) {
+        7 => strings.weekly,
+        14 => strings.fortnightly,
+        _ => strings.everyDays(interval),
+      };
+      return '$pattern · ${strings.sincePurchase(elapsed)}';
+    case PastEstimate(:final days):
+      return strings.pastBy(days);
+    case UseSoon(:final item, :final days):
+      final amount = strings.quantityLabel(item.quantity, item.unit);
+      return '$amount · ${days == 0 ? strings.today : strings.daysLeft(days)}';
+    case LowStock(:final item):
+      return strings.leftIn(
+        strings.quantityLabel(item.quantity, item.unit),
+        strings.localeName == 'en'
+            ? strings.storage(item.storageLocation).toLowerCase()
+            : strings.storage(item.storageLocation),
+      );
   }
 }

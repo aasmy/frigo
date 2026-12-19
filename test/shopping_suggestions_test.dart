@@ -77,8 +77,10 @@ void main() {
         alreadyListed: {},
       );
       expect(ideas.map((i) => i.name), ['Baby Spinach', 'Garlic']);
-      expect(ideas.first.reason, contains('1 bag'));
-      expect(ideas.last.reason, contains('1 bulb'));
+      expect(ideas.first.reason, isA<UseSoon>());
+      expect((ideas.first.reason as UseSoon).item.quantityLabel, '1 bag');
+      expect(ideas.last.reason, isA<LowStock>());
+      expect((ideas.last.reason as LowStock).item.quantityLabel, '1 bulb');
       expect(ideas.map((i) => i.reason).toSet(), hasLength(ideas.length));
     },
   );
@@ -136,7 +138,9 @@ void main() {
 
   test('a regular purchase may be suggested when due and absent', () {
     final receipts = [trip(42), trip(14), trip(28)];
-    expect(compute(receipts).single.reason, contains('every two weeks'));
+    final reason = compute(receipts).single.reason as RepeatPurchase;
+    expect(reason.interval, 14);
+    expect(reason.elapsed, 14);
     expect(compute(receipts, listed: {'bread'}), isEmpty);
   });
 
