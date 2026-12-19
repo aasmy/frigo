@@ -126,6 +126,27 @@ void main() {
     expect(rows.map((r) => r.unit), ['g', 'L', 'g', 'g', 'L']);
   });
 
+  test('stock and broth keep the printed source without guessing chicken', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'VEGETABLE STOCK 1L 2.99',
+      'VEG BRTH 3.00',
+      'BEEF BROTH 3.00',
+      'BF STOCK 1.75',
+      'CHICKEN STOCK 1.99',
+      'CHKN BRTH 2.49',
+      'BROTH 1.25',
+      'STOCK 1.50',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.normalizedName), [
+      'Vegetable Stock', 'Vegetable Broth', 'Beef Broth', 'Beef Stock',
+      'Chicken Stock', 'Chicken Broth', 'Broth', 'Stock',
+    ]);
+    expect(rows.every((r) => r.category == FoodCategory.pantry), isTrue);
+    expect(rows.first.unit, 'L');
+  });
+
   test('plain staples stay generic unless the receipt names a variety', () async {
     final read = await ai.parseReceipt(ocrText: [
       'GROCERY',
