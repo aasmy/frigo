@@ -33,10 +33,13 @@ class ExpirationEstimator {
       );
     }
 
-    if (unchilledMeat(category, storage) || freshProteinKey(name) != null) {
+    final protein = freshProteinKey(name);
+    if (unchilledMeat(category, storage) || protein != null) {
       // https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts
       return ShelfLifeEstimate(
-        estimatedDays: storage == StorageLocation.fridge ? 2 : 0,
+        estimatedDays: storage == StorageLocation.fridge
+            ? FoodKnowledgeBase.chilledProteinDays(protein)
+            : 0,
         confidence: EstimateConfidence.low,
         notes: 'Keep refrigerated or frozen.',
       );

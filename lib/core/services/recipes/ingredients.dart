@@ -107,6 +107,26 @@ const _plainNames = <String, List<String>>{
     'روبيان',
   ],
   'wheat': ['trigo', 'قمح', 'القمح'],
+  'meat': ['carne', 'لحم', 'لحمة', 'اللحم', 'اللحمة'],
+  'beef': [
+    'carne de res',
+    'carne de vacuno',
+    'carne de vaca',
+    'لحم بقر',
+    'لحم بقري',
+    'اللحم البقري',
+    'لحمة بقري',
+  ],
+  'veal': ['ternera', 'carne de ternera', 'لحم عجل', 'لحم العجل'],
+  'lamb': ['cordero', 'carne de cordero', 'لحم ضأن', 'لحم خروف'],
+  'pork': ['cerdo', 'carne de cerdo', 'لحم خنزير', 'لحم الخنزير'],
+  'beef steak': [
+    'filete de res',
+    'bistec de res',
+    'ستيك بقري',
+    'شريحة لحم بقري',
+  ],
+  'veal steak': ['filete de ternera', 'شريحة لحم عجل'],
   'ground meat': [
     'minced meat',
     'meat mince',
@@ -379,6 +399,13 @@ const _supplies = <String, String>{
 String? freshProteinKey(String name) {
   final key = recipeFoodKey(name);
   return switch (key) {
+    'meat' ||
+    'beef' ||
+    'veal' ||
+    'lamb' ||
+    'pork' ||
+    'beef steak' ||
+    'veal steak' ||
     'ground meat' ||
     'ground beef' ||
     'ground lamb' ||

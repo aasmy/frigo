@@ -448,6 +448,52 @@ void main() {
     },
   );
 
+  test(
+    'whole cuts and generic meat keep distinct names and cold defaults',
+    () async {
+      final service = MockAiService(latency: Duration.zero);
+      final start = DateTime(2026, 12, 19);
+      for (final (label, days) in [
+        ('Carne de res', 2),
+        ('لَحْم بَقَري', 2),
+        ('لحم عجل', 2),
+        ('Filete de ternera', 4),
+        ('Filete de res', 4),
+        ('ستيك بقري', 4),
+        ('Carne de cerdo', 2),
+        ('Cordero', 2),
+        ('لحم ضأن', 2),
+        ('Meat', 2),
+      ]) {
+        final item = ItemDraft(null)..rename(label);
+        expect(item.name, label);
+        expect(item.storage, StorageLocation.fridge, reason: label);
+        expect(item.unit, 'package', reason: label);
+        expect(
+          item.estimate(start),
+          DateTime(2026, 12, 19 + days),
+          reason: label,
+        );
+        final scan = await service.estimateShelfLife(
+          productName: label,
+          category: item.category,
+          storage: item.storage,
+          purchaseDate: start,
+        );
+        expect(scan.estimatedDays, days);
+      }
+      final receipt = await service.parseReceipt(
+        ocrText:
+            'GROCERY\nCARNE DE RES 4.90\nFILETE DE TERNERA 5.10\nGROUND BEEF 7.00\nROUND 0.01\nTOTAL 17.01',
+      );
+      expect(receipt.receipt.items.map((i) => i.normalizedName), [
+        'Beef',
+        'Veal Steak',
+        'Ground Beef',
+      ]);
+    },
+  );
+
   test('fresh fish and explicitly canned tuna get distinct storage', () async {
     final service = MockAiService(latency: Duration.zero);
     final start = DateTime(2026, 12, 19);

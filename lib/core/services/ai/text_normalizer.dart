@@ -115,7 +115,7 @@ const List<String> kSkipLineKeywords = [
   'MASTERCARD', 'MASTER CARD', 'AMEX', 'INTERAC', 'DISCOVER', 'APPROVAL',
   'APPROVED', 'AUTH', 'AID:', 'REF #', 'REF#', 'SEQ', 'BATCH', 'TERMINAL',
   'MERCHANT', 'CASHIER', 'ASSOCIATE', 'OPERATOR', 'THANK YOU', 'THANKS',
-  'SURVEY', 'WWW.', 'HTTP', '.COM', 'CUSTOMER COPY', 'ROUNDING', 'ROUND',
+  'SURVEY', 'WWW.', 'HTTP', '.COM', 'CUSTOMER COPY', 'ROUNDING',
   'LOYALTY', 'POINTS', 'REWARD', 'MEMBER', 'SAVINGS', 'YOU SAVED',
   'ITEMS SOLD', '# ITEMS', 'ITEM COUNT', 'RETURN POLICY', 'STORE #',
   'STORE#', 'ST#', 'OP#', 'TE#', 'TR#', 'TRANS', 'INVOICE', 'REGISTER',
@@ -143,6 +143,8 @@ final _leadingItemCode = RegExp(r'^\s*(?:#?\d{4,}|[A-Z]?\d{5,})\s+');
 // Only a *single* trailing uppercase letter is a tax flag (Walmart "F"/"N").
 // Stripping 2–3 letters here would eat real words like "MIX", "OIL", "BLK".
 final _trailingFlags = RegExp(r'\s+[A-Z]\s*$');
+// A rounding adjustment can be abbreviated to ROUND. Keep GROUND BEEF.
+final _roundAdjustment = RegExp(r'^ROUND\b(?:\s*[:+\-\$]?\s*\d|\s*$)');
 final _storeHeader = RegExp(r'^\s*#\s?\d');
 final _weightAt = RegExp(
     r'(\d+(?:\.\d+)?)\s*(?:lb|lbs|kg|g)\b\s*@', caseSensitive: false);
@@ -218,6 +220,7 @@ class ReceiptTextTools {
 
   static bool isChromeLine(String upperLine) =>
       kSkipLineKeywords.any(upperLine.contains) ||
+      _roundAdjustment.hasMatch(upperLine) ||
       _storeHeader.hasMatch(upperLine);
 
   static bool looksNonFood(String upperLine) =>

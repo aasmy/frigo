@@ -52,6 +52,11 @@ class FoodKnowledgeBase {
   // https://content.ces.ncsu.edu/kale
   static const kaleDays = 4;
 
+  // Only use the steak estimate when the cut is explicit.
+  // https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts
+  static int chilledProteinDays(String? key) =>
+      key == 'beef steak' || key == 'veal steak' ? 4 : 2;
+
   static FoodMatch? recognise(List<String> expandedTokens) {
     if (expandedTokens.isEmpty) return null;
     final label = expandedTokens.join(' ');
@@ -59,7 +64,7 @@ class FoodKnowledgeBase {
     if (protein != null) {
       return FoodMatch(
         FoodEntry(ReceiptTextTools.titleCase(protein), FoodCategory.meat,
-            'g', StorageLocation.fridge, 2, [protein]),
+            'g', StorageLocation.fridge, chilledProteinDays(protein), [protein]),
         0.95,
       );
     }
