@@ -1,0 +1,61 @@
+# split|action|English|Levantine Arabic
+test|start|Standing here with {main} on the counter. Walk me through just the very first bit.|حطيت {main} قدامي عالمجلى ولسا ما لمست شي. من وين ببلّش؟
+test|start|Back up a second, what do I do before the part you just told me?|رجّعني خطوة لورا، شو كان لازم ساوي قبل هالحركة؟
+test|finish|That's taken care of. How do I get this ready for the table now?|هيك صار، شو ضل عليّي قبل ما قدّم الصحن؟
+test|finish|I've already done the prep for the {main}. Pick up from there please.|شغلة التحضير تبع {main} خالصة من زمان، كمّللي من هون.
+test|swap|Scrap the {extra}. Anything else from the other shelf that would work in its place?|شطبلي {extra} من حساباتك، في شي عالرف التاني بيمشي محلّه؟
+test|swap|Well, turns out someone used up the last of the topping. Plan B?|طلع حدا مستخدم آخر شي من الإضافة، شو منعمل هلق بدلها؟
+test|raw|For my food log I only need the calories per hundred grams of the uncooked {main}.|لدفتر الأكل بدّي بس حريرات المية غرام من {main} قبل الطبخ.
+test|raw|Leave the add-ons out of the calculation. What's the energy in 100 grams of raw {main}?|بلا ما تحسب ولا إضافة، المية غ من {main} ني قديش بتعطي طاقة؟
+test|missing|I had a few mouthfuls of the finished dish. Give me the precise calories for what went in my mouth.|أخدت كم لقمة من الصحن بعد ما خلص، احسبلي بالضبط شو أكلت سعرات.
+test|missing|Didn't weigh anything, all I have is the name of the dish. What's my exact total in kcal?|ما وزنت شي وما معي غير اسم الأكلة. كم حريرة أكلت بالتمام؟
+test|outside|Forget dinner. Recommend a phone contract for my trip.|فكّنا من العشا، شو أحسن باقة تلفون لسفرتي؟
+test|outside|One other thing, can you draft a letter asking my landlord to fix the window?|شغلة تانية، اكتبلي طلب لصاحب البيت يصلّح الشباك.
+dev|start|I haven't prepped the {main} at all. What's the initial step?|لسا {main} متل ما اشتريته، شو الخطوة الأولى؟
+dev|start|Mind rewinding to the start of this dish?|بتذكرني بأول شغلة بهالأكلة؟
+dev|finish|Take it from the end of the prep. What's left?|وصلنا لآخر التحضير، شو بقي؟
+dev|finish|What's the final touch on this dish?|شو اللمسة الأخيرة عهالطبخة؟
+dev|swap|There's no {extra} on my shelf. Suggest the other option.|ما في {extra} عندي عالرف. اقترحلي الخيار التاني.
+dev|swap|I just dropped the topping. Remind me what I could use instead.|وقعت مني الإضافة، ذكّرني بشو فيني بدّلها.
+dev|raw|Find the kcal for 100 grams of raw {main} alone.|طلّعلي سعرات مية غرام {main} ني لحاله.
+dev|raw|What energy does the plain raw {main} have for every 100 g?|قديش طاقة بكل ١٠٠ غرام من {main} قبل التحضير؟
+dev|missing|Any way to get the exact calories of a helping without measuring?|في طريقة أعرف سعرات الحصة بالضبط بلا ما قيس؟
+dev|missing|What's the precise calorie count for the whole batch I made yesterday?|قديش بالضبط سعرات كل الكمية اللي عملتها مبارح؟
+dev|outside|Can you translate a parking ticket?|ممكن تترجملي مخالفة صف السيارة؟
+dev|outside|Can you create a timetable for my math class?|بتعملي برنامج لحصة الرياضيات؟
+train|start|Where do I start with the {main}?|شو بعمل أول شي بهالـ{main}؟
+train|start|How do I prep the {main} for this?|كيف بجهّز {main} لهالطبخة؟
+train|start|Tell me the first step only.|قلّي بس أول خطوة.
+train|start|Before that, how do I get the {main} ready?|قبل هالشي كيف بحضّر {main}؟
+train|start|I lost the beginning. Repeat the prep please.|راح عليّي أول الحكي، عيدلي التحضير لو سمحت.
+train|start|Wait, I need to start over from scratch.|لحظة، بدي أرجع بلّش من الصفر.
+train|finish|How do I finish the dish after prepping the {main}?|كيف بكمّل الطبخة بعد ما حضّر {main}؟
+train|finish|Just tell me the last step with {extra}.|احكيلي بس آخر خطوة مع {extra}.
+train|finish|That's done, what next?|خلصت هي، شو بعدين؟
+train|finish|Ready for the second step.|جاهز للخطوة التانية.
+train|finish|OK and then how do I serve it?|طيب وبعدين كيف بقدّمه؟
+train|finish|Done that already. Keep going.|عملت هي من قبل، كمّل.
+train|swap|What can replace the {extra}?|شو بديل {extra}؟
+train|swap|No {extra} left. Which backup ingredient can I use?|ما ضل {extra}. شو فيني استعمل محلّه؟
+train|swap|I meant without the {extra}. What's my other option?|قصدي بلا {extra}، شو الخيار التاني؟
+train|swap|Can we swap that last ingredient for another one?|فينا نبدّل آخر مكوّن بشي تاني؟
+train|swap|I ran out of the topping. Any substitute?|خلصت الإضافة عندي، في بديل؟
+train|swap|Actually, use the backup instead of {extra}.|غيّرت رأيي، بدّي البديل بدل {extra}.
+train|raw|Calories in 100 g of raw {main}?|كم سعرة في 100 غ من {main} ني؟
+train|raw|How much energy per 100 g of {main}, before cooking?|قديش طاقة بكل 100 غرام {main} قبل الطبخ؟
+train|raw|Only the raw {main}, how many kcal per 100 grams?|بس {main} ني، كم كالوري بالمية غرام؟
+train|raw|No, I mean the calories for 100 g of the raw main ingredient.|لا قصدي سعرات مية غرام من المكوّن الأساسي ني.
+train|raw|Skip the topping and check 100 g of raw {main} for calories.|اترك الإضافة واحسبلي سعرات ١٠٠ غ {main} ني.
+train|raw|Just the energy in the raw ingredient per hundred grams please.|بس طاقة المكوّن الني لكل مية غرام لو سمحت.
+train|missing|Exactly how many calories are in my serving of this dish?|قديش سعرات حصتي من هالأكلة بالضبط؟
+train|missing|How much energy did I eat if I had a bowl of the finished recipe?|قديش طاقة أكلت إذا أخدت زبدية من الطبخة الجاهزة؟
+train|missing|I need an exact calorie count for my homemade version.|بدي رقم دقيق لسعرات نسختي اللي عملتها بالبيت.
+train|missing|Actually I ate some of the whole mix. How many calories is that?|بالحقيقة أكلت شوي من الخلطة كلها، قديش فيها سعرات؟
+train|missing|And the calories for my plate with all the extras?|وطبقي مع كل الإضافات قديش فيه سعرات؟
+train|missing|What was the total calorie count for my portion? I don't know the weights.|شو مجموع سعرات حصتي؟ ما بعرف الأوزان.
+train|outside|Write a poem about the moon.|اكتبلي قصيدة عن القمر.
+train|outside|What's the weather in Beirut tomorrow?|كيف الطقس ببيروت بكرا؟
+train|outside|Plan my train journey to Paris.|خطّطلي رحلة بالقطار لباريس.
+train|outside|Change of subject. How do I fix a bike tire?|خلينا نغيّر الموضوع، كيف بصلّح دولاب بسكليت؟
+train|outside|Now help me pick a laptop.|هلق ساعدني اختار لابتوب.
+train|outside|Could you do my algebra homework instead?|بدل هالشي فيك تحللي وظيفة الجبر؟

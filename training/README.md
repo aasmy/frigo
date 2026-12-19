@@ -356,3 +356,20 @@ routing only. They cannot establish the accuracy of an open-ended reply.
 
 The [bilingual evaluation results](RESULTS.md) record the release decision,
 paired review, known limitations and priorities for the next experiments.
+
+
+### Selected recipe lessons
+
+```
+python -B training/lessons.py NEW_DIRECTORY
+```
+
+Each example assumes a known recipe with a specific raw main ingredient.
+The two independent steps, substitution and raw energy value come from the
+card and the bundled nutrition data. Missing quantities require clarification.
+An unrelated question requires redirection. Recipe families and question
+templates stay within one split. The six tasks are balanced by language.
+Many examples share wording, so report distinct questions and scenarios,
+not just row counts. The earlier paired suite is for regression only.
+These fictional kitchens do not include allergy or dietary restrictions.
+Do not serve substitutions without checking those restrictions.
