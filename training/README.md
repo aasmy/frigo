@@ -948,3 +948,16 @@ of strictly higher scores. A tied token may lose the greedy tie break.
 Read token IDs using the exact vocabulary in the report. A different
 token sequence may express the same answer. Inspect the original replies
 before drawing conclusions about meaning or safety.
+
+Compare training target lengths and frequent openings before fitting.
+
+```
+python -B training/answer_lengths.py VOCAB NEW_REPORT COURSE [COURSE ...]
+```
+
+Only the training file is read alongside the manifest for each course.
+Short means one through five answer tokens, excluding the stop token.
+Counts of short rows and their token totals measure different aspects
+of exposure. A decimal-only target contains no unit or punctuation.
+Compare languages separately because segmentation differs. This cannot
+establish that the decoder will follow an instruction.
