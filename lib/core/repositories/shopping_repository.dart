@@ -156,6 +156,14 @@ class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
 
   List<ShoppingListItem> section(ShoppingSection s) {
     final rows = state.where((item) => item.section == s).toList();
+    // addNeed puts new and reopened rows first in storage. Keep that
+    // order within each group even when a row was created on an older trip.
+    if (s == ShoppingSection.need) {
+      return [
+        ...rows.where((row) => !row.completed),
+        ...rows.where((row) => row.completed),
+      ];
+    }
     mergeSort(
       rows,
       compare: (a, b) {

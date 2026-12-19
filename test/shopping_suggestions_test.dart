@@ -76,6 +76,39 @@ void main() {
   );
 
   test(
+    'reopening an old purchase puts it first even after a restart',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = LocalStore(await SharedPreferences.getInstance());
+      await store.writeList(LocalStore.kShopping, [
+        for (final name in ['Eggs', 'Apples', 'Milk'])
+          ShoppingListItem(
+            id: name,
+            name: name,
+            completed: name == 'Milk',
+            createdAt: DateTime(2026, 1, name == 'Milk' ? 1 : 2),
+          ).toJson(),
+      ]);
+      ShoppingListNotifier open() {
+        final container = ProviderContainer(
+          overrides: [localStoreProvider.overrideWithValue(store)],
+        );
+        addTearDown(container.dispose);
+        return container.read(shoppingListProvider.notifier);
+      }
+
+      final list = open();
+      expect(list.addNeed('Leche'), isTrue);
+      for (final active in [list, open()]) {
+        final rows = active.section(ShoppingSection.need);
+        expect(rows.map((row) => row.id), ['Milk', 'Eggs', 'Apples']);
+        expect(rows.first.completed, isFalse);
+        expect(rows.first.createdAt, DateTime(2026, 1, 1));
+      }
+    },
+  );
+
+  test(
     'undo restores the recipe order without reverting later changes',
     () async {
       SharedPreferences.setMockInitialValues({});
