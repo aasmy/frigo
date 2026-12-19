@@ -190,6 +190,37 @@ void main() {
     },
   );
 
+  test(
+    'skip empty instructions and keep looking for a usable recipe',
+    () async {
+      var calls = 0;
+      final service = RecipeApiService(
+        MockClient((request) async {
+          if (request.url.path.endsWith('filter.php')) {
+            return http.Response(
+              '{"meals":[{"idMeal":"1"},{"idMeal":"2"}]}',
+              200,
+            );
+          }
+          calls++;
+          final instructions = switch (calls) {
+            1 => '  ',
+            3 => 'STEP 1',
+            _ => 'Serve.',
+          };
+          return http.Response(bowl.replaceFirst('Cook.', instructions), 200);
+        }),
+      );
+      final random = await service.random(count: 1);
+      expect(random.single.steps, ['Serve.']);
+      final matches = await service.discoverByInventory(
+        inventoryNames: ['Spinach'],
+      );
+      expect(matches.single.steps, ['Serve.']);
+      expect(calls, 4);
+    },
+  );
+
   test('valid misses continue but a lookup failure ends the batch', () async {
     var calls = 0;
     final service = RecipeApiService(

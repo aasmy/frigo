@@ -188,6 +188,8 @@ class RecipeApiService {
     }.where((e) => e.isNotEmpty).take(4).cast<String>().toList();
 
     final instr = (m['strInstructions'] as String?) ?? '';
+    final steps = parseRecipeInstructions(instr);
+    if (steps.isEmpty) return null;
     return Recipe(
       id: _uuid.v4(),
       title: title,
@@ -197,7 +199,7 @@ class RecipeApiService {
       cookingMinutes: _estimateMinutes(instr, m['strCategory'] as String?),
       heroEmoji: _emojiFor(m['strCategory'] as String?),
       tags: tags,
-      steps: parseRecipeInstructions(instr),
+      steps: steps,
       ingredients: ingredients,
       imageUrl: (m['strMealThumb'] as String?),
     );
