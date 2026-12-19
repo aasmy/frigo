@@ -3,7 +3,7 @@ import 'enums.dart';
 
 /// A single food item the user has at home.
 ///
-/// [status] is derived from [estimatedExpirationDate] unless the item is
+/// [status] is derived from [trackedDate] unless the item is
 /// explicitly [FreshnessStatus.frozen]. We never store a hard status that
 /// contradicts the dates.
 class InventoryItem {
@@ -17,6 +17,7 @@ class InventoryItem {
     required this.purchaseDate,
     this.normalizedName,
     this.estimatedExpirationDate,
+    this.packageDate,
     this.manualStatus,
     this.receiptId,
     this.photoPath,
@@ -37,6 +38,10 @@ class InventoryItem {
   final StorageLocation storageLocation;
   final DateTime purchaseDate;
   final DateTime? estimatedExpirationDate;
+
+  /// Preserve the estimate separately so removing a label date restores it.
+  final DateTime? packageDate;
+  DateTime? get trackedDate => packageDate ?? estimatedExpirationDate;
 
   /// When set (e.g. user froze the item), overrides the date-derived status.
   final FreshnessStatus? manualStatus;
@@ -63,7 +68,7 @@ class InventoryItem {
       DateTime.utc(value.year, value.month, value.day);
 
   int? daysRemainingOn(DateTime date) {
-    final exp = estimatedExpirationDate;
+    final exp = trackedDate;
     if (exp == null) return null;
     return _calendarDate(exp).difference(_calendarDate(date)).inDays;
   }
@@ -132,6 +137,7 @@ class InventoryItem {
     StorageLocation? storageLocation,
     DateTime? purchaseDate,
     DateTime? estimatedExpirationDate,
+    Object? packageDate = _sentinel,
     Object? manualStatus = _sentinel,
     Object? receiptId = _sentinel,
     Object? photoPath = _sentinel,
@@ -150,6 +156,9 @@ class InventoryItem {
       storageLocation: storageLocation ?? this.storageLocation,
       purchaseDate: purchaseDate ?? this.purchaseDate,
       estimatedExpirationDate: estimatedExpirationDate ?? this.estimatedExpirationDate,
+      packageDate: packageDate == _sentinel
+          ? this.packageDate
+          : packageDate as DateTime?,
       manualStatus: manualStatus == _sentinel
           ? this.manualStatus
           : manualStatus as FreshnessStatus?,
@@ -173,6 +182,7 @@ class InventoryItem {
         'storage_location': storageLocation.name,
         'purchase_date': purchaseDate.toIso8601String(),
         'estimated_expiration_date': estimatedExpirationDate?.toIso8601String(),
+        if (packageDate != null) 'package_date': packageDate!.toIso8601String(),
         'manual_status': manualStatus?.name,
         'receipt_id': receiptId,
         'photo_path': photoPath,
@@ -193,6 +203,7 @@ class InventoryItem {
         storageLocation: StorageLocation.fromName(json['storage_location'] as String?),
         purchaseDate: DateTime.parse(json['purchase_date'] as String),
         estimatedExpirationDate: _parseDate(json['estimated_expiration_date']),
+        packageDate: _parseDate(json['package_date']),
         manualStatus: json['manual_status'] == null
             ? null
             : FreshnessStatus.fromName(json['manual_status'] as String?),

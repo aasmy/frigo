@@ -69,6 +69,7 @@ class ItemEditor extends ConsumerStatefulWidget {
 
 class _ItemEditorState extends ConsumerState<ItemEditor> {
   late final draft = ItemDraft(widget.item);
+  late DateTime? _packageDate = widget.item?.packageDate;
   final _form = GlobalKey<FormState>();
   late final _initialAmount = context.strings.amountLabel(
     widget.item?.quantity ?? 1,
@@ -218,6 +219,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
           imageUrl: url,
           manualStatus: status,
           estimatedExpirationDate: draft.estimate(now),
+          packageDate: _packageDate,
         ),
       );
     } else if (!editing) {
@@ -233,6 +235,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
           imageUrl: url,
           manualStatus: status,
           estimatedExpirationDate: draft.estimate(now),
+          packageDate: _packageDate,
         ),
       );
       final code = _barcode;
@@ -243,6 +246,23 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
       return;
     }
     Navigator.pop(context);
+  }
+
+  Future<void> _pickDate(DateTime? estimate) async {
+    FocusScope.of(context).unfocus();
+    final now = DateTime.now();
+    final initial = _packageDate ?? estimate ?? now;
+    final date = await showDialog<DateTime>(
+      context: context,
+      animationStyle: reduceMotion(context) ? AnimationStyle.noAnimation : null,
+      builder: (context) => DatePickerDialog(
+        helpText: context.strings.packageDate,
+        initialDate: initial,
+        firstDate: DateTime(initial.year - 20),
+        lastDate: DateTime(initial.year + 30),
+      ),
+    );
+    if (mounted && date != null) setState(() => _packageDate = date);
   }
 
   Future<void> _pickCategory() async {
@@ -480,16 +500,53 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                                 setState(() => _isFood = value),
                           )
                         else if (draft.name.isNotEmpty)
-                          Text(
-                            draft.storage == StorageLocation.freezer
-                                ? context.strings.noFrozenReminders
-                                : date == null
-                                ? context.strings.noEstimate
-                                : context.strings.freshUntil(
-                                    context.strings.dateLabel(date),
+                          if (draft.storage == StorageLocation.freezer)
+                            Text(
+                              context.strings.noFrozenReminders,
+                              style: text.bodyMedium,
+                            )
+                          else ...[
+                            if (_packageDate == null)
+                              Text(
+                                date == null
+                                    ? context.strings.noEstimate
+                                    : context.strings.freshUntil(
+                                        context.strings.dateLabel(date),
+                                      ),
+                                style: text.bodyMedium,
+                              )
+                            else
+                              Text(
+                                context.strings.packageDate,
+                                style: text.labelMedium,
+                              ),
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              alignment: WrapAlignment.spaceBetween,
+                              children: [
+                                TextButton.icon(
+                                  onPressed: () => _pickDate(date),
+                                  icon: const Icon(
+                                    CupertinoIcons.calendar,
+                                    size: 18,
                                   ),
-                            style: text.bodyMedium,
-                          ),
+                                  label: Text(
+                                    _packageDate == null
+                                        ? context.strings.usePackageDate
+                                        : context.strings.dateLabel(
+                                            _packageDate!,
+                                          ),
+                                  ),
+                                ),
+                                if (_packageDate != null)
+                                  TextButton(
+                                    onPressed: () =>
+                                        setState(() => _packageDate = null),
+                                    child: Text(context.strings.useEstimate),
+                                  ),
+                              ],
+                            ),
+                          ],
                       ],
                     ),
                   ),

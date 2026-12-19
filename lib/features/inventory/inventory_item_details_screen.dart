@@ -42,7 +42,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
         : ref.read(receiptsProvider.notifier).byId(item.receiptId!);
 
     final status = item.status;
-    final estimate = item.estimatedExpirationDate;
+    final estimate = item.trackedDate;
     final frozen = status == FreshnessStatus.frozen;
     final messenger = ScaffoldMessenger.of(context);
     void remove() {
@@ -184,7 +184,9 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                   ),
                   if (!frozen)
                     _InfoRow(
-                      label: strings.estimatedFreshness,
+                      label: item.packageDate == null
+                          ? strings.estimatedFreshness
+                          : strings.packageDate,
                       value: estimate == null
                           ? strings.noDate
                           : strings.dateLabel(estimate),
@@ -197,7 +199,12 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                           context.push(Routes.receiptDetails(receipt.id)),
                     ),
                   const SizedBox(height: 10),
-                  Text(strings.freshnessNote, style: text.labelMedium),
+                  Text(
+                    item.packageDate == null || frozen
+                        ? strings.freshnessNote
+                        : strings.trackingLabelDate,
+                    style: text.labelMedium,
+                  ),
                   const SizedBox(height: 18),
                   const Divider(),
                   if (!frozen)

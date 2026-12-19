@@ -983,5 +983,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "packageDate": "Date on package",
+  "usePackageDate": "Use date on package",
+  "useEstimate": "Use estimate",
+  "trackingLabelDate": "Using the date you entered. Follow the storage instructions on the package."
 }

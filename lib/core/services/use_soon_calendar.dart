@@ -7,19 +7,16 @@ Map<DateTime, List<InventoryItem>> useSoonCalendar(List<InventoryItem> items) {
       items
           .where(
             (item) =>
-                item.estimatedExpirationDate != null &&
+                item.trackedDate != null &&
                 item.storageLocation != StorageLocation.freezer &&
                 (item.manualStatus == null ||
                     item.manualStatus == FreshnessStatus.useSoon),
           )
           .toList()
-        ..sort(
-          (a, b) =>
-              a.estimatedExpirationDate!.compareTo(b.estimatedExpirationDate!),
-        );
+        ..sort((a, b) => a.trackedDate!.compareTo(b.trackedDate!));
   final days = <DateTime, List<InventoryItem>>{};
   for (final item in sorted) {
-    final end = item.estimatedExpirationDate!;
+    final end = item.trackedDate!;
     for (var offset = 0; offset <= 2; offset++) {
       final day = DateTime.utc(end.year, end.month, end.day - offset);
       (days[day] ??= []).add(item);
