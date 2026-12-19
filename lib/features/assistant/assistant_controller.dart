@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/models/enums.dart';
 import '../../core/repositories/entitlement_repository.dart';
 import '../../core/providers/service_providers.dart';
 import '../../core/repositories/inventory_repository.dart';
@@ -135,7 +136,8 @@ You are Frigo, a warm, practical kitchen assistant living inside a food-inventor
 app. Keep answers short and useful (a few sentences or a tight list). When asked
 what to cook, give 1–3 concrete ideas that mostly use what the user already has,
 and say which key items are missing. Respect the user's diet and allergies.
-Never invent inventory the user doesn't have. If the user has almost nothing,
+Only the current inventory below counts as on hand, even if earlier messages
+mention other food. Never recommend using past-date food. If the user has almost nothing,
 say so and suggest what to buy. Reply in the user's language. For short or
 ambiguous questions, use $locale unless the user asks for another language.
 
@@ -144,7 +146,10 @@ $context''';
   }
 
   String _kitchenContext() {
-    final inv = ref.read(inventoryProvider);
+    final inv = ref
+        .read(inventoryProvider)
+        .where((item) => item.status != FreshnessStatus.expired)
+        .take(40);
     final prefs = ref.read(preferencesProvider);
     final shopping = ref.read(shoppingListProvider);
     final history = ref.read(recipeHistoryProvider);
@@ -159,17 +164,16 @@ $context''';
       b.writeln('Inventory: empty.');
     } else {
       b.writeln('Inventory (item — qty — freshness):');
-      for (final i in inv.take(40)) {
+      for (final i in inv) {
         final days = i.daysUntilExpiration;
-        final fresh = i.storageLocation.name == 'freezer'
-            ? 'frozen'
-            : days == null
-            ? 'no date'
-            : days < 0
-            ? 'past its best'
-            : days == 0
-            ? 'use today'
-            : '$days days left';
+        final source = i.packageDate == null ? 'estimate' : 'package date';
+        final fresh = switch (i.status) {
+          FreshnessStatus.frozen => 'frozen',
+          _ when days == null => 'no date',
+          _ when days == 0 => '$source today',
+          _ when days == 1 => '$source tomorrow',
+          _ => '$source in $days days',
+        };
         b.writeln('- ${i.displayName} — ${i.quantityLabel} — $fresh');
       }
     }

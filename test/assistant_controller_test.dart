@@ -7,6 +7,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pantry_ai/core/config/app_config.dart';
 import 'package:pantry_ai/core/models/entitlements.dart';
+import 'package:pantry_ai/core/models/enums.dart';
+import 'package:pantry_ai/core/models/inventory_item.dart';
+import 'package:pantry_ai/core/repositories/inventory_repository.dart';
 import 'package:pantry_ai/core/providers/service_providers.dart';
 import 'package:pantry_ai/core/repositories/entitlement_repository.dart';
 import 'package:pantry_ai/core/services/ai/llm_client.dart';
@@ -59,6 +62,68 @@ void main() {
     addTearDown(container.dispose);
     chat = container.read(assistantProvider.notifier);
   }
+
+  test(
+    'dinner uses only current stock, even after an earlier answer',
+    () async {
+      await setup();
+      final kitchen = container.read(inventoryProvider.notifier);
+      final now = DateTime.now();
+      final past = DateTime(now.year, now.month, now.day - 1);
+      final chicken = InventoryItem(
+        id: '1',
+        name: 'Chicken',
+        category: FoodCategory.meat,
+        quantity: 1,
+        unit: 'kg',
+        storageLocation: StorageLocation.fridge,
+        purchaseDate: past,
+        estimatedExpirationDate: now,
+      );
+      kitchen.addItem(chicken);
+      await chat.send('Dinner?');
+      expect(
+        requests.single['system'],
+        contains('Chicken — 1 kg — estimate today'),
+      );
+      kitchen.updateItem(chicken.copyWith(packageDate: past));
+      await chat.send('What about lunch?');
+      expect(requests.last['system'], contains('Inventory: empty.'));
+      expect(requests.last['system'], isNot(contains('Chicken')));
+    },
+  );
+
+  test(
+    'expired items do not crowd out current dates or frozen stock',
+    () async {
+      await setup();
+      final kitchen = container.read(inventoryProvider.notifier);
+      final now = DateTime.now();
+      final past = DateTime(now.year, now.month, now.day - 1);
+      InventoryItem item(String name) => InventoryItem(
+        id: name,
+        name: name,
+        category: FoodCategory.produce,
+        quantity: 1,
+        unit: 'bag',
+        storageLocation: StorageLocation.fridge,
+        purchaseDate: past,
+        estimatedExpirationDate: past,
+      );
+      kitchen.addItem(
+        item('Peas').copyWith(storageLocation: StorageLocation.freezer),
+      );
+      kitchen.addItem(item('Beans').copyWith(packageDate: now));
+      for (var i = 0; i < 40; i++) {
+        kitchen.addItem(item('Spinach $i'));
+      }
+      await chat.send('Dinner?');
+      final context = requests.single['system'];
+      expect(context, isNot(contains('Spinach')));
+      expect(context, contains('Peas — 1 bag — frozen'));
+      expect(context, contains('Beans — 1 bag — package date today'));
+    },
+  );
 
   test(
     'one successful reply spends the last allowance and blocks the next request',
