@@ -40,6 +40,29 @@ class SettingsScreen extends ConsumerWidget {
     final count = ref.watch(shoppingNeedCountProvider);
     final hosted = AiProvider.values.where(providerConfigured).length > 1;
     final name = prefs.displayName;
+    final stackCounts =
+        MediaQuery.sizeOf(context).width - 40 <
+        MediaQuery.textScalerOf(context).scale(15.5) * 16;
+    final shortcuts = [
+      _Shortcut(
+        number: inventory.length,
+        label: context.strings.inStock,
+        onTap: () => context.go(Routes.kitchen),
+        horizontal: stackCounts,
+      ),
+      _Shortcut(
+        number: count,
+        label: context.strings.shopping,
+        onTap: () => context.push(Routes.shoppingList),
+        horizontal: stackCounts,
+      ),
+      _Shortcut(
+        number: receipts.length,
+        label: context.strings.receipts,
+        onTap: () => context.push(Routes.receiptHistory),
+        horizontal: stackCounts,
+      ),
+    ];
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -82,29 +105,33 @@ class SettingsScreen extends ConsumerWidget {
                 bottomLeft: Radius.circular(8),
                 bottomRight: Radius.circular(8),
               ),
-              child: IntrinsicHeight(
-                child: Row(
-                  children: [
-                    _Shortcut(
-                      number: inventory.length,
-                      label: context.strings.inStock,
-                      onTap: () => context.go(Routes.kitchen),
+              child: stackCounts
+                  ? Column(
+                      children: [
+                        for (final (index, shortcut) in shortcuts.indexed) ...[
+                          if (index > 0)
+                            const Divider(
+                              height: 1,
+                              indent: 18,
+                              endIndent: 18,
+                              color: AppColors.primaryBorder,
+                            ),
+                          shortcut,
+                        ],
+                      ],
+                    )
+                  : IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final (index, shortcut)
+                              in shortcuts.indexed) ...[
+                            if (index > 0) const _Rule(),
+                            Expanded(child: shortcut),
+                          ],
+                        ],
+                      ),
                     ),
-                    const _Rule(),
-                    _Shortcut(
-                      number: count,
-                      label: context.strings.shopping,
-                      onTap: () => context.push(Routes.shoppingList),
-                    ),
-                    const _Rule(),
-                    _Shortcut(
-                      number: receipts.length,
-                      label: context.strings.receipts,
-                      onTap: () => context.push(Routes.receiptHistory),
-                    ),
-                  ],
-                ),
-              ),
             ),
             const SizedBox(height: 4),
             Material(
@@ -505,34 +532,48 @@ class _Shortcut extends StatelessWidget {
     required this.number,
     required this.label,
     required this.onTap,
+    required this.horizontal,
   });
   final int number;
   final String label;
   final VoidCallback onTap;
+  final bool horizontal;
+
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: InkWell(
+  Widget build(BuildContext context) {
+    final count = AnimatedCounter(
+      number,
+      style: AppTypography.display(
+        horizontal ? 26 : 34,
+        color: AppColors.primary,
+      ),
+    );
+    final title = Text(
+      label,
+      style: Theme.of(context).textTheme.labelLarge,
+      textAlign: horizontal ? TextAlign.start : TextAlign.center,
+    );
+    return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 17, 4, 16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedCounter(
-              number,
-              style: AppTypography.display(34, color: AppColors.primary),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelLarge,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+        padding: horizontal
+            ? const EdgeInsets.symmetric(horizontal: 18, vertical: 10)
+            : const EdgeInsets.fromLTRB(4, 17, 4, 16),
+        child: horizontal
+            ? Row(
+                children: [
+                  Expanded(child: title),
+                  const SizedBox(width: 10),
+                  count,
+                ],
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [count, const SizedBox(height: 3), title],
+              ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Rule extends StatelessWidget {
