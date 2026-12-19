@@ -11,6 +11,33 @@ void main() {
       final data = await Nutrition.load();
       // Source ID, localized ingredient, energy, protein, carbohydrate, fat, fiber per 100 g.
       const references = [
+        (
+          168389,
+          ['asparagus', 'الهليون', 'espárragos'],
+          [20, 2.2, 3.88, .12, 2.1],
+        ),
+        (168448, ['pumpkin', 'يقطين', 'pumpkin'], [26, 1, 6.5, .1, .5]),
+        (169134, ['pomegranate', 'رمان', 'granada'], [83, 1.67, 18.7, 1.17, 4]),
+        (
+          169231,
+          ['ginger root', 'جذر الزنجبيل', 'raíz de jengibre'],
+          [80, 1.82, 17.77, .75, 2],
+        ),
+        (169260, ['okra', 'بامية', 'quimbombó'], [33, 1.93, 7.45, .19, 3.2]),
+        (169949, ['plum', 'برقوق', 'ciruelas'], [46, .7, 11.42, .28, 1.4]),
+        (
+          170068,
+          ['watercress', 'جرجير الماء', 'berros'],
+          [11, 2.3, 1.29, .1, .5],
+        ),
+        (170465, ['turnips', 'لفت', 'nabo'], [28, .9, 6.43, .1, 1.8]),
+        (171697, ['apricot', 'مشمش', 'albaricoque'], [48, 1.4, 11.12, .39, 2]),
+        (
+          171711,
+          ['blueberries', 'توت أزرق', 'arándanos azules'],
+          [57, .74, 14.49, .33, 2.4],
+        ),
+        (173021, ['figs', 'تين', 'higo'], [74, .75, 19.18, .3, 2.9]),
         (169910, ['mango', 'مانغا', 'mango'], [60, .82, 14.98, .38, 1.6]),
         (169387, ['arugula', 'جرجير', 'rúcula'], [25, 2.58, 3.65, .66, 1.6]),
         (
@@ -78,15 +105,37 @@ void main() {
           }
         }
       }
-      expect(checked, 225);
+      expect(checked, 720);
     },
   );
+
+  test('purslane has measured protein and no reported fiber', () async {
+    final data = await Nutrition.load();
+    for (final (language, protein, fiber) in [
+      ('ar', 'بروتين في ١٠٠ غ بقلة', 'ألياف في ١٠٠ غ الرجلة'),
+      ('en', 'Protein in 100 g purslane', 'Fiber in 100 g purslane'),
+      ('es', 'Proteínas en 100 g verdolaga', 'Fibra en 100 g verdolaga'),
+    ]) {
+      final supplied = PortionQuestion.parse(protein, null, language)!;
+      final hidden = PortionQuestion.parse(fiber, null, language)!;
+      expect(supplied.answer(data), contains('≈ 2.03 '));
+      expect(supplied.answer(data), contains('USDA FDC 169274'));
+      expect(hidden.answer(data), isNull);
+      expect(hidden.missingFiber(data), isTrue);
+    }
+  });
 
   test(
     'juice, preparations and different produce never inherit a raw match',
     () async {
       final data = await Nutrition.load();
       for (final (name, id) in [
+        ('خوخ', 169949),
+        ('جرجير', 170068),
+        ('تين مجفف', 173021),
+        ('عصير رمان', 169134),
+        ('ground ginger', 169231),
+        ('ciruela pasa', 169949),
         ('mango juice', 169910),
         ('عصير مانجو', 169910),
         ('rúcula cocida', 169387),
