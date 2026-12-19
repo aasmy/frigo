@@ -325,8 +325,12 @@ class FoodKnowledgeBase {
         ['ginger']),
 
     // ---- Bakery ----
+    FoodEntry('Bread', FoodCategory.bakery, 'loaf', StorageLocation.counter,
+        6, ['bread']),
+    FoodEntry('Wheat Bread', FoodCategory.bakery, 'loaf', StorageLocation.counter,
+        6, ['wheat bread']),
     FoodEntry('Whole Wheat Bread', FoodCategory.bakery, 'loaf',
-        StorageLocation.counter, 6, ['whole wheat bread', 'wheat bread', 'bread']),
+        StorageLocation.counter, 6, ['whole wheat bread']),
     FoodEntry('White Bread', FoodCategory.bakery, 'loaf', StorageLocation.counter,
         6, ['white bread']),
     FoodEntry('Bagels', FoodCategory.bakery, 'pack', StorageLocation.counter, 7,

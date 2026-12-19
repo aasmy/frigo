@@ -126,6 +126,25 @@ void main() {
     expect(rows.map((r) => r.unit), ['g', 'L', 'g', 'g', 'L']);
   });
 
+  test('plain bread never implies whole wheat', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'BREAD 2.50',
+      'WHEAT BREAD 3.25',
+      'WHL WHT BRD 3.50',
+      'WHITE BREAD 2.00',
+      '2 WW BREAD 5.00',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.normalizedName), [
+      'Bread', 'Wheat Bread', 'Whole Wheat Bread', 'White Bread',
+      'Whole Wheat Bread',
+    ]);
+    expect(rows.every((r) => r.category == FoodCategory.bakery), isTrue);
+    expect(rows.last.quantity, 2);
+    expect(rows.last.unit, 'loaf');
+  });
+
   test('beans retain their type, container and full brand phrases', () async {
     final read = await ai.parseReceipt(ocrText: [
       'GROCERY',
