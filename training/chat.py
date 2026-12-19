@@ -17,11 +17,17 @@ from experiment import finish_run, start_run, write
 SEED = 47
 
 
-def load_base(path):
+def load_base(path, compact=False):
+    options = {}
+    if compact:
+        from transformers import BitsAndBytesConfig
+        options['quantization_config'] = BitsAndBytesConfig(
+            load_in_4bit=True, bnb_4bit_quant_type='nf4', bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=torch.bfloat16)
     tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True)
     model = AutoModelForCausalLM.from_pretrained(
         path, local_files_only=True, use_safetensors=True, dtype=torch.bfloat16,
-        device_map={'': 0}, attn_implementation='sdpa')
+        device_map={'': 0}, attn_implementation='sdpa', **options)
     return tokenizer, model
 
 

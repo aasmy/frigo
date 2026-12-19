@@ -147,3 +147,29 @@ includes the record ID. A description alone cannot establish the composition
 of a specific brand or recipe. The verification script compares the served
 numbers for each ID at 50, 100 and 175 g against separate integer calculations.
 It does not measure whether a natural language query identifies the right food.
+
+## Larger conversation experiment
+
+The compact training entry point loads a local multilingual instruction
+checkpoint in four-bit form and learns attention adapters. Use the survey
+archive above, a GPU with the recorded dependencies, verified base weights
+and a fresh private output folder. No network calls are needed during the run.
+
+```
+python -B training/adapt.py BASE PATH_TO_ARCHIVE PRIVATE_OUTPUT
+python -B training/experiment.py PRIVATE_OUTPUT --base BASE
+```
+
+The curriculum contains 83 earlier dialogue turns, 150 kitchen and ingredient
+revision turns, 90 boundary and uncertainty examples and 180 paired nutrition
+comparisons. English, Spanish and Arabic targets come from scripted examples,
+with survey values supplied as evidence for comparisons. No customer records
+are used. All 503 training rows have distinct complete prompts, although
+templates repeat. The 24 validation and 54 test rows include held-out survey
+description families. Keep the 12 prior regression prompts separate from the
+30 new challenges and the 12 survey comparisons when reporting results.
+
+The run records the pre-training and post-training outputs, per-step losses,
+gradient norms, batch sizes, split counts and source files. Review complete
+answers for safety, exclusions and practical relevance. Neither loss nor
+completion is a release criterion on its own.

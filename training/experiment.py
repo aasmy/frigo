@@ -24,7 +24,10 @@ def start_run(out, base, rows, settings):
     here = Path(__file__).resolve().parent
     snapshot = out / 'source'
     snapshot.mkdir()
-    for name in ('chat.py', 'dialogues.py', 'conversations.txt', 'experiment.py'):
+    files = ['chat.py', 'dialogues.py', 'conversations.txt', 'experiment.py']
+    if settings.get('course'):
+        files.extend(['adapt.py', 'course.py', 'challenge.txt', 'foods.py', 'survey.py'])
+    for name in files:
         shutil.copyfile(here / name, snapshot / name)
     shutil.copyfile(here.parent / 'assets/data/nutrition.json', snapshot / 'nutrition.json')
     counts = {}
@@ -68,9 +71,10 @@ def check_results(out):
 
 def finish_run(out):
     metrics = check_results(out)
+    selection = read(out / 'run.json')['settings'].get('selection', 'lowest validation loss')
     lines = ['# Conversation training record', '', 'Research only. Independent review required.', '',
              f"Finished {datetime.now(timezone.utc).isoformat()}.",
-             f"Selected epoch {metrics['selected_epoch']} by validation loss.",
+             f"Selected epoch {metrics['selected_epoch']} ({selection}).",
              f"GPU memory peak {metrics['peak_bytes']:,} bytes. Elapsed {metrics['seconds']:.1f} seconds.",
              '', '| Epoch | Training loss | Validation loss |', '| --- | --- | --- |',
              f"| Before | — | {metrics['baseline']:.6f} |"]
