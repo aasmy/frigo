@@ -1084,3 +1084,22 @@ zero values, absent measurements and distractor counts for each split.
 Repeated question patterns within the practice set are intentional.
 Do not use the reserved records to select settings. Passing this audit
 establishes consistency with the supplied reference only.
+
+Train a small, separate field selector on the checked practice split.
+
+```
+python -B training/field_selector.py CARDS AUDIT NEW_DIR
+```
+
+The selector starts with random parameters. It embeds the question
+and each visible option letter and nutrient name. It scores four slots
+and one abstention. IDs, quantities, food titles and hidden annotations
+never enter the network. Training labels point to a visible field or to
+abstention. The renderer copies its value, unit and identifier exactly.
+
+Use the last of eight fixed passes. Compare development results against
+the initial weights, the first visible slot and always abstaining. Report
+the slot separately from the text, since different fields can have equal
+values. This experiment expects two structured records and a narrow
+question format. It cannot answer unrestricted chat or validate the
+records themselves. Keep its weights separate from the decoder.
