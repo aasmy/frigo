@@ -480,3 +480,17 @@ mean general loss. A live report cannot establish the final result. At
 completion, verify the selected file and compare all six streams again.
 Chat development has few blocks. Inspect actual conversations before making
 any decision about using the candidate.
+
+
+## Check history-sensitive replies
+
+```
+python -B training/answer_review.py ANSWER_COURSE FINISHED_RUN NEW_REPORT
+```
+
+This verifies the saved run and split hashes before comparing responses
+by language and phase. A pair passes only if both replies ended and match
+the two different references exactly. Identical normalized replies are
+reported separately. Inspect unexpected numbers and copies of the whole
+prompt. Paraphrases can miss the exact criterion, so keep manual review
+separate. Never infer general reliability from these narrow measures.
