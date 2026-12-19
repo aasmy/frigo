@@ -129,6 +129,29 @@ void main() {
     expect(rows.map((r) => r.unit), ['g', 'L', 'g', 'g', 'L']);
   });
 
+  test('seasonings keep their variety and stay separate from peppers', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'SALT 1.00',
+      'SEA SALT 2.00',
+      'TABLE SALT 2.50',
+      'PEPPER 1.00',
+      'BLACK PEPPER 2.00',
+      'BELL PEPPER 1.00',
+      'GREEN PEPPER 2.00',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.normalizedName), [
+      'Salt', 'Sea Salt', 'Table Salt', 'Pepper', 'Black Pepper',
+      'Bell Pepper', 'Green Pepper',
+    ]);
+    expect(rows.take(5).every((r) => r.category == FoodCategory.pantry), isTrue);
+    expect(rows.skip(5).every((r) => r.category == FoodCategory.produce), isTrue);
+    expect(shoppingKey('Sal marina'), 'sea salt');
+    expect(recipeStock(['ملح البحر']), contains('salt'));
+    expect(recipeStock(['Bell Pepper']), isNot(contains('pepper')));
+  });
+
   test('citrus juices keep their volumes and never supply whole fruit', () async {
     final read = await ai.parseReceipt(ocrText: [
       'GROCERY',

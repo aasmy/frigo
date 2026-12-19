@@ -308,13 +308,7 @@ const _plainNames = <String, List<String>>{
   'garlic': ['ajo', 'ثوم', 'ajos', 'الثوم'],
   'olive oil': ['aceite de oliva', 'زيت زيتون', 'زيت الزيتون'],
   'salt': ['sal', 'ملح', 'الملح'],
-  'pepper': [
-    'pimienta',
-    'فلفل أسود',
-    'black pepper',
-    'pimienta negra',
-    'الفلفل الأسود',
-  ],
+  'pepper': ['pimienta'],
   'lime': ['lima', 'ليمون أخضر', 'limes', 'limas', 'الليمون الأخضر'],
   'pasta': ['معكرونة', 'مكرونة', 'المعكرونة', 'المكرونة'],
   'cheese': ['queso', 'جبن', 'quesos', 'جبنة', 'الجبن', 'الجبنة'],
@@ -367,6 +361,13 @@ const _plainNames = <String, List<String>>{
 
 // Varieties can supply the same meal without being interchangeable on a list.
 const _varieties = <String, List<List<String>>>{
+  'pepper': [
+    ['black pepper', 'pimienta negra', 'فلفل أسود', 'الفلفل الأسود'],
+  ],
+  'salt': [
+    ['table salt', 'sal de mesa', 'ملح الطعام'],
+    ['sea salt', 'sal marina', 'ملح البحر', 'ملح بحري'],
+  ],
   'rice': [
     ['white rice', 'arroz blanco', 'أرز أبيض'],
     ['brown rice', 'arroz integral', 'أرز بني'],
@@ -561,7 +562,8 @@ String groceryLookupName(String name) {
   if (drink != null) return drink;
   final folded = kitchenSearchKey(name);
   final key = _translatedProducts[folded] ?? _aliases[folded] ?? folded;
-  if (key == 'pepper') return 'black pepper';
+  if (key == 'salt') return shoppingKey(folded);
+  if (key == 'pepper') return shoppingKey(folded);
   if (key == 'cheese' && folded.contains('cheddar')) return 'cheddar cheese';
   return key;
 }
