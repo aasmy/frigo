@@ -536,6 +536,46 @@ void main() {
     expect(used(), limit);
   });
 
+  for (final (locale, question, direction) in [
+    ('ar', 'Shared fryer, can I eat this?', TextDirection.ltr),
+    ('en', 'بتضمن إنه خالي من المكسرات؟', TextDirection.rtl),
+  ]) {
+    testWidgets(
+      'mixed-language punctuation stays with the question in $locale',
+      (tester) async {
+        await setup();
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              locale: Locale(locale),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const AssistantScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final field = find.byType(TextField);
+        await tester.enterText(field, question);
+        await tester.pump();
+        expect(tester.widget<TextField>(field).textDirection, direction);
+        await tester.testTextInput.receiveAction(TextInputAction.send);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<Text>(find.text(question)).textDirection,
+          direction,
+        );
+        final answer = tester.widget<SelectableText>(
+          find.byType(SelectableText),
+        );
+        expect(answer.textDirection, direction);
+        expect(answer.data, last().text);
+        expect(tester.widget<TextField>(field).textDirection, isNull);
+      },
+    );
+  }
+
   testWidgets('the editable nutrition example keeps a separate private draft', (
     tester,
   ) async {

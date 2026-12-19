@@ -14,6 +14,13 @@ export '../core/utils/search_key.dart';
 
 export 'generated/app_localizations.dart';
 
+/// Use the first strong character. Numbers alone inherit the app direction.
+TextDirection? contentDirection(String input) {
+  if (Bidi.startsWithLtr(input)) return TextDirection.ltr;
+  if (Bidi.startsWithRtl(input)) return TextDirection.rtl;
+  return null;
+}
+
 extension LocalizedContext on BuildContext {
   AppLocalizations get strings => AppLocalizations.of(this);
 }

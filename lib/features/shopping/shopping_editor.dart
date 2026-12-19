@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show Bidi;
 
 import '../../core/models/shopping_list_item.dart';
 import '../../core/repositories/shopping_repository.dart';
@@ -16,11 +15,6 @@ Future<void> showShoppingEditor(
   final align = Directionality.of(context) == TextDirection.rtl
       ? TextAlign.right
       : TextAlign.left;
-  TextDirection? direction(String input) {
-    if (Bidi.startsWithLtr(input)) return TextDirection.ltr;
-    if (Bidi.startsWithRtl(input)) return TextDirection.rtl;
-    return null;
-  }
 
   final list = ProviderScope.containerOf(
     context,
@@ -68,7 +62,7 @@ Future<void> showShoppingEditor(
             children: [
               TextFormField(
                 initialValue: name,
-                textDirection: direction(name),
+                textDirection: contentDirection(name),
                 textAlign: align,
                 textCapitalization: TextCapitalization.sentences,
                 textInputAction: TextInputAction.next,
@@ -85,7 +79,7 @@ Future<void> showShoppingEditor(
               const SizedBox(height: 16),
               TextFormField(
                 initialValue: measure,
-                textDirection: direction(measure),
+                textDirection: contentDirection(measure),
                 textAlign: align,
                 decoration: InputDecoration(labelText: strings.quantity),
                 textInputAction: TextInputAction.done,

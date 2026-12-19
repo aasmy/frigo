@@ -257,33 +257,37 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
-                    child: TextField(
-                      controller: input,
-                      focusNode: _focus,
-                      minLines: 1,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.send,
-                      textCapitalization: TextCapitalization.sentences,
-                      onSubmitted: (_) => submit(),
-                      decoration: InputDecoration(
-                        suffixIcon: _nutrition && canChat
-                            ? IconButton(
-                                tooltip: context.strings.close,
-                                onPressed: () =>
-                                    setState(() => _nutrition = false),
-                                icon: const Icon(
-                                  CupertinoIcons.xmark,
-                                  size: 17,
-                                ),
-                              )
-                            : null,
-                        labelText: localOnly
-                            ? context.strings.localFoodLabel
-                            : null,
-                        floatingLabelBehavior: FloatingLabelBehavior.always,
-                        hintText: localOnly
-                            ? context.strings.localFoodExample
-                            : context.strings.chatHint,
+                    child: ValueListenableBuilder(
+                      valueListenable: input,
+                      builder: (_, value, _) => TextField(
+                        textDirection: contentDirection(value.text),
+                        controller: input,
+                        focusNode: _focus,
+                        minLines: 1,
+                        maxLines: 4,
+                        textInputAction: TextInputAction.send,
+                        textCapitalization: TextCapitalization.sentences,
+                        onSubmitted: (_) => submit(),
+                        decoration: InputDecoration(
+                          suffixIcon: _nutrition && canChat
+                              ? IconButton(
+                                  tooltip: context.strings.close,
+                                  onPressed: () =>
+                                      setState(() => _nutrition = false),
+                                  icon: const Icon(
+                                    CupertinoIcons.xmark,
+                                    size: 17,
+                                  ),
+                                )
+                              : null,
+                          labelText: localOnly
+                              ? context.strings.localFoodLabel
+                              : null,
+                          floatingLabelBehavior: FloatingLabelBehavior.always,
+                          hintText: localOnly
+                              ? context.strings.localFoodExample
+                              : context.strings.chatHint,
+                        ),
                       ),
                     ),
                   ),
@@ -410,6 +414,7 @@ class _Message extends StatelessWidget {
           ),
           child: Text(
             message.text,
+            textDirection: contentDirection(message.text),
             style: text.bodyLarge?.copyWith(color: AppColors.onPrimary),
           ),
         ),
@@ -448,6 +453,9 @@ class _Message extends StatelessWidget {
                     : message.failed
                     ? context.strings.chatFailure
                     : message.text,
+                textDirection: message.failed || message.pending
+                    ? null
+                    : contentDirection(message.text),
                 style: text.bodyLarge?.copyWith(
                   height: 1.5,
                   color: message.failed ? AppColors.expired : AppColors.ink,
