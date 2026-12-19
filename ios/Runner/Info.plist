@@ -8,9 +8,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Frigo uses the camera to read grocery receipts and product barcodes so you can add food to your kitchen.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Frigo needs access to your photos so you can pick a receipt you have already taken.</string>
+	<string>Choose a receipt photo from your library to add groceries to your kitchen.</string>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>Allowing tracking lets Frigo show more relevant ads, which keeps the app free. Frigo works exactly the same either way.</string>
+	<string>Frigo uses tracking to personalize ads. You can use Frigo without allowing tracking.</string>
 	<!-- AdMob app ID. Google's public SAMPLE id - swap in your own before
 	     release. App IDs are not secrets. -->
 	<key>GADApplicationIdentifier</key>
@@ -19,6 +19,12 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>es</string>
+		<string>ar</string>
+	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Frigo</string>
 	<key>CFBundleExecutable</key>
@@ -77,9 +83,5 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>NSCameraUsageDescription</key>
-	<string>Frigo uses the camera to photograph grocery receipts so it can add items to your kitchen.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Frigo needs access to your photos so you can pick a receipt image to scan.</string>
 </dict>
 </plist>

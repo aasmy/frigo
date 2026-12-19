@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "Frigo uses the camera to read grocery receipts and product barcodes so you can add food to your kitchen.";
+"NSPhotoLibraryUsageDescription" = "Choose a receipt photo from your library to add groceries to your kitchen.";
+"NSUserTrackingUsageDescription" = "Frigo uses tracking to personalize ads. You can use Frigo without allowing tracking.";

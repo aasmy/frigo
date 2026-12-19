@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "Frigo usa la cámara para leer tickets de compra y códigos de barras y añadir alimentos a tu cocina.";
+"NSPhotoLibraryUsageDescription" = "Elige una foto de un ticket de compra de tu fototeca para añadir alimentos a tu cocina.";
+"NSUserTrackingUsageDescription" = "Frigo usa el seguimiento para personalizar los anuncios. Puedes usar Frigo sin permitir el seguimiento.";
