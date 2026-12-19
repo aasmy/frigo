@@ -233,6 +233,49 @@ void main() {
     },
   );
 
+  test('minced vegetables do not hide another ingredient or an exclusion', () {
+    for (final dish in [
+      'Minced garlic',
+      'Minced fresh ginger',
+      'Minced onions',
+    ]) {
+      expect(RecipeDiet.allows(dish, diet: DietPreference.vegan), isTrue);
+    }
+    for (final dish in [
+      'Minced garlic and lamb',
+      'Mince, garlic',
+      'Minced pork',
+      'Minced meat',
+    ]) {
+      expect(RecipeDiet.allows(dish, diet: DietPreference.vegetarian), isFalse);
+    }
+    expect(
+      RecipeDiet.allows(
+        'Minced garlic',
+        diet: DietPreference.vegan,
+        exclude: ['ajo'],
+      ),
+      isFalse,
+    );
+  });
+
+  test('a fish steak is still fish and does not permit a second steak', () {
+    for (final dish in ['Tuna steak', 'Salmon steaks', 'Halibut steak']) {
+      expect(RecipeDiet.allows(dish, diet: DietPreference.pescatarian), isTrue);
+      expect(RecipeDiet.allows(dish, diet: DietPreference.vegetarian), isFalse);
+    }
+    for (final dish in [
+      'Tuna, steak',
+      'Salmon steak with beef',
+      'Tuna steak and steak',
+    ]) {
+      expect(
+        RecipeDiet.allows(dish, diet: DietPreference.pescatarian),
+        isFalse,
+      );
+    }
+  });
+
   test('vegan filtering skips only complete plant drink phrases', () {
     for (final name in [
       'Oat milk',

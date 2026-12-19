@@ -43,6 +43,7 @@ class RecipeDiet {
     'tuna',
     'cod',
     'haddock',
+    'halibut',
     'tilapia',
     'pollock',
     'trout',
@@ -105,6 +106,15 @@ class RecipeDiet {
     r'\b(?:eggplants?|kale|champignons?|champiñ[oó]n(?:es)?|kidney[ -]beans?)\b',
   );
 
+  // Keep both the ingredient and any other meat in the dish visible.
+  // Never join words from different ingredients across a comma.
+  static final _mincedVegetable = RegExp(
+    r'\bminced(?=\s+(?:fresh\s+)?(?:garlic|ginger|onions?|shallots?|chill?i(?:s|es)?|peppers?|herbs?|parsley)\b)',
+  );
+  static final _fishSteak = RegExp(
+    r'\b(tuna|salmon|swordfish|fish|cod|halibut)[ -]steaks?\b',
+  );
+
   static bool matchesVegetarianFilter(Recipe recipe) {
     final labelled = recipe.tags.any(
       (tag) => const {'vegetarian', 'vegan'}.contains(tag.trim().toLowerCase()),
@@ -136,7 +146,10 @@ class RecipeDiet {
     final text = diet == DietPreference.vegan
         ? withoutPlantDrinks(haystack)
         : haystack.toLowerCase();
-    final food = text.replaceAll(_produce, ' ');
+    final food = text
+        .replaceAll(_produce, ' ')
+        .replaceAll(_mincedVegetable, ' ')
+        .replaceAllMapped(_fishSteak, (match) => match[1]!);
     bool any(List<String> words, List<String> translated) =>
         words.any(food.contains) ||
         containsExcludedIngredient(food, translated);
