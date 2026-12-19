@@ -1,6 +1,5 @@
 """Train and evaluate a local cooking conversation adapter."""
 import argparse
-import hashlib
 import json
 import math
 import random
@@ -13,6 +12,7 @@ from peft import LoraConfig, PeftModel, get_peft_model
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from dialogues import datasets
+from experiment import finish_run, start_run, write
 
 SEED = 47
 
@@ -60,10 +60,6 @@ def evaluate(model, data):
     return loss / count
 
 
-def write(path, value):
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
-
-
 def main(args):
     start = time.monotonic()
     torch.manual_seed(SEED)
@@ -71,8 +67,14 @@ def main(args):
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
     rows = datasets(args.conversation)
-    for name, group in rows.items():
-        write(out / f'{name}.json', group)
+    lr = 0.00005 if args.conversation else 0.0001
+    start_run(out, args.base, rows, dict(
+        conversation_only=args.conversation, seed=SEED, learning_rate=lr,
+        optimizer='AdamW', weight_decay=0.01, max_grad_norm=1.0,
+        precision='bfloat16', attention='sdpa', epochs=2, accumulation=4,
+        batch_size=1, max_train_tokens=384, max_new_tokens=112,
+        sampling=False, thinking=False, cuda=torch.version.cuda,
+        gpu=torch.cuda.get_device_name(), selection='lowest validation loss'))
     tok, base = load_base(args.base)
     data = {k: [tensors(tok, r) for r in group] for k, group in rows.items()}
     config = LoraConfig(r=8, lora_alpha=16, target_modules=['q_proj', 'v_proj'],
@@ -84,7 +86,7 @@ def main(args):
                    parameters=sum(p.numel() for p in params), gpu=torch.cuda.get_device_name(),
                    epochs=[], baseline=evaluate(model, data['validation']))
     print(metrics)
-    opt = torch.optim.AdamW(params, lr=0.00005 if args.conversation else 0.0001, weight_decay=0.01)
+    opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.01)
     best = math.inf
     for epoch in range(2):
         model.train()
@@ -136,9 +138,7 @@ def main(args):
         print(phase, score)
     metrics.update(seconds=time.monotonic()-start, peak_bytes=torch.cuda.max_memory_allocated())
     write(out / 'metrics.json', metrics)
-    files = [p for p in out.rglob('*') if p.is_file()]
-    write(out / 'hashes.json', {str(p.relative_to(out)): hashlib.sha256(p.read_bytes()).hexdigest()
-                                for p in files})
+    finish_run(out)
     print(metrics)
 
 

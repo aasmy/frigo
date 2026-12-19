@@ -103,3 +103,26 @@ have separate conservative responses. Generated replies may still miss
 constraints or be irrelevant. The checks are incomplete, especially across
 languages. Rejected generations surface as failed attempts without charging
 the allowance. See [service routing](../worker/README.md#experimental-cooking-chat).
+
+### Experiment records
+
+Each new run saves its data splits, an input snapshot under source/, and
+run.json with the UTC start, settings, platform, packages, per-language and
+per-topic counts, and hashes of the source and base files. Keep these local.
+The adapter directory stores the learned weights and configuration.
+REPORT.md summarizes the losses, completions and numeric checks once both
+sets of outputs have been reconciled against the test rows. A missing
+hashes.json means the run did not finish. Never promote a partial run.
+
+```
+python -B training/experiment.py PRIVATE_OUTPUT --base BASE
+```
+
+This checks the recorded files, original base, source snapshot, split sizes
+and evaluation totals. Older runs with output hashes only can omit --base.
+Checksums detect accidental changes against the local manifest. Keep an
+independent, trusted copy of the record. For a replay, copy the four source
+files into training/ in a separate checkout and the reference JSON into
+assets/data/. Use the recorded package versions and checkpoint, then train
+into a new output directory. Compare output rows, losses and coverage.
+Store review decisions beside the immutable run directory.
