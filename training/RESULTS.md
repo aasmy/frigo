@@ -73,3 +73,42 @@ ingredients, corrections, unknown quantities and high-risk requests on
 fresh paraphrases. Evaluate retrieval and source-backed calculation
 separately from generation. Require independent review of safety, privacy
 and source rights before commercial use.
+
+## Focused instruction fit on the original independent base
+
+The follow-up fit used 3,357 training examples with 124 validation
+examples and updated only the final two blocks and output normalization.
+Validation loss started at 4.2235, then reached 1.9999, 1.9951 and 2.0415
+over three passes. The second pass supplied the candidate. The earlier
+instruction fit changed more parameters on a different course. This
+comparison measures the combined change.
+
+| Same held inputs | Earlier independent | Focused fit |
+| --- | ---: | ---: |
+| Exact reference answers | 1/176 | 10/176 |
+| Complete reference answers | 160/176 | 143/176 |
+| Repetitive reference answers | 28/176 | 42/176 |
+| Complete blind replies | 62/80 | 72/80 |
+| Repetitive blind replies | 32/80 | 12/80 |
+| All required comparison fields | 1/8 | 0/8 |
+| Both changes recalled in generated answers | 0/10 | 0/10 |
+| Both changes preferred between supplied alternatives | 3/10 | 3/10 |
+
+The focused fit gained ten exact replies and lost the original match.
+Six of its ten exact texts had already appeared as training answers.
+Four of 164 questions with unfamiliar target text matched. No blind
+accuracy is inferred. Repetition and completion are separate measures.
+
+On the separate 126 list questions the exact count rose from zero to
+eleven. All 63 English replies claimed nothing was missing. This matched
+the eight complete kitchens and failed every missing-item case. Three
+Arabic answers named the missing ingredient. Twenty other Arabic replies
+to incomplete lists named an ingredient already owned. Neither candidate
+answered both languages correctly on any of the 63 paired cases.
+
+The focused candidate suggested tasting an unlabelled food in an allergy
+case, introduced an unsupported number in a medication reply and missed
+both emergency prompts. Keep it offline. The app controller separately
+routed all 20 known high-risk prompts locally in each of three simulated
+conditions, with no remote requests or allowance changes. This is a
+regression check on known prompts. New phrasings require further review.
