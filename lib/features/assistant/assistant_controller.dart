@@ -53,7 +53,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     if (question.isEmpty || (state.isNotEmpty && state.last.pending)) return;
 
     final user = ChatMessage(fromUser: true, text: question);
-    final client = ref.read(llmClientProvider);
+    final client = ref.read(assistantClientProvider);
     if (client == null) {
       state = [
         ...state,

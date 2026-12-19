@@ -84,6 +84,25 @@ function textRequest({ prompt, system, history, json }, env) {
   }
 }
 
+function kitchenRequest({ prompt, history, system }, env) {
+  const token = env.KITCHEN_CHAT_TOKEN
+  if (!token || token.length < 32) return
+  let url
+  try {
+    url = new URL(env.KITCHEN_CHAT_URL)
+  } catch {
+    return
+  }
+  if (url.protocol !== 'https:' || url.username || url.password ||
+      url.search || url.hash || url.pathname !== '/v1/text') return
+  return {
+    url: url.href,
+    headers: { Authorization: 'Bearer ' + token },
+    body: { format: 'text', prompt, system, history: history.map(({ role, text }) => ({ role, text })) },
+    extract: data => data.text,
+  }
+}
+
 export async function handle(request, env, send = fetch) {
   const { pathname } = new URL(request.url)
   const vision = pathname === '/v1/vision'
@@ -96,7 +115,9 @@ export async function handle(request, env, send = fetch) {
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return reply(415)
   const id = request.headers.get('x-frigo-install')
   if (!installId.test(id)) return reply(400)
-  if (!library && !report && !purchase && (vision ? !env.VISION_KEY || !env.VISION_MODEL : !env.TEXT_TOKEN || !env.TEXT_MODEL)) {
+  const kitchen = !!(env.KITCHEN_CHAT_URL || env.KITCHEN_CHAT_TOKEN)
+  const providerReady = vision ? env.VISION_KEY && env.VISION_MODEL : env.TEXT_TOKEN && env.TEXT_MODEL
+  if (!library && !report && !purchase && !kitchen && !providerReady) {
     return reply(503)
   }
 
@@ -123,7 +144,11 @@ export async function handle(request, env, send = fetch) {
     return reply(400)
   }
   if (!input) return reply(400)
-  const upstream = vision ? visionRequest(input, env) : textRequest(input, env)
+  const chat = kitchen && !input.json
+  if (!chat && !providerReady) return reply(503)
+  const upstream = chat ? kitchenRequest(input, env)
+    : vision ? visionRequest(input, env) : textRequest(input, env)
+  if (!upstream) return reply(503)
   try {
     const response = await send(upstream.url, {
       method: 'POST',

@@ -84,3 +84,22 @@ In the mixed run, exact number sets matched 16/24 before adaptation and
 units, cooking advice, ingredient constraints or safe refusal. Open answers
 missed exclusions and medication boundaries. Keep both candidates out of
 public builds pending fresh evaluation and independent safety review.
+
+### Private preview
+
+Run `python -B training/serve.py BASE PRIVATE_OUTPUT_02/adapter --preview`
+on a local workstation. Bind the web app on 127.0.0.1 port 8461 with
+`--dart-define=FRIGO_CHAT_PREVIEW=true`. Only Ask Frigo uses the local
+endpoint on port 8462. Use a new browser profile with fictional data.
+Keep this research flag off in normal builds. Stop the local process after
+testing. The preview origin check limits browser access and does not
+authenticate other local processes.
+
+The server can answer simple raw-food weight questions by exact match to
+the offline reference. Follow-ups may change the weight. It returns all
+four values and the source ID. Mixed dishes, unsupported units and unknown
+names need more data. Sensitive phrases and configured diet restrictions
+have separate conservative responses. Generated replies may still miss
+constraints or be irrelevant. The checks are incomplete, especially across
+languages. Rejected generations surface as failed attempts without charging
+the allowance. See [service routing](../worker/README.md#experimental-cooking-chat).

@@ -88,6 +88,20 @@ final aiServiceProvider = Provider<AiService>((ref) {
 });
 
 /// Free-form chat needs a client. Quick answers run entirely on device.
+final assistantClientProvider = Provider<LlmClient?>((ref) {
+  // Local, opt-in chat experiment. Structured calls keep their own client.
+  const preview = bool.fromEnvironment('FRIGO_CHAT_PREVIEW');
+  if (kIsWeb && preview && Uri.base.origin == 'http://127.0.0.1:8461') {
+    final client = http.Client();
+    ref.onDispose(client.close);
+    return ProxyClient(
+      FrigoApi(Uri.parse('http://127.0.0.1:8462'), 'preview', client),
+      AiProvider.huggingFace,
+    );
+  }
+  return ref.watch(llmClientProvider);
+});
+
 final assistantAvailableProvider = Provider<bool>(
-  (ref) => ref.watch(llmClientProvider) != null,
+  (ref) => ref.watch(assistantClientProvider) != null,
 );

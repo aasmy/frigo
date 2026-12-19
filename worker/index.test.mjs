@@ -197,3 +197,42 @@ test('recipe proxy rejects unrecognized operations, missing credentials and bad 
   assert.equal(calls,0)
   assert.equal((await handle(valid(),library,send)).status,502)
 })
+
+test('private chat forwards validated exchanges only, leaving structured calls alone', async () => {
+  const settings = { ...env, KITCHEN_CHAT_URL: 'https://kitchen.example/v1/text', KITCHEN_CHAT_TOKEN: 'k'.repeat(32) }
+  for (const route of ['vision', 'text']) {
+    const dialog = { prompt: 'any other way?', system: 'Stock: carrots', format: 'text',
+      history: [{ role: 'user', text: 'lunch?' }, { role: 'model', text: 'soup' }] }
+    const result = await handle(request(route, {
+      ...dialog, history: dialog.history.map(t => ({ ...t, extra: id })), url: 'https://other.example',
+    }), { ...settings, TEXT_TOKEN: undefined, VISION_KEY: undefined }, async (url, options) => {
+      assert.equal(url, settings.KITCHEN_CHAT_URL)
+      assert.equal(options.headers.Authorization, 'Bearer ' + settings.KITCHEN_CHAT_TOKEN)
+      assert.deepEqual(JSON.parse(options.body), dialog)
+      assert.ok(!JSON.stringify(options).includes(id))
+      assert.equal(options.redirect, 'error')
+      return Response.json({ text: 'roast them' })
+    })
+    assert.deepEqual(await result.json(), { text: 'roast them' })
+    let target
+    await handle(request(route, receipt), settings, async url => {
+      target = url
+      return new Response('', { status: 503 })
+    })
+    assert.ok(target && target !== settings.KITCHEN_CHAT_URL)
+  }
+})
+
+test('broken private chat configuration and upstream failure never switch providers', async () => {
+  const chat = request('text', { format: 'text', prompt: 'hello' })
+  const settings = { ...env, KITCHEN_CHAT_TOKEN: 'x'.repeat(32) }
+  let calls = 0
+  const failed = async () => { calls++; throw Error('offline') }
+  for (const url of [undefined, 'http://host/v1/text', 'https://host/v1/text?secret', 'broken']) {
+    assert.equal((await handle(chat.clone(), { ...settings, KITCHEN_CHAT_URL: url }, failed)).status, 503)
+  }
+  assert.equal(calls, 0)
+  const configured = { ...settings, KITCHEN_CHAT_URL: 'https://host/v1/text' }
+  assert.equal((await handle(chat, configured, failed)).status, 502)
+  assert.equal(calls, 1)
+})

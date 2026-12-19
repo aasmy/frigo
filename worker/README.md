@@ -129,3 +129,20 @@ and a configured app API origin after checking the route. Omit this flag
 to use local discovery. A local development web build can use
 `--dart-define=FRIGO_RECIPE_PREVIEW=true` with sample inventory only.
 Never publish a preview build.
+
+## Experimental cooking chat
+
+Leave KITCHEN_CHAT_URL and KITCHEN_CHAT_TOKEN unset in release environments.
+The current research adapters failed safety review. The loopback evaluator
+has no public endpoint. Never expose the preview server or tunnel it online.
+
+For a future independently approved service, configure both values server
+side. The URL must be HTTPS with path /v1/text and no query or embedded
+credentials. Use a dedicated bearer secret of at least 32 characters.
+Only plain conversation requests on either inference route are eligible.
+Structured receipts, images and recipe generation stay on their existing
+providers. A chat request forwards the question, kitchen context and recent
+turns, without the install ID or original provider keys. Confirm consent,
+retention, logging policy and service capacity before enabling this path.
+Missing or invalid private configuration after partial activation fails
+closed. Removing both settings restores existing routing.
