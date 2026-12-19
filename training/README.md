@@ -621,3 +621,15 @@ Never treat them as nutrition, cooking safety or serving-size guidance.
 ```
 python -B training/arabic_book.py PRIVATE_ARCHIVE_FOLDER NEW_LISTS
 ```
+
+Build a private bilingual list check from the reviewed ingredient file and
+its pinned English translations. Translation records are pipe-separated
+revision, dish and one field per ingredient in source order. Each question
+uses a fixed recipe list and an independently shuffled inventory from an
+earlier turn. Remove one ingredient at a time and include a complete control.
+Keep these related cases together and out of training. Derived material and
+translations stay with attribution in the private output.
+
+```
+python -B training/list_checks.py LISTS TRANSLATIONS VOCABULARY NEW_CHECKS
+```
