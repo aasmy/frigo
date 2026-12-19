@@ -84,6 +84,29 @@ class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
     return true;
   }
 
+  /// A missing measure leaves the original amount and unit intact. An empty
+  /// field explicitly clears them. Keep the same row, position and checkmark.
+  bool editNeed(String id, String name, {String? measure}) {
+    final label = name.trim();
+    final index = state.indexWhere(
+      (row) => row.id == id && row.section == ShoppingSection.need,
+    );
+    if (label.isEmpty || index < 0) return false;
+    final other = _existing(label);
+    if (other != null && other.id != id) return false;
+    var edited = state[index].copyWith(name: label);
+    if (measure != null) {
+      final note = measure.trim();
+      edited = edited.copyWith(
+        quantity: null,
+        unit: null,
+        recipeMeasure: note.isEmpty ? null : note,
+      );
+    }
+    _write([...state]..[index] = edited);
+    return true;
+  }
+
   void addSuggestion(String name, String reason) {
     if (_existing(name) != null) return;
     _write([

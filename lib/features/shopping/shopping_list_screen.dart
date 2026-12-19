@@ -12,6 +12,7 @@ import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/frigo_illustration.dart';
 import '../../shared/widgets/route_back_button.dart';
+import 'shopping_editor.dart';
 
 class ShoppingListScreen extends ConsumerStatefulWidget {
   const ShoppingListScreen({super.key});
@@ -277,7 +278,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
   }
 }
 
-enum _ShoppingAction { remove }
+enum _ShoppingAction { edit, remove }
 
 class _ListLine extends StatelessWidget {
   const _ListLine({
@@ -382,8 +383,31 @@ class _ListLine extends StatelessWidget {
                 Icons.more_horiz_rounded,
                 color: AppColors.textSecondary,
               ),
-              onSelected: (action) => remove(),
+              onSelected: (action) {
+                switch (action) {
+                  case _ShoppingAction.edit:
+                    showShoppingEditor(context, item, measure);
+                  case _ShoppingAction.remove:
+                    remove();
+                }
+              },
               itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: _ShoppingAction.edit,
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.edit_outlined,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(strings.edit, style: text.labelLarge),
+                      ),
+                    ],
+                  ),
+                ),
                 PopupMenuItem(
                   value: _ShoppingAction.remove,
                   child: Row(

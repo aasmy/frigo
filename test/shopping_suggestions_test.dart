@@ -76,6 +76,44 @@ void main() {
   );
 
   test(
+    'editing a shopping need preserves identity, checkmarks and precise amounts',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = LocalStore(await SharedPreferences.getInstance());
+      final container = ProviderContainer(
+        overrides: [localStoreProvider.overrideWithValue(store)],
+      );
+      addTearDown(container.dispose);
+      final list = container.read(shoppingListProvider.notifier);
+      ShoppingListItem row() => container.read(shoppingListProvider).first;
+      list.addNeed('Leche');
+      list.addNeed('Pennee', quantity: 1.125, unit: 'kg');
+      final original = row();
+      list.toggleComplete(original.id);
+      expect(list.editNeed(original.id, ' حليب '), isFalse);
+      expect(list.editNeed(original.id, '   '), isFalse);
+      expect(list.editNeed('gone', 'Bread'), isFalse);
+      expect(row().name, 'Pennee');
+      expect(list.editNeed(original.id, ' Penne '), isTrue);
+      expect(row().name, 'Penne');
+      expect(row().quantity, 1.125);
+      expect(row().unit, 'kg');
+      expect(list.editNeed(original.id, 'Penne', measure: ' ½ bag '), isTrue);
+      final saved = ShoppingListItem.fromJson(
+        store.readList(LocalStore.kShopping).first,
+      );
+      expect(saved.completed, isTrue);
+      expect(saved.id, original.id);
+      expect(saved.createdAt, original.createdAt);
+      expect(saved.quantity, isNull);
+      expect(saved.unit, isNull);
+      expect(saved.recipeMeasure, '½ bag');
+      expect(list.editNeed(original.id, 'Penne', measure: ' '), isTrue);
+      expect(row().quantityLabel, isNull);
+    },
+  );
+
+  test(
     'a completed suggestion stays cleared and undo restores it once',
     () async {
       AppConfig.networkImagesEnabled = false;
