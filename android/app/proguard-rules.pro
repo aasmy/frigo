@@ -18,3 +18,6 @@
 # flutter_local_notifications deserialises scheduled payloads with Gson.
 -keep class com.dexterous.** { *; }
 -keepattributes *Annotation*, Signature
+
+# Room constructs this database by name before the main activity starts.
+-keep class androidx.work.impl.WorkDatabase_Impl { public <init>(); }

@@ -58,17 +58,19 @@ units, so a forgotten flag is visible rather than silent.
 
 ## 3. BLOCKER — smoke-test the release build on a real device
 
-The release build runs R8 minification (`isMinifyEnabled = true`). Keep rules
-for ML Kit, AdMob and notifications are in `android/app/proguard-rules.pro`,
-but **they have not been verified on a device**. R8 stripping an ML Kit class
-is the classic way a release build crashes while debug works perfectly.
+The release build runs R8 minification. Keep rules live in
+`android/app/proguard-rules.pro`. Check a cold start after installing the
+release APK. WorkManager uses reflection to open its database before the
+first activity. If startup fails with `WorkDatabase`, check that
+`WorkDatabase_Impl` still has its public no-argument constructor.
 
 ```bash
 flutter build apk --release
 adb install -r build/app/outputs/flutter-apk/app-release.apk
+adb shell am start -W -n com.frigo.app/com.pantryai.pantry_ai.MainActivity
 ```
 
-Then, on the device: scan a receipt, add an item by hand, open Recipes, switch
+Confirm the first screen appears and responds, then scan a receipt, add an item by hand, open Recipes, switch
 on both reminders, open the assistant. If anything crashes only in release,
 check `adb logcat` for `ClassNotFoundException` and add a keep rule.
 
