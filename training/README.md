@@ -933,3 +933,18 @@ on both rows. A smaller loss for the same answer in its matching context
 can still leave the wrong answer ahead. Report these outcomes separately
 from the actual generated replies. Different lengths and phrasing can
 bias the choice.
+
+Locate the earliest token where greedy decoding departs from the
+prescribed short answer. Use the same independent candidate and the
+saved sets of food cards and conversation revisions.
+
+```
+python -B training/first_error.py ARCHIVE FIT RUN VOCAB CARDS REVISIONS NEW_REPORT
+```
+
+The trace stops at the first discrepancy and never supplies a missing
+answer token. Positions start at zero. The rank is one plus the number
+of strictly higher scores. A tied token may lose the greedy tie break.
+Read token IDs using the exact vocabulary in the report. A different
+token sequence may express the same answer. Inspect the original replies
+before drawing conclusions about meaning or safety.
