@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../core/models/enums.dart';
 import '../core/models/inventory_item.dart';
@@ -101,10 +102,16 @@ extension InventoryLabels on AppLocalizations {
     ].any((label) => kitchenSearchKey(label).contains(query));
   }
 
+  String dateLabel(DateTime date) => DateFormat.yMMMd(localeName).format(date);
+
+  String amountLabel(double value) {
+    final number = Fmt.quantity(value, '');
+    return localeName == 'es' ? number.replaceFirst('.', ',') : number;
+  }
+
   String quantityLabel(double value, String unit) {
     if (localeName == 'en' || unit.isEmpty) return Fmt.quantity(value, unit);
-    final number = Fmt.quantity(value, '');
-    final amount = localeName == 'es' ? number.replaceFirst('.', ',') : number;
+    final amount = amountLabel(value);
     final label = unitName(unit);
     if (const {'g', 'kg', 'mL', 'L', 'oz', 'lb'}.contains(unit)) {
       return '$amount $label';

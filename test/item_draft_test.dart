@@ -78,6 +78,10 @@ void main() {
     () {
       expect(ItemDraft.amount(' 0,25 '), .25);
       expect(ItemDraft.amount('.5'), .5);
+      expect(ItemDraft.amount('١٫٥'), 1.5);
+      expect(ItemDraft.amount('۰,۲۵'), .25);
+      expect(ItemDraft.amount('١٫٢٫٣'), isNull);
+      expect(ItemDraft.amount('٠'), isNull);
       for (final input in [
         '',
         '0',

@@ -49,7 +49,13 @@ class ItemDraft {
   }
 
   static double? amount(String input) {
-    final plain = input.trim().replaceAll(',', '.');
+    final plain = input.trim().replaceAll(RegExp('[,٫]'), '.').replaceAllMapped(
+      RegExp('[٠-٩۰-۹]'),
+      (match) {
+        final code = match[0]!.codeUnitAt(0);
+        return (code - (code >= 0x06f0 ? 0x06f0 : 0x0660)).toString();
+      },
+    );
     if (!RegExp(r'^\d*\.?\d*$').hasMatch(plain)) return null;
     final value = double.tryParse(plain);
     return value != null && value.isFinite && value > 0 ? value : null;

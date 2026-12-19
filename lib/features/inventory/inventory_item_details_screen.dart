@@ -12,8 +12,8 @@ import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
-import '../../core/utils/formatting.dart';
 import '../../shared/widgets/food_image.dart';
 import 'edit_item_sheet.dart';
 
@@ -24,6 +24,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = context.strings;
     ref.watch(inventoryProvider);
     final item = ref.read(inventoryProvider.notifier).byId(itemId);
     final text = Theme.of(context).textTheme;
@@ -31,9 +32,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
     if (item == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(
-          child: Text('This item is no longer in your kitchen.'),
-        ),
+        body: Center(child: Text(strings.itemGone)),
       );
     }
 
@@ -53,9 +52,9 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('Removed ${item.displayName}'),
+            content: Text(strings.removedItem(item.displayName)),
             action: SnackBarAction(
-              label: 'Undo',
+              label: strings.undo,
               textColor: AppColors.butter,
               onPressed: () => notifier.addItem(item),
             ),
@@ -63,7 +62,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
         );
     }
 
-    final shelf = item.storageLocation.label;
+    final shelf = strings.storage(item.storageLocation);
     return Scaffold(
       appBar: AppBar(
         backgroundColor: status.softColor,
@@ -71,7 +70,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
           TextButton.icon(
             onPressed: () => showEditItemSheet(context, ref, item),
             icon: const Icon(Icons.edit_outlined, size: 18),
-            label: const Text('Edit'),
+            label: Text(strings.edit),
           ),
         ],
       ),
@@ -83,8 +82,8 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
             DecoratedBox(
               decoration: BoxDecoration(
                 color: status.softColor,
-                borderRadius: const BorderRadius.only(
-                  bottomRight: Radius.circular(60),
+                borderRadius: const BorderRadiusDirectional.only(
+                  bottomEnd: Radius.circular(60),
                 ),
               ),
               child: Padding(
@@ -99,7 +98,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                status.label.toUpperCase(),
+                                strings.freshness(status).toUpperCase(),
                                 style: AppTypography.caption.copyWith(
                                   color: status.color,
                                 ),
@@ -107,12 +106,12 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                               const SizedBox(height: 8),
                               Text(
                                 switch (status) {
-                                  FreshnessStatus.frozen => 'In the freezer',
-                                  FreshnessStatus.unknown => 'No date',
-                                  FreshnessStatus.expired => 'Check first',
+                                  FreshnessStatus.frozen => strings.inFreezer,
+                                  FreshnessStatus.unknown => strings.noDate,
+                                  FreshnessStatus.expired => strings.checkFirst,
                                   _ when (item.daysUntilExpiration ?? 0) > 60 =>
-                                    'Over 2 months',
-                                  _ => item.daysLeftLabel,
+                                    strings.overTwoMonths,
+                                  _ => strings.remaining(item),
                                 },
                                 style: AppTypography.display(
                                   36,
@@ -141,7 +140,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                     Text(item.displayName, style: text.displaySmall),
                     const SizedBox(height: 8),
                     Text(
-                      '${item.quantityLabel}   ·   $shelf   ·   ${item.category.label}',
+                      '${strings.quantityLabel(item.quantity, item.unit)}   ·   $shelf   ·   ${strings.foodCategory(item.category)}',
                       style: text.bodyMedium,
                     ),
                   ],
@@ -159,8 +158,8 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                         child: OutlinedButton(
                           onPressed: () =>
                               _usedSome(context, notifier, item, remove),
-                          child: const Text(
-                            'Used some',
+                          child: Text(
+                            strings.usedSome,
                             textAlign: TextAlign.center,
                           ),
                         ),
@@ -170,33 +169,32 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                         child: FilledButton.icon(
                           icon: const Icon(Icons.check_rounded, size: 19),
                           onPressed: remove,
-                          label: const Text('Finished'),
+                          label: Text(strings.finished),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 24),
                   _InfoRow(
-                    label: 'Purchased',
-                    value: Fmt.date(item.purchaseDate),
+                    label: strings.purchased,
+                    value: strings.dateLabel(item.purchaseDate),
                   ),
                   if (!frozen)
                     _InfoRow(
-                      label: 'Estimated freshness',
-                      value: estimate == null ? 'No date' : Fmt.date(estimate),
+                      label: strings.estimatedFreshness,
+                      value: estimate == null
+                          ? strings.noDate
+                          : strings.dateLabel(estimate),
                     ),
                   if (receipt != null)
                     _InfoRow(
-                      label: 'Receipt',
+                      label: strings.receipt,
                       value: receipt.merchant,
                       onTap: () =>
                           context.push(Routes.receiptDetails(receipt.id)),
                     ),
                   const SizedBox(height: 10),
-                  Text(
-                    'Freshness dates are estimates. Always check food before eating.',
-                    style: text.labelMedium,
-                  ),
+                  Text(strings.freshnessNote, style: text.labelMedium),
                   const SizedBox(height: 18),
                   const Divider(),
                   if (!frozen)
@@ -206,7 +204,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                         CupertinoIcons.snow,
                         color: AppColors.freezer,
                       ),
-                      title: const Text('Move to freezer'),
+                      title: Text(strings.moveToFreezer),
                       onTap: () {
                         notifier.updateItem(
                           item.copyWith(
@@ -219,10 +217,10 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                           ..showSnackBar(
                             SnackBar(
                               content: Text(
-                                'Moved ${item.displayName} to freezer',
+                                strings.movedToFreezer(item.displayName),
                               ),
                               action: SnackBarAction(
-                                label: 'Undo',
+                                label: strings.undo,
                                 textColor: AppColors.butter,
                                 onPressed: () {
                                   final current = notifier.byId(item.id);
@@ -244,7 +242,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(CupertinoIcons.bag_badge_plus),
-                    title: const Text('Add to shopping list'),
+                    title: Text(strings.addToList),
                     onTap: () {
                       final added = ref
                           .read(shoppingListProvider.notifier)
@@ -255,8 +253,8 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                           SnackBar(
                             content: Text(
                               added
-                                  ? '${item.displayName} added to your list'
-                                  : '${item.displayName} is already on your list',
+                                  ? strings.addedToList(item.displayName)
+                                  : strings.alreadyOnList(item.displayName),
                             ),
                           ),
                         );
@@ -268,9 +266,9 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                       CupertinoIcons.trash,
                       color: AppColors.expired,
                     ),
-                    title: const Text(
-                      'Remove from kitchen',
-                      style: TextStyle(color: AppColors.expired),
+                    title: Text(
+                      strings.removeFromKitchen,
+                      style: const TextStyle(color: AppColors.expired),
                     ),
                     onTap: remove,
                   ),
@@ -289,6 +287,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
     InventoryItem item,
     VoidCallback remove,
   ) async {
+    final strings = context.strings;
     final wholePieces =
         item.unit == 'piece' &&
         item.quantity >= 2 &&
@@ -312,12 +311,12 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'How much is left?',
+                    strings.howMuchLeft,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    Fmt.quantity(value, item.unit),
+                    strings.quantityLabel(value, item.unit),
                     style: AppTypography.display(36),
                   ),
                   Slider(
@@ -333,7 +332,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.primary,
                       ),
-                      child: const Text('Save'),
+                      child: Text(strings.save),
                     ),
                   ),
                 ],

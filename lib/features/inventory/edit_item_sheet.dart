@@ -14,7 +14,7 @@ import '../../core/routing/route_names.dart';
 import '../../core/services/images/image_resolver.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/utils/formatting.dart';
+import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/food_image.dart';
 import '../../shared/widgets/unit_field.dart';
@@ -64,15 +64,16 @@ class ItemEditor extends ConsumerStatefulWidget {
 class _ItemEditorState extends ConsumerState<ItemEditor> {
   late final draft = ItemDraft(widget.item);
   final _form = GlobalKey<FormState>();
-  late final _amount = TextEditingController(
-    text: Fmt.quantity(widget.item?.quantity ?? 1, ''),
+  late final _initialAmount = context.strings.amountLabel(
+    widget.item?.quantity ?? 1,
   );
+  late final _amount = TextEditingController(text: _initialAmount);
   late bool _isFood = widget.line?.isFood ?? true;
   bool get editing => widget.item != null;
 
   late final _name = TextEditingController(text: draft.name);
   String? _barcode;
-  String? _problem;
+  String Function(AppLocalizations)? _problem;
   bool _scanning = false;
 
   Future<void> _scan(BarcodeReader read) async {
@@ -92,12 +93,11 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
         draft.rename(name);
       }
     } on BarcodeProblem catch (problem) {
-      _problem = problem == BarcodeProblem.multiple
-          ? 'Several barcodes found. Photograph just one.'
-          : 'No product code found. Fit the entire barcode in the photo or enter the name below.';
+      _problem = (strings) => problem == BarcodeProblem.multiple
+          ? strings.manyBarcodes
+          : strings.missingBarcode;
     } catch (_) {
-      _problem =
-          'Couldn’t read the barcode. Check camera access or enter the name below.';
+      _problem = (strings) => strings.barcodeError;
     } finally {
       if (mounted) setState(() => _scanning = false);
     }
@@ -114,7 +114,11 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
           if (code == null)
             OutlinedButton.icon(
               icon: const Icon(CupertinoIcons.barcode_viewfinder),
-              label: Text(_scanning ? 'Reading barcode…' : 'Scan a barcode'),
+              label: Text(
+                _scanning
+                    ? context.strings.readingBarcode
+                    : context.strings.scanBarcode,
+              ),
               onPressed: _scanning ? null : () => _scan(read),
             )
           else
@@ -125,7 +129,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                 Expanded(child: Text(code, style: text.titleMedium)),
                 IconButton(
                   icon: const Icon(CupertinoIcons.xmark_circle),
-                  tooltip: 'Detach barcode',
+                  tooltip: context.strings.detachBarcode,
                   onPressed: () => setState(() => _barcode = null),
                 ),
               ],
@@ -134,7 +138,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
             Semantics(
               liveRegion: true,
               child: Text(
-                _problem!,
+                _problem!(context.strings),
                 style: text.bodySmall?.copyWith(color: AppColors.expired),
               ),
             )
@@ -143,8 +147,8 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
               liveRegion: true,
               child: Text(
                 ref.watch(barcodeNamesProvider).containsKey(code)
-                    ? 'Check the name. Saving updates this barcode on your device.'
-                    : 'Name it once and Frigo will remember it on this device.',
+                    ? context.strings.checkBarcodeName
+                    : context.strings.rememberBarcode,
                 style: text.bodySmall,
               ),
             ),
@@ -169,8 +173,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
         : editing
         ? inventory.byId(widget.item!.id)
         : null;
-    final quantity =
-        previous != null && _amount.text == Fmt.quantity(previous.quantity, '')
+    final quantity = previous != null && _amount.text == _initialAmount
         ? previous.quantity
         : ItemDraft.amount(_amount.text)!;
     final now = DateTime.now();
@@ -233,7 +236,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text('Added ${draft.name} to your kitchen')),
+          SnackBar(content: Text(context.strings.addedToKitchen(draft.name))),
         );
     }
     if (editing) {
@@ -259,7 +262,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           children: [
-            Text('Category', style: AppTypography.display(30)),
+            Text(context.strings.category, style: AppTypography.display(30)),
             const SizedBox(height: 10),
             for (final category in FoodCategory.values)
               ListTile(
@@ -270,7 +273,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                   framed: false,
                   size: 40,
                 ),
-                title: Text(category.label),
+                title: Text(context.strings.foodCategory(category)),
                 selected: category == draft.category,
                 trailing: category == draft.category
                     ? const Icon(CupertinoIcons.checkmark_alt)
@@ -297,13 +300,14 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
     final qty = TextFormField(
       controller: _amount,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: const InputDecoration(
-        labelText: 'Quantity',
+      decoration: InputDecoration(
+        labelText: context.strings.quantity,
         errorMaxLines: 2,
       ),
       autovalidateMode: AutovalidateMode.onUserInteraction,
-      validator: (s) =>
-          ItemDraft.amount(s ?? '') == null ? 'Enter more than 0' : null,
+      validator: (s) => ItemDraft.amount(s ?? '') == null
+          ? context.strings.enterPositive
+          : null,
       onTapOutside: (_) => FocusScope.of(context).unfocus(),
     );
     final unit = UnitField(
@@ -325,8 +329,8 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                   Container(
                     decoration: BoxDecoration(
                       color: editing ? null : AppColors.primarySoft,
-                      borderRadius: const BorderRadius.only(
-                        bottomRight: Radius.circular(56),
+                      borderRadius: const BorderRadiusDirectional.only(
+                        bottomEnd: Radius.circular(56),
                       ),
                     ),
                     padding: EdgeInsets.fromLTRB(20, 0, 20, editing ? 2 : 16),
@@ -337,12 +341,15 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                widget.line?.rawName ?? 'MY KITCHEN',
+                                widget.line?.rawName ??
+                                    context.strings.myKitchen.toUpperCase(),
                                 style: AppTypography.caption,
                               ),
                               const SizedBox(height: 7),
                               Text(
-                                editing ? 'Edit item' : 'Add food',
+                                editing
+                                    ? context.strings.editItem
+                                    : context.strings.addFood,
                                 style: AppTypography.display(editing ? 32 : 39),
                               ),
                             ],
@@ -376,11 +383,11 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                           textInputAction: TextInputAction.next,
                           onChanged: (v) => setState(() => draft.rename(v)),
                           validator: (s) => s == null || s.trim().isEmpty
-                              ? 'Enter a food name'
+                              ? context.strings.enterName
                               : null,
-                          decoration: const InputDecoration(
-                            labelText: 'Food name',
-                            hintText: 'e.g. Baby spinach',
+                          decoration: InputDecoration(
+                            labelText: context.strings.foodName,
+                            hintText: context.strings.foodExample,
                           ),
                           onTapOutside: (_) => FocusScope.of(context).unfocus(),
                         ),
@@ -408,13 +415,15 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    'Category',
+                                    context.strings.category,
                                     style: text.bodyMedium,
                                   ),
                                 ),
                                 Expanded(
                                   child: Text(
-                                    draft.category.label,
+                                    context.strings.foodCategory(
+                                      draft.category,
+                                    ),
                                     textAlign: TextAlign.end,
                                     style: text.titleMedium,
                                   ),
@@ -430,11 +439,17 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                         ),
                         const Divider(height: 1),
                         const SizedBox(height: 24),
-                        const Text('STORED IN', style: AppTypography.caption),
+                        Text(
+                          context.strings.storedIn,
+                          style: AppTypography.caption,
+                        ),
                         const SizedBox(height: 10),
                         LayoutBuilder(
                           builder: (context, constraints) {
-                            final columns = wide ? 4 : 2;
+                            final columns =
+                                wide && context.strings.localeName == 'en'
+                                ? 4
+                                : 2;
                             return Wrap(
                               spacing: 6,
                               runSpacing: 6,
@@ -461,10 +476,8 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                         if (widget.line != null)
                           SwitchListTile.adaptive(
                             contentPadding: EdgeInsets.zero,
-                            title: const Text('This is food'),
-                            subtitle: const Text(
-                              'Only food goes into your kitchen.',
-                            ),
+                            title: Text(context.strings.isFood),
+                            subtitle: Text(context.strings.foodOnly),
                             value: _isFood,
                             onChanged: (value) =>
                                 setState(() => _isFood = value),
@@ -472,10 +485,12 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                         else if (draft.name.isNotEmpty)
                           Text(
                             draft.storage == StorageLocation.freezer
-                                ? 'Frozen items stay out of freshness reminders.'
+                                ? context.strings.noFrozenReminders
                                 : date == null
-                                ? 'No freshness estimate yet.'
-                                : 'Estimated freshness until ${Fmt.date(date)}',
+                                ? context.strings.noEstimate
+                                : context.strings.freshUntil(
+                                    context.strings.dateLabel(date),
+                                  ),
                             style: text.bodyMedium,
                           ),
                       ],
@@ -492,7 +507,11 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
             width: double.infinity,
             child: FilledButton(
               onPressed: _scanning ? null : _save,
-              child: Text(editing ? 'Save changes' : 'Add to kitchen'),
+              child: Text(
+                editing
+                    ? context.strings.saveChanges
+                    : context.strings.addToKitchen,
+              ),
             ),
           ),
         ),
@@ -529,7 +548,8 @@ class _ShelfButton extends StatelessWidget {
                 Icon(shelf.icon, size: 22, color: ink),
                 const SizedBox(height: 6),
                 Text(
-                  shelf.label,
+                  context.strings.storage(shelf),
+                  textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     color: ink,
                     fontWeight: FontWeight.w700,

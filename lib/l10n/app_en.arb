@@ -190,5 +190,83 @@
   "unit": "Unit",
   "custom": "Custom…",
   "customUnit": "Custom unit",
-  "customHint": "e.g. sachet, tray, punnet"
+  "customHint": "e.g. sachet, tray, punnet",
+  "manyBarcodes": "Several barcodes found. Photograph just one.",
+  "missingBarcode": "No product code found. Fit the entire barcode in the photo or enter the name below.",
+  "barcodeError": "Couldn’t read the barcode. Check camera access or enter the name below.",
+  "readingBarcode": "Reading barcode…",
+  "scanBarcode": "Scan a barcode",
+  "detachBarcode": "Detach barcode",
+  "checkBarcodeName": "Check the name. Saving updates this barcode on your device.",
+  "rememberBarcode": "Name it once and Frigo will remember it on this device.",
+  "addedToKitchen": "Added {name} to your kitchen",
+  "@addedToKitchen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "category": "Category",
+  "quantity": "Quantity",
+  "enterPositive": "Enter more than 0",
+  "editItem": "Edit item",
+  "addFood": "Add food",
+  "enterName": "Enter a food name",
+  "foodName": "Food name",
+  "foodExample": "e.g. Baby spinach",
+  "storedIn": "STORED IN",
+  "isFood": "This is food",
+  "foodOnly": "Only food goes into your kitchen.",
+  "noFrozenReminders": "Frozen items stay out of freshness reminders.",
+  "noEstimate": "No freshness estimate yet.",
+  "freshUntil": "Estimated freshness until {date}",
+  "@freshUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "saveChanges": "Save changes",
+  "addToKitchen": "Add to kitchen",
+  "itemGone": "This item is no longer in your kitchen.",
+  "inFreezer": "In the freezer",
+  "checkFirst": "Check first",
+  "overTwoMonths": "Over 2 months",
+  "usedSome": "Used some",
+  "finished": "Finished",
+  "purchased": "Purchased",
+  "estimatedFreshness": "Estimated freshness",
+  "receipt": "Receipt",
+  "freshnessNote": "Freshness dates are estimates. Always check food before eating.",
+  "moveToFreezer": "Move to freezer",
+  "movedToFreezer": "Moved {name} to freezer",
+  "@movedToFreezer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addToList": "Add to shopping list",
+  "addedToList": "{name} added to your list",
+  "@addedToList": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alreadyOnList": "{name} is already on your list",
+  "@alreadyOnList": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFromKitchen": "Remove from kitchen",
+  "howMuchLeft": "How much is left?",
+  "save": "Save"
 }
