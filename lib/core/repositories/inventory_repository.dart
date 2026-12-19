@@ -86,7 +86,7 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
     }).toList();
   }
 
-  /// Prefer the oldest usable lot and keep the same lot from being deducted
+  /// Prefer the soonest dated usable lot and keep the same lot from being deducted
   /// twice when a recipe lists the same ingredient in two steps.
   List<InventoryItem> forCooking(Iterable<String> ingredients) {
     final seen = <String>{};
@@ -105,10 +105,12 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
           ? 1000000
           : item.daysUntilExpiration ?? 999999;
       candidates.sort((a, b) {
+        final byDate = order(a).compareTo(order(b));
+        if (byDate != 0) return byDate;
         final exactA = ingredientKey(a.displayName) == key;
         final exactB = ingredientKey(b.displayName) == key;
         if (exactA != exactB) return exactA ? -1 : 1;
-        return order(a).compareTo(order(b));
+        return a.purchaseDate.compareTo(b.purchaseDate);
       });
       if (candidates.isNotEmpty && seen.add(candidates.first.id)) {
         result.add(candidates.first);

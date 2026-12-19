@@ -91,6 +91,33 @@ void main() {
       'tomato',
     ]);
   });
+  test(
+    'a dated variety takes priority over a later plain label when cooking',
+    () {
+      kitchen.addItem(
+        milk('label', 7).copyWith(
+          normalizedName: '2% Milk',
+          packageDate: DateTime(now.year, now.month, now.day),
+        ),
+      );
+      expect(kitchen.forCooking(['حليب', 'Milk']).single.id, 'label');
+      kitchen.updateItem(
+        kitchen
+            .byId('label')!
+            .copyWith(storageLocation: StorageLocation.freezer),
+      );
+      expect(kitchen.forCooking(['Leche']).single.id, 'first');
+    },
+  );
+  test('the older purchase wins when the same food has the same end date', () {
+    kitchen.addItem(
+      milk(
+        'older',
+        1,
+      ).copyWith(purchaseDate: DateTime(now.year, now.month, now.day - 1)),
+    );
+    expect(kitchen.forCooking(['Milk']).single.id, 'older');
+  });
   test('one grocery lot per ingredient, ignoring past estimates', () {
     expect(kitchen.forCooking(['milk', 'Milk']).single.id, 'first');
   });
