@@ -568,3 +568,14 @@ so paraphrases can pass it.
 ```
 python -B training/course_audit.py COURSE VOCABULARY NEW_REPORT
 ```
+
+Extend the answer course with three-exchange kitchen conversations.
+The first user turn selects a finishing ingredient. Both branches then
+share the same two assistant replies and the same two user questions.
+Only a change in the opening can explain a correct change in the final
+answer. Scenario names stay in one split and both languages stay together.
+The blind file is unchanged. Keep the old course for comparison.
+
+```
+python -B training/history_course.py ANSWER_COURSE VOCABULARY NEW_COURSE
+```
