@@ -865,3 +865,16 @@ python -B training/frozen_layers.py COURSE COMPLETED_BASE NEW_REPORT
 The report estimates storage for unpadded training states. This benchmark
 does not persist those states or perform an optimizer update. It excludes
 file I/O and cannot predict a full training speedup.
+
+Compare two completed independent generation reports. Provide each
+candidate's own fitting course, run folder and held replies directory.
+
+```
+python -B training/held_delta.py HELD_COURSE NEW_REPORT --previous FIT RUN REPLIES --current FIT RUN REPLIES
+```
+
+The comparison rechecks original run files, inputs and grading. It
+requires the same evaluation code and generation budget. Record gains and
+losses separately so replacements are visible even at a flat aggregate
+score. Read changed responses side by side, especially those with no
+reference. Never report an accuracy for the blind questions.
