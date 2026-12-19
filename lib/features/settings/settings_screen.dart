@@ -40,7 +40,7 @@ class SettingsScreen extends ConsumerWidget {
     final count = ref.watch(shoppingNeedCountProvider);
     final hosted = AiProvider.values.where(providerConfigured).length > 1;
     final name = prefs.displayName;
-    final stackCounts =
+    final compact =
         MediaQuery.sizeOf(context).width - 40 <
         MediaQuery.textScalerOf(context).scale(15.5) * 16;
     final shortcuts = [
@@ -48,21 +48,73 @@ class SettingsScreen extends ConsumerWidget {
         number: inventory.length,
         label: context.strings.inStock,
         onTap: () => context.go(Routes.kitchen),
-        horizontal: stackCounts,
+        horizontal: compact,
       ),
       _Shortcut(
         number: count,
         label: context.strings.shopping,
         onTap: () => context.push(Routes.shoppingList),
-        horizontal: stackCounts,
+        horizontal: compact,
       ),
       _Shortcut(
         number: receipts.length,
         label: context.strings.receipts,
         onTap: () => context.push(Routes.receiptHistory),
-        horizontal: stackCounts,
+        horizontal: compact,
       ),
     ];
+    final plan = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          ent.isPro ? 'Frigo Pro' : context.strings.freePlan,
+          style: AppTypography.display(23, color: AppColors.onInk),
+        ),
+        const SizedBox(height: 5),
+        DefaultTextStyle(
+          style: text.bodySmall!.copyWith(color: AppColors.onPrimary),
+          child: aiOn && !ent.isPro
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AnimatedCounter(
+                      ent.scansLeft,
+                      format: context.strings.profileScans,
+                    ),
+                    AnimatedCounter(
+                      ent.assistantRepliesLeft,
+                      format: context.strings.profileReplies,
+                    ),
+                  ],
+                )
+              : Text(
+                  ent.isPro
+                      ? (aiOn
+                            ? context.strings.proHosted
+                            : context.strings.proOffline)
+                      : context.strings.offlineScans,
+                ),
+        ),
+      ],
+    );
+    final link = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!ent.isPro)
+          Flexible(
+            child: Text(
+              context.strings.seePro,
+              style: text.labelLarge?.copyWith(color: AppColors.butter),
+            ),
+          ),
+        const SizedBox(width: 5),
+        const Icon(
+          Icons.arrow_forward_ios_rounded,
+          size: 15,
+          color: AppColors.butter,
+        ),
+      ],
+    );
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -105,7 +157,7 @@ class SettingsScreen extends ConsumerWidget {
                 bottomLeft: Radius.circular(8),
                 bottomRight: Radius.circular(8),
               ),
-              child: stackCounts
+              child: compact
                   ? Column(
                       children: [
                         for (final (index, shortcut) in shortcuts.indexed) ...[
@@ -147,69 +199,18 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => PaywallScreen.show(context),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(18, 15, 14, 16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
+                  child: compact && !ent.isPro
+                      ? Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [plan, const SizedBox(height: 14), link],
+                        )
+                      : Row(
                           children: [
-                            Text(
-                              ent.isPro
-                                  ? 'Frigo Pro'
-                                  : context.strings.freePlan,
-                              style: AppTypography.display(
-                                23,
-                                color: AppColors.onInk,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            DefaultTextStyle(
-                              style: text.bodySmall!.copyWith(
-                                color: AppColors.onPrimary,
-                              ),
-                              child: aiOn && !ent.isPro
-                                  ? Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        AnimatedCounter(
-                                          ent.scansLeft,
-                                          format: context.strings.profileScans,
-                                        ),
-                                        AnimatedCounter(
-                                          ent.assistantRepliesLeft,
-                                          format:
-                                              context.strings.profileReplies,
-                                        ),
-                                      ],
-                                    )
-                                  : Text(
-                                      ent.isPro
-                                          ? (aiOn
-                                                ? context.strings.proHosted
-                                                : context.strings.proOffline)
-                                          : context.strings.offlineScans,
-                                    ),
-                            ),
+                            Expanded(child: plan),
+                            const SizedBox(width: 8),
+                            link,
                           ],
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      if (!ent.isPro)
-                        Text(
-                          context.strings.seePro,
-                          style: text.labelLarge?.copyWith(
-                            color: AppColors.butter,
-                          ),
-                        ),
-                      const SizedBox(width: 5),
-                      const Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 15,
-                        color: AppColors.butter,
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ),
