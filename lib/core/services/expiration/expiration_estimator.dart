@@ -1,6 +1,7 @@
 import '../../models/enums.dart';
 import '../../models/shelf_life_estimate.dart';
 import '../ai/food_knowledge_base.dart';
+import '../ai/text_normalizer.dart';
 import '../recipes/ingredients.dart';
 
 /// Pure, synchronous shelf-life fallback.
@@ -15,6 +16,7 @@ class ExpirationEstimator {
     required FoodCategory category,
     required StorageLocation storage,
     bool opened = false,
+    FoodEntry? suggestion,
   }) {
     if (storage == StorageLocation.freezer) {
       return const ShelfLifeEstimate(
@@ -25,6 +27,29 @@ class ExpirationEstimator {
     }
 
     final n = groceryLookupName(name);
+    if (category == FoodCategory.produce) {
+      final entry =
+          suggestion ??
+          FoodKnowledgeBase.recognise(
+            ReceiptTextTools.expand(ReceiptTextTools.tokenize(n)),
+          )?.entry;
+      if (entry != null && entry.category == category) {
+        var days = entry.shelfLifeDays;
+        if (storage == StorageLocation.counter) {
+          days = (days * .8).round();
+        } else if (storage != entry.storage && days > 6) {
+          // A long storage estimate only applies in the suggested location.
+          days = 6;
+        }
+        return ShelfLifeEstimate(
+          estimatedDays: days,
+          confidence: storage == entry.storage
+              ? EstimateConfidence.medium
+              : EstimateConfidence.low,
+          notes: '',
+        );
+      }
+    }
     int days = switch (category) {
       FoodCategory.meat => 2,
       FoodCategory.dairy => 9,
@@ -37,14 +62,7 @@ class ExpirationEstimator {
       FoodCategory.other => 14,
     };
 
-    final tokens = n.split(RegExp(r'[^a-z]+'));
-    if (tokens.any(
-      const {'eggplant', 'eggplants', 'aubergine', 'aubergines'}.contains,
-    )) {
-      days = FoodKnowledgeBase.eggplantDays;
-    } else if (tokens.contains('kale')) {
-      days = FoodKnowledgeBase.kaleDays;
-    } else if (suppliedIngredients(n).contains('eggs')) {
+    if (suppliedIngredients(n).contains('eggs')) {
       days = 28;
     }
     if (suppliedIngredients(n).contains('milk')) {
@@ -60,13 +78,6 @@ class ExpirationEstimator {
       days = 8;
     }
     if (n.contains('yogurt')) days = 12;
-    if (n.contains('banana')) days = storage == StorageLocation.counter ? 5 : 7;
-    if (n.contains('avocado')) days = storage == StorageLocation.fridge ? 5 : 3;
-    if (n.contains('spinach') ||
-        n.contains('greens') ||
-        n.contains('lettuce')) {
-      days = 4;
-    }
     if (n.contains('bread')) days = 5;
 
     return ShelfLifeEstimate(

@@ -130,7 +130,8 @@ class MockAiService implements AiService {
 
     // Prefer a knowledge-base match for the specific item.
     final lookup = groceryLookupName(productName);
-    if (suppliedIngredients(lookup).contains('milk')) {
+    if (category == FoodCategory.produce ||
+        suppliedIngredients(lookup).contains('milk')) {
       return ExpirationEstimator.estimate(
         name: productName,
         category: category,
@@ -166,10 +167,6 @@ class MockAiService implements AiService {
         (category == FoodCategory.dairy || category == FoodCategory.meat)) {
       days = 1;
       notes = 'This really belongs in the fridge.';
-    }
-    if (storage == StorageLocation.counter &&
-        category == FoodCategory.produce) {
-      days = (days * 0.8).round();
     }
 
     return ShelfLifeEstimate(

@@ -193,6 +193,40 @@ void main() {
       isNot(FoodCategory.produce),
     );
   });
+  test('produce suggestions agree on manual and receipt entry', () async {
+    final service = MockAiService(latency: Duration.zero);
+    final date = DateTime(2026, 12, 19);
+    for (final name in [
+      'Baby Spinach',
+      'Espinacas',
+      'سبانخ',
+      'Bananas',
+      'Tomatoes',
+      'Apples',
+      'Avocado',
+      'Carrots',
+      'Garlic',
+    ]) {
+      final draft = ItemDraft(null)..rename(name);
+      expect(draft.category, FoodCategory.produce, reason: name);
+      final scan = await service.estimateShelfLife(
+        productName: name,
+        category: draft.category,
+        purchaseDate: date,
+        storage: draft.storage,
+      );
+      expect(
+        draft.estimate(date),
+        DateTime(2026, 12, 19 + scan.estimatedDays),
+        reason: name,
+      );
+    }
+    expect(
+      (ItemDraft(null)..rename('Espinacas')).estimate(date),
+      DateTime(2026, 12, 23),
+    );
+  });
+
   test('a new refrigerated milk entry has the same date as a scan', () async {
     final service = MockAiService(latency: Duration.zero);
     final date = DateTime(2026, 12, 27, 18);

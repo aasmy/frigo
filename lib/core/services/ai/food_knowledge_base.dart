@@ -191,8 +191,9 @@ class FoodKnowledgeBase {
         ['apple', 'gala apple', 'fuji apple', 'ambrosia apple']),
     FoodEntry('Avocado', FoodCategory.produce, 'piece', StorageLocation.counter, 4,
         ['avocado', 'hass avocado']),
+    // https://extension.usu.edu/nutrition/research/spinach
     FoodEntry('Baby Spinach', FoodCategory.produce, 'bag', StorageLocation.fridge,
-        5, ['spinach']),
+        4, ['spinach']),
     FoodEntry('Spring Mix', FoodCategory.produce, 'bag', StorageLocation.fridge, 5,
         ['spring mix', 'mixed greens', 'salad blend']),
     FoodEntry('Romaine Lettuce', FoodCategory.produce, 'head',

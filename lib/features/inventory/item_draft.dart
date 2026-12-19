@@ -82,6 +82,7 @@ class ItemDraft {
     }
     final days = ExpirationEstimator.estimate(
       name: name,
+      suggestion: _suggestion,
       category: category,
       storage: storage,
     ).estimatedDays;
