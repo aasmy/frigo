@@ -520,5 +520,6 @@
   "discardReceipt": "Descartar",
   "keepReviewing": "Seguir revisando",
   "enterUnit": "Escribe una unidad",
-  "coconutCanNote": "Consulta la fecha y las indicaciones de la lata. Refrigera después de abrir."
+  "coconutCanNote": "Consulta la fecha y las indicaciones de la lata. Refrigera después de abrir.",
+  "pastFreezerDate": "La fecha registrada ({date}) ya pasó. Revisa la fecha del envase antes de pasar el alimento al congelador."
 }

@@ -1013,5 +1013,13 @@
   "discardReceipt": "Discard",
   "keepReviewing": "Keep reviewing",
   "enterUnit": "Enter a unit",
-  "coconutCanNote": "Check the date and storage instructions on the can. Refrigerate after opening."
+  "coconutCanNote": "Check the date and storage instructions on the can. Refrigerate after opening.",
+  "pastFreezerDate": "The tracked date ({date}) has passed. Check the package date before moving this item to the freezer.",
+  "@pastFreezerDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

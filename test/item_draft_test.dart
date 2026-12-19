@@ -11,6 +11,34 @@ import 'package:pantry_ai/features/inventory/item_draft.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('freezer edits check the prior date before replacing the estimate', () {
+    final today = DateTime(2027, 1, 1, 23);
+    final yesterday = DateTime(2026, 12, 31);
+    final milk = InventoryItem(
+      id: 'milk',
+      name: 'Milk',
+      category: FoodCategory.dairy,
+      quantity: 1,
+      unit: 'L',
+      storageLocation: StorageLocation.fridge,
+      purchaseDate: DateTime(2026, 12, 24),
+      estimatedExpirationDate: yesterday,
+    );
+    final draft = ItemDraft(milk);
+    expect(draft.pastDateBeforeFreezing(today, null), isNull);
+    draft.chosenStorage = StorageLocation.freezer;
+    expect(draft.pastDateBeforeFreezing(today, null), yesterday);
+    expect(draft.pastDateBeforeFreezing(today, DateTime(2027, 1, 1)), isNull);
+    expect(draft.pastDateBeforeFreezing(today, DateTime(2027, 1, 2)), isNull);
+    final frozen = ItemDraft(
+      milk.copyWith(storageLocation: StorageLocation.freezer),
+    );
+    expect(frozen.pastDateBeforeFreezing(today, yesterday), isNull);
+    final added = ItemDraft(null)..chosenStorage = StorageLocation.freezer;
+    expect(added.pastDateBeforeFreezing(today, yesterday), yesterday);
+    expect(added.pastDateBeforeFreezing(today, null), isNull);
+  });
+
   test('remaining quantity allows finishing or keeping the whole batch', () {
     expect(ItemDraft.remaining('3,75', 4), 3.75);
     expect(ItemDraft.remaining('٣٫٧٥', 4), 3.75);

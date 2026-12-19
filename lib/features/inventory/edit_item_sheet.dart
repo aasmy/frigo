@@ -203,7 +203,15 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
     super.dispose();
   }
 
+  DateTime? get _pastFreezerDate => _isFood
+      ? draft.pastDateBeforeFreezing(DateTime.now(), _packageDate)
+      : null;
+
   void _save() {
+    if (_pastFreezerDate != null) {
+      setState(() {});
+      return;
+    }
     if (!_form.currentState!.validate()) return;
     final inventory = ref.read(inventoryProvider.notifier);
     final row = widget.line;
@@ -380,6 +388,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
       }
     }
     final date = draft.estimate(widget.reviewDate ?? DateTime.now());
+    final past = _pastFreezerDate;
     final wide =
         MediaQuery.sizeOf(context).width >= 370 &&
         MediaQuery.textScalerOf(context).scale(14) <= 15;
@@ -583,7 +592,30 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                                 setState(() => _isFood = value),
                           ),
                         if (_isFood && draft.name.isNotEmpty)
-                          if (draft.storage == StorageLocation.freezer)
+                          if (past != null) ...[
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                context.strings.pastFreezerDate(
+                                  context.strings.dateLabel(past),
+                                ),
+                                style: text.bodyMedium?.copyWith(
+                                  color: AppColors.expired,
+                                ),
+                              ),
+                            ),
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: TextButton.icon(
+                                onPressed: () => _pickDate(past),
+                                icon: const Icon(
+                                  CupertinoIcons.calendar,
+                                  size: 18,
+                                ),
+                                label: Text(context.strings.usePackageDate),
+                              ),
+                            ),
+                          ] else if (draft.storage == StorageLocation.freezer)
                             Text(
                               context.strings.noFrozenReminders,
                               style: text.bodyMedium,
@@ -666,7 +698,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
           child: SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed: _scanning ? null : _save,
+              onPressed: _scanning || past != null ? null : _save,
               child: Text(
                 editing
                     ? context.strings.saveChanges

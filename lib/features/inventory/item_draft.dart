@@ -100,6 +100,21 @@ class ItemDraft {
   bool get unchilledMeat =>
       ExpirationEstimator.unchilledMeat(category, storage);
 
+  /// Check the date before a move replaces the old storage estimate.
+  /// A previously frozen item may have been frozen before that date.
+  DateTime? pastDateBeforeFreezing(DateTime today, DateTime? packageDate) {
+    if (storage != StorageLocation.freezer ||
+        original?.storageLocation == StorageLocation.freezer) {
+      return null;
+    }
+    final date = packageDate ?? original?.estimatedExpirationDate;
+    if (date == null) return null;
+    final day = DateTime.utc(today.year, today.month, today.day);
+    return DateTime.utc(date.year, date.month, date.day).isBefore(day)
+        ? date
+        : null;
+  }
+
   DateTime? estimate(DateTime now) {
     if (unchilledMeat || isCannedCoconutMilk(name)) return null;
     if (sameFood &&
