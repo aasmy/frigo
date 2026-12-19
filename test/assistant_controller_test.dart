@@ -418,6 +418,40 @@ void main() {
     expect(used(), 0);
   });
 
+  testWidgets('kitchen shortcuts preserve the portion thread and draft', (
+    tester,
+  ) async {
+    await setup(online: false);
+    await tester.runAsync(() => chat.send('Calories in 100g of apple'));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AssistantScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'And 150 g?');
+    await tester.tap(find.text('On-device answers'));
+    await tester.pumpAndSettle();
+    expect(find.text('What can I cook tonight?'), findsOneWidget);
+    await tester.tap(find.text('What should I buy?'));
+    await tester.pumpAndSettle();
+    expect(find.text('What should I buy?'), findsOneWidget);
+    expect(find.text('What can I cook tonight?'), findsNothing);
+    Navigator.of(tester.element(find.text('What should I buy?'))).pop();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text, 'And 150 g?');
+    expect(last().portion?.grams, 100);
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('offline chat spends nothing', () async {
     await setup(online: false);
     await chat.send('Dinner?');

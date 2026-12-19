@@ -80,6 +80,32 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     });
   }
 
+  Future<void> _quickAnswers() async {
+    _focus.unfocus();
+    final question = await showModalBottomSheet<KitchenQuestion>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.background,
+      sheetAnimationStyle: reduceMotion(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
+          child: _Welcome(
+            showIntro: false,
+            onPick: (question) => Navigator.pop(sheet, question),
+          ),
+        ),
+      ),
+    );
+    if (mounted && question != null) {
+      await showKitchenAnswer(context, question);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final available = ref.watch(assistantAvailableProvider);
@@ -213,6 +239,15 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   if ((localOnly && showOptions) ||
                       (!first && messages.last.failed))
                     _Welcome(showIntro: first && (!available || !blocked)),
+                  if (!first && messages.last.local)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        icon: const Icon(CupertinoIcons.list_bullet, size: 18),
+                        label: Text(context.strings.quickAnswers),
+                        onPressed: _quickAnswers,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -278,8 +313,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 }
 
 class _Welcome extends StatelessWidget {
-  const _Welcome({this.onSend, this.showIntro = true});
+  const _Welcome({this.onSend, this.onPick, this.showIntro = true});
   final ValueChanged<String>? onSend;
+  final ValueChanged<KitchenQuestion>? onPick;
   final bool showIntro;
   @override
   Widget build(BuildContext context) {
@@ -312,7 +348,9 @@ class _Welcome extends StatelessWidget {
         for (final question in KitchenQuestion.values) ...[
           InkWell(
             onTap: () {
-              if (onSend == null) {
+              if (onPick != null) {
+                onPick!(question);
+              } else if (onSend == null) {
                 showKitchenAnswer(context, question);
               } else {
                 onSend!(question.prompt(context.strings));
