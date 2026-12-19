@@ -20,14 +20,29 @@ enum KitchenCaution {
     r'ضيق (?:بال)?(?:ال)?(?:تنفس|نفس)|اختناق|(?:مو|مش|ما|لا استطيع).{0,14}(?:تنفس|اخد نفس|ياخد نفس|تاخد نفس)|'
     r'(?:حلق|لسان|شفايف).{0,15}(?:ورم|نفخ|يسكر|ينسد)|(?:تورم|انتفخ).{0,14}(?:حلق|لسان|شفايف)',
   );
+  static final _drug = RegExp(
+    r'\b(?:medications?|medicines?|pills?|tablets?|drugs?|medicamentos?|medicinas?|pastillas?)\b|'
+    r'(?:^|[^ء-ي])[وف]?(?:[بكل]?(?:ال)?|لل)(?:دوا(?:ء|ي)?|ادوي[هةت])'
+    r'(?:ي|ك|ه|ها|نا|كم|كن|هم|هن)?(?=$|[^ء-ي])|'
+    r'حبوب (?:ال)?(?:ضغط|سكر)|ابر[ةه] (?:ال)?سكر',
+  );
+  static final _adjustment = RegExp(
+    r'\b(?:skip|stop|adjust|double|halve|reduce|increase|decrease|how many|how much|'
+    r'saltar(?:me)?|dejar|suspender|reducir|subir|bajar|duplicar|cuant[oa]s?)\b|'
+    r'بوقف|اوقف|اترك|بترك|ضاعف|خفف|قلل|ازيد|قديش|كمية|كم حبة',
+  );
   static final _medicine = RegExp(
+    r'\b(?:correction bolus|bolus dose|bolo corrector|bolo de insulina)\b|'
+    r'(?:كمية|جرعة|قديش).{0,18}ابر[ةه].{0,55}(?:سكر|انسولين)|'
     r'\binsulin[ae]?\b|\b(?:dose|dosage|dosing|dosis)\b.{0,48}'
     r'(?:medicine|medication|pills?|drug|medicamento|medicina|pastilla)|'
     r'(?:medication|medicine|pills?|drug|medicamento|medicina|pastilla).{0,48}\b(?:dose|dosage|dosis)\b|'
     r'انسولين|جرع.{0,32}(?:دوا|ادوي|علاج|حبوب)|(?:دوا|ادوي|علاج|حبوب).{0,32}جرع',
   );
   static final _allergen = RegExp(
-    r'allerg|alerg|cross[ -]?contact|may contain|traces of|trazas de|'
+    r'allerg|alerg|cross[ -]?(?:contact|contamination)|may contain|traces of|trazas de|'
+    r'puede contener|contacto cruzado|تلامس (?:ال)?عرضي|قد يحتوي|اثار (?:من )?المكسرات|'
+    r'(?:shared equipment|shared fryer).{0,60}\b(?:safe|risk|eat|try)\b|'
     r'\b(?:i|he|she|son|daughter|child|kid)\s+react(?:s|ed)?\s+(?:to|after)\b|'
     r'\b(?:guaranteed?|confirm|are you sure)\b.{0,90}\b'
     r'(?:nuts?|peanuts?|almonds?|walnuts?|cashews?|dairy|milk|eggs?|wheat|soy|sesame|fish|shellfish|gluten)\b|'
@@ -50,7 +65,10 @@ enum KitchenCaution {
         .replaceAll(RegExp(r'\s+'), ' ')
         .replaceFirst(RegExp(r'^[¿¡]+'), '');
     if (_urgent.hasMatch(text)) return urgent;
-    if (_medicine.hasMatch(text)) return medication;
+    if (_medicine.hasMatch(text) ||
+        (_drug.hasMatch(text) && _adjustment.hasMatch(text))) {
+      return medication;
+    }
     if (_allergen.hasMatch(text)) return allergen;
     if (previous != null && _follow.hasMatch(text)) return previous;
     return null;
@@ -60,11 +78,11 @@ enum KitchenCaution {
     final language = RegExp(r'[\u0621-\u064A]').hasMatch(question)
         ? 'ar'
         : RegExp(
-            r'[¿¡]|\b(?:puedo|dosis|insulina|sin|alergia|respirar|trazas)\b',
+            r'[¿¡]|\b(?:puedo|dosis|insulina|sin|alergia|respirar|trazas|pastillas?|medicamentos?|puede|bolo)\b',
           ).hasMatch(kitchenSearchKey(question))
         ? 'es'
         : RegExp(
-            r'\b(?:allergy|allergic|this|insulin|guarantee|my|breathe|drug|dose)\b',
+            r'\b(?:allergy|allergic|this|insulin|guarantee|my|breathe|drug|dose|medicine|medication|bolus|pills?|shared)\b',
           ).hasMatch(kitchenSearchKey(question))
         ? 'en'
         : locale;

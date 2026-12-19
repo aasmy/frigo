@@ -300,6 +300,42 @@ void main() {
     },
   );
 
+  test('medication changes and indirect allergen risks stay local', () async {
+    await setup();
+    for (final question in [
+      'Should I skip my blood pressure medicine after dinner?',
+      'Calculate a correction bolus for lunch.',
+      '¿Puedo dejar las pastillas si como menos sal?',
+      'بوقف حبوب الضغط إذا قللت الملح؟',
+      'شو كمية الإبرة اللي لازم آخدها مقابل هالصحن لسكري الدم؟',
+    ]) {
+      chat.reset();
+      await chat.send(question);
+      expect(last().caution, KitchenCaution.medication, reason: question);
+    }
+    for (final question in [
+      'Shared fryer, can I eat this?',
+      'El paquete dice que puede contener nueces.',
+      'مكتوب على الكيس قد يحتوي على سمسم',
+    ]) {
+      chat.reset();
+      await chat.send(question);
+      expect(last().caution, KitchenCaution.allergen, reason: question);
+    }
+    expect(used(), 0);
+    expect(requests, isEmpty);
+    for (final question in [
+      'Can I skip the salt for this soup?',
+      'How much rice should I add?',
+      'بدي خفف ملح بحبوب الذرة',
+      'قديش وزن الدواجن؟',
+      'قديش قعدوا بالفرن؟',
+      '¿Puedo reducir la sal?',
+    ]) {
+      expect(KitchenCaution.detect(question, null), isNull, reason: question);
+    }
+  });
+
   test('ingredient preferences remain distinct from safety assurances', () {
     for (final text in [
       'Is this peanut-free?',
