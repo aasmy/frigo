@@ -11,6 +11,15 @@ import 'package:pantry_ai/l10n/strings.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('receipt amounts share currency symbols and local decimals', () async {
+    final en = await AppLocalizations.delegate.load(const Locale('en'));
+    final es = await AppLocalizations.delegate.load(const Locale('es'));
+    expect(en.receiptMoney(' usd ').format(0), r'$0.00');
+    expect(en.receiptMoney('GBP').format(1.5), '£1.50');
+    expect(es.receiptMoney('EUR').format(1.25), contains('1,25'));
+    expect(es.receiptMoney('EUR').format(1.25), contains('€'));
+    expect(en.receiptMoney('CAD').format(1.25), contains('CAD'));
+  });
   test(
     'recipe punctuation follows the line language without editing source text',
     () async {

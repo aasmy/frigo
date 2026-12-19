@@ -12,9 +12,11 @@ class ReceiptItemRow extends StatelessWidget {
     required this.item,
     required this.onEdit,
     required this.onChanged,
+    this.price,
     this.existing,
   });
   final ReceiptItem item;
+  final String? price;
   final VoidCallback onEdit;
   final ValueChanged<ReceiptItem> onChanged;
   final String? existing;
@@ -25,6 +27,20 @@ class ReceiptItemRow extends StatelessWidget {
     final selected = item.isFood && item.included;
     final check = item.isFood && item.isLowConfidence;
     final owned = existing;
+    final amount = price;
+    final stackPrice =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(14) > 17 ||
+        (amount?.length ?? 0) > 10;
+    final total = amount == null
+        ? null
+        : Text(
+            amount,
+            style: text.bodyMedium?.copyWith(
+              color: selected ? AppColors.ink : AppColors.textSecondary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          );
     return Material(
       color: check && selected ? AppColors.useSoonSoft : AppColors.background,
       child: Row(
@@ -84,6 +100,10 @@ class ReceiptItemRow extends StatelessWidget {
                                 : context.strings.notFood,
                             style: text.labelMedium,
                           ),
+                          if (stackPrice && total != null) ...[
+                            const SizedBox(height: 3),
+                            total,
+                          ],
                           if (selected && item.packageDate != null) ...[
                             const SizedBox(height: 3),
                             Text(
@@ -114,6 +134,10 @@ class ReceiptItemRow extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (!stackPrice && total != null) ...[
+                      const SizedBox(width: 8),
+                      total,
+                    ],
                     const SizedBox(width: 8),
                     const Icon(
                       CupertinoIcons.pencil,

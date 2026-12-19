@@ -2,7 +2,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/models/receipt_item.dart';
 import '../../core/repositories/receipt_repository.dart';
@@ -34,17 +33,7 @@ class ReceiptDetailsScreen extends ConsumerWidget {
         ),
       );
     }
-    final currency = receipt.currency.trim().toUpperCase();
-    final formatter = NumberFormat.currency(
-      locale: context.strings.localeName,
-      name: currency,
-      symbol: switch (currency) {
-        'USD' => r'$',
-        'EUR' => '€',
-        'GBP' => '£',
-        _ => currency,
-      },
-    );
+    final formatter = context.strings.receiptMoney(receipt.currency);
     final priced = receipt.items.where((i) => i.price != null).length;
     final added = receipt.items.where((i) => i.isFood && i.included).length;
     return Scaffold(

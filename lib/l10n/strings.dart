@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart' show Bidi, DateFormat;
+import 'package:intl/intl.dart' show Bidi, DateFormat, NumberFormat;
 
 import '../core/models/enums.dart';
 import '../core/models/inventory_item.dart';
@@ -159,6 +159,20 @@ extension InventoryLabels on AppLocalizations {
   }
 
   String dateLabel(DateTime date) => DateFormat.yMMMd(localeName).format(date);
+
+  NumberFormat receiptMoney(String code) {
+    final currency = code.trim().toUpperCase();
+    return NumberFormat.currency(
+      locale: localeName,
+      name: currency,
+      symbol: switch (currency) {
+        'USD' => r'$',
+        'EUR' => '€',
+        'GBP' => '£',
+        _ => currency,
+      },
+    );
+  }
 
   String amountLabel(double value) {
     final number = Fmt.quantity(value, '');

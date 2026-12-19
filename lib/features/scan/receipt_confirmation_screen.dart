@@ -28,6 +28,7 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
     if (state is! ScanReview) return const SizedBox.shrink();
     final controller = ref.read(scanControllerProvider.notifier);
     final draft = state.draft;
+    final money = context.strings.receiptMoney(draft.currency);
     final food = draft.items.where((i) => i.isFood).toList();
     final other = draft.items.where((i) => !i.isFood).toList();
     final count = food.where((i) => i.included).length;
@@ -74,6 +75,7 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
       return ReceiptItemRow(
         key: ValueKey(item.id),
         item: item,
+        price: item.price == null ? null : money.format(item.price!),
         existing: compare || matches.length <= 2 ? matches[item.id] : null,
         onChanged: controller.updateItem,
         onEdit: () => editLine(item),
