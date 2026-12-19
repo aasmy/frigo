@@ -16,6 +16,7 @@ import '../../shared/motion/motion.dart';
 import '../../shared/widgets/ingredient_status_row.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/recipe_card.dart';
+import '../../shared/widgets/route_back_button.dart';
 
 class RecipeDetailsScreen extends ConsumerStatefulWidget {
   const RecipeDetailsScreen({super.key, required this.recipe});
@@ -34,7 +35,7 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
     final recipe = widget.recipe;
     if (recipe == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(leading: const RouteBackButton(Routes.recipes)),
         body: Center(
           child: TextButton(
             onPressed: () => context.go(Routes.recipes),
@@ -324,7 +325,7 @@ class _Cover extends StatelessWidget {
             child: Material(
               color: AppColors.background,
               shape: const CircleBorder(),
-              child: const BackButton(),
+              child: const RouteBackButton(Routes.recipes),
             ),
           ),
         ),

@@ -15,6 +15,7 @@ import '../paywall/paywall_screen.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/frigo_logo.dart';
 import '../../l10n/strings.dart';
+import '../../shared/widgets/route_back_button.dart';
 import 'assistant_controller.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
@@ -75,6 +76,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final blocked = !ent.canAskAssistant;
     return Scaffold(
       appBar: AppBar(
+        leading: const RouteBackButton(Routes.home),
         title: Text(
           context.strings.askFrigo.toUpperCase(),
           style: AppTypography.caption,

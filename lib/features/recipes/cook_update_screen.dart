@@ -14,6 +14,7 @@ import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/food_image.dart';
 import '../../shared/widgets/recipe_card.dart';
+import '../../shared/widgets/route_back_button.dart';
 import '../inventory/remaining_amount_button.dart';
 
 class CookUpdateScreen extends ConsumerStatefulWidget {
@@ -79,7 +80,7 @@ class _CookState extends ConsumerState<CookUpdateScreen> {
     final recipe = widget.recipe;
     if (recipe == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(leading: const RouteBackButton(Routes.recipes)),
         body: Center(
           child: TextButton(
             onPressed: () => context.go(Routes.recipes),
@@ -94,6 +95,7 @@ class _CookState extends ConsumerState<CookUpdateScreen> {
         .length;
     return Scaffold(
       appBar: AppBar(
+        leading: const RouteBackButton(Routes.recipes),
         title: Text(
           context.strings.afterCooking.toUpperCase(),
           style: AppTypography.caption,

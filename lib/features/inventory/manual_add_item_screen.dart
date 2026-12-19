@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/strings.dart';
+import '../../shared/widgets/route_back_button.dart';
 import 'edit_item_sheet.dart';
 
 class ManualAddItemScreen extends StatelessWidget {
@@ -26,7 +27,10 @@ class ManualAddItemScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ScaffoldMessenger(
     child: Scaffold(
-      appBar: AppBar(backgroundColor: AppColors.primarySoft),
+      appBar: AppBar(
+        leading: const RouteBackButton(Routes.kitchen),
+        backgroundColor: AppColors.primarySoft,
+      ),
       body: SafeArea(
         top: false,
         child: ItemEditor.add(onAdded: (name) => _added(context, name)),

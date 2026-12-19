@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/shopping_list_item.dart';
 import '../../core/repositories/shopping_repository.dart';
+import '../../core/routing/route_names.dart';
 import '../../core/services/shopping/shopping_suggestions.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -10,6 +11,7 @@ import '../../core/utils/haptics.dart';
 import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/frigo_illustration.dart';
+import '../../shared/widgets/route_back_button.dart';
 
 class ShoppingListScreen extends ConsumerStatefulWidget {
   const ShoppingListScreen({super.key});
@@ -86,6 +88,7 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const RouteBackButton(Routes.kitchen),
         actions: [
           if (done.isNotEmpty)
             TextButton(

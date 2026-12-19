@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/user_preferences.dart';
 import '../../core/repositories/preferences_repository.dart';
+import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../l10n/strings.dart';
 import '../../shared/widgets/kitchen_choices.dart';
+import '../../shared/widgets/route_back_button.dart';
 
 class PreferencesScreen extends ConsumerWidget {
   const PreferencesScreen({super.key});
@@ -19,6 +21,7 @@ class PreferencesScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
+        leading: const RouteBackButton(Routes.settings),
         title: Text(
           context.strings.foodPreferences.toUpperCase(),
           style: AppTypography.caption,

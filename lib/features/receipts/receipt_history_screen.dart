@@ -11,6 +11,7 @@ import '../../core/theme/app_colors.dart';
 import '../../l10n/strings.dart';
 import '../../core/theme/app_typography.dart';
 import '../../shared/widgets/loading_receipt_state.dart';
+import '../../shared/widgets/route_back_button.dart';
 
 class ReceiptHistoryScreen extends ConsumerWidget {
   const ReceiptHistoryScreen({super.key});
@@ -22,6 +23,7 @@ class ReceiptHistoryScreen extends ConsumerWidget {
     void scan() => context.push(Routes.scan);
     return Scaffold(
       appBar: AppBar(
+        leading: const RouteBackButton(Routes.kitchen),
         backgroundColor: receipts.isEmpty ? AppColors.useSoonSoft : null,
         title: Text(
           context.strings.receiptHistory.toUpperCase(),

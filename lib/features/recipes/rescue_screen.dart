@@ -14,6 +14,7 @@ import '../../shared/widgets/food_image.dart';
 import '../../shared/widgets/frigo_illustration.dart';
 import '../../l10n/strings.dart';
 import '../../shared/widgets/recipe_card.dart';
+import '../../shared/widgets/route_back_button.dart';
 
 class RescueScreen extends ConsumerWidget {
   const RescueScreen({super.key});
@@ -37,6 +38,7 @@ class RescueScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const RouteBackButton(Routes.recipes),
         backgroundColor: color,
         title: Text(
           context.strings.rescuePlan.toUpperCase(),

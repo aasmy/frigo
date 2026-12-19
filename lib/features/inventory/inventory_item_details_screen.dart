@@ -15,6 +15,7 @@ import '../../core/theme/app_typography.dart';
 import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/food_image.dart';
+import '../../shared/widgets/route_back_button.dart';
 import 'edit_item_sheet.dart';
 import 'remaining_amount_button.dart';
 
@@ -32,7 +33,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
 
     if (item == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(leading: const RouteBackButton(Routes.kitchen)),
         body: Center(child: Text(strings.itemGone)),
       );
     }
@@ -48,7 +49,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     void remove() {
       notifier.removeItem(item.id);
-      context.pop();
+      context.popOrGo(Routes.kitchen);
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -66,6 +67,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
     final shelf = strings.storage(item.storageLocation);
     return Scaffold(
       appBar: AppBar(
+        leading: const RouteBackButton(Routes.kitchen),
         backgroundColor: status.softColor,
         actions: [
           TextButton.icon(

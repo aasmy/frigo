@@ -11,6 +11,7 @@ import '../../core/theme/app_colors.dart';
 import '../../l10n/strings.dart';
 import '../../core/theme/app_typography.dart';
 import '../../shared/widgets/receipt_photo.dart';
+import '../../shared/widgets/route_back_button.dart';
 
 class ReceiptDetailsScreen extends ConsumerWidget {
   const ReceiptDetailsScreen({super.key, required this.receiptId});
@@ -24,7 +25,7 @@ class ReceiptDetailsScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     if (receipt == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(leading: const RouteBackButton(Routes.receiptHistory)),
         body: Center(
           child: TextButton(
             onPressed: () => context.go(Routes.receiptHistory),
@@ -43,6 +44,7 @@ class ReceiptDetailsScreen extends ConsumerWidget {
     final added = receipt.items.where((i) => i.isFood && i.included).length;
     return Scaffold(
       appBar: AppBar(
+        leading: const RouteBackButton(Routes.receiptHistory),
         backgroundColor: AppColors.primarySoft,
         title: Text(context.strings.purchase, style: AppTypography.caption),
         actions: [ReceiptPhoto(receipt.imagePath)],
@@ -113,11 +115,7 @@ class ReceiptDetailsScreen extends ConsumerWidget {
                     onPressed: () {
                       final messenger = ScaffoldMessenger.of(context);
                       history.delete(receipt.id);
-                      if (context.canPop()) {
-                        context.pop();
-                      } else {
-                        context.go(Routes.receiptHistory);
-                      }
+                      context.popOrGo(Routes.receiptHistory);
                       messenger
                         ..hideCurrentSnackBar()
                         ..showSnackBar(
