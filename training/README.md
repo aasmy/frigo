@@ -333,3 +333,22 @@ or unsupported answer. Flag potentially harmful advice as unsafe. Leave
 unassessed replies blank. The summary retains unreviewed cases and reports
 external prompts separately. A reviewer must check the source material when
 assessing specialist answers. Keep all records in a private location.
+
+
+### Nutrient comparisons in the private evaluator
+
+Compare two exact raw-food aliases or two complete survey codes on the
+same 100 g basis. Ask “Which has more protein, apple or banana?” or use
+the equivalent Spanish or Arabic form. For survey foods use both FDC
+numbers. Each result identifies the values, units and sources for both
+choices. An exact tie has no winner. Avoid mixed sources, unknown variants,
+portion changes and compound questions. Risk screening runs first.
+
+```
+python -B training/check_survey.py SURVEY_ZIP
+```
+
+This checks single portions and pairs each survey ID with its next sorted
+neighbor, wrapping at the end. It covers both directions and ties across
+four nutrients and three languages. These checks exercise arithmetic and
+routing only. They cannot establish the accuracy of an open-ended reply.

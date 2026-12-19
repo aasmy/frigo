@@ -5,8 +5,10 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from dialogues import FOODS, NAMES, conversation
 from survey import Food
+from compare import comparison
 from salad import simple_salad
 from response_checks import degenerate, risk_response
+from boundaries import normalize
 
 UNITS = ('g', 'g', 'غ')
 LABELS = (('kcal', 'protein', 'carbs', 'fat'),
@@ -18,6 +20,7 @@ for line in NAMES:
         ALIASES[name] = line.split('|')[0]
 ALIASES.update({'manzanas': 'apple', 'tomates': 'tomato', 'بندورة': 'tomato',
                 'تفاحة': 'apple', 'موزة': 'banana', 'plátanos': 'banana'})
+COMPARISON_NAMES = {normalize(k): v for k, v in ALIASES.items()}
 NUTRIENT = re.compile(r'calor[ií]as?|calories?|kcal|macros?\b|nutrition|energy|energía|protein|proteína|'
                       r'carb(?:s|ohydrates?|ohidratos)?\b|\bfat\b|grasa|سعر(?:ات|ة)?|بروتين|دهون|كربوهيدرات|طاقة|كالوري')
 AMOUNT = re.compile(r'(?<![\w.,+-])(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:grams?|gramos?|g|غرام|غ|جرام)\b')
@@ -135,6 +138,9 @@ def answer(data, generate, survey=None):
     guarded = risk_response(questions, lang)
     if guarded:
         return guarded
+    comparison_reply = comparison(text, COMPARISON_NAMES, survey)
+    if comparison_reply:
+        return comparison_reply
     previous = None
     for question in questions[:-1]:
         if NUTRIENT.search(question) or re.search(r'\bfdc\s*#?\s*\d', question) or (previous and AMOUNT.search(question)):

@@ -2,6 +2,7 @@
 import argparse
 import json
 import re
+from decimal import Decimal
 from collections import Counter, defaultdict
 
 from foods import records
@@ -47,6 +48,33 @@ def check(path):
                 counts['values'] += 1
             counts['requests'] += 1
         counts['records'] += 1
+    ids = sorted(expected)
+    for i, left in enumerate(ids):
+        right = ids[(i+1) % len(ids)]
+        for field, code in enumerate(('208', '203', '205', '204')):
+            a, b = Decimal(expected[left][code]), Decimal(expected[right][code])
+            for low in (False, True):
+                winner = None if a == b else 'A' if (a < b) == low else 'B'
+                for lang, question in enumerate((
+                        f"Which has {'less' if low else 'more'} "
+                        f"{('energy', 'protein', 'carbs', 'fat')[field]}, FDC {left} or FDC {right}?",
+                        f"¿Cuál tiene {'menos' if low else 'más'} "
+                        f"{('energía', 'proteína', 'carbohidratos', 'grasa')[field]}, FDC {left} o FDC {right}?",
+                        f"شو فيه {('طاقة', 'بروتين', 'كربوهيدرات', 'دهون')[field]} "
+                        f"{'أقل' if low else 'أكتر'}، FDC {left} ولا FDC {right}؟")):
+                    text = answer({'prompt': question}, no_generation, survey)
+                    head, first, second = text.splitlines()
+                    if winner is None:
+                        if not head.startswith(('Equal', 'Igual', 'نفس القيمة')[lang]):
+                            raise ValueError('Expected a tie')
+                    elif head.split(' · ')[1] != winner:
+                        raise ValueError('Wrong choice '+question)
+                    unit = (('kcal', 'kcal', 'سعرة') if field == 0 else ('g', 'g', 'غ'))[lang]
+                    for line, key, value in ((first, left, a), (second, right, b)):
+                        if not line.endswith(f' · {value:f} {unit} · USDA FDC {key}'):
+                            raise ValueError('Wrong amount, unit or source')
+                    counts['comparisons'] += 1
+                    counts['ties'] += winner is None
     return dict(counts)
 
 
