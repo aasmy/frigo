@@ -61,7 +61,7 @@ class ReceiptParser {
     'ACCOUNT ', 'CARD TYPE', 'CARD NUMBER', 'CARD #', 'DATETIME', 'DATE:',
     'DATE ', 'TIME:', 'REF #', 'REF#', 'REF.', 'REF:', 'AUTH #', 'AUTH#',
     'AUTH:', 'AUTH.', 'CAD\$', 'CAD ', 'GST', 'PST', 'HST', 'QST',
-    'ENTRY METHOD', 'CONTACTLESS', 'CHIP', ' PIN', 'TERMINAL', 'MERCHANT',
+    'ENTRY METHOD', 'CONTACTLESS', ' PIN', 'TERMINAL', 'MERCHANT',
     'STORE #', 'STORE#', 'ST#', 'OP#', 'MANAGER', 'CASHIER', 'PHONE', 'TEL:',
     'TEL ', 'WWW', 'HTTP', '.COM', '.CA', 'SURVEY', 'ITEMS SOLD', '# ITEMS',
     'YOU COULD HAVE', 'PURCHASE', 'CHANGE', 'TENDER', 'ROUNDING', 'DEPOSIT',

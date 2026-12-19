@@ -111,7 +111,7 @@ const Set<String> kStopwords = {
 /// Lines that are receipt chrome, not products.
 const List<String> kSkipLineKeywords = [
   'SUBTOTAL', 'SUB TOTAL', 'TOTAL', 'TAX', 'HST', 'GST', 'PST', 'QST',
-  'BALANCE', 'TENDER', 'CHANGE', 'CASH', 'DEBIT', 'CREDIT', 'VISA',
+  'BALANCE', 'TENDER', 'CHANGE', 'DEBIT', 'CREDIT', 'VISA',
   'MASTERCARD', 'MASTER CARD', 'AMEX', 'INTERAC', 'DISCOVER', 'APPROVAL',
   'APPROVED', 'AUTH', 'AID:', 'REF #', 'REF#', 'SEQ', 'BATCH', 'TERMINAL',
   'MERCHANT', 'CASHIER', 'ASSOCIATE', 'OPERATOR', 'THANK YOU', 'THANKS',
@@ -120,7 +120,7 @@ const List<String> kSkipLineKeywords = [
   'ITEMS SOLD', '# ITEMS', 'ITEM COUNT', 'RETURN POLICY', 'STORE #',
   'STORE#', 'ST#', 'OP#', 'TE#', 'TR#', 'TRANS', 'INVOICE', 'REGISTER',
   'SUPERCENTER', 'WHOLESALE', 'RECEIPT', 'PURCHASE', 'DATE:', 'TIME:',
-  'SLIP', 'CARD #', 'CARDHOLDER', 'ENTRY METHOD', 'CHIP', 'CONTACTLESS',
+  'SLIP', 'CARD #', 'CARDHOLDER', 'ENTRY METHOD', 'CONTACTLESS',
   'PHONE', 'TEL:', 'MANAGER', 'DEPOSIT', 'ENVIRO', 'ECO FEE', 'BAG FEE',
 ];
 
@@ -145,6 +145,9 @@ final _leadingItemCode = RegExp(r'^\s*(?:#?\d{4,}|[A-Z]?\d{5,})\s+');
 final _trailingFlags = RegExp(r'\s+[A-Z]\s*$');
 // A rounding adjustment can be abbreviated to ROUND. Keep GROUND BEEF.
 final _roundAdjustment = RegExp(r'^ROUND\b(?:\s*[:+\-\$]?\s*\d|\s*$)');
+// Payment terms also occur in CASHEW, POTATO CHIPS and CHOCOLATE CHIP.
+final _payment = RegExp(
+    r'\bCASH\b|^CHIP(?:$|\s*(?:[&/:#]|\d)|\s+(?:READ|CARD|PIN|TRANSACTION|APPROVED)\b)');
 final _storeHeader = RegExp(r'^\s*#\s?\d');
 final _weightAt = RegExp(
     r'(\d+(?:\.\d+)?)\s*(?:lb|lbs|kg|g)\b\s*@', caseSensitive: false);
@@ -220,6 +223,7 @@ class ReceiptTextTools {
 
   static bool isChromeLine(String upperLine) =>
       kSkipLineKeywords.any(upperLine.contains) ||
+      _payment.hasMatch(upperLine) ||
       _roundAdjustment.hasMatch(upperLine) ||
       _storeHeader.hasMatch(upperLine);
 

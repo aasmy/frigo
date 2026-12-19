@@ -47,6 +47,25 @@ void main() {
     expect(read.receipt.total, closeTo(6.15, 0.001));
   });
 
+  test('payment terms only skip payment lines', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'CASHEW MILK 1L 4.00',
+      'POTATO CHIPS 2.00',
+      'TORTILLA CHIPS 3.00',
+      'CHIP READ',
+      'CHIP 1234',
+      'CASH 9.00',
+      'TOTAL 9.00',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.normalizedName),
+        ['Cashew Milk', 'Potato Chips', 'Tortilla Chips']);
+    expect(rows.first.category, FoodCategory.drinks);
+    expect(rows.last.category, FoodCategory.snacks);
+    expect(read.receipt.total, 9);
+  });
+
   test('Walmart receipt: messy abbreviations become real foods', () async {
     final ocr = MockOcrService(latency: Duration.zero)..useSample(0);
     final (:receipt, hosted: _) =
