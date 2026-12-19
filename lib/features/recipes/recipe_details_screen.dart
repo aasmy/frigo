@@ -269,7 +269,8 @@ class _Step extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              width: 44,
+              // Reserve two digits and a gap even after a step is checked.
+              width: MediaQuery.textScalerOf(context).scale(25) * 1.4 + 10,
               child: ExcludeSemantics(
                 child: done
                     ? const Align(
