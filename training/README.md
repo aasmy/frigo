@@ -1010,3 +1010,18 @@ The audit rejects whole user turns repeated in any provided split after
 normalization. It records familiar training answers separately. Keep the
 manifest digest outside the evaluation directory before running a
 candidate. The private cases must never enter a training course.
+
+Evaluate a completed independent candidate against a frozen panel. Pass
+the manifest digest recorded before inference.
+
+```
+python -B training/fresh_review.py PRIVATE_TEXT PANEL FIT RUN VOCAB NEW_DIR --signature DIGEST
+```
+
+The evaluator reconstructs the panel, checks the candidate's own
+training manifest and recomputes exposure to answer text. Generate
+each reply without a reference answer in context. Count the prescribed
+short answer only after a normal stop, allowing normalized digits and
+terminal punctuation. Review numbers in missing cases, identical
+responses to changed evidence, both-correct pairs, and answers already
+seen in training. Keep outputs private and separate from the panel.
