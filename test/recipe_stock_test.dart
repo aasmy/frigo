@@ -140,13 +140,34 @@ void main() {
     await notifier.loadMore();
     final failed = container.read(discoverMoreProvider);
     expect(failed.hasError, isTrue);
-    expect(failed.valueOrNull!.single.title, 'Bowl');
+    expect(failed.valueOrNull!.recipes.single.title, 'Bowl');
     phase = 2;
     await notifier.loadMore();
     final retried = container.read(discoverMoreProvider);
     expect(retried.hasError, isFalse);
-    expect(retried.requireValue.map((r) => r.title), ['Bowl', 'Soup']);
+    expect(retried.requireValue.recipes.map((r) => r.title), ['Bowl', 'Soup']);
   });
+
+  test(
+    'duplicate batches retain earlier meals without claiming new matches',
+    () async {
+      var response = bowl;
+      final container = await library(
+        MockClient((_) async => http.Response(response, 200)),
+      );
+      final notifier = container.read(discoverMoreProvider.notifier);
+      RecipeBatch batch() => container.read(discoverMoreProvider).requireValue;
+      expect(batch().added.single.title, 'Bowl');
+      response = bowl.replaceFirst('Bowl', 'BOWL');
+      await notifier.loadMore();
+      expect(batch().added, isEmpty);
+      expect(batch().recipes.single.title, 'Bowl');
+      response = bowl.replaceFirst('Bowl', 'Soup');
+      await notifier.loadMore();
+      expect(batch().added.single.title, 'Soup');
+      expect(batch().recipes.map((r) => r.title), ['Bowl', 'Soup']);
+    },
+  );
 
   test('a pending batch cannot overwrite a new exclusion', () async {
     final pending = Completer<http.Response>();
@@ -164,10 +185,13 @@ void main() {
     container
         .read(preferencesProvider.notifier)
         .update((p) => p.copyWith(excludedIngredients: ['Spinach']));
-    expect(await container.read(discoverMoreProvider.future), isEmpty);
+    expect(
+      (await container.read(discoverMoreProvider.future)).recipes,
+      isEmpty,
+    );
     pending.complete(http.Response(bowl, 200));
     await old;
-    expect(container.read(discoverMoreProvider).requireValue, isEmpty);
+    expect(container.read(discoverMoreProvider).requireValue.recipes, isEmpty);
   });
 
   test(

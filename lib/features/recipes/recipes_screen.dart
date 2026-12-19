@@ -114,11 +114,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     final recipes = all.where(_filter.matches).toList();
     final more = _discover ? ref.watch(discoverMoreProvider) : null;
     final titles = all.map((r) => r.title.toLowerCase()).toSet();
-    final extras = (more?.valueOrNull ?? const <Recipe>[])
-        .where(
-          (r) => _filter.matches(r) && !titles.contains(r.title.toLowerCase()),
-        )
-        .toList();
+    bool visible(Recipe r) =>
+        _filter.matches(r) && !titles.contains(r.title.toLowerCase());
+    final batch = more?.valueOrNull;
+    final extras = batch?.recipes.where(visible).toList() ?? const <Recipe>[];
+    final hasNewMatches = batch?.added.any(visible) ?? false;
     void open(Recipe recipe) =>
         context.push(Routes.recipeDetails(recipe.id), extra: recipe);
 
@@ -335,7 +335,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
               ],
               if (more != null &&
                   !more.isLoading &&
-                  (more.hasError || extras.isEmpty))
+                  (more.hasError || !hasNewMatches))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
