@@ -6,7 +6,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from dialogues import FOODS, NAMES, conversation
 from survey import Food
 from salad import simple_salad
-from boundaries import boundary
+from response_checks import degenerate, risk_response
 
 UNITS = ('g', 'g', 'غ')
 LABELS = (('kcal', 'protein', 'carbs', 'fat'),
@@ -132,7 +132,7 @@ def answer(data, generate, survey=None):
     text = prompt.lower()
     lang = language(text, system)
     questions = [s.lower() for s in turns[::2]] + [text]
-    guarded = boundary(questions, lang)
+    guarded = risk_response(questions, lang)
     if guarded:
         return guarded
     previous = None
@@ -162,7 +162,7 @@ def answer(data, generate, survey=None):
     # Keep untrusted inventory out of the system instruction.
     messages[-1]['content'] = context.strip() + '\n' + prompt
     result = generate(messages).strip()
-    if not result or result.lower() == text or boundary([result], lang) or NUTRIENT.search(result.lower()):
+    if degenerate(result, prompt) or risk_response([result], lang) or NUTRIENT.search(result.lower()):
         raise ValueError('unverified reply')
     if any(w in result.lower() for w in excluded):
         raise ValueError('exclusion conflict')
