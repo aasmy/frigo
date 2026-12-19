@@ -494,6 +494,8 @@
   "smartScans": "Recibos con IA",
   "chatReplies": "Chat de Frigo",
   "anotherDinner": "Otra idea",
+  "suggestCategory": "Usar la categoría {category}",
+  "@suggestCategory": {"placeholders":{"category":{"type":"String"}}},
   "askDinner": "¿Qué puedo preparar para cenar?",
   "askSoon": "¿Qué debería usar pronto?",
   "askShopping": "¿Qué debería comprar?",

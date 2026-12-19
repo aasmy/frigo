@@ -9,6 +9,7 @@ import '../../core/models/receipt_item.dart';
 import '../../core/models/shopping_list_item.dart';
 import '../../core/repositories/inventory_repository.dart';
 import '../../core/repositories/barcode_repository.dart';
+import '../../core/services/ai/label_classifier.dart';
 import '../../core/services/barcode_reader.dart';
 import '../../core/services/expiration/cooked_rice.dart';
 import '../../core/services/images/image_resolver.dart';
@@ -390,6 +391,17 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final hint =
+        draft.name.isNotEmpty &&
+            _isFood &&
+            draft.chosenCategory == null &&
+            (draft.category == FoodCategory.other ||
+                (widget.line?.confidence ?? 1) < .6)
+        ? ref
+              .watch(categoryClassifierProvider)
+              .valueOrNull
+              ?.category(groceryLookupName(draft.name))
+        : null;
     final reader = inSheet ? null : ref.watch(barcodeReaderProvider);
     final purchase = widget.purchase;
     String? listAmount;
@@ -595,6 +607,20 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                             ),
                           ),
                         ),
+                        if (hint != null && hint != draft.category)
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              icon: const Icon(CupertinoIcons.tag, size: 17),
+                              onPressed: () =>
+                                  setState(() => draft.chosenCategory = hint),
+                              label: Text(
+                                context.strings.suggestCategory(
+                                  context.strings.foodCategory(hint),
+                                ),
+                              ),
+                            ),
+                          ),
                         const Divider(height: 1),
                         const SizedBox(height: 24),
                         Text(

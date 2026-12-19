@@ -966,6 +966,8 @@
   "smartScans": "AI receipt scans",
   "chatReplies": "Ask Frigo chat",
   "anotherDinner": "Another idea",
+  "suggestCategory": "Use {category} as category",
+  "@suggestCategory": {"placeholders":{"category":{"type":"String"}}},
   "askDinner": "What can I cook tonight?",
   "askSoon": "What’s expiring soon?",
   "askShopping": "What should I buy?",

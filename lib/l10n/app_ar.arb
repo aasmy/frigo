@@ -494,6 +494,8 @@
   "smartScans": "مسح الفواتير الذكي",
   "chatReplies": "محادثة فريجو",
   "anotherDinner": "اقتراح آخر",
+  "suggestCategory": "اختيار فئة {category}",
+  "@suggestCategory": {"placeholders":{"category":{"type":"String"}}},
   "askDinner": "ماذا أطبخ الليلة؟",
   "askSoon": "ما الذي يجب استخدامه قريبًا؟",
   "askShopping": "ماذا أشتري؟",
