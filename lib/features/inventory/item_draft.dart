@@ -34,6 +34,7 @@ class ItemDraft {
       FoodCategory.frozen => StorageLocation.freezer,
       FoodCategory.meat ||
       FoodCategory.dairy ||
+      FoodCategory.drinks ||
       FoodCategory.produce => StorageLocation.fridge,
       FoodCategory.bakery => StorageLocation.counter,
       _ => StorageLocation.pantry,

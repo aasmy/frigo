@@ -507,5 +507,7 @@
   "foodKale": "Col rizada",
   "cookedRiceNote": "Enfría el arroz cocido rápidamente, guárdalo en la nevera y consúmelo en las 24 horas siguientes a la cocción.",
   "addMissedItem": "Añadir un producto que falta",
-  "addToReceipt": "Añadir al recibo"
+  "addToReceipt": "Añadir al recibo",
+  "drinks": "Bebidas",
+  "plantDrinkNote": "Consulta la fecha y las indicaciones del envase. Refrigera después de abrir."
 }

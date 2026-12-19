@@ -104,6 +104,7 @@ extension InventoryLabels on AppLocalizations {
     FoodCategory.frozen => frozenFood,
     FoodCategory.bakery => bakery,
     FoodCategory.pantry => pantry,
+    FoodCategory.drinks => drinks,
     FoodCategory.other => other,
   };
 

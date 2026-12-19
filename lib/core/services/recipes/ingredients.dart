@@ -3,7 +3,66 @@ import '../expiration/cooked_rice.dart';
 
 // Each phrase refers to one ingredient. Keep the grocery's own name for
 // display, shopping and image lookups.
+const _plantDrinks = <String, List<String>>{
+  'oat milk': [
+    'oatmilk',
+    'oat drink',
+    'leche de avena',
+    'bebida de avena',
+    'حليب الشوفان',
+    'حليب شوفان',
+  ],
+  'soy milk': [
+    'soymilk',
+    'soya milk',
+    'soy drink',
+    'leche de soja',
+    'leche de soya',
+    'bebida de soja',
+    'حليب الصويا',
+    'حليب الصويا النباتي',
+  ],
+  'almond milk': [
+    'almondmilk',
+    'almond breeze milk',
+    'almond drink',
+    'leche de almendras',
+    'bebida de almendras',
+    'حليب اللوز',
+    'حليب لوز',
+  ],
+  'rice milk': [
+    'rice drink',
+    'leche de arroz',
+    'bebida de arroz',
+    'حليب الأرز',
+  ],
+  'cashew milk': [
+    'cashewmilk',
+    'cashew drink',
+    'leche de anacardos',
+    'حليب الكاجو',
+  ],
+};
+
+final _drinkLabels = {
+  for (final entry in _plantDrinks.entries)
+    for (final label in [entry.key, ...entry.value])
+      ' ${kitchenSearchKey(label)} ': entry.key,
+};
+
+/// Preserve the plant source even when a receipt adds a brand or carton size.
+String? plantDrink(String name) {
+  final words = ' ${kitchenSearchKey(name).replaceAll(_separator, ' ')} '
+      .replaceAll(' mlk ', ' milk ');
+  for (final label in _drinkLabels.entries) {
+    if (words.contains(label.key)) return label.value;
+  }
+  return null;
+}
+
 const _plainNames = <String, List<String>>{
+  ..._plantDrinks,
   'eggplant': [
     'eggplants',
     'aubergine',
@@ -253,6 +312,8 @@ const _supplies = <String, String>{
 /// Keep specific product names when they already have a catalog entry.
 String groceryLookupName(String name) {
   if (isCookedRice(name)) return 'cooked rice';
+  final drink = plantDrink(name);
+  if (drink != null) return drink;
   final folded = kitchenSearchKey(name);
   final key = _translatedProducts[folded] ?? _aliases[folded] ?? folded;
   if (key == 'pepper') return 'black pepper';

@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/enums.dart';
 import '../../models/receipt_item.dart';
+import '../recipes/ingredients.dart';
 import 'food_knowledge_base.dart';
 import 'text_normalizer.dart';
 
@@ -270,7 +271,9 @@ class ReceiptParser {
         .toList();
     if (tokens.isEmpty) return null;
 
-    final expanded = ReceiptTextTools.expand(tokens);
+    // Read the plant source before brand filtering can strip "almond".
+    final drink = plantDrink(work);
+    final expanded = drink?.split(' ') ?? ReceiptTextTools.expand(tokens);
     final nonFoodHint = ReceiptTextTools.looksNonFood(upper);
     final match = nonFoodHint ? null : FoodKnowledgeBase.recognise(expanded);
 

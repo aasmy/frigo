@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../models/enums.dart';
 import '../expiration/cooked_rice.dart';
+import '../recipes/ingredients.dart';
 import 'text_normalizer.dart';
 
 /// One recognised grocery item and how it behaves in a kitchen.
@@ -41,6 +42,10 @@ class FoodKnowledgeBase {
   // https://food.unl.edu/free-resource/food-storage/
   static const refrigeratedMilkDays = 7;
 
+  // Conservative date to check a chilled carton. Follow the label first.
+  // https://www.silk.com/faqs/
+  static const plantDrinkDays = 7;
+
   // Refrigerated produce estimates, in days.
   // https://publications.mgcafe.uky.edu/sites/publications.ca.uky.edu/files/fcs3595-recommended-food-storage-times.pdf
   static const eggplantDays = 3;
@@ -49,7 +54,16 @@ class FoodKnowledgeBase {
 
   static FoodMatch? recognise(List<String> expandedTokens) {
     if (expandedTokens.isEmpty) return null;
-    if (isCookedRice(expandedTokens.join(' '))) {
+    final label = expandedTokens.join(' ');
+    final drink = plantDrink(label);
+    if (drink != null) {
+      return FoodMatch(
+        FoodEntry(ReceiptTextTools.titleCase(drink), FoodCategory.drinks,
+            'L', StorageLocation.fridge, plantDrinkDays, [drink]),
+        0.95,
+      );
+    }
+    if (isCookedRice(label)) {
       return const FoodMatch(
         FoodEntry('Cooked Rice', FoodCategory.grains, 'cup',
             StorageLocation.fridge, 0, ['cooked rice']),
@@ -163,8 +177,6 @@ class FoodKnowledgeBase {
         refrigeratedMilkDays, ['milk']),
     FoodEntry('Whole Milk', FoodCategory.dairy, 'L', StorageLocation.fridge,
         refrigeratedMilkDays, ['whole milk', 'homo milk']),
-    FoodEntry('Almond Milk', FoodCategory.dairy, 'L', StorageLocation.fridge, 10,
-        ['almond milk', 'oat milk', 'soy milk']),
     FoodEntry('Large Eggs', FoodCategory.dairy, 'piece', StorageLocation.fridge,
         28, ['egg', 'eggs', 'large egg', 'dozen egg']),
     FoodEntry('Greek Yogurt', FoodCategory.dairy, 'g', StorageLocation.fridge, 14,
@@ -332,7 +344,7 @@ class FoodKnowledgeBase {
         ['sugar']),
 
     // ---- Drinks ----
-    FoodEntry('Orange Juice', FoodCategory.dairy, 'L', StorageLocation.fridge, 12,
+    FoodEntry('Orange Juice', FoodCategory.drinks, 'L', StorageLocation.fridge, 12,
         ['orange juice']),
     FoodEntry('Apple Juice', FoodCategory.pantry, 'L', StorageLocation.pantry, 120,
         ['apple juice']),
@@ -384,6 +396,7 @@ class FoodKnowledgeBase {
       FoodCategory.pantry => 300,
       FoodCategory.snacks => 90,
       FoodCategory.frozen => 150,
+      FoodCategory.drinks => plantDrinkDays,
       FoodCategory.other => 14,
     };
   }

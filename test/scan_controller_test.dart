@@ -56,6 +56,7 @@ void main() {
     bool connected = true,
     int used = 0,
     ReceiptPicker? picker,
+    String? result,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final store = LocalStore(await SharedPreferences.getInstance());
@@ -74,6 +75,9 @@ void main() {
       MockClient((request) async {
         hostedCalls++;
         if (unavailable) return http.Response('{}', 503);
+        if (result != null) {
+          return http.Response(jsonEncode({'text': result}), 200);
+        }
         return http.Response(
           r'{"text":"{\"items\":[{\"name\":\"Milk\"}]}"}',
           200,
@@ -103,6 +107,44 @@ void main() {
 
   int used() => container.read(entitlementProvider).aiScansUsed;
   ScanState state() => container.read(scanControllerProvider);
+
+  test(
+    'hosted names cannot drop plant sources or cooked rice storage',
+    () async {
+      await setup(
+        result: jsonEncode({
+          'items': [
+            {
+              'raw_name': 'OAT MLK',
+              'name': 'Almond Milk',
+              'category': 'Dairy',
+              'storage': 'Pantry',
+            },
+            {
+              'raw_name': 'COOKED RICE',
+              'name': 'Rice',
+              'category': 'Grains',
+              'storage': 'Pantry',
+            },
+          ],
+        }),
+      );
+      await scan.start(ScanSource.camera);
+      final review = state() as ScanReview;
+      expect(review.hosted, isTrue);
+      final items = review.draft.items;
+      expect(items.first.normalizedName.toLowerCase(), 'oat milk');
+      expect(items.first.category, FoodCategory.drinks);
+      expect(items.last.normalizedName, 'Cooked Rice');
+      expect(
+        items.every((row) => row.effectiveStorage == StorageLocation.fridge),
+        isTrue,
+      );
+      await scan.confirm();
+      expect(hostedCalls, 1);
+      expect(used(), 1);
+    },
+  );
 
   test('a cancelled picker does not spend an allowance', () async {
     await setup(picker: (_) async => null);

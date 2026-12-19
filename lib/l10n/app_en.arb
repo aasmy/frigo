@@ -1000,5 +1000,7 @@
   "foodKale": "Kale",
   "cookedRiceNote": "Cool cooked rice quickly, refrigerate it and use it within 24 hours of cooking.",
   "addMissedItem": "Add a missed item",
-  "addToReceipt": "Add to receipt"
+  "addToReceipt": "Add to receipt",
+  "drinks": "Drinks",
+  "plantDrinkNote": "Check the carton for storage instructions and the date. Refrigerate after opening."
 }

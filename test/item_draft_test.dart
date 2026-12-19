@@ -277,6 +277,53 @@ void main() {
     ]);
   });
 
+  test('plant drinks retain their source and never default to dairy', () async {
+    final service = MockAiService(latency: Duration.zero);
+    final today = DateTime(2026, 12, 19);
+    for (final name in [
+      'Oat milk',
+      'Oatmilk',
+      'SOY MILK',
+      'Almond milk',
+      'Rice milk',
+      'Bebida de avena',
+      'Leche de almendras',
+      'حليب اللوز',
+      'حليب الشوفان',
+      'حليب الصويا',
+    ]) {
+      final item = ItemDraft(null)..rename(name);
+      expect(item.category, FoodCategory.drinks, reason: name);
+      expect(item.storage, StorageLocation.fridge);
+      expect(item.unit, 'L');
+      final scan = await service.estimateShelfLife(
+        productName: name,
+        category: item.category,
+        purchaseDate: today,
+        storage: item.storage,
+      );
+      expect(scan.estimatedDays, 7);
+      expect(item.estimate(today), DateTime(2026, 12, 26));
+      item.chosenStorage = StorageLocation.pantry;
+      expect(item.estimate(today), today);
+    }
+    final read = await service.parseReceipt(
+      ocrText:
+          'GROCERY\nOAT MLK 2.50\nSOY MILK 3.00\nALMOND MILK 4.99\nTOTAL 10.49',
+    );
+    expect(read.receipt.items.map((i) => i.normalizedName), [
+      'Oat Milk',
+      'Soy Milk',
+      'Almond Milk',
+    ]);
+    expect(
+      read.receipt.items.every((i) => i.category == FoodCategory.drinks),
+      isTrue,
+    );
+    expect((ItemDraft(null)..rename('Milk')).category, FoodCategory.dairy);
+    expect((ItemDraft(null)..rename('Oats')).category, FoodCategory.grains);
+  });
+
   test('a new refrigerated milk entry has the same date as a scan', () async {
     final service = MockAiService(latency: Duration.zero);
     final date = DateTime(2026, 12, 27, 18);

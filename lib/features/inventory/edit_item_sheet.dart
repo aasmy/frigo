@@ -11,6 +11,7 @@ import '../../core/repositories/barcode_repository.dart';
 import '../../core/services/barcode_reader.dart';
 import '../../core/services/expiration/cooked_rice.dart';
 import '../../core/services/images/image_resolver.dart';
+import '../../core/services/recipes/ingredients.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../l10n/strings.dart';
@@ -554,6 +555,12 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                                     : context.strings.freshUntil(
                                         context.strings.dateLabel(date),
                                       ),
+                                style: text.bodyMedium,
+                              ),
+                            if (_packageDate == null &&
+                                plantDrink(draft.name) != null)
+                              Text(
+                                context.strings.plantDrinkNote,
                                 style: text.bodyMedium,
                               ),
                             Wrap(

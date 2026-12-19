@@ -135,9 +135,11 @@ class _Fallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final side = size * .68;
+    // Both categories use the carton illustration.
+    final art = category == FoodCategory.drinks ? FoodCategory.dairy : category;
     return Center(
       child: Image.asset(
-        'assets/categories/${category.name}.webp',
+        'assets/categories/${art.name}.webp',
         width: side,
         height: side,
         cacheWidth: (side * MediaQuery.devicePixelRatioOf(context))

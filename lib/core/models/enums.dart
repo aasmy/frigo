@@ -74,6 +74,7 @@ enum FoodCategory {
   frozen,
   bakery,
   pantry,
+  drinks,
   other;
 
   String get label => switch (this) {
@@ -85,6 +86,7 @@ enum FoodCategory {
         FoodCategory.frozen => 'Frozen',
         FoodCategory.bakery => 'Bakery',
         FoodCategory.pantry => 'Pantry',
+        FoodCategory.drinks => 'Drinks',
         FoodCategory.other => 'Other',
       };
 
@@ -97,6 +99,7 @@ enum FoodCategory {
         FoodCategory.frozen => Icons.ac_unit_outlined,
         FoodCategory.bakery => Icons.bakery_dining_outlined,
         FoodCategory.pantry => Icons.inventory_2_outlined,
+        FoodCategory.drinks => Icons.local_drink_outlined,
         FoodCategory.other => Icons.shopping_basket_outlined,
       };
 
@@ -107,6 +110,7 @@ enum FoodCategory {
       if (c.name == v || c.label.toLowerCase() == v) return c;
     }
     return switch (v) {
+      'beverage' || 'beverages' || 'drink' => FoodCategory.drinks,
       'fruit' || 'vegetable' || 'vegetables' || 'fruits' => FoodCategory.produce,
       'poultry' || 'seafood' || 'fish' => FoodCategory.meat,
       'grain' || 'pasta' || 'rice' || 'bread' => FoodCategory.grains,

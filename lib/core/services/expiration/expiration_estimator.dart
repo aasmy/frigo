@@ -37,6 +37,16 @@ class ExpirationEstimator {
       );
     }
 
+    if (plantDrink(name) != null) {
+      return ShelfLifeEstimate(
+        estimatedDays: storage == StorageLocation.fridge
+            ? FoodKnowledgeBase.plantDrinkDays
+            : 0,
+        confidence: EstimateConfidence.low,
+        notes: 'Follow the carton date and refrigerate after opening.',
+      );
+    }
+
     final n = groceryLookupName(name);
     if (category == FoodCategory.produce) {
       final entry =
@@ -70,6 +80,7 @@ class ExpirationEstimator {
       FoodCategory.pantry => 240,
       FoodCategory.snacks => 90,
       FoodCategory.frozen => 120,
+      FoodCategory.drinks => FoodKnowledgeBase.plantDrinkDays,
       FoodCategory.other => 14,
     };
 
