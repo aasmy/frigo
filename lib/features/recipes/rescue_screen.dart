@@ -12,6 +12,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../shared/widgets/food_image.dart';
 import '../../shared/widgets/frigo_illustration.dart';
+import '../../l10n/strings.dart';
 import '../../shared/widgets/recipe_card.dart';
 
 class RescueScreen extends ConsumerWidget {
@@ -37,7 +38,10 @@ class RescueScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: color,
-        title: const Text('RESCUE PLAN', style: AppTypography.caption),
+        title: Text(
+          context.strings.rescuePlan.toUpperCase(),
+          style: AppTypography.caption,
+        ),
       ),
       body: SafeArea(
         top: false,
@@ -45,11 +49,15 @@ class RescueScreen extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             if (soon.isNotEmpty)
-              _Group(items: soon, title: 'Use first', color: color),
+              _Group(
+                items: soon,
+                title: context.strings.useFirst,
+                color: color,
+              ),
             if (past.isNotEmpty)
               _Group(
                 items: past,
-                title: 'Past estimate',
+                title: context.strings.pastEstimate,
                 color: AppColors.expiredSoft,
               ),
             Padding(
@@ -60,35 +68,38 @@ class RescueScreen extends ConsumerWidget {
                   if (urgent.isEmpty) ...[
                     const FrigoIllustration(FrigoArt.emptyRecipes),
                     const SizedBox(height: 22),
-                    Text('Nothing to rush', style: AppTypography.display(34)),
-                    const SizedBox(height: 10),
                     Text(
-                      'Food with two days or less left in its freshness estimate will appear here.',
-                      style: text.bodyLarge,
+                      context.strings.noRush,
+                      style: AppTypography.display(34),
                     ),
+                    const SizedBox(height: 10),
+                    Text(context.strings.rescueHint, style: text.bodyLarge),
                     const SizedBox(height: 22),
                     FilledButton(
                       onPressed: () => context.go(Routes.kitchen),
-                      child: const Text('See my kitchen'),
+                      child: Text(context.strings.seeKitchen),
                     ),
                   ],
                   if (soon.isNotEmpty) ...[
-                    Text('Cook these next', style: AppTypography.display(29)),
+                    Text(
+                      context.strings.cookNext,
+                      style: AppTypography.display(29),
+                    ),
                     const SizedBox(height: 16),
                     results.when(
                       loading: () => Text(
-                        'Looking for recipes that use these ingredients…',
+                        context.strings.matchingSoon,
                         style: text.bodyMedium,
                       ),
                       error: (_, _) => TextButton.icon(
                         onPressed: () => ref.invalidate(rescueRecipesProvider),
                         icon: const Icon(CupertinoIcons.refresh),
-                        label: const Text('Couldn’t load meals. Retry'),
+                        label: Text(context.strings.mealRetry),
                       ),
                       data: (recipes) {
                         if (recipes.isEmpty) {
                           return Text(
-                            'No meal matches these ingredients and your preferences yet. Tap an item above to update where it’s stored.',
+                            context.strings.noRescue,
                             style: text.bodyLarge,
                           );
                         }
@@ -114,7 +125,15 @@ class RescueScreen extends ConsumerWidget {
                                 ),
                               if (i == 0) const SizedBox(height: 10),
                               Text(
-                                'Uses ${rescueMatches(r, soon).map((i) => i.displayName.toLowerCase()).join(' and ')}',
+                                context.strings.usesFoods(
+                                  rescueMatches(r, soon)
+                                      .map(
+                                        (i) => context.strings.productName(
+                                          i.displayName,
+                                        ),
+                                      )
+                                      .join(context.strings.foodSeparator),
+                                ),
                                 style: text.labelMedium?.copyWith(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold,
@@ -164,10 +183,7 @@ class _Group extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             if (past)
-              Text(
-                'Check these separately. Recipes won’t count them as on hand.',
-                style: text.bodyMedium,
-              ),
+              Text(context.strings.checkSeparately, style: text.bodyMedium),
             for (final item in items)
               InkWell(
                 onTap: () => context.push(Routes.itemDetails(item.id)),
@@ -188,14 +204,17 @@ class _Group extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(item.displayName, style: text.titleSmall),
                             Text(
-                              '${item.quantityLabel}  ·  ${item.storageLocation.label}',
+                              context.strings.productName(item.displayName),
+                              style: text.titleSmall,
+                            ),
+                            Text(
+                              '${context.strings.quantityLabel(item.quantity, item.unit)}  ·  ${context.strings.storage(item.storageLocation)}',
                               style: text.labelMedium,
                             ),
                             if (!past)
                               Text(
-                                item.daysLeftLabel,
+                                context.strings.remaining(item),
                                 style: text.labelMedium?.copyWith(
                                   color: item.status.color,
                                   fontWeight: FontWeight.bold,
@@ -205,7 +224,7 @@ class _Group extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Icon(CupertinoIcons.chevron_right, size: 15),
+                      const Icon(Icons.arrow_forward_ios_rounded, size: 15),
                     ],
                   ),
                 ),

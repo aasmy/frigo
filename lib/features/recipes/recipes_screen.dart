@@ -16,17 +16,22 @@ import '../../core/theme/app_typography.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/frigo_illustration.dart';
 import '../../shared/widgets/primary_button.dart';
+import '../../l10n/strings.dart';
 import '../../shared/widgets/recipe_card.dart';
 import '../../shared/widgets/skeleton.dart';
 
 enum _RecipeFilter {
-  all('All'),
-  quick('≤ 30 min'),
-  vegetarian('Vegetarian'),
-  highProtein('High protein');
+  all,
+  quick,
+  vegetarian,
+  highProtein;
 
-  const _RecipeFilter(this.label);
-  final String label;
+  String label(AppLocalizations strings) => switch (this) {
+    all => strings.all,
+    quick => strings.quick,
+    vegetarian => strings.vegetarian,
+    highProtein => strings.highProtein,
+  };
 
   bool matches(Recipe r) => switch (this) {
     _RecipeFilter.all => true,
@@ -65,11 +70,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           children: [
             const SizedBox(height: AppSpacing.sm),
-            Text('Diet', style: AppTypography.display(32)),
+            Text(context.strings.diet, style: AppTypography.display(32)),
             const SizedBox(height: AppSpacing.sm),
             for (final d in DietPreference.values)
               ListTile(
-                title: Text(d.label),
+                title: Text(context.strings.dietLabel(d)),
                 trailing: d == current
                     ? const Icon(Icons.check, color: AppColors.primary)
                     : null,
@@ -122,25 +127,35 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 36),
           children: [
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
               children: [
-                Expanded(
-                  child: Text('Recipes', style: AppTypography.display(35)),
-                ),
-                TextButton.icon(
-                  onPressed: _pickDiet,
-                  icon: const Icon(
-                    CupertinoIcons.slider_horizontal_3,
-                    size: 17,
-                  ),
-                  label: Text(
-                    diet == DietPreference.none ? 'Diet' : diet.label,
-                  ),
-                ),
-                IconButton(
-                  onPressed: _refresh,
-                  tooltip: 'Refresh recipes',
-                  icon: const Icon(CupertinoIcons.refresh, size: 22),
+                Text(context.strings.recipes, style: AppTypography.display(35)),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: TextButton.icon(
+                        onPressed: _pickDiet,
+                        icon: const Icon(
+                          CupertinoIcons.slider_horizontal_3,
+                          size: 17,
+                        ),
+                        label: Text(
+                          diet == DietPreference.none
+                              ? context.strings.diet
+                              : context.strings.dietLabel(diet),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _refresh,
+                      tooltip: context.strings.refreshRecipes,
+                      icon: const Icon(CupertinoIcons.refresh, size: 22),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -151,7 +166,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                   children: [
                     for (final filter in _RecipeFilter.values)
                       Padding(
-                        padding: const EdgeInsets.only(right: 22),
+                        padding: const EdgeInsetsDirectional.only(end: 22),
                         child: Semantics(
                           button: true,
                           selected: _filter == filter,
@@ -170,7 +185,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                                 ),
                               ),
                               child: Text(
-                                filter.label,
+                                filter.label(context.strings),
                                 style: text.titleSmall?.copyWith(
                                   color: _filter == filter
                                       ? AppColors.clay
@@ -215,27 +230,45 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                         ),
                         const SizedBox(width: 14),
                         Expanded(
-                          child: Text(
-                            soon == 1
-                                ? 'item to use soon'
-                                : 'items to use soon',
-                            style: text.titleSmall?.copyWith(
-                              color: AppColors.useSoon,
-                            ),
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth:
+                                      MediaQuery.sizeOf(context).width * .4,
+                                ),
+                                child: Text(
+                                  context.strings.soonCaption(soon),
+                                  style: text.titleSmall?.copyWith(
+                                    color: AppColors.useSoon,
+                                  ),
+                                ),
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      context.strings.rescue,
+                                      style: text.labelLarge?.copyWith(
+                                        color: AppColors.useSoon,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    color: AppColors.useSoon,
+                                    size: 18,
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Rescue',
-                          style: text.labelLarge?.copyWith(
-                            color: AppColors.useSoon,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          CupertinoIcons.arrow_up_right,
-                          color: AppColors.useSoon,
-                          size: 18,
                         ),
                       ],
                     ),
@@ -245,48 +278,44 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
             ],
             if (all.isEmpty && results.isLoading) ...[
               const SizedBox(height: 28),
-              Text('Checking your kitchen…', style: text.titleMedium),
+              Text(context.strings.checkingKitchen, style: text.titleMedium),
               const SizedBox(height: 18),
               const RecipeCardSkeleton(),
             ] else if (all.isEmpty && results.hasError)
               _NoRecipes(
                 art: FrigoArt.offline,
-                title: 'Recipes are offline',
-                message:
-                    'Your kitchen is saved. Check your connection to look for more recipes.',
-                label: 'Try again',
+                title: context.strings.offlineRecipes,
+                message: context.strings.recipeConnection,
+                label: context.strings.tryAgain,
                 onTap: _refresh,
               )
             else if (inv.isEmpty)
               _NoRecipes(
                 art: FrigoArt.emptyRecipes,
-                title: 'What’s in your kitchen?',
-                message:
-                    'Scan your groceries to find a meal you can make with them.',
-                label: 'Scan a receipt',
+                title: context.strings.whatInKitchen,
+                message: context.strings.scanForRecipes,
+                label: context.strings.scanAReceipt,
                 onTap: () => context.push(Routes.scan),
               )
             else if (all.isEmpty)
               _NoRecipes(
                 art: FrigoArt.emptyRecipes,
-                title: 'No matching meals',
-                message:
-                    'Try adjusting your diet or cooking time, or add another ingredient.',
-                label: 'View preferences',
+                title: context.strings.noMatchingMeals,
+                message: context.strings.adjustMeals,
+                label: context.strings.viewPreferences,
                 onTap: () => context.push(Routes.preferences),
               )
             else if (recipes.isEmpty && extras.isEmpty)
               _NoRecipes(
                 art: FrigoArt.emptyRecipes,
-                title: 'No matches here',
-                message:
-                    'Show all your meal ideas to see what else you can cook.',
-                label: 'Show all recipes',
+                title: context.strings.noMatchesHere,
+                message: context.strings.moreMealIdeas,
+                label: context.strings.allRecipes,
                 onTap: () => setState(() => _filter = _RecipeFilter.all),
               ),
             if (recipes.length > 1) ...[
               const SizedBox(height: 26),
-              Text('More ideas', style: AppTypography.display(25)),
+              Text(context.strings.moreIdeas, style: AppTypography.display(25)),
               const SizedBox(height: 4),
               for (final recipe in recipes.skip(1))
                 RecipeCard(recipe: recipe, onTap: () => open(recipe)),
@@ -294,7 +323,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
             if (inv.isNotEmpty && all.isNotEmpty) ...[
               const SizedBox(height: 20),
               if (extras.isNotEmpty) ...[
-                Text('Discover more', style: AppTypography.display(26)),
+                Text(
+                  context.strings.discover,
+                  style: AppTypography.display(26),
+                ),
                 const SizedBox(height: 6),
                 for (final recipe in extras)
                   RecipeCard(recipe: recipe, onTap: () => open(recipe)),
@@ -303,8 +335,8 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
                     more.hasError
-                        ? 'Couldn’t reach the recipe library.'
-                        : 'No more matches in this batch.',
+                        ? context.strings.libraryUnavailable
+                        : context.strings.noMoreMatches,
                     style: text.bodyMedium,
                   ),
                 ),
@@ -320,10 +352,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                       },
                 child: Text(
                   more?.isLoading == true
-                      ? 'Looking for recipes…'
+                      ? context.strings.lookingRecipes
                       : _discover
-                      ? 'Try another batch'
-                      : 'Discover more recipes',
+                      ? context.strings.moreResults
+                      : context.strings.discoverRecipes,
                 ),
               ),
             ],

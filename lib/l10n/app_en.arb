@@ -486,5 +486,53 @@
         "type": "String"
       }
     }
-  }
+  },
+  "all": "All",
+  "quick": "≤ 30 min",
+  "highProtein": "High protein",
+  "refreshRecipes": "Refresh recipes",
+  "soonCaption": "{count, plural, =1{item to use soon} other{items to use soon}}",
+  "@soonCaption": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rescue": "Rescue",
+  "checkingKitchen": "Checking your kitchen…",
+  "offlineRecipes": "Recipes are offline",
+  "recipeConnection": "Your kitchen is saved. Check your connection to look for more recipes.",
+  "whatInKitchen": "What’s in your kitchen?",
+  "scanForRecipes": "Scan your groceries to find a meal you can make with them.",
+  "noMatchingMeals": "No matching meals",
+  "adjustMeals": "Try adjusting your diet or cooking time, or add another ingredient.",
+  "viewPreferences": "View preferences",
+  "noMatchesHere": "No matches here",
+  "moreMealIdeas": "Show all your meal ideas to see what else you can cook.",
+  "allRecipes": "Show all recipes",
+  "moreIdeas": "More ideas",
+  "discover": "Discover more",
+  "libraryUnavailable": "Couldn’t reach the recipe library.",
+  "noMoreMatches": "No more matches in this batch.",
+  "lookingRecipes": "Looking for recipes…",
+  "moreResults": "Try another batch",
+  "discoverRecipes": "Discover more recipes",
+  "useFirst": "Use first",
+  "noRush": "Nothing to rush",
+  "rescueHint": "Food with two days or less left in its freshness estimate will appear here.",
+  "cookNext": "Cook these next",
+  "matchingSoon": "Looking for recipes that use these ingredients…",
+  "mealRetry": "Couldn’t load meals. Retry",
+  "noRescue": "No meal matches these ingredients and your preferences yet. Tap an item above to update where it’s stored.",
+  "usesFoods": "Uses {name}",
+  "@usesFoods": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "foodSeparator": " and ",
+  "checkSeparately": "Check these separately. Recipes won’t count them as on hand."
 }
