@@ -1,5 +1,6 @@
 import '../../models/enums.dart';
 import '../../models/shelf_life_estimate.dart';
+import '../recipes/ingredients.dart';
 
 /// Pure, synchronous shelf-life fallback.
 ///
@@ -21,7 +22,7 @@ class ExpirationEstimator {
       );
     }
 
-    final n = name.toLowerCase();
+    final n = groceryLookupName(name);
     int days = switch (category) {
       FoodCategory.meat => 2,
       FoodCategory.dairy => 9,
@@ -39,7 +40,9 @@ class ExpirationEstimator {
     if (n.contains('yogurt')) days = 12;
     if (n.contains('banana')) days = storage == StorageLocation.counter ? 5 : 7;
     if (n.contains('avocado')) days = storage == StorageLocation.fridge ? 5 : 3;
-    if (n.contains('spinach') || n.contains('greens') || n.contains('lettuce')) {
+    if (n.contains('spinach') ||
+        n.contains('greens') ||
+        n.contains('lettuce')) {
       days = 4;
     }
     if (n.contains('bread')) days = 5;
@@ -54,7 +57,9 @@ class ExpirationEstimator {
   static DateTime expirationDate({
     required DateTime purchaseDate,
     required int estimatedDays,
-  }) =>
-      DateTime(purchaseDate.year, purchaseDate.month, purchaseDate.day)
-          .add(Duration(days: estimatedDays));
+  }) => DateTime(
+    purchaseDate.year,
+    purchaseDate.month,
+    purchaseDate.day,
+  ).add(Duration(days: estimatedDays));
 }

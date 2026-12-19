@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pantry_ai/l10n/strings.dart';
 import 'package:pantry_ai/core/models/enums.dart';
 import 'package:pantry_ai/core/models/inventory_item.dart';
+import 'package:pantry_ai/core/services/ai/mock_ai_service.dart';
 import 'package:pantry_ai/core/services/notifications/notification_service.dart';
 import 'package:pantry_ai/core/utils/formatting.dart';
 import 'package:pantry_ai/features/inventory/item_draft.dart';
@@ -81,6 +82,57 @@ void main() {
       expect(draft.unit, 'piece');
     },
   );
+  test('translated groceries retain the typed name and the same defaults', () {
+    final start = DateTime(2026, 1, 1);
+    for (final names in [
+      ['Milk', 'Leche', 'حَلِيب'],
+      ['Chicken Breast', 'Pechuga de pollo', 'صدر دجاج'],
+      ['Rice', 'Arroz', 'رز'],
+      ['Spinach', 'Espinacas', 'سبانخ'],
+      ['Salmon', 'Salmón', 'سلمون'],
+      ['Bread', 'Pan', 'خبز'],
+      ['Eggs', 'Huevos', 'بيض'],
+      ['Avocado', 'Aguacate', 'أفوكادو'],
+      ['Greek Yogurt', 'Yogur griego', 'زبادي يوناني'],
+      ['Cheese', 'Queso', 'جبن'],
+      ['Black Pepper', 'Pimienta', 'فلفل أسود'],
+    ]) {
+      final original = ItemDraft(null)..rename(names.first);
+      expect(original.category, isNot(FoodCategory.other), reason: names.first);
+      for (final name in names.skip(1)) {
+        final draft = ItemDraft(null)..rename(name);
+        expect(draft.name, name);
+        expect(draft.category, original.category, reason: name);
+        expect(draft.unit, original.unit, reason: name);
+        expect(draft.storage, original.storage, reason: name);
+        expect(draft.estimate(start), original.estimate(start), reason: name);
+      }
+    }
+  });
+
+  test('local receipt estimates use the same lookup after a rename', () async {
+    final service = MockAiService(latency: Duration.zero);
+    for (final label in ['Greek Yogurt', 'Yogur griego', 'زبادي يوناني']) {
+      final estimate = await service.estimateShelfLife(
+        productName: label,
+        category: FoodCategory.dairy,
+        purchaseDate: DateTime(2026),
+        storage: StorageLocation.fridge,
+      );
+      expect(estimate.estimatedDays, 14, reason: label);
+    }
+    for (final name in ['Milk', 'حليب', 'Leche entera']) {
+      final estimate = await service.estimateShelfLife(
+        productName: name,
+        category: FoodCategory.dairy,
+        purchaseDate: DateTime(2026),
+        storage: StorageLocation.fridge,
+        opened: true,
+      );
+      expect(estimate.estimatedDays, 5, reason: name);
+    }
+  });
+
   test('manual choices survive later name changes', () {
     final draft = ItemDraft(null)
       ..chosenUnit = 'jar'

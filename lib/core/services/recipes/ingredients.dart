@@ -212,8 +212,21 @@ String recipeFoodKey(String name) {
   return base.isEmpty ? direct : ingredientKey(base);
 }
 
+const _translatedProducts = <String, String>{
+  'leche entera': 'milk',
+  'leche semidesnatada': 'milk',
+  'حليب كامل الدسم': 'milk',
+  'حليب قليل الدسم': 'milk',
+  'tomate roma': 'tomatoes',
+  'tomates roma': 'tomatoes',
+  'طماطم روما': 'tomatoes',
+  'filete de salmon': 'salmon',
+  'فيليه سلمون': 'salmon',
+};
+
 // One-way matches. Plain bread cannot stand in for a whole wheat loaf.
 const _supplies = <String, String>{
+  ..._translatedProducts,
   'chicken breast': 'chicken',
   'chicken thighs': 'chicken',
   'greek yogurt': 'yogurt',
@@ -221,22 +234,23 @@ const _supplies = <String, String>{
   '2% milk': 'milk',
   'skim milk': 'milk',
   'skimmed milk': 'milk',
-  'leche entera': 'milk',
-  'leche semidesnatada': 'milk',
-  'حليب كامل الدسم': 'milk',
-  'حليب قليل الدسم': 'milk',
   'roma tomato': 'tomatoes',
   'roma tomatoes': 'tomatoes',
-  'tomate roma': 'tomatoes',
-  'tomates roma': 'tomatoes',
-  'طماطم روما': 'tomatoes',
   'salmon fillet': 'salmon',
   'salmon fillets': 'salmon',
-  'filete de salmon': 'salmon',
-  'فيليه سلمون': 'salmon',
   'wheat bread': 'bread',
   'white bread': 'bread',
 };
+
+/// English lookup for local storage and freshness suggestions only.
+/// Keep specific product names when they already have a catalog entry.
+String groceryLookupName(String name) {
+  final folded = kitchenSearchKey(name);
+  final key = _translatedProducts[folded] ?? _aliases[folded] ?? folded;
+  if (key == 'pepper') return 'black pepper';
+  if (key == 'cheese' && folded.contains('cheddar')) return 'cheddar cheese';
+  return key;
+}
 
 Iterable<String> suppliedIngredients(String grocery) sync* {
   final key = recipeFoodKey(grocery);

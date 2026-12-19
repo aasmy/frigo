@@ -123,9 +123,8 @@ class MockAiService implements AiService {
     }
 
     // Prefer a knowledge-base match for the specific item.
-    final expanded = ReceiptTextTools.expand(
-      ReceiptTextTools.tokenize(productName),
-    );
+    final lookup = groceryLookupName(productName);
+    final expanded = ReceiptTextTools.expand(ReceiptTextTools.tokenize(lookup));
     final match = FoodKnowledgeBase.recognise(expanded);
 
     int days;
@@ -134,8 +133,7 @@ class MockAiService implements AiService {
 
     if (match != null) {
       days = match.entry.shelfLifeDays;
-      final n = productName.toLowerCase();
-      if (n.contains('milk') && opened) days = min(days, 5);
+      if (lookup.contains('milk') && opened) days = min(days, 5);
       if (match.entry.category == FoodCategory.meat) {
         notes = 'Fresh raw protein — best cooked within a day or two.';
       } else if (match.entry.category == FoodCategory.produce && days <= 6) {

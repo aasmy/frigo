@@ -3,6 +3,7 @@ import '../../core/models/inventory_item.dart';
 import '../../core/services/ai/food_knowledge_base.dart';
 import '../../core/services/ai/text_normalizer.dart';
 import '../../core/services/expiration/expiration_estimator.dart';
+import '../../core/services/recipes/ingredients.dart';
 
 /// Suggestions follow the current name. An explicit choice always wins.
 class ItemDraft {
@@ -41,10 +42,12 @@ class ItemDraft {
 
   void rename(String input) {
     name = input.trim();
-    _suggestion = name.length < 3 || sameFood
+    final key = groceryLookupName(name);
+    final lookup = key == 'cheese' ? 'cheddar cheese' : key;
+    _suggestion = lookup.length < 3 || sameFood
         ? null
         : FoodKnowledgeBase.recognise(
-            ReceiptTextTools.expand(ReceiptTextTools.tokenize(name)),
+            ReceiptTextTools.expand(ReceiptTextTools.tokenize(lookup)),
           )?.entry;
   }
 
