@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/recipe.dart';
 import '../../core/theme/app_colors.dart';
-
 import '../../l10n/strings.dart';
 
 class IngredientStatusRow extends StatelessWidget {
@@ -22,6 +21,17 @@ class IngredientStatusRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final measure = ingredient.quantityLabel?.trim() ?? '';
     final available = ingredient.available;
+    final soon = ingredient.useSoon && available;
+    final compact =
+        MediaQuery.sizeOf(context).width <
+        MediaQuery.textScalerOf(context).scale(17) * 20;
+    final urgency = Text(
+      context.strings.useSoon,
+      style: text.labelMedium?.copyWith(
+        color: AppColors.useSoon,
+        fontWeight: FontWeight.bold,
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -37,33 +47,36 @@ class IngredientStatusRow extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(
-                context.strings.productName(name),
-                style: text.bodyLarge,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.strings.productName(name),
+                    style: text.bodyLarge,
+                  ),
+                  if (measure.isNotEmpty || (compact && soon)) ...[
+                    const SizedBox(height: 2),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 2,
+                      children: [
+                        if (measure.isNotEmpty)
+                          Text(
+                            context.strings.productName(measure),
+                            style: text.labelMedium,
+                          ),
+                        if (compact && soon) urgency,
+                      ],
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
-          if (measure.isNotEmpty)
-            Flexible(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(start: 10),
-                child: Text(
-                  measure,
-                  textAlign: TextAlign.end,
-                  style: text.labelMedium,
-                ),
-              ),
-            ),
-          if (ingredient.useSoon && available)
+          if (soon && !compact)
             Padding(
               padding: const EdgeInsetsDirectional.only(start: 12),
-              child: Text(
-                context.strings.useSoon,
-                style: text.labelMedium?.copyWith(
-                  color: AppColors.useSoon,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              child: urgency,
             ),
           if (!available)
             IconButton(
