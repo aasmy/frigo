@@ -17,6 +17,7 @@ import '../../shared/motion/motion.dart';
 import '../../shared/widgets/food_image.dart';
 import '../../shared/widgets/route_back_button.dart';
 import 'edit_item_sheet.dart';
+import 'item_heading.dart';
 import 'remaining_amount_button.dart';
 
 class InventoryItemDetailsScreen extends ConsumerWidget {
@@ -94,50 +95,35 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                strings.freshness(status).toUpperCase(),
-                                style: AppTypography.caption.copyWith(
-                                  color: status.color,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                switch (status) {
-                                  FreshnessStatus.frozen => strings.inFreezer,
-                                  FreshnessStatus.unknown => strings.noDate,
-                                  FreshnessStatus.expired => strings.checkFirst,
-                                  _ when (item.daysUntilExpiration ?? 0) > 60 =>
-                                    strings.overTwoMonths,
-                                  _ => strings.remaining(item),
-                                },
-                                style: AppTypography.display(
-                                  36,
-                                  color: status.color,
-                                ),
-                              ),
-                            ],
-                          ),
+                    ItemHeading(
+                      caption: Text(
+                        strings.freshness(status).toUpperCase(),
+                        style: AppTypography.caption.copyWith(
+                          color: status.color,
                         ),
-                        const SizedBox(width: 8),
-                        FoodImage(
-                          name: item.displayName,
-                          category: item.category,
-                          imageUrl: item.imageUrl,
-                          photoPath: item.photoPath,
-                          framed: false,
-                          size: (MediaQuery.sizeOf(context).width * .4).clamp(
-                            100,
-                            190,
-                          ),
-                          radius: 38,
-                        ),
-                      ],
+                      ),
+                      title: switch (status) {
+                        FreshnessStatus.frozen => strings.inFreezer,
+                        FreshnessStatus.unknown => strings.noDate,
+                        FreshnessStatus.expired => strings.checkFirst,
+                        _ when (item.daysUntilExpiration ?? 0) > 60 =>
+                          strings.overTwoMonths,
+                        _ => strings.remaining(item),
+                      },
+                      style: AppTypography.display(36, color: status.color),
+                      imageSize: (MediaQuery.sizeOf(context).width * .4).clamp(
+                        100,
+                        190,
+                      ),
+                      image: (size) => FoodImage(
+                        name: item.displayName,
+                        category: item.category,
+                        imageUrl: item.imageUrl,
+                        photoPath: item.photoPath,
+                        framed: false,
+                        size: size,
+                        radius: 38,
+                      ),
                     ),
                     const SizedBox(height: 14),
                     Text(
