@@ -1,9 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../../core/models/inventory_item.dart';
+import '../../core/theme/app_typography.dart';
 import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import 'item_draft.dart';
+
+extension PortionSteps on InventoryItem {
+  bool get _wholePieces =>
+      unit == 'piece' &&
+      quantity >= 2 &&
+      quantity <= 100 &&
+      quantity == quantity.roundToDouble();
+
+  int get portionDivisions => _wholePieces ? quantity.round() : 20;
+
+  double get halfPortion =>
+      _wholePieces ? (quantity / 2).ceilToDouble() : quantity / 2;
+}
 
 class RemainingAmountButton extends StatelessWidget {
   const RemainingAmountButton({
@@ -11,13 +25,13 @@ class RemainingAmountButton extends StatelessWidget {
     required this.item,
     required this.value,
     required this.onChanged,
-    this.style,
+    this.prominent = false,
   });
 
   final InventoryItem item;
   final double value;
   final ValueChanged<double> onChanged;
-  final TextStyle? style;
+  final bool prominent;
 
   Future<void> _edit(BuildContext context) async {
     final strings = context.strings;
@@ -76,7 +90,9 @@ class RemainingAmountButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
-    final amount = strings.quantityLabel(value, item.unit);
+    final amount = strings
+        .quantityLabel(value, item.unit)
+        .replaceFirst(' ', '\u00a0');
     return TextButton.icon(
       style: TextButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -84,13 +100,13 @@ class RemainingAmountButton extends StatelessWidget {
       onPressed: () => _edit(context),
       icon: const Icon(Icons.edit_outlined, size: 17),
       label: Text(
-        style != null
+        prominent
             ? amount
             : value == 0
             ? strings.finishedFood
             : strings.quantityLeft(amount),
         textAlign: TextAlign.end,
-        style: style,
+        style: prominent ? AppTypography.display(36) : null,
       ),
     );
   }

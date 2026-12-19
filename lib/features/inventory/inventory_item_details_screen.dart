@@ -16,6 +16,7 @@ import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/food_image.dart';
 import 'edit_item_sheet.dart';
+import 'remaining_amount_button.dart';
 
 class InventoryItemDetailsScreen extends ConsumerWidget {
   const InventoryItemDetailsScreen({super.key, required this.itemId});
@@ -298,14 +299,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
     VoidCallback remove,
   ) async {
     final strings = context.strings;
-    final wholePieces =
-        item.unit == 'piece' &&
-        item.quantity >= 2 &&
-        item.quantity <= 100 &&
-        item.quantity == item.quantity.roundToDouble();
-    double value = wholePieces
-        ? (item.quantity / 2).ceilToDouble()
-        : item.quantity / 2;
+    double value = item.halfPortion;
     final result = await showModalBottomSheet<double>(
       context: context,
       sheetAnimationStyle: reduceMotion(context)
@@ -325,14 +319,19 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    strings.quantityLabel(value, item.unit),
-                    style: AppTypography.display(36),
+                  RemainingAmountButton(
+                    item: item,
+                    value: value,
+                    prominent: true,
+                    onChanged: (v) => setState(() => value = v),
                   ),
                   Slider(
                     value: value.clamp(0, item.quantity),
                     max: item.quantity,
-                    divisions: wholePieces ? item.quantity.round() : 20,
+                    divisions: item.portionDivisions,
+                    semanticFormatterCallback: (v) => strings.quantityLeft(
+                      strings.quantityLabel(v, item.unit),
+                    ),
                     onChanged: (v) => setState(() => value = v),
                   ),
                   SizedBox(
@@ -356,8 +355,28 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
     if (result != null) {
       if (result <= 0) {
         remove();
-      } else {
-        notifier.updateItem(item.copyWith(quantity: result));
+      } else if (result < item.quantity) {
+        final undo = notifier.applyConsumption([
+          ConsumptionChange(
+            itemId: item.id,
+            action: ConsumptionAction.usedSome,
+            remainingQuantity: result,
+          ),
+        ]);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                strings.quantityLeft(strings.quantityLabel(result, item.unit)),
+              ),
+              action: SnackBarAction(
+                label: strings.undo,
+                textColor: AppColors.butter,
+                onPressed: undo,
+              ),
+            ),
+          );
       }
     }
   }

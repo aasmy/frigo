@@ -191,13 +191,7 @@ class _Portion extends StatelessWidget {
         : amount == item.quantity
         ? 0
         : 1;
-    final pieces =
-        item.unit == 'piece' &&
-        item.quantity >= 2 &&
-        item.quantity <= 100 &&
-        item.quantity == item.quantity.roundToDouble();
-    final half = item.quantity / 2;
-    final values = [item.quantity, pieces ? half.ceilToDouble() : half, 0.0];
+    final values = [item.quantity, item.halfPortion, 0.0];
     final options = [
       context.strings.unchanged,
       context.strings.portionSome,
@@ -287,7 +281,7 @@ class _Portion extends StatelessWidget {
             Slider(
               value: amount,
               max: item.quantity,
-              divisions: pieces ? item.quantity.round() : 20,
+              divisions: item.portionDivisions,
               semanticFormatterCallback: (value) =>
                   context.strings.quantityLeft(
                     context.strings.quantityLabel(value, item.unit),
