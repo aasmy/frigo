@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Frigo · Use soon</string>
+    <string name="widget_description">Groceries with two days or less left in their freshness estimate.</string>
+    <string name="widget_heading">FRIGO · USE SOON</string>
+    <string name="widget_clear">Nothing due soon</string>
+    <string name="widget_open">Open your kitchen</string>
+    <plurals name="widget_soon">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+</resources>

@@ -36,6 +36,10 @@ uninstall Frigo:
 - Your preferences: display name, diet, cooking time, excluded ingredients,
   reminder settings, and which AI provider you selected
 
+On Android, Frigo stores daily counts and up to three food names per day
+on your device for the optional Use soon widget. Adding it to your home
+screen makes these details visible to anyone who can see that screen.
+
 Frigo does not back up or sync this data between devices. Some features
 use parts of it to process a request as described below.
 

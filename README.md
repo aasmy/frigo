@@ -104,6 +104,13 @@ Edit, and the receipt confirmation editor (`UnitField` widget).
   list (Gemini, TheMealDB, templates) plus the `excludedIngredients` allergy
   list — so a preference is never silently ignored.
 
+### Android home screen
+
+Long press the home screen, open Widgets and add Frigo · Use soon. The
+widget lists up to three groceries due today or in the next two days.
+Changes are sent locally when inventory changes. Android also requests
+periodic refreshes, so the list can roll over while Frigo is closed.
+
 ### Hosted and on-device processing
 
 The default build uses the local receipt parser, food knowledge base and recipe

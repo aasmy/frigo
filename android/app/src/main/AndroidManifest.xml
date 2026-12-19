@@ -33,6 +33,14 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <receiver android:name=".UseSoonWidget"
+            android:exported="false" android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/use_soon_widget"/>
+        </receiver>
         <!-- AdMob app ID. The SDK throws on start-up if this is missing, so a
              build without it crashes on launch. This is Google's public SAMPLE
              id; replace it with your own from the AdMob console before release.

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/repositories/entitlement_repository.dart';
 import 'core/routing/app_router.dart';
+import 'core/services/kitchen_widget.dart';
 import 'core/services/notifications/notification_scheduler.dart';
 import 'core/theme/app_theme.dart';
 
@@ -13,6 +14,7 @@ class FrigoApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Subscribe before the first screen so pending store updates are delivered.
     ref.read(billingProvider);
+    ref.watch(kitchenWidgetProvider);
     return MaterialApp.router(
       title: 'Frigo',
       debugShowCheckedModeBanner: false,
