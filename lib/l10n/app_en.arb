@@ -1011,5 +1011,6 @@
   "discardHostedReview": "You’ll lose this scan and any edits. To see these items again, you’ll need to rescan the receipt.",
   "discardReview": "Your changes will be lost. No groceries will be added.",
   "discardReceipt": "Discard",
-  "keepReviewing": "Keep reviewing"
+  "keepReviewing": "Keep reviewing",
+  "enterUnit": "Enter a unit"
 }

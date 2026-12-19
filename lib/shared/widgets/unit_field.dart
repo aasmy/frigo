@@ -59,19 +59,15 @@ class _UnitFieldState extends State<UnitField> {
   @override
   void initState() {
     super.initState();
-    _isCustom =
-        !UnitField.common.contains(widget.value) &&
-        widget.value.trim().isNotEmpty;
+    _isCustom = !UnitField.common.contains(widget.value);
     _custom = TextEditingController(text: _isCustom ? widget.value : '');
   }
 
   @override
   void didUpdateWidget(UnitField old) {
     super.didUpdateWidget(old);
-    if (widget.value != old.value && widget.value != _custom.text) {
-      _isCustom =
-          !UnitField.common.contains(widget.value) &&
-          widget.value.trim().isNotEmpty;
+    if (widget.value != old.value && widget.value != _custom.text.trim()) {
+      _isCustom = !UnitField.common.contains(widget.value);
       _custom.text = _isCustom ? widget.value : '';
     }
   }
@@ -85,9 +81,7 @@ class _UnitFieldState extends State<UnitField> {
 
   @override
   Widget build(BuildContext context) {
-    final dropdownValue = _isCustom
-        ? _customKey
-        : (UnitField.common.contains(widget.value) ? widget.value : _customKey);
+    final dropdownValue = _isCustom ? _customKey : widget.value;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,13 +124,18 @@ class _UnitFieldState extends State<UnitField> {
         ),
         if (_isCustom) ...[
           const SizedBox(height: AppSpacing.sm),
-          TextField(
+          TextFormField(
             controller: _custom,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            validator: (value) => value == null || value.trim().isEmpty
+                ? context.strings.enterUnit
+                : null,
             focusNode: _customFocus,
             textCapitalization: TextCapitalization.none,
             decoration: InputDecoration(
               labelText: context.strings.customUnit,
               hintText: context.strings.customHint,
+              errorMaxLines: 2,
             ),
             onChanged: (v) => widget.onChanged(v.trim()),
           ),

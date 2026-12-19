@@ -518,5 +518,6 @@
   "discardHostedReview": "Perderás la lectura y los cambios. Para recuperar los artículos, tendrás que volver a escanear el recibo.",
   "discardReview": "Perderás los cambios y no se añadirá ningún alimento.",
   "discardReceipt": "Descartar",
-  "keepReviewing": "Seguir revisando"
+  "keepReviewing": "Seguir revisando",
+  "enterUnit": "Escribe una unidad"
 }

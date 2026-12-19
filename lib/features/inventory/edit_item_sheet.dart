@@ -200,7 +200,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
     final status = draft.storage == StorageLocation.freezer
         ? FreshnessStatus.frozen
         : null;
-    final unit = draft.unit.trim().isEmpty ? 'piece' : draft.unit.trim();
+    final unit = draft.unit.trim();
     if (widget.reviewDate != null && row == null) {
       Navigator.pop(
         context,
