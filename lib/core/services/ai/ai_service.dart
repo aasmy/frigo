@@ -66,6 +66,7 @@ abstract interface class AiService {
   /// AI Task A + B: parse OCR text into a structured, normalized receipt.
   Future<ReceiptRead> parseReceipt({
     required String ocrText,
+    String? alignedText,
     String? imagePath,
   });
 

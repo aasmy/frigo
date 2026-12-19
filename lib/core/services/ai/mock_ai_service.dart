@@ -42,6 +42,7 @@ class MockAiService implements AiService {
   @override
   Future<ReceiptRead> parseReceipt({
     required String ocrText,
+    String? alignedText,
     String? imagePath,
   }) async {
     await Future<void>.delayed(latency);
@@ -51,7 +52,7 @@ class MockAiService implements AiService {
       throw const AiException("We couldn't read enough of this receipt.");
     }
 
-    final parsed = ReceiptParser(_uuid).parse(ocrText);
+    final parsed = ReceiptParser(_uuid).parse(alignedText ?? ocrText);
 
     if (!parsed.items.any((i) => i.isFood)) {
       throw const NoGroceriesException();

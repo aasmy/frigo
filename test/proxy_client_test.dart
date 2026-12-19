@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -31,6 +32,30 @@ void main() {
   }
 
   setUp(requests.clear);
+
+  test('joining OCR fragments never causes an extra photo upload', () async {
+    final folder = await Directory.systemTemp.createTemp('text-receipt-');
+    addTearDown(() => folder.delete(recursive: true));
+    final photo = await File(
+      '${folder.path}/input.jpg',
+    ).writeAsBytes([1, 2, 3]);
+    final reader = LlmAiService(
+      client: client(status: 503),
+      fallback: MockAiService(latency: Duration.zero),
+    );
+    final original = List.filled(5, 'ORGANIC MILK 1L CARTON\n4.90').join('\n');
+    final aligned = original.replaceAll('CARTON\n', 'CARTON ');
+    final result = await reader.parseReceipt(
+      ocrText: original,
+      alignedText: aligned,
+      imagePath: photo.path,
+    );
+    final body = jsonDecode(requests.single.body);
+    expect(body['image'], isNull);
+    expect(body['prompt'], endsWith(aligned));
+    expect(result.receipt.pricedItemCount, 5);
+    expect(result.receipt.rawOcrText, original);
+  });
 
   test('only accepts a public HTTPS origin without credentials', () {
     for (final value in [

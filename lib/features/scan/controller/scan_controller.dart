@@ -192,6 +192,7 @@ class ScanController extends Notifier<ScanState> {
       final ai = ref.read(client == null ? localAiProvider : aiServiceProvider);
       final read = await ai.parseReceipt(
         ocrText: ocr.rawText,
+        alignedText: ocr.alignedText,
         imagePath: _path,
       );
       if (generation != _generation) return;

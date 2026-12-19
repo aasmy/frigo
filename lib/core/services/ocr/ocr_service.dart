@@ -1,8 +1,13 @@
 /// Raw output of an OCR pass over a receipt image.
 class OcrResult {
-  const OcrResult({required this.rawText, this.blockCount = 0});
+  const OcrResult({
+    required this.rawText,
+    this.blockCount = 0,
+    this.alignedText,
+  });
 
   final String rawText;
+  final String? alignedText;
   final int blockCount;
 
   bool get looksUsable => rawText.trim().length > 20 && blockCount >= 3;

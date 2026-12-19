@@ -79,9 +79,15 @@ Return JSON ONLY:
   @override
   Future<ReceiptRead> parseReceipt({
     required String ocrText,
+    String? alignedText,
     String? imagePath,
   }) async {
-    if (!_live) return _fallback.parseReceipt(ocrText: ocrText, imagePath: imagePath);
+    Future<ReceiptRead> local() => _fallback.parseReceipt(
+      ocrText: ocrText,
+      alignedText: alignedText,
+      imagePath: imagePath,
+    );
+    if (!_live) return local();
     try {
       // The photo is the *fallback*, not the default. On-device OCR is free and
       // instant, and a text-only call answers in ~10s where the same call with
@@ -90,7 +96,8 @@ Return JSON ONLY:
       List<int>? bytes;
       if (imagePath != null &&
           _client.supportsVision &&
-          !_ocrLooksUsable(ocrText)) {
+          !_ocrLooksUsable(ocrText) &&
+          (alignedText == null || !_ocrLooksUsable(alignedText))) {
         try {
           final file = XFile(imagePath);
           if (await file.length() <= 6 * 1024 * 1024) {
@@ -105,7 +112,7 @@ Return JSON ONLY:
       final data = await _client.generateJson(
         prompt: '$_receiptPrompt\n\nTODAY IS $today. A receipt is never dated '
             'in the future — use this to resolve two-digit years.'
-            '\n\nOCR TEXT HINT:\n$ocrText',
+            '\n\nOCR TEXT HINT:\n${alignedText ?? ocrText}',
         imageBytes: bytes,
         imageMime: switch (bytes) {
           [137, 80, 78, 71, ...] => 'image/png',
@@ -197,7 +204,7 @@ Return JSON ONLY:
       return (receipt: receipt, hosted: true);
     } catch (e) {
       AiHealth.instance.recordFailure(AiTask.receipt, e);
-      return _fallback.parseReceipt(ocrText: ocrText, imagePath: imagePath);
+      return local();
     }
   }
 
