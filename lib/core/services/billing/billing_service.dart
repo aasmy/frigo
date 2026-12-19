@@ -54,6 +54,12 @@ class BillingService extends ChangeNotifier {
   ProductDetails? get monthly => _byId(AppConfig.proMonthlyId);
   ProductDetails? get yearly => _byId(AppConfig.proYearlyId);
 
+  bool get hasPlans =>
+      available &&
+      !starting &&
+      !needsRestore &&
+      (monthly != null || yearly != null);
+
   ProductDetails? _byId(String id) {
     for (final p in _products) {
       if (p.id == id) return p;

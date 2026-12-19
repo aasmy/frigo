@@ -164,13 +164,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       onPressed: () => context.go(Routes.recipes),
                       child: Text(context.strings.browseRecipes),
                     ),
-                    TextButton(
-                      onPressed: () => PaywallScreen.show(
-                        context,
-                        reason: PaywallReason.outOfAssistant,
+                    if (ref.watch(
+                      billingProvider.select((billing) => billing.hasPlans),
+                    ))
+                      TextButton(
+                        onPressed: () => PaywallScreen.show(
+                          context,
+                          reason: PaywallReason.outOfAssistant,
+                        ),
+                        child: Text(context.strings.seeFrigoPro),
                       ),
-                      child: Text(context.strings.seeFrigoPro),
-                    ),
                   ],
                 ],
               ),

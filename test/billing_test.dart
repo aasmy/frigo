@@ -22,6 +22,7 @@ class _Store extends Fake implements InAppPurchase {
   );
   List<PurchaseDetails> owned = [];
   int attempts = 0;
+  bool listed = true;
 
   @override
   Stream<List<PurchaseDetails>> get purchaseStream => updates.stream;
@@ -30,7 +31,10 @@ class _Store extends Fake implements InAppPurchase {
   @override
   Future<ProductDetailsResponse> queryProductDetails(
     Set<String> identifiers,
-  ) async => ProductDetailsResponse(productDetails: [monthly], notFoundIDs: []);
+  ) async => ProductDetailsResponse(
+    productDetails: [if (listed) monthly],
+    notFoundIDs: [],
+  );
   @override
   Future<void> restorePurchases({String? applicationUserName}) async =>
       updates.add(owned);
@@ -94,6 +98,24 @@ void main() {
     await store.updates.close();
   });
 
+  test(
+    'quota screens only offer plans after the store returns a price',
+    () async {
+      expect(billing.hasPlans, isFalse);
+      await billing.init();
+      expect(billing.hasPlans, isTrue);
+    },
+  );
+  test(
+    'an empty catalog leaves the store available for restore only',
+    () async {
+      store.listed = false;
+      await billing.init();
+      expect(billing.available, isTrue);
+      expect(billing.hasPlans, isFalse);
+    },
+  );
+
   test('startup restore checks the store proof before delivery', () async {
     final item = purchase();
     store.owned = [item];
@@ -143,6 +165,7 @@ void main() {
       expect(grants, isEmpty);
       expect(billing.message, BillingNotice.verifyFailed);
       expect(billing.needsRestore, isTrue);
+      expect(billing.hasPlans, isFalse);
       expect(store.completed, isEmpty);
       await billing.buy(store.monthly);
       expect(store.attempts, 0);

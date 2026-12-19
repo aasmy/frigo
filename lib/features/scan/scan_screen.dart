@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/routing/route_names.dart';
+import '../../core/services/ads/ads_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
@@ -274,12 +275,15 @@ class _ErrorView extends StatelessWidget {
   );
 }
 
-class _QuotaView extends StatelessWidget {
+class _QuotaView extends ConsumerWidget {
   const _QuotaView({required this.onUpgrade, required this.onLocal});
   final VoidCallback onUpgrade, onLocal;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasPlans = ref.watch(
+      billingProvider.select((billing) => billing.hasPlans),
+    );
     final now = DateTime.now();
     final reset = context.strings.dateLabel(DateTime(now.year, now.month + 1));
     return ListView(
@@ -324,10 +328,19 @@ class _QuotaView extends StatelessWidget {
           icon: CupertinoIcons.device_phone_portrait,
           onPressed: onLocal,
         ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: onUpgrade,
-          child: Text(context.strings.moreScans),
+        ListenableBuilder(
+          listenable: AdsService.instance,
+          builder: (context, child) =>
+              hasPlans || AdsService.instance.canRequestAds
+              ? child!
+              : const SizedBox.shrink(),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: OutlinedButton(
+              onPressed: onUpgrade,
+              child: Text(context.strings.moreScans),
+            ),
+          ),
         ),
         TextButton(
           onPressed: () => context.pushReplacement(Routes.manualAdd),

@@ -111,12 +111,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     final notice = billing.message?.label(context.strings);
     final offers = [?billing.monthly, ?billing.yearly];
     final busy = billing.busy || _rewardPending;
-    final canBuy =
-        !ent.isPro &&
-        billing.available &&
-        !billing.starting &&
-        !billing.needsRestore &&
-        offers.isNotEmpty;
+    final canBuy = !ent.isPro && billing.hasPlans;
     final canEarn =
         online &&
         !ent.isPro &&
