@@ -128,6 +128,35 @@ void main() {
     expect(rows.map((r) => r.unit), ['g', 'L', 'g', 'g', 'L']);
   });
 
+  test('word order separates a chocolate bar from a milk drink', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'MILK CHOCOLATE 2.50',
+      'CHOCOLATE MILK 1L 2.25',
+      'CHOCOLATE 1.75',
+      'WHITE CHOCOLATE 100G 1.50',
+      'DARK CHOCOLATE 1.50',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.normalizedName), [
+      'Milk Chocolate', 'Chocolate Milk', 'Chocolate',
+      'White Chocolate', 'Dark Chocolate',
+    ]);
+    expect(rows.map((r) => r.unit), ['bar', 'L', 'bar', 'g', 'bar']);
+    expect(rows.first.effectiveStorage, StorageLocation.pantry);
+    expect(rows[1].effectiveStorage, StorageLocation.fridge);
+    for (final row in rows.take(2)) {
+      final estimate = await ai.estimateShelfLife(
+        productName: row.normalizedName,
+        category: row.category,
+        storage: row.effectiveStorage,
+        purchaseDate: DateTime(2026, 12, 19),
+        opened: true,
+      );
+      expect(estimate.estimatedDays, row.unit == 'bar' ? 200 : 5);
+    }
+  });
+
   test('the nut in a spread survives scanning and recipe exclusions', () async {
     final read = await ai.parseReceipt(ocrText: [
       'GROCERY',

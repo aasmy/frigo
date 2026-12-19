@@ -136,6 +136,7 @@ class MockAiService implements AiService {
         lookup == 'cooked rice' ||
         isCannedCoconutMilk(lookup) ||
         plantDrink(lookup) != null ||
+        lookup == 'chocolate milk' ||
         suppliedIngredients(lookup).contains('milk')) {
       return ExpirationEstimator.estimate(
         name: productName,
@@ -153,7 +154,9 @@ class MockAiService implements AiService {
 
     if (match != null) {
       days = match.entry.shelfLifeDays;
-      if (lookup.contains('milk') && opened) days = min(days, 5);
+      if (lookup.contains('milk') && lookup != 'milk chocolate' && opened) {
+        days = min(days, 5);
+      }
       if (match.entry.category == FoodCategory.meat) {
         notes = 'Fresh raw protein — best cooked within a day or two.';
       } else if (match.entry.category == FoodCategory.produce && days <= 6) {

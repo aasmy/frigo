@@ -92,6 +92,14 @@ class FoodKnowledgeBase {
       );
     }
     final tokens = expandedTokens.toSet();
+    // These products share the same two words in a different order.
+    if (RegExp(r'\bchocolate milk\b').hasMatch(label)) {
+      return const FoodMatch(
+        FoodEntry('Chocolate Milk', FoodCategory.dairy, 'L',
+            StorageLocation.fridge, refrigeratedMilkDays, ['chocolate milk']),
+        0.95,
+      );
+    }
     if (tokens.contains('beans') &&
         !tokens.any(const {'green', 'string', 'coffee', 'cocoa', 'vanilla'}.contains)) {
       for (final variety in ['black', 'kidney', 'pinto', 'white']) {
@@ -447,6 +455,12 @@ class FoodKnowledgeBase {
     FoodEntry('Cookies', FoodCategory.snacks, 'pack', StorageLocation.pantry, 60,
         ['cookie']),
     FoodEntry('Dark Chocolate', FoodCategory.snacks, 'bar', StorageLocation.pantry,
+        200, ['dark chocolate']),
+    FoodEntry('White Chocolate', FoodCategory.snacks, 'bar', StorageLocation.pantry,
+        200, ['white chocolate']),
+    FoodEntry('Milk Chocolate', FoodCategory.snacks, 'bar', StorageLocation.pantry,
+        200, ['milk chocolate']),
+    FoodEntry('Chocolate', FoodCategory.snacks, 'bar', StorageLocation.pantry,
         200, ['chocolate']),
 
     // ---- Frozen ----

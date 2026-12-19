@@ -127,7 +127,7 @@ class ExpirationEstimator {
     if (suppliedIngredients(n).contains('eggs')) {
       days = 28;
     }
-    if (suppliedIngredients(n).contains('milk')) {
+    if (suppliedIngredients(n).contains('milk') || n == 'chocolate milk') {
       final cold = storage == StorageLocation.fridge;
       return ShelfLifeEstimate(
         estimatedDays: cold
@@ -136,7 +136,7 @@ class ExpirationEstimator {
         confidence: EstimateConfidence.low,
         notes: cold ? '' : 'Fresh milk needs refrigeration.',
       );
-    } else if (n.contains('milk')) {
+    } else if (n.contains('milk') && n != 'milk chocolate') {
       days = 8;
     }
     if (n.contains('yogurt')) days = 12;
