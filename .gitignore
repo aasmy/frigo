@@ -63,3 +63,4 @@ android/key.properties
 **/*.jks
 **/*.keystore
 /.wrangler/
+/lib/l10n/generated/

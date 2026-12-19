@@ -6,9 +6,12 @@ import 'core/routing/app_router.dart';
 import 'core/services/kitchen_widget.dart';
 import 'core/services/notifications/notification_scheduler.dart';
 import 'core/theme/app_theme.dart';
+import 'l10n/strings.dart';
 
 class FrigoApp extends ConsumerWidget {
-  const FrigoApp({super.key});
+  const FrigoApp({super.key, this.locale});
+
+  final Locale? locale;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -17,6 +20,9 @@ class FrigoApp extends ConsumerWidget {
     ref.watch(kitchenWidgetProvider);
     return MaterialApp.router(
       title: 'Frigo',
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       scrollBehavior: const _SmoothScroll(),

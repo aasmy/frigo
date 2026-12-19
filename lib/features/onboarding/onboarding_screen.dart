@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../l10n/strings.dart';
 import '../../core/models/user_preferences.dart';
 import '../../core/repositories/preferences_repository.dart';
 import '../../core/routing/route_names.dart';
@@ -23,29 +24,6 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _pager = PageController();
   int _page = 0;
-
-  static const _slides = [
-    (
-      art: FrigoArt.onboardingScan,
-      paper: Color(0xFFAFCADD),
-      title: 'Your groceries,\nin one scan.',
-      body:
-          'Snap a receipt, check the items and add them to your kitchen in one go.',
-    ),
-    (
-      art: FrigoArt.onboardingTrack,
-      paper: Color(0xFFCDD1AA),
-      title: 'Catch food at\nits best.',
-      body:
-          'See what to use first and get a reminder while there’s still time to cook.',
-    ),
-    (
-      art: FrigoArt.onboardingCook,
-      paper: Color(0xFFE7C9BD),
-      title: 'Cook with what\nyou have.',
-      body: 'Find recipes that use the groceries already in your kitchen.',
-    ),
-  ];
 
   @override
   void dispose() {
@@ -72,7 +50,28 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final last = _page == _slides.length;
+    final strings = context.strings;
+    final slides = [
+      (
+        art: FrigoArt.onboardingScan,
+        paper: const Color(0xFFAFCADD),
+        title: strings.scanTitle,
+        body: strings.scanBody,
+      ),
+      (
+        art: FrigoArt.onboardingTrack,
+        paper: const Color(0xFFCDD1AA),
+        title: strings.trackTitle,
+        body: strings.trackBody,
+      ),
+      (
+        art: FrigoArt.onboardingCook,
+        paper: const Color(0xFFE7C9BD),
+        title: strings.cookTitle,
+        body: strings.cookBody,
+      ),
+    ];
+    final last = _page == slides.length;
     return Scaffold(
       body: Center(
         child: ConstrainedBox(
@@ -84,7 +83,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   controller: _pager,
                   onPageChanged: (i) => setState(() => _page = i),
                   children: [
-                    for (final slide in _slides)
+                    for (final slide in slides)
                       LayoutBuilder(
                         builder: (context, box) {
                           final inset = MediaQuery.paddingOf(context).top;
@@ -98,9 +97,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 ClipRRect(
-                                  borderRadius: const BorderRadius.only(
-                                    bottomRight: Radius.circular(84),
-                                  ),
+                                  borderRadius:
+                                      const BorderRadiusDirectional.only(
+                                        bottomEnd: Radius.circular(84),
+                                      ),
                                   child: ColoredBox(
                                     color: slide.paper,
                                     child: Column(
@@ -123,7 +123,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                                   foregroundColor:
                                                       AppColors.ink,
                                                 ),
-                                                child: const Text('Skip'),
+                                                child: Text(strings.skip),
                                               ),
                                             ],
                                           ),
@@ -207,7 +207,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 child: Row(
                   children: [
                     Semantics(
-                      label: 'Step ${_page + 1} of 4',
+                      label: strings.stepOfFour(_page + 1),
                       excludeSemantics: true,
                       child: Row(
                         children: [
@@ -231,14 +231,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: FilledButton(
                           onPressed: last ? _finish : _next,
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Flexible(
-                                child: Text(last ? 'Open kitchen' : 'Continue'),
+                                child: Text(
+                                  last
+                                      ? strings.openKitchen
+                                      : strings.continueLabel,
+                                ),
                               ),
                               const SizedBox(width: 18),
                               const Icon(Icons.arrow_forward_rounded, size: 21),
@@ -263,6 +267,7 @@ class _PreferenceStep extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = context.strings;
     final prefs = ref.watch(preferencesProvider);
     final notifier = ref.read(preferencesProvider.notifier);
     final text = Theme.of(context).textTheme;
@@ -275,26 +280,26 @@ class _PreferenceStep extends ConsumerWidget {
           children: [
             const FrigoWordmark(markSize: 32),
             const SizedBox(height: 36),
-            Text('How do you cook?', style: text.displaySmall),
+            Text(strings.cookingQuestion, style: text.displaySmall),
             const SizedBox(height: 12),
             Text(
-              'Tailor your recipe ideas. You can change these anytime in Profile.',
+              strings.cookingHint,
               style: text.bodyLarge?.copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 32),
             KitchenChoices(
-              title: 'Diet',
+              title: strings.diet,
               options: DietPreference.values,
               selection: prefs.diet,
-              label: (d) => d.label,
+              label: strings.dietLabel,
               select: (d) => notifier.update((p) => p.copyWith(diet: d)),
             ),
             const SizedBox(height: 28),
             KitchenChoices(
-              title: 'Cooking time',
+              title: strings.cookingTime,
               options: MaxCookingTime.values,
               selection: prefs.maxCookingTime,
-              label: (t) => t == MaxCookingTime.any ? 'Any time' : t.label,
+              label: strings.cookingLimit,
               select: (t) =>
                   notifier.update((p) => p.copyWith(maxCookingTime: t)),
             ),

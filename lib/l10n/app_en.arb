@@ -1,0 +1,43 @@
+{
+  "@@locale": "en",
+  "home": "Home",
+  "kitchen": "Kitchen",
+  "scanReceipt": "Scan receipt",
+  "recipes": "Recipes",
+  "profile": "Profile",
+  "skip": "Skip",
+  "openKitchen": "Open kitchen",
+  "continueLabel": "Continue",
+  "stepOfFour": "Step {step} of 4",
+  "@stepOfFour": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "scanTitle": "Your groceries,\nin one scan.",
+  "scanBody": "Snap a receipt, check the items and add them to your kitchen in one go.",
+  "trackTitle": "Catch food at\nits best.",
+  "trackBody": "See what to use first and get a reminder while there’s still time to cook.",
+  "cookTitle": "Cook with what\nyou have.",
+  "cookBody": "Find recipes that use the groceries already in your kitchen.",
+  "cookingQuestion": "How do you cook?",
+  "cookingHint": "Tailor your recipe ideas. You can change these anytime in Profile.",
+  "diet": "Diet",
+  "cookingTime": "Cooking time",
+  "noPreference": "No preference",
+  "halal": "Halal",
+  "vegetarian": "Vegetarian",
+  "vegan": "Vegan",
+  "pescatarian": "Pescatarian",
+  "anyTime": "Any time",
+  "upToMinutes": "Up to {minutes} min",
+  "@upToMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
+}

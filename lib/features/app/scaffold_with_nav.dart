@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/repositories/entitlement_repository.dart';
 import '../../shared/widgets/frigo_banner_ad.dart';
 
+import '../../l10n/strings.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/motion/motion.dart';
@@ -73,14 +74,20 @@ class ScaffoldWithNav extends ConsumerWidget {
 }
 
 enum _Tab {
-  home('Home', 0),
-  kitchen('Kitchen', 1),
-  scan('Scan receipt', -1),
-  recipes('Recipes', 2),
-  profile('Profile', 3);
+  home(0),
+  kitchen(1),
+  scan(-1),
+  recipes(2),
+  profile(3);
 
-  const _Tab(this.label, this.branch);
-  final String label;
+  const _Tab(this.branch);
+  String label(AppLocalizations strings) => switch (this) {
+    home => strings.home,
+    kitchen => strings.kitchen,
+    scan => strings.scanReceipt,
+    recipes => strings.recipes,
+    profile => strings.profile,
+  };
   final int branch;
 }
 
@@ -96,6 +103,7 @@ class _Destination extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final label = tab.label(context.strings);
     final scan = tab == _Tab.scan;
     final color = scan
         ? AppColors.onPrimary
@@ -109,7 +117,7 @@ class _Destination extends StatelessWidget {
     return Semantics(
       button: true,
       selected: active,
-      label: tab.label,
+      label: label,
       excludeSemantics: true,
       onTap: onTap,
       child: PressableScale(
@@ -136,7 +144,7 @@ class _Destination extends StatelessWidget {
                         icon,
                         const SizedBox(height: 5),
                         Text(
-                          tab.label,
+                          label,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
