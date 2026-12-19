@@ -169,6 +169,8 @@ class RecipeDiet {
         'ground pork',
         'cerdo',
         'jamón',
+        'wine',
+        'beer',
         'خنزير',
       ]);
     }

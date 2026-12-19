@@ -411,6 +411,60 @@ void main() {
     },
   );
 
+  test('halal checks match wine and beer in translated dishes', () {
+    for (final dish in [
+      'Pollo al vino blanco',
+      'Salsa de cerveza negra',
+      'صلصة النَّبيذ الأحمر',
+      'دجاج بالجعة',
+      'بيرة',
+      'لحم بالبيرة',
+    ]) {
+      expect(
+        RecipeDiet.allows(dish, diet: DietPreference.halal),
+        isFalse,
+        reason: dish,
+      );
+      expect(RecipeDiet.allows(dish, diet: DietPreference.none), isTrue);
+      expect(
+        RecipeDiet.allows(
+          dish,
+          diet: DietPreference.none,
+          exclude: ['wine', 'beer'],
+        ),
+        isFalse,
+        reason: dish,
+      );
+    }
+    for (final dish in [
+      'Aceite de oliva virgen',
+      'Pepino y cebolla',
+      'فطيرة كبيرة',
+    ]) {
+      expect(
+        RecipeDiet.allows(dish, diet: DietPreference.halal),
+        isTrue,
+        reason: dish,
+      );
+    }
+    expect(
+      RecipeDiet.allows(
+        'Red wine',
+        diet: DietPreference.none,
+        exclude: ['vino'],
+      ),
+      isFalse,
+    );
+    expect(
+      RecipeDiet.allows(
+        'Cervezas',
+        diet: DietPreference.none,
+        exclude: ['جعة'],
+      ),
+      isFalse,
+    );
+  });
+
   test('produce alone does not imply meat, eggs or alcohol', () {
     const salad = 'Kale, eggplants, champignons and red kidney beans';
     for (final diet in DietPreference.values) {

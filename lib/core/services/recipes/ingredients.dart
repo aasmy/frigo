@@ -153,6 +153,8 @@ const _plainNames = <String, List<String>>{
     'جمبري',
     'روبيان',
   ],
+  'wine': ['vino', 'vinos', 'نبيذ', 'النبيذ', 'أنبذة'],
+  'beer': ['cerveza', 'cervezas', 'بيرة', 'البيرة', 'جعة', 'الجعة'],
   'wheat': ['trigo', 'قمح', 'القمح'],
   'meat': ['carne', 'لحم', 'لحمة', 'اللحم', 'اللحمة'],
   'beef': [
@@ -512,6 +514,18 @@ Set<String> recipeStock(Iterable<String> groceries) =>
 
 final _separator = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 
+// Arabic attaches “with” and “and” to the article, as in دجاج بالجعة.
+// Keep these forms for matching within dishes, outside the grocery catalog.
+final _exclusionNames = {
+  for (final entry in _names.entries)
+    entry.key: {
+      for (final name in entry.value.map(kitchenSearchKey)) ...[
+        ' $name ',
+        if (name.startsWith('ال')) ...[' ب$name ', ' و$name '],
+      ],
+    },
+};
+
 /// Check the original wording as well as the names used by the recipe book.
 /// Match translated phrases at word boundaries so Spanish sal skips salmon.
 bool containsExcludedIngredient(String text, Iterable<String> exclude) {
@@ -522,17 +536,13 @@ bool containsExcludedIngredient(String text, Iterable<String> exclude) {
     final term = kitchenSearchKey(entry);
     if (term.isEmpty) continue;
     final key = ingredientKey(term);
-    final variants = _names[key];
+    final variants = _exclusionNames[key];
     if (variants == null) {
       if (folded.contains(term)) return true;
       continue;
     }
     if (folded.contains(key)) return true;
-    if (variants.any(
-      (variant) => words.contains(' ${kitchenSearchKey(variant)} '),
-    )) {
-      return true;
-    }
+    if (variants.any(words.contains)) return true;
   }
   return false;
 }
