@@ -633,3 +633,13 @@ translations stay with attribution in the private output.
 ```
 python -B training/list_checks.py LISTS TRANSLATIONS VOCABULARY NEW_CHECKS
 ```
+
+For preference pairs, compare the mean loss per answer token including the
+end marker under both supplied histories. Report the number of correct
+two-choice rankings and separately whether each target improves under its
+matching history. A change in likelihood is not a successful generated reply.
+The alternatives differ in length and wording. Ties get no credit.
+
+```
+python -B training/preference_probe.py HISTORY_COURSE INDEPENDENT_RUN VOCABULARY NEW_REPORT
+```
