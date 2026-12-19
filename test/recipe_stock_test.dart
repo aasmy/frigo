@@ -12,6 +12,60 @@ import 'package:pantry_ai/core/services/frigo_api.dart';
 import 'package:pantry_ai/core/services/recipes/recipe_api_service.dart';
 
 void main() {
+  const bowl =
+      '{"meals":[{"strMeal":"Bowl","strIngredient1":"Spinach","strInstructions":"Cook."}]}';
+  test(
+    'discovery stops immediately on connection, server or format failure',
+    () async {
+      for (final failure in ['offline', '429', '503', 'broken', '{}']) {
+        var requests = 0;
+        final service = RecipeApiService(
+          MockClient((_) async {
+            requests++;
+            if (failure == 'offline') throw http.ClientException('offline');
+            return http.Response(failure, int.tryParse(failure) ?? 200);
+          }),
+        );
+        await expectLater(
+          service.random(),
+          throwsA(isA<RecipeLibraryUnavailable>()),
+        );
+        expect(requests, 1, reason: failure);
+      }
+    },
+  );
+
+  test(
+    'discovery keeps the recipes already received if a later call fails',
+    () async {
+      var requests = 0;
+      final service = RecipeApiService(
+        MockClient((_) async {
+          if (++requests == 1) return http.Response(bowl, 200);
+          throw http.ClientException('offline');
+        }),
+      );
+      final result = await service.random(inventoryNames: ['Spinach']);
+      expect(requests, 2);
+      expect(result.single.availableIngredients.single.name, 'Spinach');
+    },
+  );
+
+  test(
+    'valid but excluded meals have a bounded search and no service error',
+    () async {
+      var requests = 0;
+      final service = RecipeApiService(
+        MockClient((_) async {
+          requests++;
+          return http.Response(bowl, 200);
+        }),
+      );
+      expect(await service.random(count: 3, exclude: ['Spinach']), isEmpty);
+      expect(requests, 6);
+    },
+  );
+
   test('a hosted recipe cannot mark missing food as available', () async {
     final api = FrigoApi(
       Uri.parse('https://api.example.org'),

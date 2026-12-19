@@ -9,6 +9,10 @@ import '../../models/user_preferences.dart';
 import 'ingredients.dart';
 import 'recipe_diet.dart';
 
+class RecipeLibraryUnavailable implements Exception {
+  const RecipeLibraryUnavailable();
+}
+
 /// Real recipe data from TheMealDB (free, no key). Used to give the Recipes tab
 /// far more variety than the built-in templates, and as a "discover more" feed.
 class RecipeApiService {
@@ -81,24 +85,35 @@ class RecipeApiService {
   }) async {
     final available = recipeStock(inventoryNames);
     final out = <Recipe>[];
-    var tries = 0;
-    while (out.length < count && tries < count * 4) {
-      tries++;
+    const budget = Duration(seconds: 10);
+    const perRequest = Duration(seconds: 5);
+    final elapsed = Stopwatch()..start();
+    // Allow some duplicates and diet rejections, but stop at the first
+    // service failure. A slow connection shares one budget across the batch.
+    for (var attempt = 0; attempt < count * 2 && out.length < count; attempt++) {
+      final remaining = budget - elapsed.elapsed;
+      if (remaining <= Duration.zero) {
+        if (out.isEmpty) throw const RecipeLibraryUnavailable();
+        break;
+      }
       try {
-        final res = await _http
+        final response = await _http
             .get(Uri.parse('$_base/random.php'))
-            .timeout(const Duration(seconds: 5));
-        if (res.statusCode != 200) continue;
-        final meals = (jsonDecode(res.body) as Map)['meals'];
-        if (meals is! List || meals.isEmpty) continue;
-        final r = _parseMeal(meals.first as Map<String, dynamic>, available, {});
-        if (r == null || out.any((e) => e.title == r.title)) continue;
-        if (!RecipeDiet.allowsRecipe(r, diet: diet, exclude: exclude)) {
-          continue;
+            .timeout(remaining < perRequest ? remaining : perRequest);
+        if (response.statusCode != 200) throw const RecipeLibraryUnavailable();
+        final body = jsonDecode(response.body);
+        final meals = body is Map ? body['meals'] : null;
+        if (meals is! List || meals.isEmpty || meals.first is! Map<String, dynamic>) {
+          throw const RecipeLibraryUnavailable();
         }
-        out.add(r);
-      } catch (e) {
-        debugPrint('themealdb random failed: $e');
+        final recipe = _parseMeal(meals.first, available, {});
+        if (recipe == null || out.any((e) => e.title == recipe.title)) continue;
+        if (RecipeDiet.allowsRecipe(recipe, diet: diet, exclude: exclude)) {
+          out.add(recipe);
+        }
+      } catch (_) {
+        if (out.isEmpty) throw const RecipeLibraryUnavailable();
+        break;
       }
     }
     return out;
