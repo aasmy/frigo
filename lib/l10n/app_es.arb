@@ -505,5 +505,7 @@
   "remainingRange": "Introduce un número entre 0 y {amount}.",
   "foodEggplant": "Berenjena",
   "foodKale": "Col rizada",
-  "cookedRiceNote": "Enfría el arroz cocido rápidamente, guárdalo en la nevera y consúmelo en las 24 horas siguientes a la cocción."
+  "cookedRiceNote": "Enfría el arroz cocido rápidamente, guárdalo en la nevera y consúmelo en las 24 horas siguientes a la cocción.",
+  "addMissedItem": "Añadir un producto que falta",
+  "addToReceipt": "Añadir al recibo"
 }

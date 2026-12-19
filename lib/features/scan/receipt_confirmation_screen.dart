@@ -47,32 +47,40 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
           .join(' + ');
       if (existing.isNotEmpty) matches[item.id] = existing;
     }
+    Future<void> editLine([ReceiptItem? item]) async {
+      final result = await showModalBottomSheet<ReceiptItem>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        sheetAnimationStyle: reduceMotion(context)
+            ? AnimationStyle.noAnimation
+            : null,
+        builder: (context) => SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: ItemEditor.review(item, draft.purchaseDate),
+          ),
+        ),
+      );
+
+      if (result == null || !context.mounted) return;
+      if (item == null) {
+        controller.addItem(result);
+      } else {
+        controller.updateItem(result);
+      }
+    }
+
     Widget line(ReceiptItem item) {
       return ReceiptItemRow(
         key: ValueKey(item.id),
         item: item,
         existing: compare || matches.length <= 2 ? matches[item.id] : null,
         onChanged: controller.updateItem,
-        onEdit: () async {
-          final result = await showModalBottomSheet<ReceiptItem>(
-            context: context,
-            isScrollControlled: true,
-            useSafeArea: true,
-            sheetAnimationStyle: reduceMotion(context)
-                ? AnimationStyle.noAnimation
-                : null,
-            builder: (context) => SafeArea(
-              top: false,
-              child: Padding(
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.viewInsetsOf(context).bottom,
-                ),
-                child: ItemEditor.review(item, draft.purchaseDate),
-              ),
-            ),
-          );
-          if (result != null && context.mounted) controller.updateItem(result);
-        },
+        onEdit: () => editLine(item),
       );
     }
 
@@ -208,6 +216,17 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
                   ),
                 ),
               for (final item in food) line(item),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                  ),
+                  icon: const Icon(CupertinoIcons.plus_circle, size: 21),
+                  label: Text(context.strings.addMissedItem),
+                  onPressed: () => editLine(),
+                ),
+              ),
               if (other.isNotEmpty) ...[
                 const Divider(),
                 Padding(

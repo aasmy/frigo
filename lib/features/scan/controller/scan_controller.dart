@@ -229,6 +229,16 @@ class ScanController extends Notifier<ScanState> {
     }
   }
 
+  void addItem(ReceiptItem item) {
+    final s = state;
+    if (s is! ScanReview || s.draft.items.any((row) => row.id == item.id)) {
+      return;
+    }
+    state = s.copyWith(
+      draft: s.draft.copyWith(items: [...s.draft.items, item]),
+    );
+  }
+
   void updateItem(ReceiptItem updated) {
     final s = state;
     if (s is! ScanReview) return;

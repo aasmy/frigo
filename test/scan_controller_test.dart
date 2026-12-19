@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:pantry_ai/core/config/app_config.dart';
 import 'package:pantry_ai/core/models/entitlements.dart';
+import 'package:pantry_ai/core/models/enums.dart';
 import 'package:pantry_ai/core/providers/service_providers.dart';
 import 'package:pantry_ai/core/repositories/entitlement_repository.dart';
 import 'package:pantry_ai/core/repositories/inventory_repository.dart';
@@ -353,6 +354,52 @@ void main() {
       expect(food.estimatedExpirationDate, isNotNull);
       expect(food.quantity, 3);
       expect(used(), 0);
+    },
+  );
+
+  test(
+    'a missed item stays in the draft until confirm and shares its receipt date',
+    () async {
+      await setup();
+      await scan.start(ScanSource.gallery);
+      final first = (state() as ScanReview).draft;
+      final item = ReceiptItem(
+        id: 'missed',
+        rawName: 'Tomates',
+        normalizedName: 'Tomates',
+        category: FoodCategory.produce,
+        quantity: 2,
+        unit: 'piece',
+        isFood: true,
+        confidence: 1,
+        packageDate: DateTime(2027, 1, 4),
+      );
+      scan.addItem(item);
+      scan.addItem(item);
+      expect(
+        (state() as ScanReview).draft.items.length,
+        first.items.length + 1,
+      );
+      expect((state() as ScanReview).edited, isTrue);
+      expect(container.read(inventoryProvider), isEmpty);
+      expect(container.read(receiptsProvider), isEmpty);
+      await scan.retry();
+      expect(hostedCalls, 1);
+      scan.setPurchaseDate(DateTime(2026, 1, 1));
+      scan.updateItem(item.copyWith(quantity: 3));
+      await scan.confirm();
+      final saved = container.read(receiptsProvider).single;
+      expect(saved.id, first.id);
+      expect(saved.items.last.quantity, 3);
+      expect(saved.total, first.total);
+      final food = container
+          .read(inventoryProvider)
+          .singleWhere((i) => i.displayName == 'Tomates');
+      expect(food.receiptId, saved.id);
+      expect(food.packageDate, item.packageDate);
+      expect(food.purchaseDate, DateTime(2026, 1, 1));
+      expect(food.quantity, 3);
+      expect(used(), 1);
     },
   );
 

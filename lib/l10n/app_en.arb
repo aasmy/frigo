@@ -998,5 +998,7 @@
   },
   "foodEggplant": "Eggplant",
   "foodKale": "Kale",
-  "cookedRiceNote": "Cool cooked rice quickly, refrigerate it and use it within 24 hours of cooking."
+  "cookedRiceNote": "Cool cooked rice quickly, refrigerate it and use it within 24 hours of cooking.",
+  "addMissedItem": "Add a missed item",
+  "addToReceipt": "Add to receipt"
 }

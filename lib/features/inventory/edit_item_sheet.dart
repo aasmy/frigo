@@ -41,28 +41,34 @@ Future<void> showEditItemSheet(
 
 class ItemEditor extends ConsumerStatefulWidget {
   const ItemEditor({super.key, required InventoryItem this.item})
-    : line = null,
+    : reviewDate = null,
+      line = null,
       onAdded = null;
 
   const ItemEditor.add({super.key, required ValueChanged<String> this.onAdded})
-    : line = null,
+    : reviewDate = null,
+      line = null,
       item = null;
 
-  ItemEditor.review(ReceiptItem row, DateTime bought, {super.key})
+  ItemEditor.review(ReceiptItem? row, DateTime bought, {super.key})
     : onAdded = null,
+      reviewDate = bought,
       line = row,
-      item = InventoryItem(
-        id: row.id,
-        name: row.normalizedName,
-        category: row.category,
-        quantity: row.quantity,
-        unit: row.unit,
-        storageLocation: row.effectiveStorage,
-        purchaseDate: bought,
-        packageDate: row.packageDate,
-        imageUrl: ImageResolver.instance.quick(row.normalizedName),
-      );
+      item = row == null
+          ? null
+          : InventoryItem(
+              id: row.id,
+              name: row.normalizedName,
+              category: row.category,
+              quantity: row.quantity,
+              unit: row.unit,
+              storageLocation: row.effectiveStorage,
+              purchaseDate: bought,
+              packageDate: row.packageDate,
+              imageUrl: ImageResolver.instance.quick(row.normalizedName),
+            );
   final ValueChanged<String>? onAdded;
+  final DateTime? reviewDate;
   final ReceiptItem? line;
   final InventoryItem? item;
   @override
@@ -79,6 +85,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
   late final _amount = TextEditingController(text: _initialAmount);
   late bool _isFood = widget.line?.isFood ?? true;
   bool get editing => widget.item != null;
+  bool get inSheet => widget.onAdded == null;
 
   late final _name = TextEditingController(text: draft.name);
   String? _barcode;
@@ -193,6 +200,24 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
         ? FreshnessStatus.frozen
         : null;
     final unit = draft.unit.trim().isEmpty ? 'piece' : draft.unit.trim();
+    if (widget.reviewDate != null && row == null) {
+      Navigator.pop(
+        context,
+        ReceiptItem(
+          id: const Uuid().v4(),
+          rawName: draft.name,
+          normalizedName: draft.name,
+          quantity: quantity,
+          unit: unit,
+          category: draft.category,
+          storageLocation: draft.storage,
+          isFood: true,
+          packageDate: _packageDate,
+          confidence: 1,
+        ),
+      );
+      return;
+    }
     if (row != null) {
       Navigator.pop(
         context,
@@ -312,8 +337,8 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final reader = editing ? null : ref.watch(barcodeReaderProvider);
-    final date = draft.estimate(DateTime.now());
+    final reader = inSheet ? null : ref.watch(barcodeReaderProvider);
+    final date = draft.estimate(widget.reviewDate ?? DateTime.now());
     final wide =
         MediaQuery.sizeOf(context).width >= 370 &&
         MediaQuery.textScalerOf(context).scale(14) <= 15;
@@ -335,10 +360,10 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
       onChanged: (v) => setState(() => draft.chosenUnit = v),
     );
     return Column(
-      mainAxisSize: editing ? MainAxisSize.min : MainAxisSize.max,
+      mainAxisSize: inSheet ? MainAxisSize.min : MainAxisSize.max,
       children: [
         Flexible(
-          fit: editing ? FlexFit.loose : FlexFit.tight,
+          fit: inSheet ? FlexFit.loose : FlexFit.tight,
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: Form(
@@ -348,12 +373,12 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                 children: [
                   Container(
                     decoration: BoxDecoration(
-                      color: editing ? null : AppColors.primarySoft,
+                      color: inSheet ? null : AppColors.primarySoft,
                       borderRadius: const BorderRadiusDirectional.only(
                         bottomEnd: Radius.circular(56),
                       ),
                     ),
-                    padding: EdgeInsets.fromLTRB(20, 0, 20, editing ? 2 : 16),
+                    padding: EdgeInsets.fromLTRB(20, 0, 20, inSheet ? 2 : 16),
                     child: Row(
                       children: [
                         Expanded(
@@ -362,7 +387,10 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                             children: [
                               Text(
                                 widget.line?.rawName ??
-                                    context.strings.myKitchen.toUpperCase(),
+                                    (widget.reviewDate != null
+                                            ? context.strings.checkReceipt
+                                            : context.strings.myKitchen)
+                                        .toUpperCase(),
                                 style: AppTypography.caption,
                               ),
                               const SizedBox(height: 7),
@@ -370,7 +398,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                                 editing
                                     ? context.strings.editItem
                                     : context.strings.addFood,
-                                style: AppTypography.display(editing ? 32 : 39),
+                                style: AppTypography.display(inSheet ? 32 : 39),
                               ),
                             ],
                           ),
@@ -385,7 +413,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                               ? widget.item?.photoPath
                               : null,
                           framed: false,
-                          size: editing ? 72 : 104,
+                          size: inSheet ? 72 : 104,
                           radius: 28,
                         ),
                       ],
@@ -572,6 +600,8 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
               child: Text(
                 editing
                     ? context.strings.saveChanges
+                    : widget.reviewDate != null
+                    ? context.strings.addToReceipt
                     : context.strings.addToKitchen,
               ),
             ),
