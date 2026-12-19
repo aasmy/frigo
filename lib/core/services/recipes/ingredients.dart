@@ -212,12 +212,38 @@ String recipeFoodKey(String name) {
   return base.isEmpty ? direct : ingredientKey(base);
 }
 
+// One-way matches. Plain bread cannot stand in for a whole wheat loaf.
+const _supplies = <String, String>{
+  'chicken breast': 'chicken',
+  'chicken thighs': 'chicken',
+  'greek yogurt': 'yogurt',
+  '1% milk': 'milk',
+  '2% milk': 'milk',
+  'skim milk': 'milk',
+  'skimmed milk': 'milk',
+  'leche entera': 'milk',
+  'leche semidesnatada': 'milk',
+  'حليب كامل الدسم': 'milk',
+  'حليب قليل الدسم': 'milk',
+  'roma tomato': 'tomatoes',
+  'roma tomatoes': 'tomatoes',
+  'tomate roma': 'tomatoes',
+  'tomates roma': 'tomatoes',
+  'طماطم روما': 'tomatoes',
+  'salmon fillet': 'salmon',
+  'salmon fillets': 'salmon',
+  'filete de salmon': 'salmon',
+  'فيليه سلمون': 'salmon',
+  'wheat bread': 'bread',
+  'white bread': 'bread',
+};
+
 Iterable<String> suppliedIngredients(String grocery) sync* {
   final key = recipeFoodKey(grocery);
   if (key.isEmpty) return;
   yield key;
-  if (key == 'chicken breast' || key == 'chicken thighs') yield 'chicken';
-  if (key == 'greek yogurt') yield 'yogurt';
+  final broader = _supplies[key];
+  if (broader != null) yield broader;
 }
 
 Set<String> recipeStock(Iterable<String> groceries) =>

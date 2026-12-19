@@ -8,8 +8,8 @@ import 'package:pantry_ai/core/models/user_preferences.dart';
 import 'package:pantry_ai/core/repositories/recipe_repository.dart';
 import 'package:pantry_ai/core/services/ai/ai_service.dart';
 import 'package:pantry_ai/core/services/ai/mock_ai_service.dart';
-
 import 'package:pantry_ai/core/services/ai/recipe_templates.dart';
+import 'package:pantry_ai/core/services/ocr/mock_ocr_service.dart';
 import 'package:pantry_ai/core/services/recipes/recipe_diet.dart';
 import 'package:pantry_ai/core/services/recipes/ingredients.dart';
 
@@ -64,6 +64,65 @@ void main() {
       expect(ingredientKey('Salmón'), ingredientKey('سلمون'));
     },
   );
+  test(
+    'sample receipt supplies milk and tomatoes to meals and Rescue',
+    () async {
+      final ocr = MockOcrService(latency: Duration.zero)..useSample(0);
+      final read = await MockAiService(
+        latency: Duration.zero,
+      ).parseReceipt(ocrText: (await ocr.extractText()).rawText);
+      final meals = MockAiService.localRecipes(
+        inventory: [
+          for (final item in read.receipt.items.where((i) => i.isFood))
+            RecipeRequestItem(
+              name: item.normalizedName,
+              quantity: item.quantity,
+              unit: item.unit,
+            ),
+        ],
+        prioritiseNames: ['Roma Tomatoes', '2% Milk'],
+      );
+      for (final (id, ingredient) in [
+        ('local-creamy-chicken-pasta', 'Milk'),
+        ('local-vegetable-omelette', 'Tomatoes'),
+      ]) {
+        final dish = meals.singleWhere((r) => r.id == id);
+        expect(
+          dish.useSoonIngredients.map((i) => i.name),
+          contains(ingredient),
+        );
+      }
+    },
+  );
+
+  test('specific grocery varieties supply the base food in one direction', () {
+    expect(
+      recipeStock([
+        'Whole Wheat Bread',
+        'Salmon Fillet',
+        'حليب كامل الدسم',
+        'Tomates Roma',
+      ]),
+      containsAll(['bread', 'salmon', 'milk', 'tomatoes']),
+    );
+    expect(
+      recipeStock(['Bread', 'Milk', 'Salmon', 'Tomatoes']),
+      isNot(contains(recipeFoodKey('Roma tomatoes'))),
+    );
+    final substitutes = recipeStock([
+      'Rice Milk',
+      'Almond Milk',
+      'Tomato Sauce',
+      'Tomato Paste',
+      'Crushed Tomatoes',
+      'Salmon Spread',
+      'Bread crumbs',
+    ]);
+    for (final name in ['milk', 'rice', 'tomatoes', 'salmon', 'bread']) {
+      expect(substitutes, isNot(contains(name)));
+    }
+  });
+
   test('different foods and cuts never supply a recipe by substring', () {
     final stock = recipeStock([
       'Eggplant',
