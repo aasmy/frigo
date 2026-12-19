@@ -276,6 +276,27 @@ review before any commercial use.
 python -B training/pretrain.py TOKEN_DIRECTORY NEW_RUN_DIRECTORY --seconds 8100 --checkpoint 300
 ```
 
+For a separate continuation with new language data, use
+
+```
+python -B training/pretrain.py EXTRA_TOKENS NEW_RUN_DIRECTORY --parent ORIGINAL_RUN_DIRECTORY --seconds 13200 --checkpoint 300
+```
+
+The parent must have a finished or early-stopped result, a nonzero best
+step and weights matching its recorded digest. The expansion must link to
+its exact input hashes. Vocabulary, development streams and architecture
+are fixed. Start from the best parent weights with a fresh optimizer, a
+peak rate of 0.00015 and a new shuffle over the additional blocks. The
+parent remains unchanged. A best step of zero means the continuation
+failed to beat the parent and is ineligible for instruction training.
+For an interrupted continuation, repeat its original command with both
+`--parent` and `--resume`. A completed run cannot resume.
+
+Temperature is checked before starting updates and every eight seconds.
+A missing or nonfinite reading or a reading of 84 C or higher checkpoints
+the current state and exits with a temperature pause in the status file.
+Check status and results even when the command exits successfully.
+
 The duration counts time spent on optimizer steps. Validation, checkpoint
 writes and idle time for cooling are excluded. Each update uses equal
 numbers of English and Arabic blocks. Each stream shuffles independently

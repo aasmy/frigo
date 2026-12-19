@@ -1,4 +1,4 @@
-"""Resumable single-device bilingual language pretraining from random initialization."""
+"""Resumable single-device bilingual language pretraining from scratch or a verified base."""
 import argparse
 from collections import Counter
 from dataclasses import asdict
@@ -13,13 +13,13 @@ import subprocess
 import time
 
 import numpy as np
-from safetensors.torch import save_file
+from safetensors.torch import load_file, save_file
 import torch
 from torch.nn import functional as F
 from tokenizers import Tokenizer
 
 from decoder import LanguageModel, Shape
-from experiment import digest, write
+from experiment import digest, read, write
 
 SEED = 47
 MICRO = 6
@@ -27,6 +27,7 @@ ACCUMULATION = 4
 WIDTH = 512
 TOKENS = MICRO * ACCUMULATION * WIDTH
 PEAK_LR = 0.00045
+CONTINUE_LR = 0.00015
 
 
 def now():
@@ -44,12 +45,12 @@ def append(path, data):
         print(json.dumps(data, allow_nan=False), file=f, flush=True)
 
 
-def schedule(progress):
+def schedule(progress, peak=PEAK_LR):
     # Warm up to 3% of the run, then decay to 10% of the peak.
     if progress < 0.03:
-        return PEAK_LR * (0.05 + 0.95 * progress / 0.03)
+        return peak * (0.05 + 0.95 * progress / 0.03)
     phase = (min(progress, 1) - 0.03) / 0.97
-    return PEAK_LR * (0.55 + 0.45 * math.cos(math.pi * phase))
+    return peak * (0.55 + 0.45 * math.cos(math.pi * phase))
 
 
 class Stream:
@@ -73,6 +74,8 @@ class Stream:
 def inputs(folder):
     hashes = json.loads((folder / 'hashes.json').read_text())
     paths = sorted(folder.glob('*.bin'))
+    if {p.name for p in paths} != {name for name in hashes if name.endswith('.bin')}:
+        raise ValueError('Missing or unexpected token stream')
     for path in [*paths, folder/'tokenizer.json', folder/'counts.json', folder/'input.json']:
         if digest(path) != hashes.get(path.name):
             raise ValueError('Digest mismatch ' + path.name)
@@ -157,6 +160,30 @@ def save_state(out, state, model, opt):
     os.replace(path, out / 'resume.pt')
 
 
+def verified_parent(folder, cfg, hashes):
+    """Warm start a separate phase with the same vocabulary and evaluation."""
+    config = read(folder/'config.json')
+    result = read(folder/'result.json')
+    if config['shape'] != asdict(cfg) or result['status'] not in ('finished', 'early-stop'):
+        raise ValueError('Incomplete or incompatible parent')
+    if result['best_step'] <= 0 or digest(folder/'best.safetensors') != result['best_sha256']:
+        raise ValueError('Unverified parent weights')
+    previous = config['hashes']
+    frozen = {f'dev-{lang}-{topic}.bin' for lang in ('en', 'ar')
+              for topic in ('general', 'food', 'chat')} | {'tokenizer.json'}
+    if any(name not in previous or previous[name] != hashes.get(name) for name in frozen):
+        raise ValueError('Changed vocabulary or development streams')
+    if any(hashes.get(f'train-{lang}-general.bin') in (None, previous[f'train-{lang}-general.bin'])
+           for lang in ('ar', 'en')):
+        raise ValueError('Expected new language data')
+    return dict(checkpoint=result['best_sha256'], step=result['best_step'],
+                config=digest(folder/'config.json'), result=digest(folder/'result.json'))
+
+
+def thermal_pause(heat):
+    return heat is None or not math.isfinite(heat) or heat >= 84
+
+
 def train(args):
     out = args.output
     torch.manual_seed(SEED)
@@ -166,19 +193,28 @@ def train(args):
     cfg = Shape()
     if tok.get_vocab_size() != cfg.vocab or not torch.cuda.is_bf16_supported():
         raise ValueError('Check device and vocabulary')
+    parent = verified_parent(args.parent, cfg, hashes) if args.parent else None
+    if parent and read(args.tokens/'input.json').get('previous') != read(args.parent/'config.json')['hashes']:
+        raise ValueError('Token expansion is unrelated to parent')
+    peak = CONTINUE_LR if parent else PEAK_LR
     mixer = Mixer(data)
     model = LanguageModel(cfg).cuda()
+    if parent and not args.resume:
+        model.load_state_dict(load_file(str(args.parent/'best.safetensors')))
     parameters = sum(p.numel() for p in model.parameters())
     opt = torch.optim.AdamW([
         {'params': [p for p in model.parameters() if p.ndim >= 2], 'weight_decay': 0.1},
         {'params': [p for p in model.parameters() if p.ndim < 2], 'weight_decay': 0.0}],
-        lr=PEAK_LR, betas=(0.9, 0.95), fused=True)
+        lr=peak, betas=(0.9, 0.95), fused=True)
     config = dict(shape=asdict(cfg), parameters=parameters, seed=SEED, device=torch.cuda.get_device_name(),
                   micro=MICRO, accumulation=ACCUMULATION, tokens_per_step=TOKENS,
-                  peak_lr=PEAK_LR, duration=args.seconds, torch=str(torch.__version__),
+                  peak_lr=peak, parent=parent, duration=args.seconds, torch=str(torch.__version__),
                   cuda=torch.version.cuda, hashes=hashes, precision='bf16 autocast, fp32 parameters')
     if args.resume:
         recorded = json.loads((out/'config.json').read_text())
+        recorded.setdefault('parent', None)
+        if (out/'result.json').exists():
+            raise ValueError('Run already completed')
         if config != recorded:
             raise ValueError('Cannot change the run inputs on resume')
         saved = torch.load(out/'resume.pt', map_location='cpu', weights_only=True)
@@ -198,13 +234,23 @@ def train(args):
     print('Parameters', parameters, 'tokens per update', TOKENS, 'start step', state['step'])
     last_save = last_log = state['seconds']
     losses = []
-    delay = 0.12
+    delay = 0.20
     next_probe = 0.0
     heat = None
     while True:
         elapsed = state['seconds']
         finished = elapsed >= args.seconds
         paused = (out/'PAUSE').exists()
+        if time.monotonic() >= next_probe:
+            heat = temperature()
+            delay = max(0.10, cooling_delay(delay, heat))
+            next_probe = time.monotonic() + 8
+            if thermal_pause(heat):
+                state['blocks'] = dict(mixer.counts)
+                save_state(out, state, model, opt)
+                atomic(out/'status.json', dict(**state, utc=now(), status='temperature-pause',
+                                              temperature_c=heat if heat and math.isfinite(heat) else None))
+                return
         if state['step'] == 0 or finished or paused or elapsed - last_save >= args.checkpoint:
             scores = validation(model, data)
             key = (scores['dev-ar-general'] + scores['dev-en-general']) / 2
@@ -231,7 +277,7 @@ def train(args):
                     write(out/'result.json', dict(**event, best_sha256=digest(out/'best.safetensors'),
                                                   peak_bytes=torch.cuda.max_memory_allocated()))
                 return
-        lr = schedule(elapsed / args.seconds)
+        lr = schedule(elapsed / args.seconds, peak)
         for group in opt.param_groups:
             group['lr'] = lr
         start = time.monotonic()
@@ -252,12 +298,7 @@ def train(args):
         if not math.isfinite(value):
             raise ArithmeticError('Non-finite training')
         losses.append(value)
-        if time.monotonic() >= next_probe:
-            heat = temperature()
-            delay = cooling_delay(delay, heat)
-            next_probe = time.monotonic() + 8
-        hot = heat is not None and heat >= 86
-        if state['seconds'] - last_log >= 30 or state['step'] == 1 or hot:
+        if state['seconds'] - last_log >= 30 or state['step'] == 1:
             event = dict(step=state['step'], utc=now(), seconds=state['seconds'], lr=lr,
                          tokens=state['step']*TOKENS, mean_loss=sum(losses)/len(losses),
                          tokens_per_second=round(len(losses)*TOKENS/(state['seconds']-last_log)),
@@ -268,11 +309,6 @@ def train(args):
             print(event, flush=True)
             losses.clear()
             last_log = state['seconds']
-            if hot:
-                state['blocks'] = dict(mixer.counts)
-                save_state(out, state, model, opt)
-                atomic(out/'status.json', dict(event, status='temperature-pause'))
-                return
         time.sleep(delay)
 
 
@@ -282,6 +318,7 @@ if __name__ == '__main__':
     parser.add_argument('output', type=Path)
     parser.add_argument('--seconds', type=int, default=8100)
     parser.add_argument('--checkpoint', type=int, default=300)
+    parser.add_argument('--parent', type=Path)
     parser.add_argument('--resume', action='store_true')
     options = parser.parse_args()
     if options.seconds <= 0 or options.checkpoint <= 0:

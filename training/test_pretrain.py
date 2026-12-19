@@ -19,6 +19,77 @@ class PretrainingTests(unittest.TestCase):
             np.testing.assert_array_equal(original.get(i), restarted.get(i))
             self.assertEqual(len(original.get(i)), 7)
 
+    def test_warm_start_depends_on_frozen_inputs(self):
+        from dataclasses import asdict
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from decoder import Shape
+        from experiment import digest, write
+        from pretrain import verified_parent
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'best.safetensors').write_bytes(b'fixture')
+            hashes = {f'{split}-{lang}-{kind}.bin': 'old'
+                      for split in ('dev', 'train') for lang in ('ar', 'en')
+                      for kind in ('general', 'chat', 'food')}
+            hashes['tokenizer.json'] = 'frozen'
+            cfg = Shape()
+            write(root/'config.json', dict(shape=asdict(cfg), hashes=hashes))
+            result = dict(status='finished', best_step=99, best_sha256=digest(root/'best.safetensors'))
+            write(root/'result.json', result)
+            updated = {k: 'new' if k.startswith('train-') else v for k, v in hashes.items()}
+            self.assertEqual(verified_parent(root, cfg, updated)['step'], 99)
+            for field in ('dev-ar-chat.bin', 'dev-en-food.bin', 'tokenizer.json'):
+                with self.assertRaises(ValueError):
+                    verified_parent(root, cfg, {**updated, field: 'changed'})
+            with self.assertRaises(ValueError):
+                verified_parent(root, cfg, hashes)
+            write(root/'result.json', dict(result, status='paused'))
+            with self.assertRaises(ValueError):
+                verified_parent(root, cfg, updated)
+            write(root/'result.json', result)
+            (root/'best.safetensors').write_bytes(b'changed')
+            with self.assertRaises(ValueError):
+                verified_parent(root, cfg, updated)
+
+    def test_saved_state_replays_the_next_optimizer_step(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from pretrain import save_state
+
+        def step(model, optimizer):
+            optimizer.zero_grad(set_to_none=True)
+            loss = model(torch.tensor([[1.0, 2.0]])).square().sum()
+            loss.backward()
+            optimizer.step()
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            model = torch.nn.Linear(2, 1)
+            opt = torch.optim.AdamW(model.parameters(), lr=0.001)
+            step(model, opt)
+            state = {'step': 1, 'blocks': {'train-ar-general': 3}}
+            save_state(root, state, model, opt)
+            step(model, opt)
+            restored = torch.load(root/'resume.pt', weights_only=True)
+            self.assertEqual(restored['state'], state)
+            self.assertFalse((root/'resume.pending').exists())
+            replica = torch.nn.Linear(2, 1)
+            replica.load_state_dict(restored['weights'])
+            other = torch.optim.AdamW(replica.parameters())
+            other.load_state_dict(restored['optimizer'])
+            step(replica, other)
+            for expected, actual in zip(model.parameters(), replica.parameters(), strict=True):
+                torch.testing.assert_close(actual, expected, atol=0, rtol=0)
+
+    def test_thermal_pause_and_continuation_schedule(self):
+        from pretrain import thermal_pause, schedule, CONTINUE_LR
+        for t in (None, float('nan'), float('inf'), 84, 90):
+            self.assertTrue(thermal_pause(t))
+        self.assertFalse(thermal_pause(65))
+        self.assertAlmostEqual(schedule(.03, CONTINUE_LR), CONTINUE_LR)
+        self.assertAlmostEqual(schedule(1, CONTINUE_LR), CONTINUE_LR/10)
+
     def test_no_future_leakage(self):
         from decoder import Shape, LanguageModel
         small = Shape(vocab=128, width=32, heads=4, layers=2, hidden=48, context=10)
