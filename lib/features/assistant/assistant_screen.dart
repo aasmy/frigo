@@ -26,21 +26,39 @@ class AssistantScreen extends ConsumerStatefulWidget {
 
 class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _input = TextEditingController();
+  final _food = TextEditingController();
+  final _focus = FocusNode();
+  bool _nutrition = false;
   final _scroll = ScrollController();
 
   @override
   void dispose() {
     _input.dispose();
+    _food.dispose();
+    _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
+  void _tryFood() {
+    if (_food.text.isEmpty) {
+      final example = context.strings.localFoodExample;
+      _food.value = TextEditingValue(
+        text: example,
+        selection: TextSelection.collapsed(offset: example.length),
+      );
+    }
+    setState(() => _nutrition = true);
+    _focus.requestFocus();
+  }
+
   void _send({String? preset, String? localHelp}) {
-    final t = (preset ?? _input.text).trim();
+    final input = localHelp == null ? _input : _food;
+    final t = (preset ?? input.text).trim();
     final messages = ref.read(assistantProvider);
     if (t.isEmpty || (messages.isNotEmpty && messages.last.pending)) return;
     Haptics.light();
-    if (preset == null) _input.clear();
+    if (preset == null) input.clear();
     ref
         .read(assistantProvider.notifier)
         .send(t, language: context.strings.localeName, localHelp: localHelp);
@@ -73,7 +91,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final first = messages.isEmpty;
     final busy = messages.isNotEmpty && messages.last.pending;
     final blocked = !ent.canAskAssistant;
-    final localOnly = !available || blocked;
+    final canChat = available && !blocked;
+    final localOnly = !canChat || _nutrition;
+    final input = localOnly ? _food : _input;
     final showOptions = first || (!busy && !messages.last.local);
     void submit() =>
         _send(localHelp: localOnly ? context.strings.localFoodHelp : null);
@@ -130,6 +150,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               icon: const Icon(CupertinoIcons.square_pencil),
               onPressed: () {
                 _input.clear();
+                _food.clear();
+                setState(() => _nutrition = false);
                 ref.read(assistantProvider.notifier).reset();
               },
             ),
@@ -145,8 +167,20 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
                 children: [
-                  if (first && !localOnly)
+                  if (first && !localOnly) ...[
                     _Welcome(onSend: (q) => _send(preset: q)),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: _tryFood,
+                        icon: const Icon(Icons.eco_outlined, size: 18),
+                        label: Text(
+                          '${context.strings.localFoodLabel} · ${context.strings.tierFree}',
+                        ),
+                      ),
+                    ),
+                  ],
                   if (!first)
                     for (var i = 0; i < messages.length; i++)
                       _Message(
@@ -178,7 +212,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   ],
                   if ((localOnly && showOptions) ||
                       (!first && messages.last.failed))
-                    _Welcome(showIntro: first && !available),
+                    _Welcome(showIntro: first && (!available || !blocked)),
                 ],
               ),
             ),
@@ -189,13 +223,25 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 children: [
                   Expanded(
                     child: TextField(
-                      controller: _input,
+                      controller: input,
+                      focusNode: _focus,
                       minLines: 1,
                       maxLines: 4,
                       textInputAction: TextInputAction.send,
                       textCapitalization: TextCapitalization.sentences,
                       onSubmitted: (_) => submit(),
                       decoration: InputDecoration(
+                        suffixIcon: _nutrition && canChat
+                            ? IconButton(
+                                tooltip: context.strings.close,
+                                onPressed: () =>
+                                    setState(() => _nutrition = false),
+                                icon: const Icon(
+                                  CupertinoIcons.xmark,
+                                  size: 17,
+                                ),
+                              )
+                            : null,
                         labelText: localOnly
                             ? context.strings.localFoodLabel
                             : null,
@@ -208,7 +254,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   ),
                   const SizedBox(width: 10),
                   ValueListenableBuilder(
-                    valueListenable: _input,
+                    valueListenable: input,
                     builder: (_, value, _) => IconButton.filled(
                       style: IconButton.styleFrom(
                         backgroundColor: AppColors.primary,

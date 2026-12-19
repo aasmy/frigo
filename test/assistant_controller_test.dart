@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -22,6 +23,8 @@ import 'package:pantry_ai/core/services/ai/proxy_client.dart';
 import 'package:pantry_ai/core/services/frigo_api.dart';
 import 'package:pantry_ai/core/services/local_store.dart';
 import 'package:pantry_ai/features/assistant/assistant_controller.dart';
+import 'package:pantry_ai/features/assistant/assistant_screen.dart';
+import 'package:pantry_ai/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -368,6 +371,51 @@ void main() {
     expect(last().local, isTrue);
     expect(requests, isEmpty);
     expect(used(), limit);
+  });
+
+  testWidgets('the editable nutrition example keeps a separate private draft', (
+    tester,
+  ) async {
+    await setup();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AssistantScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'Plan dinner');
+    final example = find.text('Nutrition on this device · Free');
+    await tester.scrollUntilVisible(
+      example,
+      200,
+      scrollable: find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(example);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      'Calories in 150 g of apple',
+    );
+    expect(container.read(assistantProvider), isEmpty);
+    await tester.enterText(field, 'Private draft');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(last().local, isTrue);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text, 'Plan dinner');
+    expect(requests, isEmpty);
+    expect(used(), 0);
   });
 
   test('offline chat spends nothing', () async {
