@@ -704,3 +704,14 @@ factual correctness or fluency of generated responses.
 ```
 python -B training/dialogue_loss.py PARENT CONTINUATION TOKENS NEW_REPORT --kitchen COURSE
 ```
+
+Screen a proposed focused course before instruction training. Verify all
+splits, report unreviewed source families, probable contact strings, target
+loops, held prompt collisions and changes to the reviewed caution examples.
+Keep missed routing cases visible even when their training responses are
+appropriate. Eligibility applies only to private fitting. These checks
+cannot establish privacy, safety, rights or launch readiness.
+
+```
+python -B training/instruction_check.py NEW_REPORT COURSE [COURSE ...]
+```
