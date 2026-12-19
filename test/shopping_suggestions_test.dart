@@ -63,15 +63,59 @@ void main() {
       list.addNeed('Milk', recipeMeasure: '2 L');
       list.toggleComplete(row().id);
       final checked = row();
-      list.remove(checked.id);
+      final undo = list.remove(checked.id);
       expect(container.read(shoppingListProvider), isEmpty);
-      list.restore([checked]);
+      undo();
       expect(row().toJson(), checked.toJson());
-      list.remove(checked.id);
+      final restore = list.remove(checked.id);
       list.addNeed('Leche', recipeMeasure: '1 L');
-      list.restore([checked]);
+      restore();
       expect(row().recipeMeasure, '1 L');
       expect(row().completed, isFalse);
+    },
+  );
+
+  test(
+    'undo restores the recipe order without reverting later changes',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = LocalStore(await SharedPreferences.getInstance());
+      final batch = ['Basil', 'Peas', 'Penne', 'Espaguetis'];
+      await store.writeList(LocalStore.kShopping, [
+        for (final name in batch)
+          ShoppingListItem(
+            id: name,
+            name: name,
+            createdAt: DateTime(2026),
+          ).toJson(),
+      ]);
+      final container = ProviderContainer(
+        overrides: [localStoreProvider.overrideWithValue(store)],
+      );
+      addTearDown(container.dispose);
+      final list = container.read(shoppingListProvider.notifier);
+      Iterable<String> rows() =>
+          list.section(ShoppingSection.need).map((item) => item.name);
+      expect(rows(), batch);
+      final undo = list.remove('Peas');
+      list.editNeed('Basil', 'Fresh basil');
+      list.addNeed('Milk');
+      undo();
+      expect(rows(), ['Milk', 'Fresh basil', 'Peas', 'Penne', 'Espaguetis']);
+      list.toggleComplete('Basil');
+      list.toggleComplete('Penne');
+      final clearUndo = list.clearCompleted();
+      expect(rows(), ['Milk', 'Peas', 'Espaguetis']);
+      list.remove('Espaguetis');
+      clearUndo();
+      expect(rows(), ['Milk', 'Peas', 'Fresh basil', 'Penne']);
+      list.toggleComplete('Basil');
+      list.toggleComplete('Penne');
+      expect(rows(), ['Milk', 'Fresh basil', 'Peas', 'Penne']);
+      expect(
+        store.readList(LocalStore.kShopping).map((row) => row['name']),
+        rows(),
+      );
     },
   );
 
@@ -133,14 +177,13 @@ void main() {
       expect(list.addNeed(idea.name), isTrue);
       expect(list.addNeed(' ${idea.name.toUpperCase()} '), isFalse);
       list.toggleComplete(container.read(shoppingListProvider).single.id);
-      final completed = container.read(shoppingListProvider);
-      list.clearCompleted();
+      final undo = list.clearCompleted();
       expect(container.read(shoppingListProvider), isEmpty);
       expect(
         container.read(shoppingSuggestionsProvider).map((s) => s.name),
         isNot(contains(idea.name)),
       );
-      list.restore(completed);
+      undo();
       expect(container.read(shoppingListProvider).single.completed, isTrue);
       expect(list.addNeed(idea.name), isTrue);
       expect(container.read(shoppingListProvider).single.completed, isFalse);

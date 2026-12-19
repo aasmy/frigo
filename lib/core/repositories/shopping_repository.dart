@@ -126,36 +126,45 @@ class ShoppingListNotifier extends Notifier<List<ShoppingListItem>> {
       if (i.id == id) i.copyWith(completed: !i.completed) else i,
   ]);
 
-  void remove(String id) {
-    _dismiss(state.where((item) => item.id == id));
-    _write(state.where((e) => e.id != id).toList());
-  }
+  void Function() remove(String id) => _removeWhere((item) => item.id == id);
 
-  void _dismiss(Iterable<ShoppingListItem> items) {
+  void Function() clearCompleted() => _removeWhere(
+    (item) => item.section == ShoppingSection.need && item.completed,
+  );
+
+  /// Keep the prior order for rows created together. Undo only the removal,
+  /// retaining any subsequent edits, additions and translated replacements.
+  void Function() _removeWhere(bool Function(ShoppingListItem) matches) {
+    final before = state;
+    final removed = before.where(matches).toList();
     final hidden = ref.read(_dismissedProvider.notifier);
-    hidden.state = {...hidden.state, ...items.map((item) => item.name)};
+    hidden.state = {...hidden.state, ...removed.map((item) => item.name)};
+    _write(before.where((item) => !matches(item)).toList());
+
+    return () {
+      final current = {for (final item in state) item.id: item};
+      final names = state.map((item) => shoppingKey(item.name)).toSet();
+      for (final item in removed) {
+        if (names.add(shoppingKey(item.name))) {
+          current.putIfAbsent(item.id, () => item);
+        }
+      }
+      final original = [for (final item in before) ?current.remove(item.id)];
+      _write([...current.values, ...original]);
+    };
   }
 
-  void restore(Iterable<ShoppingListItem> removed) {
-    _write([
-      ...state,
-      ...removed.where((item) => _existing(item.name) == null),
-    ]);
-  }
-
-  void clearCompleted() {
-    final done = section(
-      ShoppingSection.need,
-    ).where((e) => e.completed).toList();
-    _dismiss(done);
-    _write(state.where((e) => !done.contains(e)).toList());
-  }
-
-  List<ShoppingListItem> section(ShoppingSection s) =>
-      state.where((e) => e.section == s).sorted((a, b) {
+  List<ShoppingListItem> section(ShoppingSection s) {
+    final rows = state.where((item) => item.section == s).toList();
+    mergeSort(
+      rows,
+      compare: (a, b) {
         if (a.completed != b.completed) return a.completed ? 1 : -1;
         return b.createdAt.compareTo(a.createdAt);
-      });
+      },
+    );
+    return rows;
+  }
 }
 
 final shoppingListProvider =

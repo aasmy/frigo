@@ -80,11 +80,8 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
     final empty = entries.isEmpty && ideas.isEmpty;
 
     void remove(ShoppingListItem item) {
-      notifier.remove(item.id);
-      _show(
-        context.strings.removedItem(item.name),
-        undo: () => notifier.restore([item]),
-      );
+      final undo = notifier.remove(item.id);
+      _show(context.strings.removedItem(item.name), undo: undo);
     }
 
     return Scaffold(
@@ -94,11 +91,8 @@ class _ShoppingListScreenState extends ConsumerState<ShoppingListScreen> {
           if (done.isNotEmpty)
             TextButton(
               onPressed: () {
-                notifier.clearCompleted();
-                _show(
-                  context.strings.clearedCount(done.length),
-                  undo: () => notifier.restore(done),
-                );
+                final undo = notifier.clearCompleted();
+                _show(context.strings.clearedCount(done.length), undo: undo);
               },
               child: Text(context.strings.clearDone),
             ),
