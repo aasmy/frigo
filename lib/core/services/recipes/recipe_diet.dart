@@ -124,7 +124,7 @@ class RecipeDiet {
   static final _plantSpread = RegExp(
     r'(?<![\p{L}\p{N}])(?:'
     r'(?:peanut|almond|cashew|sunflower seed)[ -]butter|'
-    r'mantequilla de (?:cacahuetes?|mani|cacahuates?|almendras)|'
+    r'mantequilla de (?:cacahuetes?|mani|cacahuates?|almendras|anacardos)|'
     r'زبدة (?:الفول السوداني|فول سوداني|اللوز|الكاجو)'
     r')(?![\p{L}\p{N}])',
     unicode: true,

@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pantry_ai/core/models/enums.dart';
 import 'package:pantry_ai/core/models/receipt_item.dart';
+import 'package:pantry_ai/core/models/user_preferences.dart';
 import 'package:pantry_ai/core/services/ai/mock_ai_service.dart';
 import 'package:pantry_ai/core/services/ocr/mock_ocr_service.dart';
+import 'package:pantry_ai/core/services/recipes/recipe_diet.dart';
 
 void main() {
   final ai = MockAiService(latency: Duration.zero);
@@ -124,6 +126,35 @@ void main() {
     final rows = read.receipt.items;
     expect(rows.map((r) => r.quantity), [500, 0.25, 450, 1000, 2]);
     expect(rows.map((r) => r.unit), ['g', 'L', 'g', 'g', 'L']);
+  });
+
+  test('the nut in a spread survives scanning and recipe exclusions', () async {
+    final read = await ai.parseReceipt(ocrText: [
+      'GROCERY',
+      'ALMOND BUTTER 4.50',
+      'CASHEW BUTTER 3.50',
+      'MANTEQUILLA DE MANÍ 4.00',
+      'زبدة اللوز 4.00',
+      'MANTEQUILLA DE ANACARDOS 4.00',
+      'HONEY ALMOND BUTTER 4.00',
+      'BUTTER 250G 2.50',
+    ].join('\n'));
+    final rows = read.receipt.items;
+    expect(rows.map((r) => r.normalizedName), [
+      'Almond Butter', 'Cashew Butter', 'Mantequilla de maní',
+      'زبدة اللوز', 'Mantequilla de anacardos', 'Honey Almond Butter', 'Butter',
+    ]);
+    const nuts = ['اللوز', 'anacardos', 'peanut', 'almond', 'cashew'];
+    for (final (index, nut) in nuts.indexed) {
+      final row = rows[index];
+      expect(row.unit, 'jar');
+      expect(row.category, FoodCategory.pantry);
+      expect(RecipeDiet.allows(row.normalizedName, diet: DietPreference.vegan), isTrue);
+      expect(RecipeDiet.allows(row.normalizedName,
+          diet: DietPreference.none, exclude: [nut]), isFalse);
+    }
+    expect(RecipeDiet.allows(rows[5].normalizedName, diet: DietPreference.vegan), isFalse);
+    expect(rows.last.category, FoodCategory.dairy);
   });
 
   test('plain bread never implies whole wheat', () async {

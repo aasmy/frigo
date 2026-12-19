@@ -142,6 +142,18 @@ const _plainNames = <String, List<String>>{
     'الفول السوداني',
   ],
   'almond': ['almonds', 'almendra', 'almendras', 'لوز', 'اللوز'],
+  'cashew': ['cashews', 'anacardo', 'anacardos', 'كاجو', 'الكاجو'],
+  'almond butter': ['mantequilla de almendras', 'زبدة اللوز'],
+  'cashew butter': ['mantequilla de anacardos', 'زبدة الكاجو'],
+  'peanut butter': [
+    'mantequilla de cacahuete',
+    'mantequilla de cacahuetes',
+    'mantequilla de cacahuate',
+    'mantequilla de cacahuates',
+    'mantequilla de maní',
+    'زبدة الفول السوداني',
+    'زبدة فول سوداني',
+  ],
   'soy': ['soja', 'soya', 'صويا', 'الصويا'],
   'sesame': ['sésamo', 'ajonjolí', 'سمسم', 'السمسم'],
   'shrimp': [
