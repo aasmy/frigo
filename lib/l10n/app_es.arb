@@ -400,6 +400,8 @@
   "testAdsNote": "Esta versión usa anuncios de prueba.",
   "manageLocal": "Gestionar datos locales",
   "onDevice": "En este dispositivo",
+  "tryTyping": "Escribe una pregunta · Beta",
+  "typedBeta": "En este dispositivo · Beta",
   "textOnly": "Solo texto",
   "photoBackup": "Texto y foto si hace falta",
   "localPrivacy": "Frigo lee y guarda los recibos en este dispositivo.",

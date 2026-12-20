@@ -36,6 +36,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _food = TextEditingController();
   final _focus = FocusNode();
   bool _nutrition = false;
+  bool _typing = false;
   final _scroll = ScrollController();
   final _latestReply = GlobalKey();
 
@@ -253,7 +254,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final blocked = !preview && !ent.canAskAssistant;
     final canChat = available && !blocked;
     final localOnly = !canChat || _nutrition;
-    final starter = first && localOnly && context.strings.localeName == 'en'
+    final offlineEnglish = !available && context.strings.localeName == 'en';
+    final shortcutsOnly = first && offlineEnglish && !_typing;
+    final starter =
+        first &&
+            localOnly &&
+            !shortcutsOnly &&
+            context.strings.localeName == 'en'
         ? StockQuestion.example(ref.watch(inventoryProvider))
         : null;
     final input = localOnly ? _food : _input;
@@ -329,7 +336,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               onPressed: () {
                 _input.clear();
                 _food.clear();
-                setState(() => _nutrition = false);
+                _focus.unfocus();
+                setState(() {
+                  _nutrition = false;
+                  _typing = false;
+                });
                 ref.read(assistantProvider.notifier).reset();
               },
             ),
@@ -396,6 +407,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       (!first && messages.last.failed))
                     _Welcome(
                       showIntro: first && (!available || !blocked),
+                      shortcutsOnly: shortcutsOnly,
                       starter: starter == null
                           ? null
                           : _example(starter, intro: true),
@@ -458,65 +470,87 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: ValueListenableBuilder(
-                      valueListenable: input,
-                      builder: (_, value, _) => TextField(
-                        textDirection: contentDirection(value.text),
-                        controller: input,
-                        focusNode: _focus,
-                        minLines: 1,
-                        maxLines: 4,
-                        textInputAction: TextInputAction.send,
-                        textCapitalization: TextCapitalization.sentences,
-                        onSubmitted: (_) => submit(),
-                        decoration: InputDecoration(
-                          suffixIcon: _nutrition && canChat
-                              ? IconButton(
-                                  tooltip: context.strings.close,
-                                  onPressed: () =>
-                                      setState(() => _nutrition = false),
-                                  icon: const Icon(
-                                    CupertinoIcons.xmark,
-                                    size: 17,
-                                  ),
-                                )
-                              : null,
-                          labelText: !localOnly
-                              ? null
-                              : !canChat && context.strings.localeName == 'en'
-                              ? context.strings.onDevice
-                              : context.strings.localFoodLabel,
-                          floatingLabelBehavior: FloatingLabelBehavior.always,
-                          hintText: _composerHint(
-                            messages.lastOrNull,
-                            localOnly,
-                            preview,
+              child: shortcutsOnly
+                  ? SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Text(
+                            context.strings.tryTyping,
+                            textAlign: TextAlign.center,
                           ),
                         ),
+                        onPressed: () {
+                          setState(() => _typing = true);
+                          _focus.requestFocus();
+                        },
                       ),
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: ValueListenableBuilder(
+                            valueListenable: input,
+                            builder: (_, value, _) => TextField(
+                              textDirection: contentDirection(value.text),
+                              controller: input,
+                              focusNode: _focus,
+                              minLines: 1,
+                              maxLines: 4,
+                              textInputAction: TextInputAction.send,
+                              textCapitalization: TextCapitalization.sentences,
+                              onSubmitted: (_) => submit(),
+                              decoration: InputDecoration(
+                                suffixIcon: _nutrition && canChat
+                                    ? IconButton(
+                                        tooltip: context.strings.close,
+                                        onPressed: () =>
+                                            setState(() => _nutrition = false),
+                                        icon: const Icon(
+                                          CupertinoIcons.xmark,
+                                          size: 17,
+                                        ),
+                                      )
+                                    : null,
+                                labelText: !localOnly
+                                    ? null
+                                    : offlineEnglish
+                                    ? context.strings.typedBeta
+                                    : !canChat &&
+                                          context.strings.localeName == 'en'
+                                    ? context.strings.onDevice
+                                    : context.strings.localFoodLabel,
+                                floatingLabelBehavior:
+                                    FloatingLabelBehavior.always,
+                                hintText: _composerHint(
+                                  messages.lastOrNull,
+                                  localOnly,
+                                  preview,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        ValueListenableBuilder(
+                          valueListenable: input,
+                          builder: (_, value, _) => IconButton.filled(
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              minimumSize: const Size(50, 50),
+                            ),
+                            tooltip: context.strings.sendChat,
+                            onPressed: busy || value.text.trim().isEmpty
+                                ? null
+                                : submit,
+                            icon: const Icon(CupertinoIcons.arrow_up),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  ValueListenableBuilder(
-                    valueListenable: input,
-                    builder: (_, value, _) => IconButton.filled(
-                      style: IconButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        minimumSize: const Size(50, 50),
-                      ),
-                      tooltip: context.strings.sendChat,
-                      onPressed: busy || value.text.trim().isEmpty
-                          ? null
-                          : submit,
-                      icon: const Icon(CupertinoIcons.arrow_up),
-                    ),
-                  ),
-                ],
-              ),
             ),
           ],
         ),
@@ -580,6 +614,7 @@ class _Welcome extends StatelessWidget {
     this.onPick,
     this.starter,
     this.showIntro = true,
+    this.shortcutsOnly = false,
     this.preview = false,
   });
   final bool preview;
@@ -587,6 +622,7 @@ class _Welcome extends StatelessWidget {
   final ValueChanged<KitchenQuestion>? onPick;
   final Widget? starter;
   final bool showIntro;
+  final bool shortcutsOnly;
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -664,7 +700,7 @@ class _Welcome extends StatelessWidget {
           ),
           const Divider(height: 1),
         ],
-        if (showIntro && shortcutsFirst) ...[
+        if (showIntro && shortcutsFirst && !shortcutsOnly) ...[
           const SizedBox(height: 16),
           starter ?? Text(strings.quickHint, style: text.bodyMedium),
         ],

@@ -165,7 +165,8 @@ void main() {
     ).push(MaterialPageRoute<void>(builder: (_) => const AssistantScreen()));
     await tester.pumpAndSettle();
     expect(find.text('Updated 1 item'), findsNothing);
-    await tester.tap(find.byType(TextField));
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.text('Type a question · Beta'));
     await tester.pumpAndSettle();
     expect(tester.testTextInput.isVisible, isTrue);
     Navigator.of(home).pop();

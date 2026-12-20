@@ -1002,6 +1002,8 @@
   "sendChat": "Send",
   "chatWelcome": "What’s on your mind?",
   "kitchenWelcome": "Kitchen questions",
+  "tryTyping": "Type a question · Beta",
+  "typedBeta": "On this device · Beta",
   "kitchenScope": "Start with a shortcut. Typed questions are limited. I can’t give medical advice or tell if food is safe.",
   "tipsContext": "Try a cooking tip saved on this device. If I can’t find a match, I’ll ask you to clarify.",
   "tipsHint": "Ask about a cooking technique…",

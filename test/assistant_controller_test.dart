@@ -6260,6 +6260,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Type a question · Beta'));
+      await tester.pumpAndSettle();
       final field = find.byType(TextField);
       for (final (request, label) in [
         ('Chart the expiry dates.', 'What’s expiring soon?'),
@@ -6316,6 +6318,8 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Type a question · Beta'));
     await tester.pumpAndSettle();
     final field = find.byType(TextField);
     await tester.enterText(field, 'Can you group my recipes by price?');
@@ -6377,9 +6381,15 @@ void main() {
     final field = find.byType(TextField);
     expect(find.text('Frigo Pro'), findsNothing);
     expect(find.byTooltip('Open recipe'), findsNothing);
+    expect(field, findsNothing);
+    expect(find.textContaining('Do I have eggs?'), findsNothing);
+    await tester.tap(find.text('Type a question · Beta'));
+    await tester.pumpAndSettle();
+    expect(container.read(assistantProvider), isEmpty);
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
     expect(
       tester.widget<TextField>(field).decoration?.labelText,
-      'On this device',
+      'On this device · Beta',
     );
     expect(find.textContaining('Do I have eggs?'), findsOneWidget);
     expect(find.text('Kitchen questions'), findsOneWidget);
@@ -6454,6 +6464,12 @@ void main() {
       tester.widget<TextField>(field).decoration?.hintText,
       'Ask about this food',
     );
+    await tester.tap(find.byTooltip('New chat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Type a question · Beta'), findsOneWidget);
+    expect(field, findsNothing);
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(container.read(assistantProvider), isEmpty);
     expect(used(), 0);
     expect(requests, isEmpty);
   });
