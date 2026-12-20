@@ -13,6 +13,7 @@ import 'specialist_preview.dart';
 enum _Detail {
   stock,
   missing,
+  purchase,
   available,
   listed,
   method,
@@ -147,6 +148,7 @@ class MealRequest {
     r"(?: for (?:it|this|that|this recipe|that recipe))?$",
   );
   static final _shoppingForMeal = RegExp(
+    r'^(?:what|which) (?:groceries|ingredients|items) are (?:still )?missing for (?:it|this recipe)$|'
     r'^(?:do|will|would) (?:i|we) (?:still )?(?:need|have) to (?:shop for|buy|pick up|get) anything (?:for|to make) (?:it|this recipe)$|'
     r'^(?:(?:what|which) (?:(?:other )?(?:groceries|ingredients) |else )?(?:do|will|would)|(?:is there )?anything(?: else)?) (?:i|we) (?:still )?'
     r'(?:need(?: to (?:buy|get|pick up))?|have (?:left )?to (?:buy|get|pick up)) (?:for|to make) '
@@ -226,6 +228,14 @@ class MealRequest {
   static final _purchaseSubject = RegExp(
     ' (?:for|to make) $_cookSubject(?= |\$)',
   );
+  static final _purchaseFood = RegExp(
+    r'^(?:(?:do|will|would) (?:i|we) (?:still )?(?:need|have) to|should (?:i|we)) '
+    r'(?:buy|pick up|get) (?:any |some |an? )?([a-z]+(?: [a-z]+){0,2}) for this recipe$',
+  );
+  static final _reviewSteps = RegExp(
+    r'^(?:(?:can|could|may) (?:i|we) )?go over (?:the|that|those|these) '
+    r'((?:breakfast )?bowl|pasta|toast|omelet(?:te)?) (?:instructions|steps|directions|method)(?: again)?$',
+  );
   static final _noCook = RegExp(
     r'^(?:(?:is (?:there )?(?:any )?cooking (?:involved|needed|required)|'
     r'(?:do (?:i|we) (?:need|have) to|must (?:i|we)) cook (?:anything|any of (?:it|that|this)))'
@@ -287,10 +297,21 @@ class MealRequest {
   static MealDetail? followUp(String question) {
     if (question.length > 160) return null;
     final text = englishRequest(question)
-        .replaceFirst(RegExp(r' once more$'), ' again')
         .replaceFirst(
           RegExp(r'^(?:(?:can|could|would) you (?:please )?|please )'),
           '',
+        )
+        .replaceFirst(RegExp(r' (?:once more|one more time)$'), ' again')
+        .replaceFirst(RegExp(r' at all$'), '')
+        .replaceFirst(
+          RegExp(r'^walk (?:me|us) through how to '),
+          'show me how to ',
+        )
+        .replaceFirstMapped(
+          RegExp(
+            r'^((?:show|give|tell) (?:me|us)) only (?:the )?(?=ingredients|instructions|steps|directions|method)',
+          ),
+          (m) => '${m[1]} the ',
         )
         .replaceFirst(
           RegExp(r'\b(?:(?:entire|complete|full) )?ingredient list\b'),
@@ -333,6 +354,12 @@ class MealRequest {
         _toBuy.hasMatch(query)) {
       return MealDetail._(_Detail.missing, dish: dish);
     }
+    final purchaseFood = _purchaseFood.firstMatch(query)?[1];
+    if (purchaseFood != null &&
+        (MealFilters.recognizes(purchaseFood) ||
+            catalogShoppingName(purchaseFood) != null)) {
+      return MealDetail._(_Detail.purchase, dish: dish, food: purchaseFood);
+    }
     if (_available.hasMatch(query) &&
         RegExp(r'\b(?:ingredients|things|of|already|for)\b').hasMatch(query)) {
       return MealDetail._(_Detail.available, dish: dish);
@@ -365,7 +392,10 @@ class MealRequest {
     if (_steps.hasMatch(text) || _withIngredients.hasMatch(text)) {
       return const MealDetail._(_Detail.method);
     }
-    final repeat = _repeatMethod.firstMatch(text) ?? _assemble.firstMatch(text);
+    final repeat =
+        _repeatMethod.firstMatch(text) ??
+        _assemble.firstMatch(text) ??
+        _reviewSteps.firstMatch(text);
     if (repeat != null) {
       return MealDetail._(_Detail.method, dish: _namedDish(repeat[1]));
     }
@@ -492,10 +522,25 @@ class MealRequest {
         if (foods.isEmpty) return 'The recipe lists ${rest.join(', ')}.';
         return 'Besides ${foods.join(', ')}, you’ll need ${rest.join(', ')}.';
       case _Detail.ingredient:
+      case _Detail.purchase:
         final key = shoppingKey(request.food!);
         final matches = names.where(
           (n) => suppliedIngredients(n).contains(key),
         );
+        if (request._kind == _Detail.purchase && matches.isNotEmpty) {
+          final available = recipe.availableIngredients
+              .map((i) => i.name.toLowerCase())
+              .toSet();
+          return [
+            for (final name in matches)
+              if (available.contains(name))
+                'In Kitchen · $name. Check the amount before buying more.'
+              else if (onList.contains(shoppingKey(name)))
+                'Already on your shopping list · $name'
+              else
+                'Check before you shop · $name',
+          ].join('\n');
+        }
         if (matches.isNotEmpty) {
           return 'The recipe calls for ${matches.join(', ')}.';
         }
@@ -541,6 +586,12 @@ class MealRequest {
     );
     if (_next.hasMatch(text)) return last;
     text = text
+        .replaceFirst(
+          RegExp(
+            r"^(?:(?:i|we)(?:'d like| would like| want) to|help (?:me|us)(?: to)?) (?:make|cook|prepare) (?=(?:an? |some )?(?:meal|dinner|breakfast|dish|recipe) (?:with|using|featuring) )",
+          ),
+          '',
+        )
         .replaceFirst(
           RegExp(
             r' (?:at home|in (?:my|our|the) (?:own )?kitchen)(?=$| (?:without|with no|with|using|for breakfast|for dinner|tonight|today)\b)',

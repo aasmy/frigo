@@ -2784,6 +2784,43 @@ void main() {
     },
   );
 
+  test(
+    'buying one recipe ingredient checks live stock and open needs',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      final list = container.read(shoppingListProvider.notifier);
+      list.addSuggestion('Butter', 'Optional');
+      list.addNeed('Tomatoes');
+      final eggs = DemoData.inventory().first.copyWith(
+        normalizedName: 'Eggs',
+        quantityKnown: false,
+        manualStatus: FreshnessStatus.fresh,
+      );
+      kitchen.addItem(eggs);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask(
+        "We'd like to make a meal with eggs and spinach for breakfast.",
+      );
+      expect(last().meal?.shown.last, 'local-vegetable-omelette');
+      await ask('Do I need to buy some butter to make that omelette?');
+      expect(last().text, contains('Check before you shop · butter'));
+      await ask('Should I pick up any tomatoes for this dish?');
+      expect(last().text, contains('Already on your shopping list · tomatoes'));
+      await ask('Will I have to get eggs for it?');
+      expect(last().text, contains('In Kitchen · eggs. Check the amount'));
+      kitchen.removeItem(eggs.id);
+      await ask('Will I have to get eggs for it?');
+      expect(last().text, contains('Check before you shop · eggs'));
+      await ask('Should I buy butter for the toast?');
+      expect(last().text, contains('Which dish'));
+      await ask('Can you show us only the instructions for that omelette?');
+      expect(last().text, contains('thermometer'));
+      expect(container.read(openShoppingItemsProvider).length, 1);
+      expect(requests, isEmpty);
+    },
+  );
+
   test('a quick dish keeps its time and ingredient requirements', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
