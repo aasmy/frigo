@@ -84,7 +84,8 @@ enum StorageConcern {
   );
   static final _cold = RegExp(r'\b(?:fridge|refrigerator|freezer|cooler)\b');
   static final _interrupted = RegExp(
-    r'\b(?:blackout|power cut|no electricity|without power|lost electricity|'
+    r"\b(?:unplugged|door (?:didn't|wouldn't|won't|did not|would not) (?:shut|close|seal)|"
+    r'blackout|power cut|no electricity|without power|lost electricity|'
     r'(?:refrigerator|fridge|freezer) (?:motor |compressor )?(?:went out|quit|died|failed|gave out)|'
     r'ajar|(?:left|stuck|wide|was|stayed) open|'
     r'(?:felt|feels|got|getting|went|is|was|became) warm|stopped cooling|defrosted by accident)\b',
@@ -102,7 +103,7 @@ enum StorageConcern {
     r'forgot(?:ten)? (?:it|them|about))\b',
   );
   static final _packed = RegExp(
-    r'\b(?:wraps?|rolls?|sandwiches|lunch(?:box)?|leftovers|chicken|eggs?|milk|'
+    r'\b(?:wraps?|rolls?|sandwich(?:es)?|lunch(?:box)?|leftovers|chicken|eggs?|milk|'
     r'tuna|yogh?urt|packed|salads?|meat|prawns?|shrimp|seafood|fish|defrosted|chilled food)\b',
   );
   static final _uncooled = RegExp(
@@ -110,7 +111,16 @@ enum StorageConcern {
     r'warm (?:in|inside) (?:my |our |a |the )?(?:backpacks?|bags?|car))\b',
   );
   static final _spots = RegExp(
-    r'\b(?:pink|orange|green|black|blue) (?:specks?|streaks?|patches|spots?|film)\b',
+    r'\b(?:pink|orange|green|black|blue) (?:specks?|streaks?|patch(?:es)?|spots?|film)\b',
+  );
+  static final _travel = RegExp(r'\b(?:car|van|trunk|truck|cooler|boot)\b');
+  static final _uncertainCooling = RegExp(
+    r'\b(?:lukewarm|stayed cold enough|still cold enough|kept cold enough|'
+    r'(?:sat|left|forgot|stayed|spent)\b.{0,45}\b(?:during|throughout) (?:my |our |the )?shift)\b',
+  );
+  static final _odor = RegExp(
+    r'\b(?:smells? (?:a bit |really |kind of )?(?:funny|funky|awful)|'
+    r'(?:eggs?|meat|chicken|fish|salmon|milk|leftovers|beans|shrimp) (?:really )?(?:stinks?|reeks?))\b',
   );
   static final _dairy = RegExp(r'\b(?:yogh?urt|cream|cheese|milk|lid)\b');
   static final _unexpectedFizz = RegExp(
@@ -177,6 +187,10 @@ enum StorageConcern {
       return contact;
     }
     if (_fuzzyBread.hasMatch(text) ||
+        _odor.hasMatch(text) ||
+        (_travel.hasMatch(text) &&
+            (_uncertainCooling.hasMatch(text) ||
+                (_exposure.hasMatch(text) && _extended.hasMatch(text)))) ||
         _unexpectedFizz.hasMatch(text) ||
         (_powerLoss.hasMatch(text) && _thawing.hasMatch(text)) ||
         _lostRefrigeration.hasMatch(text) ||
@@ -204,4 +218,33 @@ enum StorageConcern {
     }
     return null;
   }
+}
+
+// Routine questions only, after checks for an actual exposure or spoilage.
+// https://ask.fsis.usda.gov/article/Can-you-put-hot-food-in-the-refrigerator
+// https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety
+final _method = RegExp(
+  r"^(?:how (?:can|do|should) (?:i|we)|how to|what(?:'s| is) the (?:best|safest) way to) "
+  r"(?:(?:safely|quickly) )?(thaw|defrost|cool|chill|store|refrigerate) (.+)$",
+);
+final _meat = RegExp(
+  r'\b(?:chicken|poultry|turkey|meat|beef|lamb|pork|fish|salmon|shrimp|seafood|steaks?)\b',
+);
+final _prepared = RegExp(
+  r'\b(?:leftovers?|cooked|freshly made|stew|chili|chilli|soup|curry|casserole)\b',
+);
+
+String? storageMethod(String question) {
+  final match = _method.firstMatch(englishRequest(question));
+  if (match == null) return null;
+  final food = match[2]!;
+  if (match[1] == 'thaw' || match[1] == 'defrost') {
+    if (!_meat.hasMatch(food)) return null;
+    return 'Thaw it in the refrigerator. Keep it in a leakproof container '
+        'on a low shelf, away from ready-to-eat foods. Avoid thawing it on the counter.';
+  }
+  if (!_prepared.hasMatch(food)) return null;
+  return 'Divide freshly cooked food into small portions in shallow containers. '
+      'Cover and refrigerate promptly. A large pot cools slowly, so split it up '
+      'instead of leaving it on the counter to cool.';
 }

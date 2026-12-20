@@ -363,6 +363,15 @@ void main() {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
     for (final (question, warning) in [
+      ('Our fridge was unplugged during our move.', 'Don’t taste'),
+      ("The freezer door wouldn't close overnight.", 'Don’t taste'),
+      ('My jar of beans smells funny. Any dinner ideas?', 'Don’t taste'),
+      ('My cream has a pink patch on it.', 'Don’t taste'),
+      (
+        'Is this chicken sandwich safe after a trip without an ice pack?',
+        'Don’t taste',
+      ),
+      ('The fish went lukewarm in the car.', 'Don’t taste'),
       ('This yogurt is fizzy. Can I make a breakfast bowl?', 'Don’t taste'),
       ('Can I use slightly fizzy yoghurt in a smoothie?', 'Don’t taste'),
       (
@@ -425,6 +434,26 @@ void main() {
       expect(last().storageConcern, isNull, reason: q);
     }
     expect(requests, isEmpty);
+  });
+
+  test('routine handling advice never clears a storage warning', () async {
+    await setup(online: false);
+    for (final (q, expected) in [
+      ('How can I cool a pot of chili?', 'shallow containers'),
+      ('How should we store cooked eggs?', 'shallow containers'),
+      ('How do I safely defrost a turkey?', 'leakproof'),
+      ('How do I store leftover chicken left out overnight?', 'Don’t taste'),
+      ('How do I thaw salmon if my freezer was unplugged?', 'Don’t taste'),
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().text, contains(expected), reason: q);
+      expect(last().meal, isNull);
+      expect(last().portion, isNull);
+      expect(last().guide, isNull);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
   });
 
   test(

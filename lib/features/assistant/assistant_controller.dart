@@ -398,6 +398,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
             ? pendingWeight?.measurementHelp
             : weightRequest?.prompt) ??
         PortionQuestion.measureHelp(question, previous, language) ??
+        (language == 'en' ? storageMethod(question) : null) ??
         (lookup != null && language == 'en' && localHelp == null
             ? preparationGuidance(question)
             : null);
