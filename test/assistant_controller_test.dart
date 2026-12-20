@@ -5030,6 +5030,35 @@ void main() {
     expect(used(), 0);
   });
 
+  test('method introductions keep the whole request in scope', () async {
+    await setup(online: false);
+    for (final dish in conversationRecipes) {
+      final name = dish.title;
+      for (final prompt in [
+        "I'd like to learn to prepare $name in my kitchen today.",
+        "Which steps should I take to make $name?",
+        "Could you let me know how you make $name at home?",
+        "Have you got cooking instructions for $name?",
+      ]) {
+        chat.reset();
+        await chat.send(prompt, localHelp: 'offline');
+        expect(last().meal?.shown.single, dish.id, reason: prompt);
+      }
+      for (final prompt in [
+        "Let me know how to order $name today.",
+        "Which steps should I take to make $name with mint oil?",
+        "I'd like to learn to prepare $name and order more groceries.",
+        "Do I have the ingredients to prepare $name in my kitchen?",
+      ]) {
+        chat.reset();
+        await chat.send(prompt, localHelp: 'offline');
+        expect(last().meal, isNull, reason: prompt);
+      }
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('learning requests keep products, methods and extra tasks', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

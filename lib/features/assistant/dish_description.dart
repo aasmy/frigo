@@ -160,14 +160,14 @@ final _lead = RegExp(
   r'^(?:tonight|today|for (?:dinner|lunch|breakfast|brunch|supper)),? ',
 );
 final _opening = RegExp(
-  r"^(?:what(?:'s| is) your approach to|what steps (?:do|would) you take (?:for|to)|"
+  r"^(?:what(?:'s| is) your approach to|(?:what|which) steps (?:do|would|should) (?:i|we|you) take (?:for|to)|"
   r"what should (?:i|we) do to|got a way to|is there a recipe you know for|"
   r"(?:i|we) keep coming back to(?= .+\. how (?:do|would) you put it together$)) |"
   r"^(?:what(?:'s| is) (?:a |the |your )?(?:(?:good|simple|easy|easiest) )?(?:way to|recipe for|method for)|"
   r"(?:what steps (?:do|should) (?:i|we) follow|what do (?:i|we) do|teach (?:me|us)|explain how) to|"
   r"how (?:do|can|would|should) (?:i|we|you) go about|"
-  r"do you know (?:how to|a (?:recipe|method) for)|"
-  r"(?:got|have you got) (?:a |any )?(?:recipe|ideas?) for|(?:any )?ideas? for|"
+  r"let (?:me|us) know how (?:to|you)|do you know (?:how to|a (?:recipe|method) for)|"
+  r"(?:got|have you got) (?:a |any )?(?:recipe|ideas?|(?:cooking )?(?:directions|instructions)) for|(?:any )?ideas? for|"
   r"(?:what|which) (?:recipe|dish) (?:combines|uses|features)|what do (?:i|we) do with|"
   r"(?:what|which) (?:(?:lunch|dinner|supper|meal) )?(?:idea|recipe|dish) (?:would|could) you (?:suggest|recommend)|"
   r"(?:do (?:i|we) have|is there)(?= (?:[a-z]+ ){0,5}(?:recipe|dish|meal|idea)\b)|"
@@ -189,14 +189,14 @@ final _opening = RegExp(
   r"any chance of(?: finding| getting)?|(?:how|what) about|do you have) ",
 );
 final _frame = RegExp(
-  r'\b(?:(?:full )?recipe|ideas?|dish|breakfast|brunch|lunch|dinner|supper|meal|steps|method|instructions|directions|would be (?:great|nice)$)\b',
+  r'\b(?:(?:full )?recipe|ideas?|dish|breakfast|brunch|lunch|dinner|supper|meal|steps|method|(?:cooking )?(?:instructions|directions)|would be (?:great|nice)$)\b',
 );
 // These are complete phrases. Unknown words outside the framing still have
 // to belong to one dish, including the cut of meat and cooking method.
 // These introductions request a method. Preserve any preparation specified
 // after them so that a roast, a dip and a blended dish stay distinct.
 final _methodIntro = RegExp(
-  r'^(?:(?:to )?(?:learn|know) how to |(?:some |a few )?(?:tips|pointers) (?:on|for) |'
+  r'^(?:(?:to )?(?:learn|know) (?:how (?:to|you)|to) |(?:some |a few )?(?:tips|pointers) (?:on|for) |'
   r'(?:a )?(?:(?:simple|good|easy) )?(?:method|way) (?:for|to) |'
   r'(?:something like|to try|try) (?=making |cooking |preparing |.+ (?:salad|soup|bowl)\b))',
 );
@@ -205,7 +205,7 @@ final _preparation = RegExp(
   r'(?:make|prep|prepare|cook|serve|use|try|making|cooking|preparing|turn(?:ing)?|mix|pair|(?:put|putting|throw) together) ',
 );
 final _closing = RegExp(
-  r' (?:at home(?: tonight| for (?:lunch|dinner|me|us)| this weekend)?|for me|for us|this morning|this evening|(?:for )?tomorrow morning|right now|once more|one more time)$',
+  r' (?:(?:at home|in (?:my|our|your|the) (?:own )?kitchen)(?: tonight| today| this (?:morning|evening)| for (?:lunch|dinner|me|us)| this weekend)?|for me|for us|this morning|this evening|(?:for )?tomorrow morning|right now|once more|one more time)$',
 );
 final _links = RegExp(
   r'\b(?:a|an|the|that|some|any|simple|classic|homemade|bowl|plate|with|on|and|of|in|for|using|featuring|involving|'
