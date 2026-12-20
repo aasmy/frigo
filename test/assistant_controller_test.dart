@@ -157,6 +157,48 @@ void main() {
     expect(used(), 1);
   });
 
+  test(
+    'trimmed broccoli uses only the weight of the part being eaten',
+    () async {
+      await setup(online: false);
+      await chat.send(
+        'How many calories are in fresh broccoli without the stalk?',
+      );
+      expect(last().weightRequest?.food, 'broccoli');
+      expect(last().text, contains('edible portion'));
+      expect(last().text, isNot(matches(RegExp(r'\d'))));
+      await chat.send('125 g');
+      expect(last().text, contains('42.5 kcal'));
+      expect(last().text, contains('USDA FDC 170379'));
+      await chat.send('That included the stalk.');
+      expect(last().weightRequest?.food, 'broccoli');
+      expect(last().text, isNot(contains('42.5')));
+      await chat.send('Actually 90 g');
+      expect(last().text, contains('30.6 kcal'));
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
+    'trimming does not turn a cooked dish or mixed food into raw produce',
+    () async {
+      await setup();
+      for (final food in [
+        'steamed broccoli without stems',
+        'broccoli soup without the stem',
+        'broccoli without stalks and cheese',
+        'broccoli without the stalk, cooked',
+      ]) {
+        chat.reset();
+        await chat.send('Protein in 90 g of $food?');
+        expect(last().portion, isNull, reason: food);
+        expect(last().text, isNot(contains('USDA FDC')));
+      }
+      expect(requests, isEmpty);
+    },
+  );
+
   test('urgent symptoms override specialist follow-ups', () async {
     var calls = 0;
     await setup(

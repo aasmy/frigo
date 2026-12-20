@@ -207,9 +207,16 @@ class PortionQuestion {
     r'^((?:ال)?(?:فراولة|فريز|تفاح|موز|برتقال|سبانخ|بندورة|طماطم|خيار|عنب|ملفوف)) (?:ال)?طازج[هة]?$',
   );
 
+  // A trimmed raw portion can use the general raw broccoli reference. Its
+  // weight must already exclude the stalk. Never estimate the weight removed.
+  static final _trimmedBroccoli = RegExp(
+    r'^(?:(?:fresh|raw) )?broccoli without (?:the |its )?(?:stalks?|stems?)$',
+  );
+
   // Match the folded modifier without changing how the food itself is shown.
   static String _foodName(String original) {
     final key = kitchenSearchKey(original);
+    if (_trimmedBroccoli.hasMatch(key)) return 'broccoli';
     final raw = _raw.firstMatch(key);
     final fresh = _fresh.firstMatch(key);
     if (raw == null && fresh == null) return original;
@@ -316,6 +323,7 @@ class PortionQuestion {
     r'quise decir|correccion|en realidad)[,:،]?\s+',
   );
   static final _remove = RegExp(
+    r'^(?:that|this|it|the weight) (?:includes?|included|was with) (?:the )?(?:stalks?|stems?)\b|'
     r'^(?:ignore|discard|forget|scratch|withdraw|remove) (?:that|the|my|previous) (?:weight|reading|measurement|estimate)\b|'
     r'^(?:that|this|it|the weight) (?:includes?|included|was with) (?:the )?(?:packaging|box|bag|container)\b|'
     r'^(?:that|this|it|the weight) was (?:only |just )?(?:a guess|an estimate)\b|'
