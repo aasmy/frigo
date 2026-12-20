@@ -25,6 +25,24 @@ void main() {
     saved('Milk', 0, 'L'),
     saved('Eggs', 3, 'piece'),
   ];
+  test('a location reference needs a shelf and never replaces a named one', () {
+    const q = 'Do we have any eggs in there?';
+    expect(StockQuestion.parse(q), isNull);
+    final pantry = StockQuestion.parse("How much rice I've got in my pantry?");
+    expect(pantry?.location, StorageLocation.pantry);
+    final scoped = StockQuestion.parse(q, previous: pantry);
+    expect(scoped?.food, 'eggs');
+    expect(scoped?.location, StorageLocation.pantry);
+    expect(scoped?.answer(lots), contains('couldn’t find'));
+    final fridge = StockQuestion.parse('And in the fridge?', previous: scoped);
+    expect(fridge?.answer(lots), contains('Eggs · 3 pieces'));
+    expect(
+      StockQuestion.forDate('Was that estimated?', previous: fridge),
+      same(fridge),
+    );
+    expect(StockQuestion.forDate('Was that estimated?'), isNull);
+  });
+
   test('separate lots retain their units and past dates', () {
     final reply = StockQuestion.parse('Do we have green onions?')!.answer(lots);
     expect(reply, contains('Scallions · 2 bunches · Fridge'));

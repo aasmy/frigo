@@ -8,8 +8,19 @@ final _opening = RegExp(
   caseSensitive: false,
 );
 
-String requestText(String input) =>
+final _topicChange = RegExp(
+  r'^(?:(?:unrelated|different|new|separate|another) question|switching (?:gears|topics)|changing the subject)[:,.!] +',
+  caseSensitive: false,
+);
+
+String _openingRemoved(String input) =>
     input.trim().replaceAll(RegExp(r'\s+'), ' ').replaceFirst(_opening, '');
+
+bool changesTopic(String input) =>
+    _topicChange.hasMatch(_openingRemoved(input));
+
+String requestText(String input) =>
+    _openingRemoved(input).replaceFirst(_topicChange, '');
 
 String englishRequest(String input) => requestText(input)
     .toLowerCase()

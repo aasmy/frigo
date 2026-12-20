@@ -12,6 +12,7 @@ import '../../core/repositories/shopping_repository.dart';
 import '../../core/services/ai/ai_health.dart';
 import '../../core/services/ai/llm_client.dart';
 import '../../core/services/nutrition.dart';
+import 'english_request.dart';
 import 'kitchen_caution.dart';
 import 'meal_answer.dart';
 import 'portion_answer.dart';
@@ -92,25 +93,26 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     if (question.isEmpty || (state.isNotEmpty && state.last.pending)) return;
 
     final user = ChatMessage(fromUser: true, text: question);
-    final last = state.isEmpty ? null : state.last;
+    final recent = state.isEmpty ? null : state.last;
+    // A new topic has no implicit food, weight, recipe or shelf. Still check
+    // the original message and recent warnings before any answer.
+    final last = changesTopic(question) ? null : recent;
     final previous =
         last?.portion ??
         (PortionQuestion.nutrientOnly(question) ? last?.retryNutrient : null);
     final reference = previous == null
         ? null
         : ref.read(nutritionProvider).asData?.value;
-    final pendingWeight = state.isEmpty ? null : state.last.weightRequest;
+    final pendingWeight = last?.weightRequest;
     final edit = PortionQuestion.editWeight(question, previous, pendingWeight);
     final portion = edit != null
         ? edit.value
-        : (state.isEmpty
-                  ? null
-                  : state.last.fruitChoice?.chooseFruit(question)) ??
+        : last?.fruitChoice?.chooseFruit(question) ??
               pendingWeight?.complete(question) ??
               PortionQuestion.parse(question, previous, language);
     final caution = KitchenCaution.detect(
       question,
-      state.isEmpty || portion != null ? null : state.last.caution,
+      portion != null ? null : recent?.caution,
     );
     if (caution != null) {
       state = [
@@ -128,12 +130,12 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     final storageRisk =
         language == 'en' &&
         (englishStorageConcern(question) ||
-            followUpCaution(last?.previewCaution, question) ==
+            followUpCaution(recent?.previewCaution, question) ==
                 Specialty.storage);
     final doneness =
         language == 'en' &&
         (englishDonenessConcern(question) ||
-            (last?.doneness == true && englishCautionFollowUp(question)));
+            (recent?.doneness == true && englishCautionFollowUp(question)));
     if (storageRisk || doneness) {
       state = [
         ...state,
@@ -230,6 +232,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           question,
           () => ref.read(openShoppingItemsProvider),
           continuing: last?.shopping ?? false,
+          previous: last?.stock,
         );
     if (saved != null) {
       state = [

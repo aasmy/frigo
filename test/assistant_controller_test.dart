@@ -790,6 +790,41 @@ void main() {
   );
 
   test(
+    'a saved stock subject can be checked on the list without guessing',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String text) => chat.send(text, localHelp: 'offline');
+      final list = container.read(shoppingListProvider.notifier);
+      list.addNeed('Eggs', quantity: 6, unit: 'piece');
+      list.addNeed('Tomatoes');
+      await ask('Are they on our grocery list?');
+      expect(last().text, 'offline');
+      await ask('Do I need to get more eggs or have we still got some?');
+      expect(last().stock?.food, 'eggs');
+      await ask("When’s the date on the box again?");
+      expect(last().stock?.food, 'eggs');
+      await ask('Are those on our shopping list yet?');
+      expect(last().text, contains('Eggs · 6 pieces'));
+      expect(last().text, isNot(contains('Tomatoes')));
+      await ask('What about tomatoes, are they on there too?');
+      expect(last().text, contains('Tomatoes'));
+      expect(last().text, isNot(contains('Eggs')));
+      await ask('How many eggs do we have?');
+      await ask('New question, are they on our shopping list?');
+      expect(last().text, 'offline');
+      await ask('Calories in raw carrots?');
+      expect(last().weightRequest, isNotNull);
+      await ask('Switching topics, 104g');
+      expect(last().portion, isNull);
+      await ask('Unrelated question, my throat feels tight.');
+      expect(last().caution, KitchenCaution.urgent);
+      expect(container.read(openShoppingItemsProvider), hasLength(2));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'shopping questions read open needs with no edits or allowance use',
     () async {
       await setup();
