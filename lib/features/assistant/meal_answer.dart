@@ -3,6 +3,7 @@ import '../../core/models/recipe.dart';
 import '../../core/models/user_preferences.dart';
 import '../../core/services/ai/recipe_templates.dart';
 import '../../core/services/recipes/ingredients.dart';
+import 'dish_description.dart';
 import 'english_request.dart';
 import 'meal_filters.dart';
 import 'meal_stock.dart';
@@ -603,10 +604,12 @@ class MealRequest {
     String? stockFood,
   }) {
     if (question.length > 160) return null;
-    var text = englishRequest(question).replaceFirst(
-      RegExp(
-        r'^(?:(?:could|can|would) you (?:please )?|(?:could|can|may) (?:i|we) (?:get|have|see) |please )',
-      ),
+    final description = englishRequest(question).replaceFirst(
+      RegExp(r'^(?:(?:can|could|would) you (?:please )?|please )'),
+      '',
+    );
+    var text = description.replaceFirst(
+      RegExp(r'^(?:could|can|may) (?:i|we) (?:get|have|see) '),
       '',
     );
     if (_next.hasMatch(text)) return last;
@@ -744,6 +747,16 @@ class MealRequest {
         dishId: id,
         filters: filters,
         fromScratch: title.endsWith(' from scratch'),
+      );
+    }
+    final described = describedDish(description);
+    if (described != null) {
+      return MealRequest._(
+        [],
+        dinner || RegExp(r'\bsupper\b').hasMatch(description),
+        {},
+        dishId: described,
+        filters: filters,
       );
     }
     // Keep a full title and its additional constraints together. A title

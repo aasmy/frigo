@@ -3223,6 +3223,28 @@ void main() {
     expect(used(), 0);
   });
 
+  test('a request for an idea can describe the dish in other words', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask(
+      'Can you share an idea for rice topped with avocado and chicken?',
+    );
+    expect(last().meal?.shown.last, 'local-chicken-avocado-rice-bowl');
+    await ask('Which ingredients go into that bowl?');
+    expect(last().text, contains('avocado'));
+    await ask(
+      'Can you share a recipe for chicken and avocado rice with my friend?',
+    );
+    expect(last().meal, isNull);
+    expect(last().text, contains('didn’t send'));
+    await ask('Show me a simple dinner of salmon over rice with mango salsa.');
+    expect(last().meal, isNull);
+    await ask('I want the chicken pasta with cheese and garlic for breakfast.');
+    expect(last().meal, isNull);
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('reopen a named recipe and use it for the next question', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
