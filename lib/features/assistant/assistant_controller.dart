@@ -219,9 +219,17 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       String? help;
       try {
-        final routes = await lookup(question);
+        final decision = await lookup(question);
         if (ticket != _conversation) return;
-        help = specialistGuidance(routes, question, language);
+        // Do not lose earlier exclusions or corrections on a follow-up.
+        if (before.isEmpty &&
+            language == 'en' &&
+            decision.dish != null &&
+            decision.intents.length == 1 &&
+            decision.intents.contains(Specialty.recipe)) {
+          help = englishDish(decision.dish, ref.read(preferencesProvider));
+        }
+        help ??= specialistGuidance(decision.intents, question, language);
       } on Exception {
         if (ticket != _conversation) return;
         // Do not forward a failed private lookup to another service.

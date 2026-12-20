@@ -9,6 +9,12 @@ const choice = (content, finish_reason = 'stop') => ({
   choices: [{ finish_reason, message: { content } }],
 })
 const origin = 'http://127.0.0.1:8481'
+test('dress peppers requires the correct action and ingredients', () => {
+  const ask = prompt => prepare({ prompt, format: 'text' })
+  assert.equal(ask('How could I dress my roasted peppers with garlic and vinegar?').tip, 'dressing')
+  assert.ok(ask('Can I dress roasted peppers without garlic or vinegar?').unknown)
+  assert.ok(ask('Where did roasted peppers originate?').unknown)
+})
 const headers = { origin, 'X-Frigo-Install': 'preview', 'Content-Type': 'application/json' }
 
 for (const lang of ['ar', 'en']) {

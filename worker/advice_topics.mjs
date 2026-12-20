@@ -195,7 +195,7 @@ const action = {
   breading: /fall|stick|adhere|slip|توقع|يوقع|تلزق|يلزق|تفصل|يفصل|تثبت|يثبت/,
   pancakes: /fluff|dense|flat|airy|heavy|light|هش|منفوش|ينفش|تقيل|ثقيل|مسطح/,
   soup: thin,
-  dressing: /marinad|marinat|dressing|seasoning|تتبيل|بتبل|اتبل/,
+  dressing: /marinad|marinat|\bdress(?:ing)?\b|seasoning|تتبيل|بتبل|اتبل/,
   popcorn: burn,
   whisk: /lump|clump|smooth|whisk|تكتل|كتل|ناعم|نعمها|خفق/,
 }

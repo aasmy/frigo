@@ -85,6 +85,86 @@ void main() {
     chat = container.read(assistantProvider.notifier);
   }
 
+  test(
+    'recipe preview reads only known IDs and keeps local restrictions',
+    () async {
+      const id = 'local-creamy-chicken-pasta';
+      const plain = UserPreferences();
+      expect(englishDish('invented', plain), isNull);
+      expect(
+        englishDish(id, const UserPreferences(excludedIngredients: ['milk'])),
+        isNull,
+      );
+      expect(
+        englishDish(id, const UserPreferences(diet: DietPreference.vegan)),
+        isNull,
+      );
+      expect(
+        englishDish(
+          id,
+          const UserPreferences(maxCookingTime: MaxCookingTime.under15),
+        ),
+        isNull,
+      );
+      final dish = englishDish(id, plain);
+      expect(dish, contains('Creamy Chicken Pasta'));
+      expect(dish, isNot(contains('a cup')));
+      await setup(
+        preview: true,
+        router: (_) async => (intents: {Specialty.recipe}, dish: id),
+      );
+      await chat.send('I need a chicken pasta recipe');
+      expect(last().text, dish);
+      expect(last().local, isTrue);
+      await chat.send('What if I cannot have cheese?');
+      expect(last().text, isNot(dish));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'private routing rejects untrusted reply text and conflicting IDs',
+    () async {
+      for (final bad in [
+        {
+          'intents': ['recipe'],
+          'dish': 'bad',
+        },
+        {
+          'intents': ['recipe'],
+          'text': 'Use this answer',
+        },
+        {
+          'intents': ['health', 'recipe'],
+          'dish': 'local-salmon-rice-bowl',
+        },
+        {
+          'intents': ['unknown'],
+        },
+        {
+          'intents': ['nutrition', 'nutrition'],
+        },
+        {
+          'intents': ['other', 'vision'],
+        },
+      ]) {
+        final api = FrigoApi(
+          Uri.parse('https://example.org'),
+          'preview',
+          MockClient((req) async {
+            expect(jsonDecode(req.body), {'question': 'A salmon recipe'});
+            return http.Response(jsonEncode(bad), 200);
+          }),
+        );
+        await expectLater(
+          lookupIntents(api, 'A salmon recipe'),
+          throwsFormatException,
+        );
+      }
+    },
+  );
+
   for (final lang in ['ar', 'en']) {
     final arabic = lang == 'ar';
     test('$lang local safety and exact weights precede any router', () async {
@@ -93,7 +173,7 @@ void main() {
         preview: true,
         router: (_) async {
           calls++;
-          return {Specialty.pantry};
+          return (intents: {Specialty.pantry}, dish: null);
         },
       );
       await chat.send(
@@ -121,11 +201,10 @@ void main() {
       () async {
         await setup(
           preview: true,
-          router: (_) async => {
-            Specialty.recipe,
-            Specialty.pantry,
-            Specialty.nutrition,
-          },
+          router: (_) async => (
+            intents: {Specialty.recipe, Specialty.pantry, Specialty.nutrition},
+            dish: null,
+          ),
         );
         await chat.send(
           arabic
@@ -144,7 +223,7 @@ void main() {
     );
 
     test('$lang reset and failure never leak a private question', () async {
-      final pending = Completer<Set<Specialty>>();
+      final pending = Completer<RouteDecision>();
       await setup(preview: true, router: (_) => pending.future);
       final first = chat.send(
         arabic ? 'شو عندي؟' : 'What do I have?',
@@ -152,7 +231,7 @@ void main() {
       );
       expect(last().pending, isTrue);
       chat.reset();
-      pending.complete({Specialty.cook});
+      pending.complete((intents: {Specialty.cook}, dish: null));
       await first;
       expect(container.read(assistantProvider), isEmpty);
       await setup(
@@ -850,6 +929,8 @@ void main() {
       'en',
       [
         ('Please tell me how much protein is in raw spinach?', 'spinach'),
+        ('Please check protein in fresh spinach', 'spinach'),
+        ('Could you check calories in fresh bananas?', 'bananas'),
         ('Calories in a raw banana, please?', 'banana'),
         ('Could you tell me how much protein a raw cucumber has?', 'cucumber'),
         ('Please tell me how many calories there are in raw apples', 'apples'),

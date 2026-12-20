@@ -29,7 +29,7 @@ prepare cook need like love want looking craving have get suggest recommend show
 teach tell how do to what about using use with and in on from at today tonight
 this morning dish dishes idea ideas dinner supper lunch breakfast brunch snack
 recipe recipes meal bowl style simple easy homemade quick classic something
-instructions directions steps method ingredients full guide through walk step by
+instructions directions steps method ingredients full guide through walk step by home
 """.split())
 _optional = {
     "local-creamy-chicken-pasta": {"creamy", "cheese"},

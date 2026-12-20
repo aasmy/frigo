@@ -217,7 +217,7 @@ class PortionQuestion {
   }
 
   static final _politeStart = RegExp(
-    r'^(?:(?:please|لو سمحت|من فضلك)[,،]? )?(?:(?:can|could) you tell me |tell me )?',
+    r'^(?:(?:please|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:can|could) you )?(?:tell me|check) )?',
     caseSensitive: false,
   );
   static final _politeEnd = RegExp(

@@ -47,3 +47,15 @@ class BoundaryTest(unittest.TestCase):
             self.server.router.route.assert_called_with(text)
         self.server.router.route.side_effect = RuntimeError("private")
         self.assertEqual(self.request({"question": "hello"})[:2], (503, b""))
+
+    def test_only_isolated_food_requests_can_offer_an_id(self):
+        self.server.chef = Mock()
+        self.server.chef.select.return_value = "local-salmon-rice-bowl"
+        for route in [{"health"}, {"recipe", "nutrition"}, {"vision"}, {"pantry"}]:
+            self.server.router.route.return_value = route
+            response = self.request({"question": "A recipe for salmon rice"})
+            self.assertNotIn("dish", json.loads(response[1]))
+        self.server.chef.select.assert_not_called()
+        self.server.router.route.return_value = {"recipe"}
+        response = self.request({"question": "A recipe for salmon rice"})
+        self.assertEqual(json.loads(response[1])["dish"], "local-salmon-rice-bowl")

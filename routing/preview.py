@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 
 from routing.intent import IntentRouter
+from routing.chef import Chef
 
 ORIGIN = "http://127.0.0.1:8481"
 
@@ -17,8 +18,11 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def respond(self, status, routes=None):
-        body = b"" if routes is None else json.dumps({"intents": sorted(routes)}).encode()
+    def respond(self, status, routes=None, dish=None):
+        data = {"intents": sorted(routes)} if routes else {}
+        if dish is not None:
+            data["dish"] = dish
+        body = json.dumps(data).encode() if data else b""
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -60,9 +64,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(400)
         try:
             labels = self.server.router.route(q)
+            dish = None
+            chef = getattr(self.server, "chef", None)
+            if chef and labels in ({"recipe"}, {"cook"}, {"other"}):
+                dish = chef.select(q)
+                if dish:
+                    labels = {"recipe"}
         except Exception:
             return self.respond(503)
-        self.respond(200, labels)
+        self.respond(200, labels, dish)
 
 
 if __name__ == "__main__":
@@ -70,5 +80,7 @@ if __name__ == "__main__":
     engine = IntentRouter(directory / "base", directory / "second-head.npz")
     with HTTPServer(("127.0.0.1", 8484), Handler) as server:
         server.router = engine
+        if sys.argv[2:] == ["--chef"]:
+            server.chef = Chef(engine.encode, directory / "chef.npz")
         print("ready", flush=True)
         server.serve_forever()
