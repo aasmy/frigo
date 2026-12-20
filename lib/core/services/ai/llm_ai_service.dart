@@ -16,6 +16,7 @@ import '../expiration/cooked_rice.dart';
 import 'ai_health.dart';
 import 'ai_service.dart';
 import 'llm_client.dart';
+import 'receipt_parser.dart';
 
 /// Hosted suggestions with an on-device fallback.
 ///
@@ -49,9 +50,9 @@ Rules:
   product (keep "Greek" in Greek Yogurt, keep "2%" in 2% Milk).
   Examples: "CHKN BRST BNLS" -> "Chicken Breast"; "TOV GH RED ORG" -> "Vine
   Tomatoes"; "CORN BICOLOR" -> "Corn"; "MANGO RED" -> "Mango".
-- The LAST number on an item line is the PRICE, never a quantity.
-- "quantity" defaults to 1. Only change it for an explicit count ("(3)",
-  "3 @ 2.00" -> 3) or a weight. Convert lb->g; weights >= 1000 g -> kg.
+- Copy the product text into raw_name, excluding its price. Keep each line
+  separate. Do not add prices, quantities or measurements to the product name.
+- Leave amounts, units, prices and currency to the on-device reader.
 - "is_food" is false for cleaning supplies, toiletries, pet food, general
   merchandise, bags, bottle deposits.
 - "purchase_date": read the Date / DateTime line. It may be YY/MM/DD,
@@ -61,15 +62,11 @@ Return JSON ONLY:
 {
   "merchant": string,
   "purchase_date": string|null,   // ISO yyyy-mm-dd
-  "currency": string,
   "items": [{
     "raw_name": string,
     "name": string,
     "brand": string|null,
     "category": "Produce"|"Meat"|"Dairy"|"Grains"|"Bakery"|"Pantry"|"Snacks"|"Frozen"|"Beverages"|"Other",
-    "quantity": number,
-    "unit": "piece"|"g"|"kg"|"L"|"mL"|"bunch"|"bag"|"pack"|"loaf"|"can"|"bottle"|"package"|"bulb"|"head"|"block",
-    "price": number|null,
     "is_food": boolean,
     "storage": "Fridge"|"Freezer"|"Pantry"|"Counter",
     "confidence": number
@@ -125,6 +122,22 @@ Return JSON ONLY:
       final map = data as Map<String, dynamic>;
       final rawItems = (map['items'] as List?) ?? const [];
 
+      // Never accept an amount, unit or price supplied by the remote reader.
+      // Match by identity, not position. Ambiguous rows stay unmeasured and
+      // a repeated suggestion cannot spend the same printed line twice.
+      final printed = ReceiptParser().parse(alignedText ?? ocrText);
+      final used = <String>{};
+      String key(String text) => text.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+      ReceiptItem? evidence(String label, String? raw) {
+        final name = key(label);
+        final source = key(raw ?? '');
+        final candidates = printed.items.where((row) =>
+            key(row.normalizedName) == name &&
+            (source.isEmpty || key(row.rawName) == source));
+        final match = candidates.singleOrNull;
+        return match != null && used.add(match.id) ? match : null;
+      }
+
       final items = <ReceiptItem>[];
       for (final r in rawItems) {
         final m = r as Map<String, dynamic>;
@@ -150,6 +163,11 @@ Return JSON ONLY:
         } else if (cooked && !isCookedRice(name)) {
           label = 'Cooked Rice';
         }
+        final row = evidence(label, raw);
+        if (row == null && RegExp(r'[0-9٠-٩۰-۹]').hasMatch(label)) {
+          // An unmatched numeric label can itself contain a made-up weight.
+          return local();
+        }
         final canned = needsCanLabel(label);
         final protein = freshProteinKey(label);
         final chilled = cooked || drink != null || protein != null;
@@ -173,11 +191,10 @@ Return JSON ONLY:
             (_, String _) => FoodCategory.meat,
             _ => FoodCategory.fromAny(m['category'] as String?),
           },
-          quantity: _num(m['quantity'], 1),
-          unit: (m['unit'] as String?)?.trim().isNotEmpty == true
-              ? (m['unit'] as String).trim()
-              : canned ? 'can' : 'piece',
-          price: m['price'] == null ? null : _num(m['price'], 0),
+          quantity: row?.quantity ?? 1,
+          quantityKnown: row?.quantityKnown ?? false,
+          unit: row?.unit ?? (canned ? 'can' : 'piece'),
+          price: row?.price,
           isFood: m['is_food'] as bool? ?? true,
           confidence: _num(m['confidence'], 0.8).clamp(0, 1).toDouble(),
           storageLocation: storage,
@@ -195,7 +212,7 @@ Return JSON ONLY:
             ? (map['merchant'] as String).trim()
             : 'Grocery store',
         purchaseDate: _date(map['purchase_date']) ?? DateTime.now(),
-        currency: (map['currency'] as String?)?.trim() ?? 'USD',
+        currency: printed.currency,
         items: items,
         createdAt: DateTime.now(),
         imagePath: imagePath,

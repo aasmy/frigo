@@ -37,6 +37,7 @@ import 'package:pantry_ai/features/scan/controller/scan_controller.dart';
 
 class _Ocr implements OcrService {
   final paths = <String?>[];
+  String? printed;
   bool blurry = false;
   bool fail = false;
   bool requiresPhone = false;
@@ -44,6 +45,7 @@ class _Ocr implements OcrService {
   @override
   Future<OcrResult> extractText({String? imagePath}) async {
     paths.add(imagePath);
+    if (printed != null) return OcrResult(rawText: printed!);
     if (blurry) return const OcrResult(rawText: '');
     if (requiresPhone && imagePath != null) {
       throw const OcrException('Unsupported', requiresPhone: true);
@@ -318,6 +320,75 @@ void main() {
       await scan.confirm();
       expect(hostedCalls, 1);
       expect(used(), 1);
+    },
+  );
+
+  test(
+    'hosted measurements and prices cannot override the printed rows',
+    () async {
+      await setup(
+        result: jsonEncode({
+          'currency': 'EUR',
+          'items': [
+            {'name': 'Bananas', 'quantity': 3, 'unit': 'kg', 'price': 12},
+            {'name': 'Baby Spinach', 'quantity': 90, 'unit': 'kg', 'price': 1},
+            {'name': 'Baby Spinach', 'quantity': 7, 'unit': 'g', 'price': 3},
+            {'name': 'Kale', 'quantity': 400, 'unit': 'g', 'price': 2},
+          ],
+        }),
+      );
+      ocr.printed =
+          'GROCERY\nBABY SPINACH 200G 2.99\nBANANAS 1.75\nTOTAL USD 4.74';
+      await scan.start(ScanSource.gallery);
+      final review = state() as ScanReview;
+      expect(review.hosted, isTrue);
+      expect(review.draft.currency, 'USD');
+      expect(review.draft.items.map((i) => i.quantityLabel), [
+        'Amount unknown',
+        '200 g',
+        'Amount unknown',
+        'Amount unknown',
+      ]);
+      expect(review.draft.items.map((i) => i.price), [1.75, 2.99, null, null]);
+    },
+  );
+
+  test(
+    'conflicting and ambiguous receipt matches cannot borrow amounts',
+    () async {
+      await setup(
+        result: jsonEncode({
+          'items': [
+            {'name': 'Baby Spinach', 'quantity': 700, 'unit': 'g'},
+            {'name': 'Brown Rice', 'raw_name': 'BABY SPINACH 200G'},
+          ],
+        }),
+      );
+      ocr.printed =
+          'GROCERY\nBABY SPINACH 200G 2.99\nBABY SPINACH 100G 1.49\nBROWN RICE 1KG 4.50';
+      await scan.start(ScanSource.gallery);
+      final rows = (state() as ScanReview).draft.items;
+      expect(rows, hasLength(2));
+      expect(rows.every((i) => !i.quantityKnown && i.price == null), isTrue);
+    },
+  );
+
+  test(
+    'a fabricated numeric product name returns to the local receipt',
+    () async {
+      await setup(
+        result: jsonEncode({
+          'items': [
+            {'name': 'Bananas 13kg'},
+          ],
+        }),
+      );
+      ocr.printed = 'GROCERY\nBANANAS 1.75\nBROWN RICE 1KG 4.50';
+      await scan.start(ScanSource.gallery);
+      final review = state() as ScanReview;
+      expect(review.hosted, isFalse);
+      expect(review.draft.items.first.quantityKnown, isFalse);
+      expect(used(), 0);
     },
   );
 
