@@ -99,7 +99,7 @@ enum LocalQuestionGuide {
       return 'I didn’t place an order. You can check what’s on your shopping list here.';
     }
     if (RegExp(
-      r'^(?:reserve|book|make (?:a |the )?reservation)\b',
+      r'^(?:reserve|book|make (?:a |the )?(?:(?:breakfast|brunch|lunch|dinner|restaurant) )?reservation)\b',
     ).hasMatch(request)) {
       return 'I didn’t book anything. This chat can’t make reservations.';
     }

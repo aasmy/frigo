@@ -224,7 +224,7 @@ class MealRequest {
     r' together(?: again)?$',
   );
   static final _componentMethod = RegExp(
-    r'^(?:(?:show|give|tell) (?:me|us) |(?:can|could|may) (?:i|we) see )?'
+    r'^(?:repeat |(?:show|give|tell) (?:me|us) |(?:can|could|may) (?:i|we) see )?'
     r'(?:the )?(?:directions|instructions|steps|method) for (?:the )?'
     r'([a-z]+(?: [a-z]+){0,2}?)(?: in (?:this|that) (?:dish|recipe|meal))?(?: again| instead)?$',
   );
@@ -355,6 +355,15 @@ class MealRequest {
     }
     // Use a common reference only for shopping and stock questions. Keep
     // the original dish so that detail() can reject a different selection.
+    final namedIngredients = RegExp(
+      r'^which (?:of )?(?:the |this |that )?(omelet(?:te)?|(?:breakfast )?bowl|pasta|toast) ingredients ',
+    ).firstMatch(text);
+    if (namedIngredients != null &&
+        _listed.hasMatch(
+          text.replaceRange(0, namedIngredients.end, 'which ingredients '),
+        )) {
+      return MealDetail._(_Detail.listed, dish: namedIngredients[1]);
+    }
     final purchase = _purchaseSubject.firstMatch(text);
     final dish = _namedDish(purchase?[1]);
     final query = text
@@ -715,7 +724,7 @@ class MealRequest {
         )
         .replaceFirst(
           RegExp(
-            r' (?:again|once more|one more time|for me|instead|(?:right )?now)$',
+            r'(?: (?:again|once more|one more time|for me|for us|instead|(?:right )?now)){1,3}$',
           ),
           '',
         )
@@ -723,7 +732,7 @@ class MealRequest {
         .replaceFirst(RegExp(r'^show (?:our )?(?=.+ (?:recipe|dish)$)'), '')
         .replaceFirst(
           RegExp(
-            r"^(?:i|we)(?:'d like| would like| want| need) (?=.+ recipe$)",
+            r"^(?:i|we)(?:'d like| would like| want| need) (?:to (?:see|open) )?(?=.+ recipe$)",
           ),
           '',
         )

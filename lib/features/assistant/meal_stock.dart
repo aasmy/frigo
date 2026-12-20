@@ -32,7 +32,7 @@ class MealStock {
   // A named ingredient needs a recipe reference. Plain stock questions
   // should still work for foods outside this dish.
   static final _have = RegExp(
-    r'^(?:do (?:i|we) (?:already )?have|have (?:we|i) (?:already )?got) '
+    r'^(?:do (?:i|we) (?:already )?have|have (?:we|i) (?:already )?got|(?:is|are) there) '
     r'(?:the |any |some )?([a-z]+(?: [a-z]+){0,2}?)'
     '$_where$_forMeal'
     r'$',

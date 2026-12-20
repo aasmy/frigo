@@ -3208,6 +3208,7 @@ void main() {
         ('Set a timer for my pasta', 'nothing changed'),
         ('Could you send the list to my sister?', 'didn’t send'),
         ('Book a table at the restaurant', 'didn’t book'),
+        ('Please make a dinner reservation for Friday night.', 'didn’t book'),
         ('Buy all the items on my shopping list', 'didn’t place'),
         ('Pay for the groceries on my shopping list', 'didn’t make a payment'),
         ('Please arrange delivery of the food I need', 'didn’t place'),
@@ -3404,16 +3405,34 @@ void main() {
   test('reopen a named recipe and use it for the next question', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask("I'd like to see the salmon rice bowl recipe right now.");
+    expect(last().meal?.shown.last, 'local-salmon-rice-bowl');
+    await ask('Can you open the vegetable omelet recipe for me once more?');
+    expect(last().meal?.shown.last, 'local-vegetable-omelette');
+    await ask(
+      "I'd like to see the salmon rice bowl recipe without rice right now.",
+    );
+    expect(last().meal, isNull);
     await ask('Can you show me the vegetable omelette recipe again?');
     expect(last().meal?.shown.last, 'local-vegetable-omelette');
     await ask('Which ingredients go into that omelette?');
     expect(last().text, contains('spinach'));
+    await ask(
+      'Which of the omelette ingredients are already on our grocery list?',
+    );
+    expect(last().text, contains('open shopping list'));
+    await ask('Are there any eggs in our refrigerator for this omelet?');
+    expect(last().text, contains('saved amount for eggs'));
+    await ask('Which of the pasta ingredients are on our shopping list?');
+    expect(last().text, contains('Which dish'));
     await ask('How many eggs have I got for it?');
     expect(last().text, contains('saved amount for eggs'));
     await ask('Which of these ingredients are on my grocery list?');
     expect(last().text, contains('open shopping list'));
     await ask('Actually, show me the salmon rice bowl once more.');
     expect(last().meal?.shown.last, 'local-salmon-rice-bowl');
+    await ask('Could you repeat the instructions for the salmon?');
+    expect(last().text, contains('thermometer'));
     await ask('How much rice have we got in the cupboard for it?');
     expect(last().text, contains('rice in Pantry'));
     await ask('Reopen the avocado egg toast recipe one more time.');
