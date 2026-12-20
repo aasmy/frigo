@@ -86,7 +86,7 @@ class MealRequest {
     r"^(?:how (?:do|can|should) (?:you|i|we) |how to |help (?:me|us) (?:to )?|"
     r"(?:could|can|may) (?:i|we) |"
     r"(?:(?:i|we)(?:'d like| would like| want)) to )?(?:make|cook|prepare) |"
-    r"^(?:walk (?:me|us) through|(?:i want |give (?:me|us) |i need )?(?:a |the )?(?:recipe|steps|instructions|method) for) ",
+    r"^(?:walk (?:me|us) through|(?:i want |give (?:me|us) |i need )?(?:a |the )?(?:recipe|steps|instructions|method|directions) for) ",
   );
 
   // Parse a meal noun and the relation to its ingredients together. Keep
@@ -203,6 +203,25 @@ class MealRequest {
   );
   static const _cookSubject =
       r'(?:it|(?:this|that|the)(?: (one|recipe|(?:breakfast )?bowl|breakfast|dish|meal|pasta|toast|omelet(?:te)?))?)';
+  static final _repeatMethod = RegExp(
+    r'^(?:walk (?:me|us) through|how (?:do|can|should) (?:i|we) (?:make|prepare|cook)|'
+    r'what are the steps to (?:make|prepare|cook)) '
+    '$_cookSubject'
+    r'(?: again)?$',
+  );
+  static final _assemble = RegExp(
+    r'^(?:(?:show|tell) (?:me|us) how to|(?:can|could|may) (?:i|we) see how to|how (?:do|can|should) (?:i|we)) put '
+    '$_cookSubject'
+    r' together(?: again)?$',
+  );
+  static final _componentMethod = RegExp(
+    r'^(?:(?:show|give|tell) (?:me|us) |(?:can|could|may) (?:i|we) see )?'
+    r'(?:the )?(?:directions|instructions|steps|method) for (?:the )?'
+    r'([a-z]+(?: [a-z]+){0,2}?)(?: in (?:this|that) (?:dish|recipe|meal))?(?: again| instead)?$',
+  );
+  static final _componentUse = RegExp(
+    r'^where (?:does|do) (?:the )?([a-z]+(?: [a-z]+){0,2}) go in (?:this|that) (?:dish|meal|recipe)$',
+  );
   static final _purchaseSubject = RegExp(
     ' (?:for|to make) $_cookSubject(?= |\$)',
   );
@@ -339,6 +358,18 @@ class MealRequest {
     }
     if (_steps.hasMatch(text) || _withIngredients.hasMatch(text)) {
       return const MealDetail._(_Detail.method);
+    }
+    final repeat = _repeatMethod.firstMatch(text) ?? _assemble.firstMatch(text);
+    if (repeat != null) {
+      return MealDetail._(_Detail.method, dish: _namedDish(repeat[1]));
+    }
+    final component =
+        _componentMethod.firstMatch(text) ?? _componentUse.firstMatch(text);
+    if (component != null) {
+      final name = component[1]!;
+      // An explicit recipe change belongs to the full title parser.
+      if (_titles.containsKey(_titleKey(name))) return null;
+      return MealDetail._(_Detail.method, dish: _namedDish(name));
     }
     final fruit = _fruit.firstMatch(text);
     if (fruit != null) {

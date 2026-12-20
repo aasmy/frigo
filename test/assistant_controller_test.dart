@@ -2452,6 +2452,37 @@ void main() {
     },
   );
 
+  test(
+    'cooking steps only apply to the requested dish or ingredient',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Salmon rice bowl');
+      await ask('Where does the garlic go in this recipe?');
+      expect(last().text, contains('spinach'));
+      expect(last().text, contains('garlic'));
+      for (final question in [
+        'Show me the instructions for the chicken in this recipe.',
+        'Can you show me the method for the tuna instead?',
+        'Where does the duck go in this recipe?',
+        'How can I prepare the toast again?',
+      ]) {
+        await ask(question);
+        expect(last().text, contains('Which dish'), reason: question);
+        expect(last().text, isNot(contains('salmon')));
+      }
+      await ask('Can you give us the directions for creamy chicken pasta?');
+      expect(last().meal?.shown.last, 'local-creamy-chicken-pasta');
+      await ask('Tell me how to put this pasta together.');
+      expect(last().text, contains('thermometer'));
+      await ask('Show me the steps for the Greek yogurt breakfast bowl.');
+      expect(last().meal?.shown.last, 'local-greek-yogurt-breakfast-bowl');
+      await ask('Would you walk me through that breakfast bowl again?');
+      expect(last().text, contains('apple'));
+      expect(last().text, isNot(contains('chicken')));
+    },
+  );
+
   test('a quick dish keeps its time and ingredient requirements', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
