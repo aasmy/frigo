@@ -215,6 +215,10 @@ const _plainNames = <String, List<String>>{
   'sesame': ['sésamo', 'ajonjolí', 'سمسم', 'السمسم'],
   'sesame tahini': ['tahini', 'sesame paste'],
   'chickpeas': ['chickpea', 'garbanzo beans', 'garbanzo bean'],
+  'black beans': ['black bean'],
+  'canned black beans': ['tinned black beans'],
+  'tortillas': ['tortilla'],
+  'celery': ['celery stalk', 'celery stalks'],
   'canned chickpeas': [
     'tinned chickpeas',
     'canned garbanzo beans',
@@ -573,6 +577,7 @@ const _translatedProducts = <String, String>{
 const _supplies = <String, String>{
   ..._translatedProducts,
   'canned chickpeas': 'chickpeas',
+  'canned black beans': 'black beans',
   'red lentils': 'lentils',
   'fish fillet': 'fish',
   'tuna steak': 'tuna',
@@ -723,6 +728,10 @@ bool containsExcludedIngredient(String text, Iterable<String> exclude) {
       return true;
     }
     final key = ingredientKey(term);
+    if ((key == 'fish' || key == 'seafood') &&
+        (words.contains(' tuna ') || words.contains(' salmon '))) {
+      return true;
+    }
     final variants = _exclusionNames[key];
     if (variants == null) {
       if (folded.contains(term)) return true;

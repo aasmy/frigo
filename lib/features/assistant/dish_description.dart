@@ -49,6 +49,15 @@ const _alternatives = <String, List<Set<String>>>{
     {'chickpea', 'tahini'},
     {'chickpea', 'dip'},
   ],
+  'chat-black-bean-tacos': [
+    {'black', 'bean', 'tortilla'},
+  ],
+  'chat-cheese-quesadilla': [
+    {'cheese', 'tortilla'},
+  ],
+  'chat-tuna-sandwich': [
+    {'canned', 'tuna', 'bread'},
+  ],
   'chat-guacamole': [
     {'avocado', 'dip'},
     {'avocado', 'cilantro'},
@@ -56,6 +65,11 @@ const _alternatives = <String, List<Set<String>>>{
 };
 
 const _forms = {
+  'tacos': 'taco',
+  'beans': 'bean',
+  'tortillas': 'tortilla',
+  'sandwiches': 'sandwich',
+  'quesadillas': 'quesadilla',
   'eggs': 'egg',
   'tomatoes': 'tomato',
   'carrots': 'carrot',
@@ -98,6 +112,7 @@ final _allowed = {
       for (final ingredient in recipe.allIngredients) ..._words(ingredient),
       if (recipe.id == 'chat-hummus' || recipe.id == 'chat-guacamole') 'dip',
       if (recipe.title.endsWith('Salad')) 'dressing',
+      if (recipe.id == 'chat-cheese-quesadilla') 'folded',
       if (recipe.id == 'local-vegetable-omelette') ...{'folded', 'wilted'},
       if (recipe.id == 'local-avocado-egg-toast') 'fried',
       if (recipe.id == 'local-one-pan-chicken-vegetables') ...{
@@ -218,7 +233,9 @@ String? describedDish(String input) {
   if (!RegExp(r'^[a-z ,&-]+$').hasMatch(subject)) return null;
   // A canned product must match the whole ingredient. A recipe listing
   // tomatoes and canned chickpeas cannot stand in for canned tomatoes.
-  if (RegExp(r'\b(?:canned|tinned)\b(?! chickpeas?\b)').hasMatch(subject)) {
+  if (RegExp(
+    r'\b(?:canned|tinned)\b(?! (?:chickpeas?|black beans?|tuna)\b)',
+  ).hasMatch(subject)) {
     return null;
   }
   final parts = _words(subject);

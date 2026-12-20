@@ -200,7 +200,9 @@ class MealRequest {
     r"(?:(?:can|could|may) (?:i|we) )?(?:see|have|get|go back to|return to|run through|go through) |what(?: are| is|'s) )?"
     r"(?:the |that |those |all (?:of )?the )?(ingredients|everything (?:we|i) need|"
     r"first step|(?:cooking )?(?:directions|instructions|steps|method))"
-    r"(?: for (?:it|that|this|the)(?: (recipe|meal|dish|one|(?:breakfast )?bowl|breakfast|pasta|toast|soup|salad|hummus|guacamole|omelet(?:te)?))?)?(?: again)?$",
+    r"(?: for (?:it|that|this|the)(?: (recipe|meal|dish|one|(?:breakfast )?bowl|breakfast|pasta|toast|"
+    '$chatDishNouns'
+    r"|omelet(?:te)?))?)?(?: again)?$",
   );
   static final _methodSubject = RegExp(
     r'^(?:walk (?:me|us) through (?:making|cooking|preparing)|what (?:do|should) (?:i|we) do with|'
@@ -218,8 +220,10 @@ class MealRequest {
     r'^(?:what|which) fruits? (?:is in|are in|go(?:es)? (?:in|into)|(?:do|will) (?:i|we) need (?:for|to make)) '
     r'(?:it|this|that|(?:this|that|the) ((?:breakfast )?bowl|dish|recipe|meal|toast|breakfast|pasta))$',
   );
-  static const _cookSubject =
-      r'(?:it|(?:this|that|the)(?: (one|recipe|(?:breakfast |chicken |salmon )?bowl|breakfast|dish|meal|pasta|toast|soup|salad|hummus|guacamole|omelet(?:te)?))?)';
+  static final _cookSubject =
+      r'(?:it|(?:this|that|the)(?: (one|recipe|(?:breakfast |chicken |salmon )?bowl|breakfast|dish|meal|pasta|toast|'
+      '$chatDishNouns'
+      r'|omelet(?:te)?))?)';
   static final _repeatMethod = RegExp(
     r'^(?:walk (?:me|us) through|how (?:do|can|should) (?:i|we) (?:make|prepare|cook)|'
     r'what are the steps to (?:make|prepare|cook)) '
@@ -247,8 +251,10 @@ class MealRequest {
     r'(?:buy|pick up|get) (?:any |some |an? )?([a-z]+(?: [a-z]+){0,2}) for this recipe$',
   );
   static final _reviewSteps = RegExp(
-    r'^(?:(?:can|could|may) (?:i|we) )?go over (?:the|that|those|these) '
-    r'((?:breakfast )?bowl|pasta|toast|soup|salad|hummus|guacamole|omelet(?:te)?) (?:instructions|steps|directions|method)(?: again)?$',
+    r'^(?:(?:(?:can|could|may) (?:i|we) )?go over|show (?:me|us)|repeat) (?:the|that|those|these) '
+    r'((?:breakfast )?bowl|pasta|toast|'
+    '$chatDishNouns'
+    r'|omelet(?:te)?) (?:instructions|steps|directions|method)(?: again)?$',
   );
   static final _noCook = RegExp(
     r'^(?:(?:is (?:there )?(?:any )?cooking (?:involved|needed|required)|'
@@ -261,7 +267,9 @@ class MealRequest {
   );
   static final _ingredients = RegExp(
     r"^(?:list )?(?:what(?:'s in| is in| goes (?:in|into))|(?:what|which) ingredients go (?:in|into)) (?:it|this|that|the)"
-    r"(?: (recipe|dish|meal|one|(?:breakfast |rice |salmon )?bowl|pasta|toast|soup|salad|hummus|guacamole|omelet(?:te)?))?(?: again)?$",
+    r"(?: (recipe|dish|meal|one|(?:breakfast |rice |salmon )?bowl|pasta|toast|"
+    '$chatDishNouns'
+    r"|omelet(?:te)?))?(?: again)?$",
   );
   static final _namedIngredient = RegExp(
     r'^(?:(?:do|will|would) (?:i|we) need|'
@@ -290,7 +298,9 @@ class MealRequest {
   );
   static final _inRecipe = RegExp(
     r'^(?:is|are) (?:there )?(?:any |an? )?([a-z]+(?: [a-z]+){0,2}?) '
-    r'(?:(?:one of |among )(?:the |its )?ingredients|(?:in|listed for) (?:it|this|that|(?:this|that|the) (dish|recipe|meal|(?:breakfast )?bowl|pasta|toast|soup|salad|hummus|guacamole|omelet(?:te)?)))$',
+    r'(?:(?:one of |among )(?:the |its )?ingredients|(?:in|listed for) (?:it|this|that|(?:this|that|the) (dish|recipe|meal|(?:breakfast )?bowl|pasta|toast|'
+    '$chatDishNouns'
+    r'|omelet(?:te)?)))$',
   );
 
   static String? _namedDish(String? subject) {
@@ -364,7 +374,9 @@ class MealRequest {
     // Use a common reference only for shopping and stock questions. Keep
     // the original dish so that detail() can reject a different selection.
     final namedIngredients = RegExp(
-      r'^which (?:of )?(?:the |this |that )?(omelet(?:te)?|(?:breakfast )?bowl|pasta|toast|soup|salad|hummus|guacamole) ingredients ',
+      r'^which (?:of )?(?:the |this |that )?(omelet(?:te)?|(?:breakfast )?bowl|pasta|toast|'
+      '$chatDishNouns'
+      r') ingredients ',
     ).firstMatch(text);
     if (namedIngredients != null &&
         _listed.hasMatch(
@@ -682,6 +694,13 @@ class MealRequest {
       RegExp(r'^(?:(?:can|could|would) you (?:please )?|please )'),
       '',
     );
+    // The grocery normalizer strips "fresh". Keep that distinction when
+    // the only available method calls for a ready-to-eat canned product.
+    if (RegExp(
+      r'\bfresh[ -](?:tuna|black beans?|chickpeas?|garbanzo beans?)\b',
+    ).hasMatch(description)) {
+      return null;
+    }
     var text = description
         .replaceFirst(RegExp(r'^just (?=show |find |give |open )'), '')
         .replaceFirst(
@@ -1068,6 +1087,8 @@ class MealRequest {
           'This method starts with pasta. It doesn’t cover making the dough.',
         if (fromScratch && ingredients.contains('bread'))
           'This method starts with bread. It doesn’t cover baking bread.',
+        if (fromScratch && ingredients.contains('tortillas'))
+          'Use prepared tortillas. This method doesn’t cover making the dough.',
         if (available.isNotEmpty) 'In your kitchen · ${available.join(', ')}',
         if (missing.isNotEmpty)
           'Check before you start · ${missing.join(', ')}',
@@ -1113,7 +1134,11 @@ class MealRequest {
   static bool _satisfies(String food, Set<String> ingredients, [String? dish]) {
     // Category matches narrow the reviewed recipe list only. A general fish
     // entry in Kitchen still cannot count as a specific piece of salmon.
-    if (food == 'fish') return ingredients.contains('salmon');
+    if (food == 'fish') {
+      return ingredients.contains('salmon') ||
+          ingredients.contains('canned tuna');
+    }
+    if (food == 'tuna' && ingredients.contains('canned tuna')) return true;
     if (food == 'soup') return dish?.endsWith('-soup') == true;
     if (food == 'salad') return dish?.endsWith('-salad') == true;
     if (food == 'salmon bowl') return dish == 'local-salmon-rice-bowl';

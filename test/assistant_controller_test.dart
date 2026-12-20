@@ -4512,10 +4512,39 @@ void main() {
       );
       expect(
         englishDish(t.id, const UserPreferences(diet: DietPreference.vegan)),
-        isNotNull,
+        const {'chat-cheese-quesadilla', 'chat-tuna-sandwich'}.contains(t.id)
+            ? isNull
+            : isNotNull,
         reason: t.id,
       );
     }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
+  test('packaged lunch ingredients stay distinct through follow-ups', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final q in [
+      'I need a fresh tuna sandwich recipe',
+      'Tuna sandwich recipe without fish',
+      'I want vegetarian tuna sandwiches',
+      'A vegan cheese quesadilla recipe',
+      'How can we make black bean tacos without beans?',
+      'I want black bean tacos with dried black beans',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().meal, isNull, reason: q);
+    }
+    await ask('Recipe for a tuna sandwich');
+    expect(last().meal?.shown.single, 'chat-tuna-sandwich');
+    await ask('What goes into that sandwich?');
+    expect(last().text, contains('canned tuna'));
+    await ask('Show me the sandwich steps');
+    expect(last().text, contains('flake it'));
+    await ask('Do we have any bread for the sandwich?');
+    expect(last().text, contains('saved amount for bread'));
     expect(requests, isEmpty);
     expect(used(), 0);
   });

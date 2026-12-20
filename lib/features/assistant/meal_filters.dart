@@ -53,26 +53,42 @@ class MealFilters {
   };
   static const _groups = {
     'dairy': ['milk', 'butter', 'cheese', 'yogurt'],
-    'fish': ['salmon'],
+    'fish': ['salmon', 'tuna'],
+    'tuna': ['tuna'],
+    'beans': ['beans'],
+    'black beans': ['black beans'],
     'sesame': ['sesame'],
     'sesame seed': ['sesame'],
     'sesame seeds': ['sesame'],
     'chickpeas': ['chickpeas'],
     'lentils': ['lentils'],
     'chicken': ['chicken'],
-    'meat': ['chicken', 'beef', 'pork', 'lamb', 'turkey', 'fish', 'salmon'],
+    'meat': [
+      'chicken',
+      'beef',
+      'pork',
+      'lamb',
+      'turkey',
+      'fish',
+      'salmon',
+      'tuna',
+    ],
   };
   static bool recognizes(String name) =>
       _groups.containsKey(name) || _known.contains(ingredientKey(name));
   static final _diet = RegExp(
-    r'\b(vegetarian|vegan|pescatarian|halal) (?=(?:[a-z]+ ){0,3}(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?|bowl|pasta|toast|soup|salad|hummus|guacamole)\b)',
+    r'\b(vegetarian|vegan|pescatarian|halal) (?=(?:[a-z]+ ){0,3}(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?|bowl|pasta|toast|'
+    '$chatDishNouns'
+    r')\b)',
   );
   static final _without = RegExp(
     r',? (?:(?:and |but )?(?:without|no|hold)|with no) (.+)$',
   );
   static final _noCook = RegExp(
     r" (?:that )?(?:i|we) (?:don't|do not) (?:have|need) to cook,?(?=$| (?:with|using|featuring|without) )|"
-    r'\bno[ -]cook (?=(?:[a-z]+ )?(?:breakfast|meal|dish|recipes?|dinner|omelet(?:te)?|ideas?|salad|hummus|guacamole)\b)|'
+    r'\bno[ -]cook (?=(?:[a-z]+ )?(?:breakfast|meal|dish|recipes?|dinner|omelet(?:te)?|ideas?|'
+    '$chatDishNouns'
+    r')\b)|'
     r" (?:that|which) (?:doesn't|does not) (?:need|require) cooking$|"
     r',? (?:(?:and |but )?no|without) (?:any )?cooking(?: (?:needed|required))?$',
   );
@@ -85,7 +101,9 @@ class MealFilters {
     text = text.replaceFirst(_noCook, '');
     // Keep the time constraint when asking for another option or a swap.
     final speed = RegExp(
-      r'\b(?:quick|fast) (?=(?:[a-z-]+ ){0,5}(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?|bowl|pasta|toast|soup|salad|hummus|guacamole|vegetables|to make|i can|we can)\b)',
+      r'\b(?:quick|fast) (?=(?:[a-z-]+ ){0,5}(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?|bowl|pasta|toast|'
+      '$chatDishNouns'
+      r'|vegetables|to make|i can|we can)\b)',
     );
     final quick = speed.hasMatch(text);
     text = text

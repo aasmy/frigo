@@ -148,6 +148,15 @@ void main() {
   );
 
   test('specific grocery varieties supply the base food in one direction', () {
+    final fresh = recipeStock(['fresh tuna', 'tuna steak', 'black beans']);
+    expect(fresh, isNot(contains('canned tuna')));
+    expect(fresh, isNot(contains('canned black beans')));
+    expect(
+      recipeStock(['tinned tuna', 'tinned black beans', 'tortilla']),
+      containsAll(['canned tuna', 'canned black beans', 'tortillas']),
+    );
+    expect(containsExcludedIngredient('canned tuna', ['fish']), isTrue);
+    expect(containsExcludedIngredient('salmon fillet', ['fish']), isTrue);
     expect(
       recipeStock([
         'Whole Wheat Bread',

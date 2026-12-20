@@ -113,6 +113,71 @@ const chatMethods = [
       'Fold in the cilantro and serve while the guacamole is bright green.',
     ],
   ),
+  RecipeTemplate(
+    id: 'chat-black-bean-tacos',
+    title: 'Black Bean Tacos',
+    emoji: '🌮',
+    description: 'Warm cumin beans with tomatoes, cilantro and lime.',
+    minutes: 0,
+    coreIngredients: ['canned black beans', 'tortillas'],
+    pantryIngredients: ['tomatoes', 'cilantro', 'lime', 'cumin', 'olive oil'],
+    diets: _plant,
+    tags: ['Vegetarian', 'Vegan'],
+    steps: [
+      '$_rinse Dice the tomatoes, chop the cilantro and toss them with lime juice.',
+      'Drain and rinse the canned black beans. Warm the cumin in olive oil in a skillet, add the beans and heat through.',
+      'Mash some of the beans against the pan so the filling holds together. Heat the tortillas as directed on the package.',
+      'Spoon the beans onto the tortillas, top with the tomato mixture and fold to serve.',
+    ],
+  ),
+  RecipeTemplate(
+    id: 'chat-cheese-quesadilla',
+    title: 'Cheese Quesadilla',
+    emoji: '🧀',
+    description: 'A crisp folded tortilla with melted cheese.',
+    minutes: 0,
+    coreIngredients: ['tortillas', 'cheese'],
+    pantryIngredients: ['olive oil'],
+    diets: {
+      DietPreference.none,
+      DietPreference.vegetarian,
+      DietPreference.pescatarian,
+      DietPreference.halal,
+    },
+    tags: ['Vegetarian'],
+    steps: [
+      'Grate the cheese. Start with cooked tortillas and follow their package instructions for heating.',
+      'Brush a skillet with olive oil and set it over medium heat. Lay the tortilla flat and scatter cheese on the part closest to you.',
+      'Fold over the bare side. Turn with a spatula once golden and cook until crisp with melted cheese inside.',
+      'Transfer to a board and let the filling settle before slicing.',
+    ],
+  ),
+  RecipeTemplate(
+    id: 'chat-tuna-sandwich',
+    title: 'Tuna Sandwich',
+    emoji: '🥪',
+    description: 'Lemony canned tuna with crunchy celery on bread.',
+    minutes: 0,
+    coreIngredients: ['canned tuna', 'bread'],
+    pantryIngredients: ['celery', 'lemon', 'olive oil', 'pepper'],
+    diets: {
+      DietPreference.none,
+      DietPreference.pescatarian,
+      DietPreference.halal,
+    },
+    tags: ['No cook', 'Seafood'],
+    steps: [
+      '$_rinse Finely chop the celery. Drain ready-to-eat canned tuna and flake it into a clean bowl.',
+      'Stir in the celery, lemon juice, olive oil and pepper. Press gently with a fork so the filling holds together.',
+      'Spread the tuna mixture on bread and close the sandwich. Serve immediately or refrigerate promptly.',
+    ],
+  ),
 ];
 
 const conversationRecipes = [...kRecipeTemplates, ...chatMethods];
+
+/// Match a short reference such as “that sandwich” against a selected title.
+final chatDishNouns = chatMethods
+    .map((item) => RegExp.escape(item.title.split(' ').last.toLowerCase()))
+    .toSet()
+    .join('|');
