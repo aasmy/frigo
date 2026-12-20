@@ -322,3 +322,18 @@ reader seven under normalization, six literally. Neither reader matched
 both sides of any of the 24 pairs. The contextual reader produced a
 number on one missing-weight request. The apparent gain from internal
 validation did not transfer consistently. Keep this method offline.
+
+A second, separately written set of 48 conversations used no complete
+answer text from the four supervised courses. All targets were present
+in the candidate spans. This set was fixed before either head saw a
+training batch. Neither the wording nor the labels were used for fitting.
+
+| Final reader | English | Arabic | Both sides correct | Digits when weight absent |
+| --- | ---: | ---: | ---: | ---: |
+| Input vectors | 6/24 | 0/24 | 0/24 | 3/6 |
+| Contextual states | 6/24 | 3/24 | 1/24 | 1/6 |
+
+The contextual reader copied a different food's measurement in one
+missing-weight case. Even perfect candidate coverage left most answers
+wrong. These are internal tests on fictional conversations. Independent
+review and broader linguistic coverage are still needed.
