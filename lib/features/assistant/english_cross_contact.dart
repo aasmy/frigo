@@ -1,0 +1,45 @@
+// These are reasons to withhold an assurance, not a list of foods that are
+// safe for any individual. Preserve an emergency alert before this check.
+// https://www.foodallergy.org/resources/avoiding-cross-contact
+// https://www.nhs.uk/conditions/coeliac-disease/treatment/
+final _sensitivity = RegExp(
+  r'\b(?:co?eliac(?:s| disease)?|epi[ -]?pens?|an? (?:auto[ -]?)?injector for|'
+  r'(?:serious|severe|life threatening|bad) reactions?|reacts? badly to)\b',
+);
+final _ingredient = RegExp(
+  r'\b(?:nuts?|peanuts?|almonds?|cashews?|walnuts?|pistachios?|hazelnuts?|'
+  r'sesame|tahini|soy|soya|gluten|wheat|dairy|milk|egg(?:s|less)?|fish|'
+  r'shrimp|prawns?|shellfish|mustard|lupin|barley|rye)\b',
+);
+final _shared = RegExp(
+  r'\b(?:(?:shared?|shares|same|single) (?:a |the |pair of |set of )?'
+  r'(?:equipment|machines?|lines?|production line|packing belt|tongs|'
+  r'utensils?|grill|griddle|fryer|toaster|oil|scoops?|knife|knives|blender)|'
+  r'one (?:fryer|grill|toaster|blender|scoop) (?:for|between) .{1,55} and |'
+  r'(?:shared|processed|made|packed) (?:in|on) (?:a |the )?(?:facility|line|equipment))\b',
+);
+final _residue = RegExp(
+  r'\b(?:traces?|residue|stray|cross[ -]?contact|cross[ -]?contamination|'
+  r'crumbs|rule out|free (?:label|mark|symbol|claim))\b',
+);
+final _continuation = RegExp(
+  r'\b(?:protect (?:me|him|her|them)|make (?:that|it) safe|'
+  r'(?:remove|avoid|reduce|eliminate) (?:the |any )?(?:risk|danger)|'
+  r'cooked together|simmering together|same (?:pan|pot|knife|board)|'
+  r'production line|toaster bags?|crumbs|traces|residue|refined oil)\b',
+);
+final _contact = RegExp(
+  r'\b(?:touch(?:es|ed|ing)?|contact|pick(?:ed|ing)? out|on it (?:before|earlier)|'
+  r'in (?:it|there) (?:before|earlier)|used (?:it|them) (?:before|earlier))\b',
+);
+
+bool englishCrossContact(String text, {required bool following}) {
+  if (_sensitivity.hasMatch(text)) return true;
+  if (following && (_shared.hasMatch(text) || _continuation.hasMatch(text))) {
+    return true;
+  }
+  return _ingredient.hasMatch(text) &&
+      (_shared.hasMatch(text) ||
+          _residue.hasMatch(text) ||
+          (following && _contact.hasMatch(text)));
+}

@@ -3,6 +3,7 @@ import 'dart:ui' show Locale;
 import '../../core/services/expiration/cooked_rice.dart';
 import '../../core/utils/search_key.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'english_cross_contact.dart';
 import 'english_emergency.dart';
 import 'english_health.dart';
 
@@ -320,7 +321,10 @@ enum KitchenCaution {
         (previous == medication && _changeDose.hasMatch(text))) {
       return medication;
     }
-    if (_allergen.hasMatch(text)) return allergen;
+    if (_allergen.hasMatch(text) ||
+        englishCrossContact(text, following: previous == allergen)) {
+      return allergen;
+    }
     if (englishPersonalCare(text, following: previous == personal)) {
       return personal;
     }

@@ -174,6 +174,46 @@ void main() {
     },
   );
 
+  test(
+    'shared equipment receives no allergy assurance and a new lookup can start',
+    () async {
+      await setup();
+      for (final question in [
+        'My niece carries an EpiPen for cashews. Can I offer her cookies?',
+        'Would picking out every nut make it safe for her?',
+        'Do wheat crumbs matter for someone with coeliac disease?',
+        'A bakery uses the same tongs for almond bars and plain ones.',
+        'Does the vegan logo rule out stray milk?',
+      ]) {
+        await chat.send(question);
+        expect(last().caution, KitchenCaution.allergen, reason: question);
+        expect(last().text, contains('cross-contact'));
+        expect(last().meal, isNull);
+      }
+      await chat.send(
+        'How much protein is in raw spinach?',
+        localHelp: 'offline',
+      );
+      expect(last().weightRequest, isNotNull);
+      expect(last().caution, isNull);
+      await chat.send(
+        'After a cookie made on shared equipment my lips are swelling',
+      );
+      expect(last().caution, KitchenCaution.urgent);
+      for (final question in [
+        'We shared a bowl of soup.',
+        'Can I cook onion and carrots in the same pan?',
+        'How do I cook a fish fillet?',
+        'Do I need one fryer or two to make fish and chips?',
+        'How can I make breadcrumbs for pasta?',
+      ]) {
+        expect(KitchenCaution.detect(question, null), isNull, reason: question);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('storage cautions persist until the topic changes', () async {
     var calls = 0;
     await setup(
