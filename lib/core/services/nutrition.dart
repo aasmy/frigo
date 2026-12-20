@@ -76,6 +76,20 @@ class Nutrition {
     if (key == 'avocado flesh' || key == 'flesh of avocado') {
       return 'avocado';
     }
+    // Raw cucumber FDC 168409 includes the peel. Do not match peeled slices.
+    if (RegExp(
+      r'^(?:cucumbers? with (?:(?:the|its) )?(?:peel|skin)(?: on)?|unpeeled cucumbers?)$',
+    ).hasMatch(key)) {
+      return 'cucumber';
+    }
+    // Raw mango FDC 169910 excludes the seed and skin. No yield conversion.
+    // https://www.ars.usda.gov/ARSUserFiles/80400535/Data/SR/SR28/reports/sr28fg09.pdf#page=521
+    if (RegExp(
+      r'^(?:mango flesh|flesh of (?:the )?mango|mango without (?:the |its )?'
+      r'(?:(?:pit|seed|stone) (?:and|or) (?:skin|peel)|(?:skin|peel) (?:and|or) (?:pit|seed|stone)))$',
+    ).hasMatch(key)) {
+      return 'mango';
+    }
     if (RegExp(r'^broccoli (?:florets?|flower clusters?)$').hasMatch(key)) {
       return 'broccoli florets';
     }

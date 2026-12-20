@@ -299,7 +299,7 @@ class PortionQuestion {
   static final _fresh = RegExp(
     r'^fresh (strawberries|apples?|bananas?|oranges?|spinach|tomatoes|cucumbers?|grapes|cabbage|'
     r'broccoli|cauliflower|kale|asparagus|celery|carrots?|blueberries|zucchini|pears?|onions?|'
-    r'avocados?|radish|mango|beet|pineapple|watermelon|potato)$|'
+    r'avocados?|radish|mango(?:e?s)?|plums?|beet|pineapple|watermelon|potato)$|'
     r'^((?:ال)?(?:فراولة|فريز|تفاح|موز|برتقال|سبانخ|بندورة|طماطم|خيار|عنب|ملفوف)) (?:ال)?طازج[هة]?$',
   );
 
@@ -528,15 +528,22 @@ class PortionQuestion {
     );
   }
 
-  static String _unweighedName(String food) => _foodName(
-    food.replaceFirst(
-      RegExp(
-        r'^(?:small|medium|large|big|whole) (?=(?:(?:fresh|raw) )?(?:apples?|oranges?|bananas?|avocados?|pears?|carrots?)\b)',
-        caseSensitive: false,
+  static String _unweighedName(String food) {
+    final flesh = RegExp(
+      r'^(?:the )?flesh (?:of|from) (?:half (?:of )?)?(?:an? |the |one )?(?:small |medium |large )?(avocado|mango)$',
+      caseSensitive: false,
+    ).firstMatch(food);
+    if (flesh != null) return flesh[1]!.toLowerCase();
+    return _foodName(
+      food.replaceFirst(
+        RegExp(
+          r'^(?:small|medium|large|big|whole) (?=(?:(?:fresh|raw|unpeeled) )?(?:apples?|oranges?|bananas?|avocados?|pears?|carrots?|mango(?:e?s)?|plums?|cucumbers?)\b)',
+          caseSensitive: false,
+        ),
+        '',
       ),
-      '',
-    ),
-  );
+    );
+  }
 
   // A correction is valid only when the entire message unambiguously
   // replaces the previous measurement. A rejected number is never a value.

@@ -5,6 +5,53 @@ import 'package:pantry_ai/features/assistant/portion_answer.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test(
+    'edible parts and sizes identify food without inferring a weight',
+    () async {
+      final data = await Nutrition.load();
+      for (final (question, id) in [
+        ('What is the calorie count of one fresh plum?', 169949),
+        ('Calories in a small mango without the pit or skin?', 169910),
+        ('How much fat is in the flesh from half an avocado?', 171705),
+        ('Protein in the flesh of a mango?', 169910),
+        ('Carbs in a medium cucumber with its skin?', 168409),
+        ('How much protein in a small unpeeled cucumber?', 168409),
+      ]) {
+        expect(
+          PortionQuestion.parse(question, null, 'en'),
+          isNull,
+          reason: question,
+        );
+        final request = PortionQuestion.unweighedRequest(question, 'en')!;
+        expect(data.lookup(request.food)?.id, id, reason: question);
+        expect(request.prompt, isNot(matches(RegExp(r'[0-9]'))));
+        expect(
+          request.complete('83 g')?.answer(data),
+          contains('USDA FDC $id'),
+        );
+      }
+      for (final food in [
+        'mango with skin',
+        'peeled mango',
+        'mango without the pit',
+        'mango juice',
+        'mango flesh with yogurt',
+        'pickled cucumber',
+        'peeled cucumber',
+        'cucumber without skin',
+        'plum jam',
+      ]) {
+        expect(data.lookup(food), isNull, reason: food);
+        final q = PortionQuestion.parse(
+          'Calories in 105 g of $food',
+          null,
+          'en',
+        );
+        expect(q?.answer(data), isNull, reason: food);
+      }
+    },
+  );
+
   test('English nutrient wording never supplies the edible weight', () async {
     final data = await Nutrition.load();
     for (final (q, field, id) in [
