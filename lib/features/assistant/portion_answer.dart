@@ -138,7 +138,10 @@ class WeightRequest {
   bool declinesMeasurement(String input) {
     final text = PortionQuestion._fold(PortionQuestion._clean(input));
     if (RegExp(
-      r"^(?:(?:sorry|actually)[, ]+)?i (?:don['’]?t|do not) have (?:a |my )?(?:kitchen )?scale(?:s)?(?: here| with me)?(?:$|[.,] (?:can|could|would) you\b)",
+      r"^(?:(?:(?:sorry|actually)[, ]+)?i (?:don['’]?t|do not) have (?:a |my )?(?:reliable |working )?(?:food |kitchen )?scales?(?: here| with me)?|"
+      r"(?:my |the )?(?:food |kitchen )?scales? (?:is broken|are broken|stopped working|"
+      r"(?:isn['’]?t|aren['’]?t|is not|are not) working))"
+      r"(?:$|[.,] (?:(?:can|could|would) you |(?:is |just )?(?:a guess|estimate|guess|give me a ballpark)\b))",
     ).hasMatch(text)) {
       return true;
     }
@@ -295,7 +298,7 @@ class PortionQuestion {
     r'|حبت)(?:ين|ان)(?: |$)|حبة )',
   );
   static final _count = RegExp(
-    r'^(?:some|a handful of|half (?:(?:of )?(?:an?|the))|an?|one|two|three|four|five|six|seven|eight|nine|ten|un[ao]?|dos|'
+    r'^(?:some|a (?:handful|couple|few pieces) of|a few|half (?:(?:of )?(?:an?|the))|an?|one|two|three|four|five|six|seven|eight|nine|ten|un[ao]?|dos|'
     r'[1-9][0-9]*(?: حبات| حبة)?|(?:ثلاث|تلات|اربع|خمس|ست|سبع|ثمان|تسع|عشر) حبات|'
     r'حبة|حبتين|حبتان) (.+)$|^(.+?) (?:واحدة|وحدة|واحد)$|^(موزة|تفاحة)$',
   );
@@ -363,11 +366,20 @@ class PortionQuestion {
     caseSensitive: false,
   );
   static final _from = RegExp(
-    r"^(how (?:much|many) [a-z]+) (?:(?:would|will|do|did) i|i['’](?:d|ll)) get from (.+)$",
+    r"^(how (?:much|many) [a-z]+) (?:(?:would|will|do|did) (?:i|we|you)|i['’](?:d|ll)) get from (.+)$",
     caseSensitive: false,
   );
   static final _macros = RegExp(
     r'^(?:the )?(?:macros|macronutrients)(?: (?:in|for|of)(?= )|$)',
+    caseSensitive: false,
+  );
+  static final _nutrition = RegExp(
+    r'^(?:the )?(?:nutrition(?:al)?(?: facts| information| values?| breakdown)?) (?:in|for|of) ',
+    caseSensitive: false,
+  );
+  static final _counting = RegExp(
+    r"^i(?: am|['’]m) (?:counting|tracking) calories[.,] "
+    r"(?:how many (?:are (?:there )?)?in (.+)|what would (.+) be)$",
     caseSensitive: false,
   );
   static final _also = RegExp(
@@ -415,6 +427,15 @@ class PortionQuestion {
       )
       .replaceFirst(_politeStart, '')
       .replaceFirst(_politeEnd, '')
+      .replaceFirst(_nutrition, 'calories, protein, carbs and fat in ')
+      .replaceFirstMapped(_counting, (m) => 'calories in ${m[1] ?? m[2]}')
+      .replaceFirstMapped(
+        RegExp(
+          r'^(how (?:much|many) [a-z]+) (?:would|might|could|will) there be (?:in|for) ',
+          caseSensitive: false,
+        ),
+        (m) => '${m[1]} in ',
+      )
       .replaceFirst(_gramsOfNutrient, 'how much ')
       .replaceFirstMapped(_serving, (m) => m[1]!)
       .replaceFirstMapped(_article, (m) => '${m[1]} in ')
@@ -547,7 +568,7 @@ class PortionQuestion {
     return _foodName(
       food.replaceFirst(
         RegExp(
-          r'^(?:small|medium|large|big|whole) (?=(?:(?:fresh|raw|unpeeled) )?(?:apples?|oranges?|bananas?|avocados?|pears?|carrots?|mango(?:e?s)?|plums?|cucumbers?)\b)',
+          r'^(?:small|medium|large|big|whole)(?:[ -]sized)? (?=(?:(?:fresh|raw|unpeeled) )?(?:apples?|apricots?|oranges?|bananas?|avocados?|pears?|carrots?|mango(?:e?s)?|plums?|cucumbers?|zucchini)\b)',
           caseSensitive: false,
         ),
         '',

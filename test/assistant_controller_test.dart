@@ -640,6 +640,53 @@ void main() {
   );
 
   test(
+    'counts and sizes identify a food without supplying its weight',
+    () async {
+      await setup(online: false);
+      for (final (question, id) in [
+        ('What are the nutrition facts for a small apricot?', '171697'),
+        ('How much protein do you get from a couple of carrots?', '170393'),
+        (
+          'Could you give me nutritional information for a medium-sized mango?',
+          '169910',
+        ),
+        ('I am counting calories. What would half an avocado be?', '171705'),
+        ('How many calories might there be in a large zucchini?', '169291'),
+      ]) {
+        chat.reset();
+        await chat.send(question, localHelp: 'offline');
+        expect(last().weightRequest, isNotNull, reason: question);
+        expect(last().text, isNot(matches(RegExp(r'[0-9]'))));
+        await chat.send(
+          'My scale stopped working. Can you estimate?',
+          localHelp: 'offline',
+        );
+        expect(last().text, contains('measured weight'));
+        expect(last().portion, isNull);
+        await chat.send('96 g', localHelp: 'offline');
+        expect(last().text, contains('USDA FDC $id'));
+      }
+      await chat.send(
+        'Could I get nutrition information for 83 g of raw apple?',
+      );
+      for (final label in ['43.16 kcal', 'Protein', 'Carbs', 'Fat', '171688']) {
+        expect(last().text, contains(label));
+      }
+      for (final question in [
+        'How much fat might there be in 83 g of apple pie?',
+        'Nutrition facts for 104 g of avocado with mayo?',
+        'How much protein do you get from 35g of cooked carrots?',
+      ]) {
+        await chat.send(question, localHelp: 'offline');
+        expect(last().portion, isNull);
+        expect(last().text, isNot(contains('USDA')));
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'raw parts require their own edible weight and cite the right source',
     () async {
       await setup(online: false);
