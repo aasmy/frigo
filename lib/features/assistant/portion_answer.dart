@@ -94,7 +94,9 @@ class PortionQuestion {
     'ملح',
     'الملح',
     'حديد',
+    'الحديد',
     'كالسيوم',
+    'الكالسيوم',
   };
   static final _byName = {
     for (final e in _fields.entries)
@@ -104,9 +106,11 @@ class PortionQuestion {
   static const _joiner = r'(?: ?[,،] ?(?:(?:and|y) |و ?)?| (?:and |y |و ?|& ))';
   static final _separator = RegExp(_joiner);
   static final _request = RegExp(
-    r'^(?:(?:how many|how much|cuantas?|cuantos?|(?:كم|قديش|شو)(?: في)?|and|y|و) )?'
+    r'^(?:(?:how many|how much|(?:what about|how about|and)(?: the)?|'
+    r'cuantas?|cuantos?|y(?: el| la| las| los)?|(?:كم|قديش|شو)(?: في)?|'
+    r'طيب|وكمان|و) )?'
     '((?:$_field)(?:$_joiner(?:$_field))*)'
-    r'(?: (?:(?:(?:is|are)(?: there)? )?in|for|en|de|hay en|tiene|tienen|في|ب))?(?: (.*))?$',
+    r'(?: (?:(?:(?:(?:is|are)(?: there)? )?in|for|en|de|hay en|tiene|tienen|في|ب) )?(.+))?$',
   );
   static const _kiloUnit = r'(?:kg|kilograms?|kilogramos?|كغ|كيلو(?: ?غرام)?)';
   // Three decimal places are ambiguous with thousands separators unless
@@ -160,12 +164,17 @@ class PortionQuestion {
         return '${match[1]}${grams}g';
       });
 
-  static String _fold(String cleaned) => kitchenSearchKey(cleaned).replaceFirst(
-    RegExp(
-      r'^و(?=الصوديوم|صوديوم|الملح|ملح|الالياف|الياف|البروتين|الدهون|الكربوهيدرات|السعرات|بروتين|دهون|كربوهيدرات|سعرات|[0-9])',
-    ),
-    'و ',
-  );
+  static final _attached = RegExp('^و(?=$_field|[0-9])');
+
+  static String _fold(String cleaned) =>
+      kitchenSearchKey(cleaned).replaceFirst(_attached, 'و ');
+
+  /// A missing value leaves only the food and weight available. Never
+  /// reuse the last successful field when the user supplies a new weight.
+  static bool nutrientOnly(String input) {
+    final query = _request.firstMatch(_fold(_clean(input)));
+    return query != null && query[2] == null;
+  }
 
   WeightRequest? countedFood(String input, Nutrition? reference) {
     final text = _fold(_clean(input));

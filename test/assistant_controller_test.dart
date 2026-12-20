@@ -908,6 +908,54 @@ void main() {
     },
   );
 
+  test('natural follow-ups keep the food after a missing value', () async {
+    await setup();
+    await chat.send('Calories in 150 g apple');
+    await chat.send('What about the sodium?');
+    expect(last().text, contains('Sodium ≈ 1.5 mg'));
+    await chat.send('والحديد؟');
+    expect(last().portion, isNull);
+    expect(last().text, isNot(contains('≈')));
+    await chat.send('طيب البروتين؟');
+    expect(last().text, contains('بروتين ≈ 0.39 غ'));
+    await chat.send('How about calcium?');
+    expect(last().portion, isNull);
+    await chat.send('¿Y la fibra?');
+    expect(last().text, contains('Fibra ≈ 3.6 g'));
+    expect(last().text, contains('USDA FDC 171688'));
+    await chat.send('Fiber in 150 g purslane');
+    expect(last().text, contains('fiber value'));
+    await chat.send('How about sodium?');
+    expect(last().text, contains('Sodium ≈ 67.5 mg'));
+    expect(last().text, contains('USDA FDC 169274'));
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
+  test(
+    'missing values cannot carry stale fields or unfinished requests',
+    () async {
+      await setup();
+      for (final followup in [
+        'And 200 g?',
+        'What about spinach?',
+        'Protein in?',
+      ]) {
+        await chat.send('Calories in 100 g apple');
+        await chat.send('What about salt?');
+        await chat.send(followup, localHelp: 'Try grams');
+        expect(last().text, 'Try grams', reason: followup);
+        expect(last().portion, isNull);
+        expect(last().retryNutrient, isNull);
+      }
+      await chat.send('Protein in 150g banana');
+      await chat.send('Sugar in 200g apple');
+      await chat.send('And fat?', localHelp: 'Try grams');
+      expect(last().text, 'Try grams');
+      expect(requests, isEmpty);
+    },
+  );
+
   test('sodium keeps milligrams across weight and language changes', () async {
     await setup();
     await chat.send('Sodium in 150 g spinach?');

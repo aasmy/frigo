@@ -24,6 +24,7 @@ class ChatMessage {
     this.offline = false,
     this.quotaBlocked = false,
     this.portion,
+    this.retryNutrient,
     this.weightRequest,
     this.fruitChoice,
     this.caution,
@@ -36,6 +37,7 @@ class ChatMessage {
   final bool failed;
   final bool offline;
   final PortionQuestion? portion;
+  final PortionQuestion? retryNutrient;
   final WeightRequest? weightRequest;
   final PortionQuestion? fruitChoice;
   final KitchenCaution? caution;
@@ -70,7 +72,10 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     if (question.isEmpty || (state.isNotEmpty && state.last.pending)) return;
 
     final user = ChatMessage(fromUser: true, text: question);
-    final previous = state.isEmpty ? null : state.last.portion;
+    final last = state.isEmpty ? null : state.last;
+    final previous =
+        last?.portion ??
+        (PortionQuestion.nutrientOnly(question) ? last?.retryNutrient : null);
     final reference = previous == null
         ? null
         : ref.read(nutritionProvider).asData?.value;
@@ -124,12 +129,14 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         const ChatMessage(fromUser: false, text: '', pending: true),
       ];
       String? result;
+      PortionQuestion? retry;
       var unavailable = portion.unavailable;
       try {
         final records = await ref.read(nutritionProvider.future);
         result = portion.answer(records);
         if (result == null && portion.missingFiber(records)) {
           unavailable = portion.missingNutrient;
+          retry = portion;
         }
       } on Exception {
         // Keep local requests private even if the reference failed to load.
@@ -141,6 +148,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           fromUser: false,
           text: result ?? unavailable,
           portion: result == null ? null : portion,
+          retryNutrient: retry,
           local: true,
         ),
       ];
@@ -166,6 +174,10 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           text: guidance,
           local: true,
           weightRequest: weightRequest,
+          retryNutrient:
+              previous != null && PortionQuestion.nutrientOnly(question)
+              ? previous
+              : null,
         ),
       ];
       return;
