@@ -5881,6 +5881,11 @@ void main() {
     );
     expect(find.textContaining('Do I have eggs?'), findsOneWidget);
     expect(find.text('Kitchen questions'), findsOneWidget);
+    expect(find.textContaining('Typed questions are limited'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Give me a 3-day dinner plan')).dy,
+      lessThan(tester.getTopLeft(find.textContaining('Do I have eggs?')).dy),
+    );
     expect(find.textContaining('medical advice'), findsOneWidget);
     final kitchen = container.read(inventoryProvider.notifier);
     kitchen.addItem(
@@ -5892,6 +5897,8 @@ void main() {
     await tester.pumpAndSettle();
     const sample = 'Where did I put the brown rice?';
     expect(find.text(sample), findsOneWidget);
+    await tester.ensureVisible(find.text(sample));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(sample));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(field).controller!.text, sample);

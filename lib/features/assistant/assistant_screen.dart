@@ -415,7 +415,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       !first &&
                       context.strings.localeName == 'en' &&
                       messages.last.guide != null)
-                    _openGuide(messages.last.guide!),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _openGuide(messages.last.guide!),
+                    ),
                   if (localOnly && !first && messages.last.example != null)
                     _example(messages.last.example!),
                   if (!first && messages.last.local)
@@ -589,6 +592,7 @@ class _Welcome extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final strings = context.strings;
     final choices = KitchenQuestion.available(strings);
+    final shortcutsFirst = onSend == null && strings.localeName == 'en';
     final prompts = preview
         ? [
             strings.tipsMilk,
@@ -612,10 +616,8 @@ class _Welcome extends StatelessWidget {
             const SizedBox(height: 10),
             Text(strings.kitchenScope, style: text.bodyMedium),
           ],
-          const SizedBox(height: 12),
-          if (starter != null)
-            starter!
-          else
+          if (!shortcutsFirst) ...[
+            const SizedBox(height: 12),
             Text(
               onSend == null
                   ? context.strings.quickHint
@@ -624,6 +626,7 @@ class _Welcome extends StatelessWidget {
                   : strings.chatContext,
               style: text.bodyLarge,
             ),
+          ],
           const SizedBox(height: 18),
         ],
         Text(
@@ -660,6 +663,10 @@ class _Welcome extends StatelessWidget {
             ),
           ),
           const Divider(height: 1),
+        ],
+        if (showIntro && shortcutsFirst) ...[
+          const SizedBox(height: 16),
+          starter ?? Text(strings.quickHint, style: text.bodyMedium),
         ],
       ],
     );

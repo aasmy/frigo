@@ -31,11 +31,11 @@ and add missing ingredients to your shopping list. Check them off as you shop.
 
 Ask about your kitchen
 
-Pick a shortcut to see what’s coming due or check your shopping list.
-You can also try a short question like “Do I have eggs?” Open a suggested
-recipe to check its ingredients and steps. For supported raw foods, use
-the edible weight in grams to see nutrition estimates based on USDA
-FoodData Central.
+Use the shortcuts to find a grocery, check dates, review your shopping
+list or choose a dinner. Open a recipe to see its ingredients and steps.
+For supported raw foods, enter the edible weight in grams to see nutrition
+estimates based on USDA FoodData Central. You can also try a limited set
+of short questions like “Do I have eggs?”
 
 Your kitchen works without an account. Receipt reading and kitchen answers
 run on your device. Online food photos are off unless you enable them in Profile.
