@@ -159,6 +159,37 @@ for (const lang of ['ar', 'en']) {
     const missing = ar ? 'ما ضل عندي بصل' : 'I am out of onions'
     assert.ok(prepare({ ...input, prompt: soften }).allowed.includes('onion'))
     assert.ok(!prepare({ ...input, prompt: missing }).allowed?.includes('onion'))
+    const dry = ar ? 'كيف بسحب الرطوبة من الفطر؟' : 'How do I get moisture out of mushrooms?'
+    const empty = ar ? 'ما ضل عندي فطر' : 'I ran out of mushrooms'
+    assert.ok(prepare({ ...input, prompt: dry }).allowed.includes('mushrooms'))
+    assert.ok(!prepare({ ...input, prompt: empty }).allowed?.includes('mushrooms'))
+  })
+
+  test('compare the requested action with the proposed tip in ' + lang, () => {
+    const plan = prepare(input)
+    const menu = plan.body.messages[0].content
+    assert.ok(menu.includes(advice.toast[0]))
+    assert.equal(menu.includes(advice.toast[1]), ar)
+    assert.ok(!plan.body.grammar.includes(advice.toast[1]))
+    const blocked = text => prepare({ ...input, prompt: text }).allowed ?? []
+    assert.ok(!blocked(ar ? 'كيف بخلّل فليفلة؟' : 'How do I pickle peppers?').includes('pepper'))
+    assert.ok(!blocked(ar ? 'كيف بشيل ريحة البصل عن إيدي؟' :
+      'Remove the onion smell on my hands').includes('onion'))
+    const roasted = ar ? 'شو بيساعد بتقشير الفليفلة المشوية؟' : 'How do I peel roasted peppers?'
+    assert.ok(prepare({ ...input, prompt: roasted }).allowed.includes('pepper'))
+  })
+
+  test('preserve restrictions in longer questions in ' + lang, () => {
+    const text = ar ? 'خبز، حليب، فلفل مشوي، بصل، زبدة، ريحان، حمص، طحينة، فطر، لبن، بقدونس، يقطين، فجل' :
+      'bread, milk, roasted pepper, onion, butter, basil, chickpeas, tahini, mushroom, yogurt, parsley, squash, radish'
+    const preference = 'Diet: Vegan. Avoids: sesame. Max cooking time: Any.'
+    const system = '\nCURRENT KITCHEN\n' + preference
+    const history = [{ role: 'user', text: 'a'.repeat(1000) }, { role: 'model', text: 'b'.repeat(1000) }]
+    const { body, allowed } = prepare({ ...input, system, history, prompt: text })
+    assert.ok(!allowed.includes('sesame') && !allowed.includes('milk'))
+    assert.equal(JSON.parse(body.messages[1].content).preferences, preference)
+    assert.ok(!body.messages[0].content.includes(advice.toast[1]))
+    assert.ok(body.messages.reduce((n, m) => n + Buffer.byteLength(m.content), 0) <= 3700)
   })
 
   test('equipment corrections stay within their clause in ' + lang, () => {

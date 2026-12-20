@@ -34,7 +34,12 @@ export function prepare({ prompt, history = [], system = '', format }) {
   if (tip) return { lang, tip }
   const allowed = ['unknown', ...choices]
   if (allowed.length === 1) return { lang, unknown: true }
-  const menu = allowed.slice(1).map(key => key + ' = ' + advice[key][0]).join('\n')
+  // Give Arabic questions the actual Arabic wording to compare with the
+  // technique. Keep the completion restricted to a single permitted key.
+  const menu = expanded => allowed.slice(1).map(key => {
+    const [topic, arabic] = advice[key]
+    return key + ' = ' + topic + (expanded ? ' — ' + arabic : '')
+  }).join('\n')
   const grammar = 'root ::= ' + allowed.map(key => JSON.stringify(key)).join(' | ')
   const question = history.length && equipmentFollowUp(prompt)
     ? history.at(-2).text + '\n' + prompt
@@ -42,7 +47,15 @@ export function prepare({ prompt, history = [], system = '', format }) {
   const data = { preferences, history: history.slice(-4), question }
   const content = JSON.stringify(data)
   if (Buffer.byteLength(content) > 2400) throw Error('Context too large')
-  const messages = [{ role: 'system', content: rules + '\n' + menu }, { role: 'user', content }]
+  const instruction = lang === 'ar'
+    ? rules + '\nCompare the requested action to the proposed answer. A shared ingredient is not enough.'
+    : rules
+  const budget = 3700 - Buffer.byteLength(content)
+  let systemMessage = instruction + '\n' + menu(lang === 'ar')
+  // Drop optional examples before sacrificing a user restriction.
+  if (Buffer.byteLength(systemMessage) > budget) systemMessage = rules + '\n' + menu(false)
+  if (Buffer.byteLength(systemMessage) > budget) throw Error('Context too large')
+  const messages = [{ role: 'system', content: systemMessage }, { role: 'user', content }]
   return { lang, allowed, body: { messages, grammar, stream: false, max_tokens: 12, temperature: 0, seed: 45 } }
 }
 

@@ -73,8 +73,8 @@ function exclusions(line) {
   if (/\b(?:lemon|citrus)[- ]free\b/.test(line)) result.push('citrus')
   if (/\b(?:vegan|dairy[- ]free)\b|نباتي (?:صرف|بالكامل)|خال[ي]? من (?:ال)?البان/.test(line)) result.push('dairy')
   for (const match of line.matchAll(deny)) {
-    // Taking a flavor out of food does not mean the ingredient ran out.
-    if (match[0] === 'out of' && /\b(?:sting|bite|heat|sharpness|bitterness|edge|burn)\s*$/
+    // Removing moisture or flavor from food does not mean the ingredient ran out.
+    if (match[0] === 'out of' && /\b(?:sting|bite|heat|sharpness|bitterness|edge|burn|water|moisture|liquid|juice)\s*$/
       .test(line.slice(0, match.index))) continue
     const tail = line.slice(match.index + match[0].length).trimStart()
     // "Without peeling tomatoes" excludes the operation, not the tomatoes.
@@ -170,6 +170,8 @@ export function matchAdvice(prompt, history, preferences) {
     if (!topics[key].test(context)) return false
     if (blocked(key)) return false
     if (key === 'fruit' && !browning.test(context)) return false
+    if (key === 'pepper' && !/peel|skin|roast|charred|قشر|تقشير|شوي|شوا/.test(context)) return false
+    if (key === 'onion' && /smell|odou?r|ريح[هة]|رائح/.test(context)) return false
     if (key === 'cucumber' && !topics.whisk.test(context)) return false
     if ((key === 'tang' || key === 'sumac') &&
         !/tang|bright|acid|lemon|citrus|vinegar|حموض|حمض|ليمون|حامض|خل /.test(context)) return false
