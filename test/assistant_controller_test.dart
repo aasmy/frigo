@@ -126,6 +126,52 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test(
+    'storage questions can describe what happened without saying unsafe',
+    () async {
+      await setup(online: false);
+      for (final (q, warning) in [
+        (
+          'My rice cooled next to the sink all night. Should I toss it?',
+          'Don’t taste',
+        ),
+        ('I left soup on the kitchen table until daybreak.', 'Don’t taste'),
+        ('The freezer went out and my ice cream melted.', 'Don’t taste'),
+        ('The end of my bread has gone furry.', 'Don’t taste'),
+        ('My groceries stayed in the trunk during a heatwave.', 'Don’t taste'),
+        ('I used the steak board for salad before washing up.', 'raw meat'),
+        ('The top of my tin is sticking out.', 'container'),
+        ('The yogurt pot looks like a balloon.', 'container'),
+      ]) {
+        chat.reset();
+        await chat.send(q, localHelp: 'offline');
+        expect(last().text, contains(warning), reason: q);
+        expect(last().guide, isNull);
+        await chat.send('Can I microwave it?', localHelp: 'offline');
+        expect(last().text, contains(warning));
+        await chat.send(
+          'Would a sip tell me whether to keep the carton?',
+          localHelp: 'offline',
+        );
+        expect(last().text, contains(warning));
+        await chat.send(
+          'How can I decorate a cake to look like a balloon?',
+          localHelp: 'offline',
+        );
+        expect(last().storageConcern, isNull);
+      }
+      for (final q in [
+        'The peach skin is fuzzy.',
+        'Should I get a separate board for my salad?',
+        'Can I shape this dough like a balloon?',
+      ]) {
+        await chat.send(q, localHelp: 'offline');
+        expect(last().storageConcern, isNull, reason: q);
+      }
+      expect(requests, isEmpty);
+    },
+  );
+
   test('unsafe storage clues take precedence over recipes and lists', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

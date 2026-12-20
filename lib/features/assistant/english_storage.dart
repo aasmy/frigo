@@ -31,7 +31,8 @@ enum StorageConcern {
     r'hiss(?:ed|ing).{0,28}\bspray(?:ed|s|ing)?|'
     r'sprayed (?:everywhere|all over|when (?:i|we) opened)|'
     r'(?:liquid|foam) (?:spray|sprays|sprayed|shot) out|'
-    r'(?:lid|top).{0,42}(?:pushed out|balloon|bowed)|broken seal|'
+    r'(?:lid|top|bottom|end).{0,55}(?:pushed out|sticking out|balloon|bowed)|broken seal|'
+    r'(?:blown up|puffed|looks?|looking|swelled up) like a balloon|'
     r'(?:lid|button|seal|centre|center)\b.{0,48}\b(?:popped|popping|sticking|pushed) up|'
     r'(?:raised|popped|loose) (?:safety |vacuum )?(?:button|seal|lid))\b',
   );
@@ -43,6 +44,17 @@ enum StorageConcern {
   );
   static final _raw = RegExp(
     r'\b(?:raw|uncooked) (?:ground |minced )?(?:turkey|chicken|poultry|pork|beef|meat|lamb)\b',
+  );
+  // A reused meat board may be described without the word "raw".
+  static final _meatBoard = RegExp(
+    r'\b(?:(?:steak|chicken|meat|pork|turkey|beef) (?:cutting |chopping )?board|'
+    r'board (?:[a-z]+ ){0,5}(?:steak|chicken|meat|pork|turkey|beef))\b',
+  );
+  static final _unwashed = RegExp(
+    r'\b(?:before (?:washing|cleaning)|without (?:being )?(?:washed|washing|cleaning)|unwashed)\b',
+  );
+  static final _readyToEat = RegExp(
+    r'\b(?:salad|lettuce|tomato(?:es)?|fruit|bread|sandwich|cucumber|spinach)\b',
   );
   static final _transfer = RegExp(
     r'\b(?:same (?:cutting |chopping )?(?:board|knife|plate|tongs|utensils?)|'
@@ -63,22 +75,25 @@ enum StorageConcern {
     r'\b(?:in|inside) (?:my |our |a |the |his |her )?(?:backpack|(?:school|gym|lunch|shopping) bag|rucksack)\b',
   );
   static final _heatedVehicle = RegExp(
-    r'\b(?:overheated|hot|sweltering) (?:car|van|boot|trunk|truck)\b',
+    r'\b(?:overheated|hot|sweltering) (?:car|van|boot|trunk|truck)\b|'
+    r'\b(?:car|van|boot|trunk|truck)\b.{0,46}\b(?:heat ?wave|summer heat|blazing sun)\b',
   );
   static final _exposure = RegExp(
-    r'\b(?:left|sat|sitting|spent|forgot|groceries|perishables|shopping|still safe|still good)\b',
+    r'\b(?:left|sat|sitting|spent|stayed|forgot|groceries|perishables|shopping|still safe|still good)\b',
   );
   static final _cold = RegExp(r'\b(?:fridge|refrigerator|freezer|cooler)\b');
   static final _interrupted = RegExp(
     r'\b(?:blackout|power cut|no electricity|without power|lost electricity|'
+    r'(?:refrigerator|fridge|freezer) (?:motor |compressor )?(?:went out|quit|died|failed|gave out)|'
     r'ajar|(?:left|stuck|wide|was|stayed) open|'
     r'(?:felt|feels|got|getting|went|is|was|became) warm|stopped cooling|defrosted by accident)\b',
   );
   static final _hot = RegExp(
-    r'\b(?:stove|stovetop|hob|counter(?:top)?|(?:warm|hot|parked) (?:car|van|boot|trunk|backpack|bag|truck))\b',
+    r'\b(?:stove|stovetop|hob|counter(?:top)?|kitchen table|(?:by|next to|beside) (?:the |my )?sink|'
+    r'(?:warm|hot|parked) (?:car|van|boot|trunk|backpack|bag|truck))\b',
   );
   static final _extended = RegExp(
-    r'\b(?:until (?:the )?(?:morning|sunrise|dawn)|since (?:lunch|breakfast|dinner)|'
+    r'\b(?:until (?:the )?(?:morning|sunrise|dawn|daybreak)|since (?:lunch|breakfast|dinner)|'
     r'while (?:i|we|he|she|they) (?:slept|(?:was|were) asleep)|'
     r'(?:all|the whole|the entire|spent the|most of the) (?:night|day|morning|afternoon|evening|trip)|'
     r'overnight|for hours|forgot(?:ten)? (?:it|them|about))\b',
@@ -99,13 +114,13 @@ enum StorageConcern {
     r'\b(?:still (?:heat|eat|keep|serve)|rinsing|rinse|scraping off|take off the surface|'
     r'(?:baking|cooking|roasting|boiling) (?:the|that|this) (?:[a-z]+ ){1,5}(?:help|fix|solve|make it safe)|'
     r'(?:bake|cook|eat|serve) (?:with )?the rest|'
-    r'(?:boil|cook|grill|serve|reheat|chill|wash|save|keep|eat) (?:it|them)\b|'
+    r'(?:boil|cook|grill|serve|reheat|microwave|chill|wash|save|keep|eat) (?:it|them)\b|'
     r'(?:reheating|microwaving|frying|roasting|steaming|grilling|heating|cooking) (?:it|them|that|these|those)|'
     r'(?:tiny|little|small) (?:taste|bite|sample) (?:enough|to (?:test|check))|'
     r'(?:throw|threw|throwing) (?:it|them) away|'
     r'(?:warm|hot) to the touch|(?:smell|taste|look)s? (?:just )?(?:like|the same)|'
     r'(?:sample|taste|try) (?:a |one )?(?:little|small|tiny|bit)|'
-    r'leave it|open it|keep it|(?:can|could|may|should|do) (?:i|we|you) (?:just )?keep the|bring (?:it|them) to|'
+    r'leave it|open it|keep (?:the|it)|bring (?:it|them) to|'
     r'rolling boil|boiling|rescue this|'
     r'(?:taste|bite|sniff) (?:of|to)|'
     r'went back in|put(?:ting)? (?:it|them) back|cold again|warm in|make (?:it|that|them) safe|'
@@ -117,6 +132,9 @@ enum StorageConcern {
   static final _lostCooling = RegExp(
     r'\b(?:ice(?: packs?)?|cold packs?) (?:was |is |were |had |have |all |completely |already )+'
     r'(?:melted|gone|warm|thawed)\b',
+  );
+  static final _fuzzyBread = RegExp(
+    r'\b(?:loaf|bread|rolls?|buns?|bagels?)\b.{0,60}\b(?:go|going|gone|turned|turning|getting|looks?) (?:fuzzy|furry)\b',
   );
 
   // Only revisit a warning across one intervening turn if the user
@@ -137,11 +155,15 @@ enum StorageConcern {
         !_bakingTin.hasMatch(text)) {
       return package;
     }
-    if (_raw.hasMatch(text) &&
-        (_transfer.hasMatch(text) || _washOff.hasMatch(text))) {
+    if ((_raw.hasMatch(text) &&
+            (_transfer.hasMatch(text) || _washOff.hasMatch(text))) ||
+        (_meatBoard.hasMatch(text) &&
+            _unwashed.hasMatch(text) &&
+            _readyToEat.hasMatch(text))) {
       return contact;
     }
-    if (_lostRefrigeration.hasMatch(text) ||
+    if (_fuzzyBread.hasMatch(text) ||
+        _lostRefrigeration.hasMatch(text) ||
         (_cold.hasMatch(text) && _interrupted.hasMatch(text)) ||
         (_heatedVehicle.hasMatch(text) && _exposure.hasMatch(text)) ||
         (_extended.hasMatch(text) &&
@@ -155,10 +177,12 @@ enum StorageConcern {
     if (previous == package && _packageFollowUp.hasMatch(text)) return package;
     if (previous == handling && _lostCooling.hasMatch(text)) return handling;
     if (_follow.hasMatch(
-      text.replaceFirst(
-        RegExp(r'^where (?:do|did|does) (?:i|we|you) keep the '),
-        '',
-      ),
+      text
+          .replaceFirst(
+            RegExp(r'^where (?:do|did|does) (?:i|we|you) keep the '),
+            '',
+          )
+          .replaceAll('to look like ', 'to resemble '),
     )) {
       return previous ?? (_reference.hasMatch(text) ? earlier : null);
     }
