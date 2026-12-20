@@ -22,7 +22,7 @@ class PortionChange {
     r'cooked|baked|roasted|fried|boiled|steamed|poached|grilled|sauteed|sautéed|in syrup)\b',
   );
   static final _same = RegExp(
-    r"^(?:it|that|this)(?:'s| is| was) (?:actually |already )?(?:cooked|baked|roasted|fried|boiled|steamed|grilled)\b|"
+    r"^(?:it|that|this)(?:'s| is| was| has) (?:actually |already |been ){0,3}(?:cooked|baked|roasted|fried|boiled|steamed|grilled)\b|"
     r'^(?:(?:and |but )?(?:what if|what about|how about|same (?:amount|weight)|'
     r'(?:is|would|does) (?:that|it|this|the amount|the result|the total)|it was|that was|actually|instead)\b)',
   );
@@ -132,6 +132,7 @@ class WeightRequest {
 
   bool declinesMeasurement(String input) {
     final text = PortionQuestion._fold(PortionQuestion._clean(input));
+    if (PortionQuestion._tentative.hasMatch(text)) return true;
     return RegExp(
       r"^i (?:don['’]?t|do not) know (?:its|their|the) weight[.,] (?:can|could|would) you (?:just )?(?:guess|estimate)(?: it)?$|"
       r"^(?:(?:i )?(?:don['’]?t know|do not know|have no idea|haven['’]?t weighed it|didn['’]?t weigh it)"
@@ -326,7 +327,7 @@ class PortionQuestion {
   static final _politeStart = RegExp(
     r'^(?:(?:please|okay|ok|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:(?:can|could|would) you (?:please )?)?'
     r'(?:tell me(?: about)?|get(?: me)?|show me|give me|check|calculate|work out)|i (?:want|need)(?: to know)?|'
-    r"i['’]d like|(?:can|could) i see|what(?: is| are|['’]s)(?= (?:the )?[a-z])) (?:the )?)?",
+    r"i(?:['’]d| would) like(?: to know)?|(?:can|could) i see|what(?: is| are|['’]s)(?= (?:the )?[a-z])) (?:the )?)?",
     caseSensitive: false,
   );
   static final _politeEnd = RegExp(
@@ -520,6 +521,7 @@ class PortionQuestion {
   // A correction is valid only when the entire message unambiguously
   // replaces the previous measurement. A rejected number is never a value.
   static final _replace = RegExp(
+    r"^(?:(?:my|the) (?:kitchen )?scale (?:says|shows|reads)|i(?:['’]ve| have) (?:just )?weighed (?:it|them)(?: now)?)[,:]? (?=[0-9])|"
     r'^(?:(?:oops|sorry)[, ]+)?i misread (?:my|the) (?:kitchen )?scale[.,:] (?:it was )?|'
     r'^(?:(?:no|sorry|لا)[,،]?\s+)?(?:actually|correction|i meant|make that|قصدي|اقصد|تصحيح|الصحيح|الصح|'
     r'(?:(?:my|the) (?:portion|edible weight)|the weight) (?:is|was)|i (?:just )?weighed (?:it|the edible (?:part|portion|bit))(?: at)?|it (?:actually )?(?:weighs|weighed)|'
@@ -528,7 +530,7 @@ class PortionQuestion {
   static final _remove = RegExp(
     r'^(?:(?:that|this|it) was (?:the weight )?|i weighed (?:it|them) )before (?:peeling|i (?:peeled|took (?:the|its) (?:peel|skin) off)|removing)\b|'
     r"^(?:(?:wait|actually|sorry)[, ]+)?i (?:never weighed|didn['’]?t (?:actually )?weigh|did not weigh) (?:it|that|them)\b|"
-    r'^(?:(?:actually|sorry|wait)[, ]+)?(?:(?:that|this|it)|'
+    r'^(?:(?:actually|sorry|wait|oops)[, ]+)?(?:(?:that|this|it)|'
     r'(?:my|that|this|the) (?:first |last |original )?(?:amount|weight|measurement)) '
     r'(?:includes?|included|was with) (?:the )?(?:packaging|box|container|bag|skin|peel|pit|stalks?|stems?)\b|'
     r"^(?:(?:no wait|wait|actually|sorry)[, ]+)?i (?:don['’]?t|do not) know (?:the weight|how much it weighs)$|"
@@ -562,7 +564,7 @@ class PortionQuestion {
   );
 
   static final _peeledAmount = RegExp(
-    r'^(?:after peeling(?: it| them)?,? )?(?:it|they) (?:came to|weighed) '
+    r'^(?:after peeling(?: it| them)?,? )?(?:(?:it|they) (?:came to|weighed)|i (?:just )?weighed (?:it|them) at) '
     '($_grams)'
     r'(?: after peeling(?: it| them)?)?$',
   );
@@ -591,7 +593,12 @@ class PortionQuestion {
       return true;
     }
     if (avocado &&
-        const {'flesh', 'flesh alone', 'avocado flesh'}.contains(name)) {
+        const {
+          'flesh',
+          'flesh alone',
+          'flesh by itself',
+          'avocado flesh',
+        }.contains(name)) {
       return true;
     }
     if (banana && RegExp(r'^peeled bananas?$').hasMatch(name)) return true;
@@ -606,6 +613,16 @@ class PortionQuestion {
   static final _withdrawFood = RegExp(
     r"^(?:(?:actually|sorry|wait)[, ]+)?i (?:never weighed|did(?: not|n['’]?t) weigh) "
     r"(?:the |my )?([a-z]+(?: [a-z]+){0,4}?)(?: after all)?$",
+  );
+
+  // An estimate is not a reading. Keep the current food pending, without
+  // extracting any number, until the user supplies a measured amount.
+  static final _tentative = RegExp(
+    r"^(?:(?:it|they|this|that)(?:['’]s|['’]re| is| was| are| were| weighs?| weighed| might be| could be) |"
+    r"(?:my|a) (?:rough )?(?:guess|estimate) (?:is|was) |i (?:think|guess|estimate) )?"
+    r"(?:(?:probably|roughly|maybe|around|about|approximately|somewhere|very roughly|close to|almost|nearly|near|i think|i guess|my guess is) ){1,4}"
+    r"[0-9]+(?:[.,][0-9]+)? *(?:g|grams?|kg|kilograms?)"
+    r"(?:,? (?:i think|i guess|give or take|or so|at most|at least|could be (?:a bit )?(?:more|less)))?$",
   );
 
   static ({WeightRequest request, PortionQuestion? value})? editWeight(
@@ -627,7 +644,7 @@ class PortionQuestion {
       request: request,
       value: null,
     );
-    if (_remove.hasMatch(text)) return ask;
+    if (_remove.hasMatch(text) || _tentative.hasMatch(text)) return ask;
     if (previous != null && reference != null && text.length <= 160) {
       final swap = _swap.firstMatch(text);
       final original = swap?[1] ?? _withdrawFood.firstMatch(text)?[1];

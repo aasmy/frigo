@@ -406,6 +406,43 @@ void main() {
     },
   );
 
+  test(
+    'an uncertain reply keeps the food pending without picking a weight',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('I would like to know the calories in a large pear.');
+      for (final q in [
+        'They weigh approximately 114 grams.',
+        'Maybe 100g or so.',
+        'It might be somewhere around 130 grams.',
+        'My guess is about 0.2 kg.',
+        'It’s probably close to 150g, give or take.',
+      ]) {
+        await ask(q);
+        expect(last().portion, isNull, reason: q);
+        expect(last().weightRequest?.food, 'pear', reason: q);
+        expect(last().text, contains('measured weight'), reason: q);
+        expect(last().text, isNot(matches(RegExp('[0-9]'))));
+      }
+      await ask('The kitchen scale shows 122g.');
+      expect(last().portion?.grams, 122);
+      expect(last().text, contains('169118'));
+      await ask('It has already been steamed.');
+      expect(last().portion, isNull);
+      expect(last().text, contains('only the raw food'));
+      await ask('Calories in 107g avocado flesh?');
+      await ask('Oops, that included the pit.');
+      expect(last().weightRequest?.food, 'avocado');
+      await ask('I just weighed it at 78g after peeling.');
+      expect(last().portion, isNull);
+      await ask('The flesh by itself weighed 73g.');
+      expect(last().portion?.grams, 73);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('a changed edible portion must have its own measured weight', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
