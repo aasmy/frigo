@@ -32,6 +32,51 @@ void main() {
     expect(reply, isNot(contains('Oat milk')));
   });
 
+  test('an overview is limited to the named shelf and saved positive lots', () {
+    final rice = saved(
+      'Rice',
+      3,
+      'kg',
+    ).copyWith(storageLocation: StorageLocation.pantry);
+    final foods = [...lots, rice];
+    final pantry = StockQuestion.parse(
+      'What’s in the cupboard right now?',
+    )!.answer(foods);
+    expect(pantry, contains('Rice · 3 kg · Pantry'));
+    expect(pantry, isNot(contains('Eggs')));
+    final fridge = StockQuestion.parse(
+      'What do we have left in our refrigerator?',
+    )!.answer(foods);
+    expect(fridge, contains('Green onion · 82 g · Fridge · past date'));
+    expect(fridge, isNot(contains('Rice')));
+    expect(fridge, isNot(contains('0 L')));
+    expect(
+      StockQuestion.parse('What’s left in my freezer?')!.answer(foods),
+      contains('couldn’t find any saved groceries'),
+    );
+  });
+
+  test('out-of-stock and location questions only report saved records', () {
+    for (final question in [
+      'Are we out of eggs?',
+      'Where did I put the eggs?',
+      'Where are my eggs stored?',
+      'Could you check whether we still have eggs?',
+      'How many eggs do I have on hand?',
+      'Do I need more eggs or do I have any left?',
+    ]) {
+      expect(
+        StockQuestion.parse(question)?.answer(lots),
+        contains('Eggs · 3 pieces · Fridge'),
+        reason: question,
+      );
+    }
+    expect(
+      StockQuestion.parse('Am I out of butter?')!.answer(lots),
+      contains('couldn’t find'),
+    );
+  });
+
   test(
     'broad questions find saved varieties while specific names remain strict',
     () {
@@ -120,6 +165,9 @@ void main() {
         'I have a few eggs left.',
         'Is there milk on my shopping list?',
         'Do I have eggs and butter?',
+        'Where should I store raw chicken?',
+        'Are we out of time to cook this?',
+        'What is safe in my pantry?',
       ]) {
         expect(StockQuestion.parse(question), isNull, reason: question);
       }

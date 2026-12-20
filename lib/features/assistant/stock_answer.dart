@@ -7,13 +7,22 @@ import '../../core/utils/formatting.dart';
 /// Read only saved lots. A missing entry never proves a food has run out.
 class StockQuestion {
   const StockQuestion._(this.food, this.location);
-  final String food;
+  final String? food;
   final StorageLocation? location;
 
   static final _place = RegExp(
     r' (?:in|on) (?:(?:the|our|my) )?(fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen)$',
   );
   static final _asks = [
+    RegExp(
+      r'^(?:(?:are we|am i) (?:all )?|(?:did|have) (?:i|we) run )out of (.+)$',
+    ),
+    RegExp(
+      r'^where (?:(?:did )?(?:i|we) (?:put|store|keep)|is|are) (?:the |my |our )?(.+?)(?: stored)?$',
+    ),
+    RegExp(
+      r'^do (?:we|i) need (?:more )?(.+?) or do (?:we|i) (?:still )?have (?:any|some)(?: left)?$',
+    ),
     RegExp(
       r"^(?:do (?:i|we) (?:still )?have|have (?:i|we) (?:still )?got|"
       r"(?:i've|we've) got|(?:is|are) there) (?:still )?(?:any |some )?(.+?)"
@@ -27,13 +36,17 @@ class StockQuestion {
       r'^(?:check|search|look in) (?:my |the |our )?(?:kitchen|inventory) for (.+)$',
     ),
   ];
+  static final _contents = RegExp(
+    r"^(?:what(?:'s| is)(?: still)?(?: left)?|what do (?:we|i) (?:still )?have(?: left)?|what have (?:we|i) got|show (?:me )?what(?:'s| is)|(?:is there )?anything(?: left)?)$",
+  );
   static final _otherIntent = RegExp(
     r'\b(?:and|or|but|with|without|for|to|that|which|what|enough|safe|unsafe|bad|'
     r'expired?|expires|edible|spoiled|moldy|smells?|allergic|out|since|overnight|'
     r'poisoning|diabetes|intolerance|symptoms?|blood|pressure|fever|infection|'
     r'sick|pain|nausea|reaction|risk|problem|substitute|replacement|way|difference|'
     r'days?|hours?|weeks?|left|calories?|protein|carbs?|sodium|fat|fiber|grams?|'
-    r'nutrition|recipe|shopping|list|can|should|would|i|we|it|there|any|in|on|at)\b',
+    r'nutrition|recipe|shopping|list|can|should|would|i|we|it|there|any|in|on|at|'
+    r'from|buy|more|need|stored|expiration|expiry|date|eat|cook|medicine|medication)\b',
   );
 
   static bool _validFood(String food) =>
@@ -43,16 +56,30 @@ class StockQuestion {
   static StockQuestion? parse(String question) {
     if (question.length > 160) return null;
     var text = _clean(question)
-        .replaceFirst(
+        .replaceFirst(RegExp(r'^please '), '')
+        .replaceFirstMapped(
           RegExp(
-            r"^(?:please |(?:can|could) you (?:check|see) (?:if|whether) )",
+            r'^(?:can|could|would) you (?:check|see) (?:if|whether) (i|we) (?:still )?have ',
           ),
+          (m) => 'do ${m[1]} have ',
+        )
+        .replaceFirst(
+          RegExp(r"^(?:can|could|would) you (?:check|see) (?:if|whether) "),
           '',
         )
-        .replaceFirst(RegExp(r' (?:at home|right now|now|today)$'), '');
+        .replaceFirst(RegExp(r' (?:right now|now|today)$'), '')
+        .replaceFirst(RegExp(r' (?:at home|at all|on hand)$'), '');
     final place = _place.firstMatch(text);
+    final location = switch (place?[1]) {
+      'fridge' || 'refrigerator' => StorageLocation.fridge,
+      'freezer' => StorageLocation.freezer,
+      'pantry' || 'cupboard' => StorageLocation.pantry,
+      'counter' => StorageLocation.counter,
+      _ => null,
+    };
     if (place != null) {
       text = text.substring(0, place.start);
+      if (_contents.hasMatch(text)) return StockQuestion._(null, location);
       if (RegExp(r'^how (?:much|many) .+ (?:is|are)$').hasMatch(text)) {
         text = '$text there';
       }
@@ -62,13 +89,6 @@ class StockQuestion {
         text = text.replaceFirst(RegExp(r'^(?:is|are) '), 'is there ');
       }
     }
-    final location = switch (place?[1]) {
-      'fridge' || 'refrigerator' => StorageLocation.fridge,
-      'freezer' => StorageLocation.freezer,
-      'pantry' || 'cupboard' => StorageLocation.pantry,
-      'counter' => StorageLocation.counter,
-      _ => null,
-    };
     for (final pattern in _asks) {
       final food = pattern.firstMatch(text)?[1];
       if (food != null && _validFood(food)) {
@@ -91,11 +111,11 @@ class StockQuestion {
       suppliedIngredients(saved).contains(requested);
 
   String answer(List<InventoryItem> items) {
-    final key = _key(food);
+    final key = food == null ? null : _key(food!);
     final lots = items.where(
       (item) =>
           (location == null || item.storageLocation == location) &&
-          _matches(item.displayName, key) &&
+          (key == null || _matches(item.displayName, key)) &&
           item.quantity.isFinite &&
           item.quantity > 0,
     );
@@ -103,6 +123,7 @@ class StockQuestion {
       final where = location == null
           ? ''
           : ' in the ${location!.label.toLowerCase()}';
+      if (key == null) return 'I couldn’t find any saved groceries$where.';
       return 'I couldn’t find a saved quantity for that item$where. Check Kitchen for a different name or location.';
     }
     final lines = <String>['Saved in Kitchen'];
@@ -126,7 +147,7 @@ String _clean(String question) => question
     .replaceFirst(RegExp(r',? please$'), '')
     .replaceFirst(
       RegExp(
-        r'^(?:can|could|would) you (?:please )?(?=show |read |search |look |check (?:the|my|our) )',
+        r'^(?:can|could|would) you (?:please )?(?:tell me (?=where |what |when )|(?=show |read |search |look |check (?:the|my|our) ))',
       ),
       '',
     );
@@ -180,11 +201,17 @@ String? savedDateAnswer(String question, List<InventoryItem> Function() items) {
 }
 
 final _showShopping = RegExp(
-  r"^(?:what(?:'s| is) (?:still |left )?on|(?:show|read)(?: me)?) (?:my |the |our )?(?:grocery|shopping) list$",
+  r"^(?:(?:what(?:'s| is) (?:still |left )?on|anything (?:left )?on|(?:show|read)(?: me)?) (?:my |the |our )?(?:(?:grocery|shopping) )?list|"
+  r"(?:what(?: else)?|(?:which|what) groceries) do (?:i|we) (?:still )?need"
+  r"(?: to (?:buy|get|pick up)| from (?:the )?(?:store|shop|supermarket))|"
+  r"what(?:'s| is) (?:there |still )?left to (?:buy|get|pick up))$",
 );
 final _checkShopping = RegExp(
   r'^(?:(?:is|are) (?:there )?(?:any )?|do (?:i|we) (?:already )?have )'
-  r'(.+?) (?:still |already )?on (?:my |the |our )?(?:grocery|shopping) list$',
+  r'(.+?) (?:still |already )?on (?:my |the |our )?(?:(?:grocery|shopping) )?list(?: already)?$',
+);
+final _needToBuy = RegExp(
+  r'^do (?:we|i) (?:still )?need to (?:buy|pick up|get) (?:any |more )?(.+)$',
 );
 
 String? shoppingAnswer(
@@ -192,8 +219,11 @@ String? shoppingAnswer(
   List<ShoppingListItem> Function() readOpen,
 ) {
   if (question.length > 160) return null;
-  final text = _clean(question);
-  final food = _checkShopping.firstMatch(text)?[1];
+  final text = _clean(
+    question,
+  ).replaceFirst(RegExp(r' (?:for today|today|right now)$'), '');
+  final food =
+      _checkShopping.firstMatch(text)?[1] ?? _needToBuy.firstMatch(text)?[1];
   if (food == null && !_showShopping.hasMatch(text)) return null;
   if (food != null && !StockQuestion._validFood(food)) return null;
   final open = readOpen();

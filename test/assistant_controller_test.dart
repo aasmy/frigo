@@ -278,6 +278,17 @@ void main() {
       list.addNeed('Basil', recipeMeasure: '½ cup');
       list.addNeed('Eggs', quantity: 6, unit: 'piece');
       final eggs = container.read(openShoppingItemsProvider).first;
+      for (final q in [
+        'What do I still need to buy today?',
+        'What else do we need from the supermarket?',
+        'Which groceries do we need to pick up?',
+        'What’s left to get?',
+      ]) {
+        await chat.send(q);
+        expect(last().text, contains('Eggs · 6 pieces'), reason: q);
+        expect(last().text, contains('Basil · ½ cup'));
+        expect(last().text, isNot(contains('Cabbage')));
+      }
       await chat.send('What’s on my grocery list?');
       expect(last().text, contains('Basil · ½ cup'));
       expect(last().text, contains('Eggs · 6 pieces'));
@@ -286,6 +297,8 @@ void main() {
       expect(last().text, contains('Eggs · 6 pieces'));
       expect(last().text, isNot(contains('Basil')));
       list.toggleComplete(eggs.id);
+      await chat.send('Do I need to buy more eggs?');
+      expect(last().text, contains('don’t see'));
       await chat.send('Is egg still on my shopping list?');
       expect(last().text, contains('don’t see'));
       expect(container.read(openShoppingItemsProvider).single.name, 'Basil');
@@ -791,8 +804,14 @@ void main() {
 
     test('$lang private router is bypassed in normal mode', () async {
       await setup(router: (_) async => throw StateError('Unexpected call'));
+      if (!arabic) {
+        await chat.send('What is in my fridge?');
+        expect(last().local, isTrue);
+        expect(requests, isEmpty);
+        expect(used(), 0);
+      }
       await chat.send(
-        arabic ? 'شو عندي بالبراد؟' : 'What is in my fridge?',
+        arabic ? 'شو عندي بالبراد؟' : 'How do I organize my fridge?',
         language: lang,
       );
       expect(requests, hasLength(1));
