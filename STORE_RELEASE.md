@@ -136,6 +136,12 @@ Use a separate test profile. Record the build, device, language, connection
 state and exact replies privately. Run once with the device disconnected,
 then repeat after an upgrade with the same local data.
 
+Start on **Ask Frigo** with the default English configuration. The six
+shortcuts should open directly without a keyboard. Select **Type a question ·
+Beta** to test typed prompts. Check the empty draft and the on-device label
+before sending. **New chat** should dismiss the keyboard, clear the messages
+and return to the shortcuts. Repeat with large text on a small display.
+
 1. Import a receipt and compare names, prices, quantities and units with
    the original. Reject an unrelated screenshot. Deny camera access and
    confirm manual entry still works.
@@ -218,6 +224,19 @@ and a date from a package for the second pass.
 | Find a grocery | Open manual entry. Cancel without saving. | Open the lot with no recorded amount. Compare the item, location and date. |
 | Check nutrition | Choose a raw food. Enter weighed grams and check the reference. | Repeat for another food. A new selection must not inherit the previous weight. |
 | Dinner plan | Check for an invitation to add groceries. | Check that each dinner has its own ingredients and respects saved filters. |
+
+Open **Groceries for these dinners** on a plan with a shared ingredient.
+Look for one row showing both nights. Check that an existing open item is
+marked, suggestions are separate and the plan has made no edits. Add one
+new item. Open Shopping and verify that only that item was added, without
+a guessed quantity. Check it off, return to the plan and confirm that it can
+be added again until the matching grocery is saved in Kitchen.
+
+Use separate results for these checks, free typing, warnings and declined
+actions. Verify an export request creates no file and a print request sends
+nothing. Test an unsupported personal intake target after a health question.
+The response must give no target or dose. A subsequent request for a weighed
+raw ingredient should use its own reference record.
 
 ## 4. BLOCKER — you need a Mac for the iOS build
 
