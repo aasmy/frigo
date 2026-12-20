@@ -1381,7 +1381,10 @@ class PortionQuestion {
       if (trailing != null &&
           RegExp(r'^(?:weighing|at) ').hasMatch(trailing[2]!)) {
         subject = subject.replaceFirst(
-          RegExp(r'^(?:an?|the|my) ', caseSensitive: false),
+          RegExp(
+            r'^(?:an?|the|my) (?:(?:portion|serving) of )?',
+            caseSensitive: false,
+          ),
           '',
         );
       }

@@ -17,7 +17,7 @@ final _weightFirst = RegExp(
 );
 final _foodFirst = RegExp(
   r'^(?:i (?:just )?weighed (?:(?:the|my) )?|(?:the|my) )'
-  r'(?:edible (?:portion of (?:my |the )?)?)?'
+  r'(?:edible )?(?:(?:portion|serving) of (?:my |the )?)?'
   '$_food(?: alone)? (?:weighs|weighed|was|is|at) $_weight[,.] $_question',
 );
 final _portion = RegExp(
@@ -49,7 +49,7 @@ final _direct = RegExp(
   '^$_intent$_field(?: content| count| figure)? '
   '(?:(?:is|are) (?:there )?)?(?:from|in|of|for|on|i ate with|would i get from) '
   '(?:(?:my|the) )?(?:$_weight (?:(?:portion |serving )?of )?)?$_food'
-  r'(?: by weight| for me| alone| before i cook it)?$',
+  r'(?: by weight| for me| alone| before i cook (?:it|them))?$',
 );
 final _byPortion = RegExp(
   '^how (?:much|many) $_field (?:does|would) (?:an? |the |my )?$_food have if (?:my|the) (?:serving|portion) weighs $_weight'

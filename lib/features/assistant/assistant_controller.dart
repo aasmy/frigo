@@ -19,6 +19,7 @@ import 'local_question_guide.dart';
 import 'meal_answer.dart';
 import 'portion_answer.dart';
 import 'qualitative_reply.dart';
+import 'reference_request.dart';
 import 'recipe_swap.dart';
 import 'specialist_preview.dart';
 import 'stock_answer.dart';
@@ -324,14 +325,22 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       return;
     }
-    final unweighed = portion == null
+    var unweighed = portion == null
         ? PortionQuestion.unweighedRequest(
             question,
             language,
             afterChange: last?.changedPortion == true,
           )
         : null;
-    if (portion != null || unweighed != null) {
+    final candidate =
+        language == 'en' &&
+            localHelp != null &&
+            portion == null &&
+            edit == null &&
+            last?.changedPortion != true
+        ? ReferenceRequest.candidate(question)
+        : null;
+    if (portion != null || unweighed != null || candidate != null) {
       final ticket = _conversation;
       final before = state;
       final turns = [...before, user];
@@ -342,21 +351,34 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       String? result;
       PortionQuestion? retry;
       WeightRequest? request;
-      var openQuestion = false;
-      var unavailable = portion?.unavailable ?? unweighed!.unavailable;
+      var measured = portion;
+      var openQuestion = portion == null && unweighed == null;
+      String? unavailable;
       try {
         final records = await ref.read(nutritionProvider.future);
-        if (portion != null) {
-          result = portion.answer(records);
-          if (result == null && portion.missingFiber(records)) {
-            unavailable = portion.missingNutrient;
-            retry = portion;
+        if (candidate != null &&
+            (unweighed == null ||
+                records.lookup(unweighed.food)?.raw != true)) {
+          final full = candidate.resolve(records);
+          if (full != null) {
+            measured = PortionQuestion.parse(full, null, language);
+            unweighed = measured == null
+                ? PortionQuestion.unweighedRequest(full, language)
+                : null;
+            openQuestion = measured == null && unweighed == null;
+          }
+        }
+        if (measured != null) {
+          result = measured.answer(records);
+          if (result == null && measured.missingFiber(records)) {
+            unavailable = measured.missingNutrient;
+            retry = measured;
           }
         } else if (unweighed != null &&
             records.lookup(unweighed.food)?.raw == true) {
           request = unweighed;
         } else {
-          openQuestion = unweighed?.counted == false;
+          openQuestion = unweighed == null || !unweighed.counted;
         }
       } on Exception {
         // Keep local requests private even if the reference failed to load.
@@ -369,9 +391,14 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           ...turns,
           ChatMessage(
             fromUser: false,
-            text: result ?? request?.prompt ?? unavailable,
+            text:
+                result ??
+                request?.prompt ??
+                unavailable ??
+                measured?.unavailable ??
+                unweighed!.unavailable,
             weightRequest: request,
-            portion: result == null ? null : portion,
+            portion: result == null ? null : measured,
             retryNutrient: retry,
             local: true,
           ),

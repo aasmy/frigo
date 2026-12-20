@@ -121,6 +121,25 @@ class Nutrition {
     return matches;
   }
 
+  // Match whole reference names, longest first. A caller must still
+  // validate the entire surrounding text, including any preparation.
+  late final _rawNames = _rawPattern();
+
+  RegExp _rawPattern() {
+    final labels = _records.keys.where((k) => _records[k][1] == true).toList()
+      ..sort((a, b) => b.length.compareTo(a.length));
+    return RegExp(r'\b(?:' + labels.map(RegExp.escape).join('|') + r')\b');
+  }
+
+  Match? singleRawMention(String text) {
+    final matches = _rawNames.allMatches(text).iterator;
+    if (!matches.moveNext()) return null;
+    final match = matches.current;
+    if (matches.moveNext()) return null;
+    final name = match[0]!;
+    return lookup(name)?.id == _records[name][0] ? match : null;
+  }
+
   /// Search only labels in the bundled raw table. Keep distinct preparations
   /// separate. A partial match is a choice to display, never an automatic pick.
   Iterable<String> rawFoods(String query, {Set<int> skipIds = const {}}) sync* {

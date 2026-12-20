@@ -1370,6 +1370,45 @@ void main() {
     },
   );
 
+  test('longer questions need one raw label and an attached weight', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask(
+      'I counted 27 g of watercress on my plate. What is that in calories?',
+    );
+    expect(last().text, contains('2.97 kcal'));
+    expect(last().text, contains('USDA FDC 170068'));
+    await ask('If I use 21 g of lime juice what would that add in calories?');
+    expect(last().text, contains('USDA FDC 168156'));
+    expect(last().text, contains('5.25 kcal'));
+    await ask('Can I check a serving of broccoli stalks for carbs?');
+    expect(last().weightRequest?.food, 'broccoli stalks');
+    expect(last().portion, isNull);
+    await ask('130g');
+    expect(last().text, contains('6.81 g'));
+    expect(last().text, contains('USDA FDC 169331'));
+    for (final q in [
+      'Can I check 131g of broccoli stalks with sauce for carbs?',
+      'Would you mind checking carbs for around 86g of blackberries?',
+      'If I use 37 g of lime juice and honey what would that add in calories?',
+      'Would you mind checking carbs for 88g of blackberry preserves?',
+      'How many calories are we talking for 171 g of apple with the core?',
+      'Can I check 10 g of protein in 49g of oats?',
+      'What would 60g of watercress or raw okra give me in calories?',
+      'For my notes I need the protein in 88g of fried okra.',
+      'Would you mind checking the fat in 94g of @?',
+      'I counted 22 g of salt on my plate. What about the apple?',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().portion, isNull, reason: q);
+      expect(last().weightRequest, isNull, reason: q);
+      expect(last().text, isNot(contains('USDA FDC')), reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a complete nutrition request preserves every food qualifier', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
