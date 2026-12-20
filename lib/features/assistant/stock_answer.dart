@@ -586,6 +586,7 @@ String _dateDetails(
 const _store =
     r'(?: (?:from|at) (?:the )?(?:grocery store|store|shop|supermarket|market))?';
 final _showShopping = RegExp(
+  r'^(?:read out|what have (?:we|i) got (?:written )?down on) (?:my|the|our) (?:grocery |shopping )?list$|'
   r'^(?:what have (?:i|we) (?:actually |still )?got left to (?:buy|get|pick up)|'
   r'pull up (?:my |the |our )?(?:open )?(?:shopping |grocery )?list)$|'
   r'^(?:(?:can|may|could) (?:i|we) (?:see|view|check) (?:my |the |our )?(?:open )?(?:grocery |shopping )?list|'
@@ -598,7 +599,9 @@ final _showShopping = RegExp(
   '$_store\$|'
   r"^(?:(?:what(?:'s| is) (?:still |left )?on|(?:what|which) (?:items|groceries) are (?:still )?on|anything (?:left )?on|(?:show|read)(?: me)?) (?:my |the |our )?(?:open )?(?:(?:grocery|shopping) )?list|"
   r"(?:what(?: else)?|(?:which|what) groceries) do (?:i|we) (?:still )?need"
-  r"(?: to (?:buy|get|pick up)| from (?:the )?(?:store|shop|supermarket))|"
+  r"(?: to (?:buy|get|pick up)"
+  '$_store'
+  r"| from (?:the )?(?:store|shop|supermarket))|"
   r"(?:what(?:'s| is) (?:there |still )?left (?:for (?:me|us) )?|what do (?:i|we) (?:still )?have )"
   r"to (?:buy|get|pick up)"
   '$_store|'
@@ -606,9 +609,14 @@ final _showShopping = RegExp(
   r"what (?:am i|are we) supposed to (?:get|buy|pick up))$",
 );
 final _checkShopping = RegExp(
-  r'^(?:(?:is|are) (?:there )?(?:any )?|do (?:i|we) (?:already |also )?have |have (?:i|we) got |'
+  r'^(?:(?:is|are) (?:there )?(?:any )?|do (?:i|we) (?:already |also )?have |have (?:i|we) (?:already )?got |'
   r'(?:did|have) (?:i|we) (?:already )?put (?:any |some )?)'
   r'(.+?) (?:still |already |left )?(?:listed )?on (?:my |the |our |that )?(?:(?:grocery|shopping) )?list(?: already| yet)?$',
+);
+// Past actions ask about current open entries. Never edit the list here.
+final _addedToList = RegExp(
+  r'^(?:did (?:i|we) (?:remember to )?add|have (?:i|we) (?:already )?added) (?:some |any )?(.+?) '
+  r'to (?:my|the|our|that) (?:grocery |shopping )?list(?: already| yet)?$',
 );
 final _needToBuy = RegExp(
   r'^do (?:we|i) (?:still )?need to (?:buy|pick up|get) (?:any |more )?(.+)$',
@@ -670,14 +678,36 @@ String? shoppingAnswer(
 }) {
   if (question.length > 160) return null;
   final text = _clean(question)
-      .replaceFirst(RegExp(r'^and '), '')
       .replaceFirst(
-        RegExp(r' (?:for today|today|right now|at the moment)$'),
+        RegExp(
+          r"^(?:i['’]m|we['’]re|i am|we are) (?:heading out|about to go shopping|going shopping)[.,] ",
+        ),
+        '',
+      )
+      .replaceFirst(RegExp(r'^(?:and |so,? )'), '')
+      .replaceFirstMapped(
+        RegExp(
+          r'^(?:(?:can|could|would) you )?(?:check|see|tell me) (?:if|whether) (i|we) (?:already )?have ',
+        ),
+        (m) => 'do ${m[1]} have ',
+      )
+      .replaceFirstMapped(
+        RegExp(
+          r'^(?:(?:can|could|would) you )?(?:check|see|tell me) (?:if|whether) (.+?) (?:is|are) (?:still )?on ((?:(?:the|my|our) )?(?:shopping |grocery )?list)$',
+        ),
+        (m) => 'are ${m[1]} on ${m[2]}',
+      )
+      .replaceFirst(
+        RegExp(
+          r" (?:for today(?:'s (?:trip|shop))?|today|right now|at the moment)$",
+        ),
         '',
       );
   final onThere = continuing
       ? RegExp(
-          r"^(?:(?:is|are|was|were)(?:n't)?|i thought i had|(?:did|have) (?:i|we) (?:already )?put) (?:any |some )?(.+?) (?:also |still )?on (?:there|it)(?: already| yet)?$",
+          r"^(?:(?:is|are|was|were)(?:n't)?(?: there)?|i thought i had|"
+          r"have (?:we|i) (?:already )?got|(?:did|have) (?:i|we) (?:already )?put) "
+          r"(?:any |some )?(.+?) (?:also |still )?on (?:there|it)(?: already| yet)?$",
         ).firstMatch(text)?.group(1)
       : null;
   final named = continuing
@@ -689,6 +719,11 @@ String? shoppingAnswer(
     named ??
         onThere ??
         (continuing ? _writtenItem(text) : null) ??
+        _addedToList.firstMatch(
+          continuing
+              ? text.replaceFirst(RegExp(r' to it$'), ' to the list')
+              : text,
+        )?[1] ??
         _checkShopping.firstMatch(text)?[1] ??
         _needToBuy.firstMatch(text)?[1] ??
         _listed.firstMatch(text)?[1],

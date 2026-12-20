@@ -1412,6 +1412,44 @@ void main() {
     },
   );
 
+  test('asking about past additions never edits the shopping list', () async {
+    await setup(online: false);
+    final list = container.read(shoppingListProvider.notifier);
+    list.addNeed('Tomatoes', quantity: 3, unit: 'piece');
+    list.addSuggestion('Onions', 'optional');
+    final opening = container.read(openShoppingItemsProvider).single;
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask("I'm heading out. Read out my shopping list for today's trip.");
+    expect(last().text, contains('Tomatoes · 3 pieces'));
+    await ask('Did I remember to add the tomatoes to it?');
+    expect(last().text, contains('Tomatoes · 3 pieces'));
+    await ask(
+      'Can you tell me whether tomatoes and onions are on my shopping list?',
+    );
+    expect(last().text, contains('don’t see onions'));
+    expect(last().text, contains('Tomatoes · 3 pieces'));
+    await ask('Are there any onions on there?');
+    expect(last().text, contains('don’t see'));
+    await ask('Can you see if I already have tomatoes on my shopping list?');
+    expect(last().text, contains('Tomatoes · 3 pieces'));
+    await ask('Have I got onions on it?');
+    expect(last().text, contains('don’t see'));
+    await ask('What else do we still need to buy at the market?');
+    expect(last().text, contains('Tomatoes · 3 pieces'));
+    await ask('Add onions to my list');
+    expect(last().text, contains('nothing changed'));
+    expect(container.read(openShoppingItemsProvider), [opening]);
+    list.toggleComplete(opening.id);
+    await ask('Have I already added tomatoes to that list?');
+    expect(last().text, contains('don’t see'));
+    expect(container.read(openShoppingItemsProvider), isEmpty);
+    chat.reset();
+    await ask('Did we remember to add tomatoes to it?');
+    expect(last().shopping, isFalse);
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test(
     'shopping pronouns only read the current open list after a list turn',
     () async {
