@@ -35,6 +35,9 @@ class PortionChange {
   static final _missing = RegExp(
     r"\b(?:guess|estimate|ballpark|not sure|no idea|never weighed|don'?t know|didn'?t (?:weigh|measure)|forgot to weigh)\b",
   );
+  static final _sameMass = RegExp(
+    r'^(?:(?:what|how) about |and )?(?:the )?same (?:weight|amount) of (.+)$',
+  );
   static const _separate =
       'I can’t calculate a combined total from that. What was the edible weight '
       'of each ingredient in grams? I can check supported raw foods separately. '
@@ -65,6 +68,20 @@ class PortionChange {
         'I couldn’t match that preparation to a raw ingredient. The previous '
         'result covers only the raw food. Check the recipe or label for the '
         'prepared dish, including any added ingredients.',
+      );
+    }
+    final other =
+        _sameMass.firstMatch(text)?[1] ??
+        PortionQuestion._repeatFor.firstMatch(text)?[1];
+    if (other != null) {
+      // Preserve the requested nutrient, never a different food's mass.
+      // An explicit new measurement is handled by parse() before this.
+      final next = previous.changedFood('what about $other', reference);
+      if (next != null) return PortionChange(next.prompt, next);
+      return const PortionChange(
+        'I can’t use the earlier weight for another food. For a raw ingredient, '
+        'send its name and measured edible weight in grams. For a dish, check '
+        'the recipe or label.',
       );
     }
     final food = _add.firstMatch(text)?[1];
@@ -206,7 +223,7 @@ class PortionQuestion {
     r'cuantas?|cuantos?|y(?: el| la| las| los)?|(?:كم|قديش|شو)(?: في)?|'
     r'طيب|وكمان|و) )?'
     '((?:$_field)(?:$_joiner(?:$_field))*)'
-    r'(?: (?:(?:(?:(?:is|are)(?: there)? |there (?:is|are) )?in|for|en|de|hay en|tiene|tienen|في|ب) )?(.+))?$',
+    r'(?: (?:(?:is|are) (?=[0-9])|(?:(?:(?:is|are)(?: there)? |there (?:is|are) )?in|for|en|de|hay en|tiene|tienen|في|ب) )?(.+))?$',
   );
   static const _kiloUnit = r'(?:kg|kilograms?|kilogramos?|كغ|كيلو(?: ?غرام)?)';
   // Three decimal places are ambiguous with thousands separators unless
@@ -332,6 +349,16 @@ class PortionQuestion {
     '^(?:(?:what|how) about (?:the )?)?($_field|macros|macronutrients) (?:too|as well)\$',
     caseSensitive: false,
   );
+  static final _samePortion = RegExp(
+    r'^(?:and )?how (?:many|much) '
+    '($_field)'
+    r' (?:(?:is|was) (?:it|that)|(?:would|will|does|did) (?:it|that) (?:be|give me))$',
+    caseSensitive: false,
+  );
+  static final _repeatFor = RegExp(
+    r'^(?:(?:can|could|would) you (?:please )?)?do the same for (.+)$',
+    caseSensitive: false,
+  );
 
   static String _clean(String input) => requestText(input)
       .replaceFirst(RegExp(r'^[¿]'), '')
@@ -343,6 +370,8 @@ class PortionQuestion {
       )
       .replaceFirst(_politeStart, '')
       .replaceFirst(_politeEnd, '')
+      .replaceFirstMapped(_samePortion, (m) => m[1]!)
+      .replaceFirstMapped(_repeatFor, (m) => 'what about ${m[1]}')
       .replaceFirstMapped(_also, (m) => m[1]!)
       .replaceFirstMapped(_calorieCount, (m) => 'calories in ${m[1]}')
       .replaceFirstMapped(_ate, (m) => '${m[2]} in ${m[1]}')

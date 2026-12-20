@@ -260,6 +260,42 @@ void main() {
   );
 
   test(
+    'a nutrient can carry to another food only with a new edible weight',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('How many calories is 145 g of banana?');
+      expect(last().text, contains('129.05 kcal'));
+      await ask('Carbs in 190 grams of pear?');
+      await ask('And how many calories would that be?');
+      expect(last().text, contains('108.3 kcal'));
+      await ask('Could you do the same for a banana?');
+      expect(last().weightRequest?.food, 'banana');
+      expect(last().portion, isNull);
+      await ask('The peeled banana weighed 128 grams.');
+      expect(last().text, contains('113.92 kcal'));
+      await ask('How much protein would that give me?');
+      expect(last().text, contains('1.4 g'));
+      await ask('Do the same for 135 g of raw broccoli.');
+      expect(last().text, contains('3.81 g'));
+      await ask('How about the same weight of cucumber?');
+      expect(last().weightRequest?.food, 'cucumber');
+      expect(last().text, isNot(contains('135')));
+      await ask('165 g');
+      expect(last().text, contains('1.07 g'));
+      await ask('What about the same weight of apple pie?');
+      expect(last().text, contains('raw ingredient'));
+      expect(last().weightRequest, isNull);
+      expect(last().portion, isNull);
+      await ask('Can you estimate the portion without a scale?');
+      expect(last().text, contains('measured weight'));
+      expect(last().portion, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'a changed food needs a new explicit weight and an exact raw reference',
     () async {
       await setup(online: false);
