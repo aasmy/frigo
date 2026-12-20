@@ -3841,6 +3841,54 @@ void main() {
     expect(used(), 0);
   });
 
+  test('nutrition framing preserves raw portions and unknown weights', () async {
+    await setup(online: false, reference: await Nutrition.load());
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask(
+      'I want to check the calories in my raw tomatoes for dinner tonight.',
+    );
+    expect(last().weightRequest?.food, 'tomatoes');
+    await ask('How much energy is in this raw avocado at home?');
+    expect(last().weightRequest?.food, 'avocado');
+    chat.reset();
+    for (final (q, value, source) in [
+      (
+        'Can you tell me the protein in 123g raw spinach at home?',
+        '3.52 g',
+        '168462',
+      ),
+      (
+        'I want to check the potassium in 81 g of raw cucumber today.',
+        '119.07 mg',
+        '168409',
+      ),
+      (
+        'Could you calculate the fiber in 101 grams of raw broccoli for me tonight?',
+        '2.63 g',
+        '170379',
+      ),
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().text, contains('≈ $value\n'), reason: q);
+      expect(last().text, contains('USDA FDC $source'));
+    }
+    for (final q in [
+      'I need to check calories in 74 g of cooked spinach at home.',
+      'I want to check the calories in 92g of avocado with bread for dinner tonight.',
+      'How much protein is in about 112g of carrots at home?',
+      'I would like to check calories in 124g of apple with its core for me tonight.',
+      'I need to calculate calories in 50 g or 90 g of broccoli at home today.',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().portion, isNull, reason: q);
+      expect(last().text, isNot(contains('USDA FDC')));
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('recipe nutrition needs separate edible ingredient weights', () async {
     await setup();
     for (final dish in conversationRecipes) {

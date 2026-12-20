@@ -47,12 +47,12 @@ final _beforeCooking = RegExp(
 const _intent =
     r'(?:(?:can|could|would) you |(?:can|could|may) (?:i|we) (?:see|get|check) )?'
     r"(?:(?:look up|find|show me|tell me|check|calculate|work out|give me|what about|what is|what are|what's|what|"
-    r"i (?:need|want)(?: to know)?|i'd (?:like|love) to know) )?"
+    r"(?:i (?:need|want)|i(?:'d| would) (?:like|love))(?: to (?:know|check|calculate|find out))?) )?"
     r'(?:(?:how many|how much) )?(?:the |a )?';
 final _direct = RegExp(
   '^$_intent$_field(?: content| count| figure)? '
   '(?:(?:is|are) (?:there )?)?(?:from|in|of|for|on|i ate with|(?:would|can|could|will) (?:i|we) get from) '
-  '(?:(?:my|the|this|our) )?(?:$_weight (?:(?:portion |serving )?of )?)?$_food'
+  '(?:(?:my|the|this|these|our) )?(?:$_weight (?:(?:portion |serving )?of )?)?$_food'
   r'(?: by weight| for me| alone| today| before i cook (?:it|them))?$',
 );
 final _byPortion = RegExp(
