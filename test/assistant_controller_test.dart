@@ -2588,6 +2588,27 @@ void main() {
   );
 
   test(
+    'a named dinner keeps its method, purchases and ingredient checks',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Show the salmon rice bowl recipe tonight.');
+      expect(last().meal?.shown.last, 'local-salmon-rice-bowl');
+      await ask('Show us just the steps for this bowl.');
+      expect(last().text, contains('thermometer'));
+      await ask('Do I already have any rice in the pantry for that bowl?');
+      expect(last().text, contains('none'));
+      expect(last().text, contains('Pantry'));
+      await ask('Which ingredients should I buy for the bowl?');
+      expect(last().text, contains('salmon'));
+      await ask('Have I got the rice for this omelette?');
+      expect(last().text, contains('Which dish'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'meal questions show records without guaranteeing there is enough',
     () async {
       await setup(online: false);

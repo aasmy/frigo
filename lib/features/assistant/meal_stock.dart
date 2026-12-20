@@ -31,6 +31,12 @@ class MealStock {
   );
   // A named ingredient needs a recipe reference. Plain stock questions
   // should still work for foods outside this dish.
+  static final _have = RegExp(
+    r'^(?:do (?:i|we) (?:already )?have|have (?:we|i) (?:already )?got) '
+    r'(?:the |any |some )?([a-z]+(?: [a-z]+){0,2}?)'
+    '$_where$_forMeal'
+    r'$',
+  );
   static final _quantity = RegExp(
     r'^how (?:much|many) (?:of )?(?:the |our |my |this |that |those |these )?([a-z]+(?: [a-z]+){0,2}?) '
     r'(?:do (?:i|we) (?:already )?have|have (?:i|we) (?:already )?got|(?:is|are) there)'
@@ -59,7 +65,8 @@ class MealStock {
     final amount =
         _enough.firstMatch(text) ??
         _sufficient.firstMatch(text) ??
-        _quantity.firstMatch(text);
+        _quantity.firstMatch(text) ??
+        _have.firstMatch(text);
     final shelf = _shelf.firstMatch(text);
     final location = switch (amount?[2] ?? shelf?[1]) {
       'fridge' || 'refrigerator' => StorageLocation.fridge,
@@ -70,7 +77,7 @@ class MealStock {
     };
     if (amount != null &&
         !RegExp(
-          r'^(?:each ingredient|(?:(?:these|those) )?ingredients|that stuff|it|that|this)$',
+          r'^(?:each ingredient|(?:(?:these|those|all) )?ingredients|everything(?: (?:we|i) need)?|anything|that stuff|it|that|this)$',
         ).hasMatch(amount[1]!)) {
       return MealStock._(
         _View.enough,

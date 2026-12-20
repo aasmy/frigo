@@ -322,7 +322,7 @@ class MealRequest {
         )
         .replaceFirstMapped(
           RegExp(
-            r'^((?:show|give|tell) (?:me|us)) only (?:the )?(?=ingredients|instructions|steps|directions|method)',
+            r'^((?:show|give|tell) (?:me|us)) (?:only|just) (?:the )?(?=ingredients|instructions|(?:cooking )?steps|directions|method)',
           ),
           (m) => '${m[1]} the ',
         )
@@ -700,7 +700,8 @@ class MealRequest {
       'breakfast ideas ',
     );
     final title = text
-        .replaceFirst(RegExp(r' (?:for dinner|tonight|today)$'), '')
+        .replaceFirst(RegExp(r' (?:for dinner|tonight|(?:for )?today)$'), '')
+        .replaceFirst(RegExp(r'^show (?:our )?(?=.+ (?:recipe|dish)$)'), '')
         .replaceFirst(
           RegExp(
             r"^(?:i|we)(?:'d like| would like| want| need) (?=.+ recipe$)",
