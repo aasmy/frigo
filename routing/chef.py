@@ -41,10 +41,16 @@ _optional = {
 }
 
 
+def _request(text):
+    clean = normalize(text).replace("’", "'")
+    clean = re.sub(r"^(i|we)'d (?=like |love )", r"\1 would ", clean)
+    return re.sub(r"^(?:i'm|we're) (?=craving |looking for )", "", clean)
+
+
 def candidate(text):
     # Unknown words can be restrictions. Abstain instead of silently dropping
     # them, including unexpected ingredients, quantities and negations.
-    clean = normalize(text)
+    clean = _request(text)
     if not re.fullmatch(r"[a-z ,.!?&-]+", clean):
         return None
     words = {_alias.get(word, word) for word in re.findall("[a-z]+", clean)} - _filler
@@ -109,6 +115,21 @@ class Chef:
         scores = vector @ self.w + self.bias
         best = int(scores.argmax())
         if (not np.isfinite(scores).all() or self.labels[best] != dish
-                or scores[best] < 0.40 or scores[best] - np.sort(scores)[-2] < 0.12):
+                or scores[best] < 0.40):
             return None
-        return dish
+        if scores[best] - np.sort(scores)[-2] >= 0.12:
+            return dish
+        # For a close call, require the same result with a clear margin on
+        # the explicit dish request after dropping only conversational framing.
+        request = re.fullmatch(
+            r"(?:i|we) would (?:like|love) (?:a |an )?([a-z -]+ recipe)"
+            r"(?: for (?:breakfast|brunch|lunch|dinner|supper))?(?: please)?[.!?]*",
+            _request(text),
+        )
+        if not request or candidate(request[1]) != dish:
+            return None
+        check = self.encoder([request[1]])[0] @ self.w + self.bias
+        if (np.isfinite(check).all() and check[best] >= 0.40
+                and check[best] - np.sort(check)[-2] >= 0.12):
+            return dish
+        return None

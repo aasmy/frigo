@@ -8,6 +8,37 @@ from routing.chef import Chef, DISHES, Eligibility, candidate, train
 
 
 class ChefTest(unittest.TestCase):
+    def test_positive_contractions_do_not_erase_conditions(self):
+        for prefix in ("I'm craving", "We’re looking for", "We'd love", "I’d like"):
+            self.assertEqual(candidate(prefix + " chicken pasta"), "local-creamy-chicken-pasta")
+            for condition in (" if it's dairy free", " but don't use cream",
+                              " for an allergy", " without any cheese", " under 400 kcal"):
+                self.assertIsNone(candidate(prefix + " chicken pasta" + condition))
+        for prefix in ("I wouldn't like", "I'm not craving", "We'd skip", "I’d avoid"):
+            self.assertIsNone(candidate(prefix + " chicken pasta"))
+
+    def test_close_call_needs_two_matching_predictions(self):
+        labels = [*DISHES, "other"]
+        features = np.eye(len(labels), 384)
+        close = 0.53 * features[1] + 0.47 * features[-1]
+        prompt = "We'd love a chicken pasta recipe for dinner!"
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "recipes.npz"
+            np.savez(path, **train(features, labels))
+            for second, expected in [(features[1], labels[1]), (features[0], None),
+                                     (close, None), (features[-1], None)]:
+                seen = []
+
+                def encode(texts):
+                    seen.extend(texts)
+                    return [close if len(seen) == 1 else second]
+
+                chef = Chef(encode, path)
+                self.assertEqual(chef.select(prompt), expected)
+                self.assertEqual(seen, [prompt, "chicken pasta recipe"])
+                self.assertIsNone(chef.select(prompt + " Without cream."))
+                self.assertEqual(len(seen), 2)
+
     def test_ingredients_are_required(self):
         self.assertEqual(candidate("A Greek yoghurt bowl"), "local-greek-yogurt-breakfast-bowl")
         self.assertEqual(candidate("Vegetable omelet"), "local-vegetable-omelette")
