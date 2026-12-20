@@ -150,6 +150,28 @@ void main() {
       expect(ar.daysLeft(14), contains('يومًا'));
     },
   );
+  test(
+    'the shared dairy and eggs shelf preserves specific food searches',
+    () async {
+      final english = await AppLocalizations.delegate.load(const Locale('en'));
+      final milk = InventoryItem(
+        id: 'a',
+        name: 'Milk',
+        quantity: 1,
+        unit: 'L',
+        category: FoodCategory.dairy,
+        storageLocation: StorageLocation.fridge,
+        purchaseDate: DateTime(2026),
+      );
+      final eggs = milk.copyWith(name: 'Eggs', unit: 'piece');
+      expect(english.foodCategory(eggs.category), 'Dairy & eggs');
+      expect(english.matchesFood(milk, 'dairy'), isTrue);
+      expect(english.matchesFood(milk, 'egg'), isFalse);
+      expect(english.matchesFood(eggs, 'egg'), isTrue);
+      expect(english.matchesFood(eggs, 'dairy'), isFalse);
+    },
+  );
+
   test('Spanish matches the number of missing ingredients', () async {
     final es = await AppLocalizations.delegate.load(const Locale('es'));
     expect(es.ingredientCounts(3, 1), 'Tienes 3, falta 1');

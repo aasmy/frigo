@@ -147,12 +147,16 @@ extension InventoryLabels on AppLocalizations {
 
   bool matchesFood(InventoryItem item, String query) {
     if (query.isEmpty) return true;
+    // A shared shelf name must not turn milk into a match for "eggs".
+    final grouped = localeName == 'en' && item.category == FoodCategory.dairy;
+    final egg =
+        grouped && suppliedIngredients(item.displayName).contains('eggs');
     if ([
       item.displayName,
       item.name,
-      item.category.label,
+      if (!egg) item.category.label,
       item.storageLocation.label,
-      foodCategory(item.category),
+      if (!grouped) foodCategory(item.category),
       storage(item.storageLocation),
     ].any((label) => kitchenSearchKey(label).contains(query))) {
       return true;
