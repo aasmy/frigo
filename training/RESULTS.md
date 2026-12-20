@@ -283,3 +283,26 @@ gave an impossible nutrition quantity in another and failed both
 emergency scenarios. The local controller separately passed the known
 sensitive prompts in three simulated connectivity and quota states.
 The unrestricted weights remain unsuitable for release.
+
+## Selecting short answers from the conversation
+
+A separate reader uses word representations from the original frozen
+independent language base. The control uses its input embeddings. Both
+use the same two-layer span scorer, initialization, batches and 12 training
+passes on 1,536 short notebook turns. The learner can copy one contiguous
+span of up to four words. It cannot compose an explanation. Eight entire
+fictional kitchens with 384 turns were held out from this fit.
+
+| Exact extraction on internal validation | Input vectors | Contextual states |
+| --- | ---: | ---: |
+| All answers | 178/384 | 271/384 |
+| Previously unseen target text | 59/184 | 135/184 |
+| Both changes in a pair | 31/192 | 91/192 |
+| Both latest selections | 27/64 | 59/64 |
+| Both remaining items | 2/64 | 20/64 |
+| Both weight answers | 2/64 | 12/64 |
+
+Context helped most with a change of choice. The reader still copied
+the same response on both sides of 74 pairs. All correct spans were
+available and question templates repeated across kitchens. These figures
+do not estimate open conversation accuracy or transfer to new wording.
