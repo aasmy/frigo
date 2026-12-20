@@ -2420,6 +2420,38 @@ void main() {
     expect(used(), 0);
   });
 
+  test(
+    'a recipe title keeps ingredient constraints and dish references',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask(
+        'Can we see a vegetable omelette recipe with spinach and cheese?',
+      );
+      expect(last().meal?.shown.last, 'local-vegetable-omelette');
+      await ask('Will I need any tomatoes to make this omelet?');
+      expect(last().text, 'The recipe calls for tomatoes.');
+      await ask('Do I need butter to make that toast?');
+      expect(last().text, contains('Which dish'));
+      await ask('Do I need honey for that recipe?');
+      expect(last().text, contains('don’t see it listed'));
+      await ask('Will we have to turn the oven on for this omelette?');
+      expect(last().text, isNot(startsWith('Yes')));
+      await ask('Show me how to make the Greek yogurt breakfast bowl please.');
+      await ask('Do I have to switch the stove on to make this bowl?');
+      expect(last().text, startsWith('No cooking needed'));
+      await ask('Which fruits go in the breakfast bowl?');
+      expect(last().text, contains('bananas, apples'));
+      await ask('Vegetable omelette with chocolate');
+      expect(last().meal, isNull);
+      expect(last().text, contains('requested ingredients'));
+      await ask('A vegan vegetable omelette with spinach');
+      expect(last().meal, isNull);
+      await ask('Vegetable omelette with spinach without eggs');
+      expect(last().meal, isNull);
+    },
+  );
+
   test('a quick dish keeps its time and ingredient requirements', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
