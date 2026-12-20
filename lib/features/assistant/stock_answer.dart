@@ -54,7 +54,7 @@ class StockQuestion {
       !_otherIntent.hasMatch(food);
 
   static final _otherShelf = RegExp(
-    '^(?:and|how about|what about)(?: (?:in|on))?$_shelf',
+    '^(?:and|(?:and )?(?:how|what) about)(?: (?:in|on))?$_shelf',
   );
 
   static StockQuestion? parse(String question, {StockQuestion? previous}) {
@@ -204,7 +204,7 @@ final _dates = [
     r'^how long (?:(?:do (?:i|we) have|is it) )?(?:before|until|till) (?:my |our |the )?(.+?) expires?$',
   ),
   RegExp(
-    '^(?:does|do) (?:my |our |the )?(.+?) have (?:an? |the )?(?:$_dateType )?date\$',
+    '^(?:does|do) (?:my |our |the )?(.+?) have (?:an? |the )?(?:$_dateType )?date(?: on (?:it|them))?\$',
   ),
   RegExp(
     '^did (?:i|we) (?:save|enter|log) (?:an? |the )?(?:$_dateType )?date for (?:my |our |the )?(.+)\$',
@@ -296,6 +296,9 @@ final _checkShopping = RegExp(
 final _needToBuy = RegExp(
   r'^do (?:we|i) (?:still )?need to (?:buy|pick up|get) (?:any |more )?(.+)$',
 );
+final _listed = RegExp(
+  r'^does (?:my |our |the |that )?(?:grocery |shopping )?list (?:include|have|contain) (.+?)(?: on it)?$',
+);
 
 String? shoppingAnswer(
   String question,
@@ -306,7 +309,9 @@ String? shoppingAnswer(
     question,
   ).replaceFirst(RegExp(r' (?:for today|today|right now)$'), '');
   final food =
-      _checkShopping.firstMatch(text)?[1] ?? _needToBuy.firstMatch(text)?[1];
+      _checkShopping.firstMatch(text)?[1] ??
+      _needToBuy.firstMatch(text)?[1] ??
+      _listed.firstMatch(text)?[1];
   if (food == null && !_showShopping.hasMatch(text)) return null;
   if (food != null && !StockQuestion._validFood(food)) return null;
   final open = readOpen();

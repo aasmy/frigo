@@ -359,7 +359,7 @@ class PortionQuestion {
   // replaces the previous measurement. A rejected number is never a value.
   static final _replace = RegExp(
     r'^(?:(?:no|sorry|لا)[,،]?\s+)?(?:actually|correction|i meant|make that|قصدي|اقصد|تصحيح|الصحيح|الصح|'
-    r'(?:(?:my|the) (?:portion|edible weight)|the weight) (?:is|was)|i weighed it(?: at)?|it (?:weighs|weighed)|'
+    r'(?:(?:my|the) (?:portion|edible weight)|the weight) (?:is|was)|i weighed it(?: at)?|it (?:actually )?(?:weighs|weighed)|'
     r'quise decir|correccion|en realidad)[,:،]?\s+',
   );
   static final _remove = RegExp(

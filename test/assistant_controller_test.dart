@@ -223,6 +223,38 @@ void main() {
     },
   );
 
+  test('short follow-ups stay within the applicable kitchen task', () async {
+    await setup(online: false);
+    Future<void> ask(String question) =>
+        chat.send(question, localHelp: 'offline');
+    final kitchen = container.read(inventoryProvider.notifier);
+    kitchen.addItem(
+      DemoData.inventory().first.copyWith(
+        normalizedName: 'Eggs',
+        storageLocation: StorageLocation.fridge,
+        packageDate: DateTime(2027, 3, 12),
+        manualStatus: FreshnessStatus.fresh,
+      ),
+    );
+    container.read(shoppingListProvider.notifier).addNeed('Tomatoes');
+    await ask('Do we have any eggs?');
+    await ask('Do they have a date on them?');
+    expect(last().text, contains('Package date · Mar 12, 2027'));
+    await ask('And what about my pantry?');
+    expect(last().text, contains('couldn’t find'));
+    await ask('Does our shopping list have tomatoes on it?');
+    expect(last().text, contains('Tomatoes'));
+    await ask('Can you suggest a recipe with spinach and eggs?');
+    await ask('What else is missing?');
+    expect(last().text, contains('cheese'));
+    await ask('How much protein is in a head of broccoli?');
+    await ask('It actually weighs 160 grams.');
+    expect(last().text, contains('4.51 g'));
+    expect(last().text, contains('USDA FDC 170379'));
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('stock questions and replies stay out of hosted history', () async {
     await setup();
     await chat.send('Do I have green onions left in my fridge?');

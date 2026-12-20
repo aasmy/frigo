@@ -37,7 +37,7 @@ class MealRequest {
     r'(?: (?:using|with) (?:both|those|these|the same ingredients))?$',
   );
   static final _check = RegExp(
-    r"^(?:what(?:'s| is) (?:still )?missing|(?:which ingredients|what) (?:am i|are we) (?:still )?missing|"
+    r"^(?:what(?:'s| is| else is) (?:still )?missing|(?:which ingredients|what) (?:am i|are we) (?:still )?missing|"
     r"(?:is there )?anything (?:else |still )?missing|"
     r"do (?:i|we) have (?:everything|all (?:the )?ingredients))"
     r"(?: for (?:it|this|that|this recipe|that recipe))?$",
