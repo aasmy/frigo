@@ -3478,6 +3478,16 @@ void main() {
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
     await ask("I'd like to see the salmon rice bowl recipe right now.");
     expect(last().meal?.shown.last, 'local-salmon-rice-bowl');
+    await ask('Can you read the ingredients for that bowl?');
+    expect(last().text, contains('salmon'));
+    await ask('What goes into that rice bowl?');
+    expect(last().text, contains('spinach'));
+    await ask('Can you get me a recipe for creamy chicken pasta?');
+    expect(last().meal?.shown.last, 'local-creamy-chicken-pasta');
+    await ask('What goes in that rice bowl again?');
+    expect(last().text, contains('Which dish'));
+    await ask('Can we see a salmon and rice bowl recipe now?');
+    expect(last().meal?.shown.last, 'local-salmon-rice-bowl');
     await ask('Can you open the vegetable omelet recipe for me once more?');
     expect(last().meal?.shown.last, 'local-vegetable-omelette');
     await ask(
@@ -3488,6 +3498,10 @@ void main() {
     expect(last().meal?.shown.last, 'local-vegetable-omelette');
     await ask('Which ingredients go into that omelette?');
     expect(last().text, contains('spinach'));
+    await ask('How many eggs are in our fridge for that dish?');
+    expect(last().text, contains('saved amount for eggs'));
+    await ask('Do we need any ginger for this?');
+    expect(last().text, contains('don’t see it listed'));
     await ask(
       'Which of the omelette ingredients are already on our grocery list?',
     );

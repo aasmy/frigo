@@ -39,7 +39,7 @@ class MealStock {
   );
   static final _quantity = RegExp(
     r'^how (?:much|many) (?:of )?(?:the |our |my |this |that |those |these )?([a-z]+(?: [a-z]+){0,2}?) '
-    r'(?:do (?:i|we) (?:already )?have|have (?:i|we) (?:already )?got|(?:is|are) there)'
+    r'(?:do (?:i|we) (?:already )?have|have (?:i|we) (?:already )?got|(?:is|are)(?: there)?)'
     '$_where$_forMeal'
     r'$',
   );

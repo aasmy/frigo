@@ -83,6 +83,7 @@ class MealRequest {
     'avocado toast with egg': 'local-avocado-egg-toast',
     'avocado toast with eggs': 'local-avocado-egg-toast',
     'avocado and egg toast': 'local-avocado-egg-toast',
+    'salmon and rice bowl': 'local-salmon-rice-bowl',
   };
   static final _method = RegExp(
     r"^(?:how (?:do|can|should) (?:you|i|we) |how to |help (?:me|us) (?:to )?|"
@@ -188,7 +189,7 @@ class MealRequest {
   );
   // Steps and ingredients share the same request forms and dish references.
   static final _section = RegExp(
-    r"^(?:(?:show|give|tell)(?: me| us)? |repeat |list |walk (?:me|us) through |"
+    r"^(?:(?:show|give|tell|read)(?: me| us)? |repeat |list |walk (?:me|us) through |"
     r"(?:(?:can|could|may) (?:i|we) )?(?:see|have|get|go back to|return to|run through|go through) |what(?: are| is|'s) )?"
     r"(?:the |that |those |all (?:of )?the )?(ingredients|everything (?:we|i) need|"
     r"first step|(?:cooking )?(?:directions|instructions|steps|method))"
@@ -253,7 +254,7 @@ class MealRequest {
   );
   static final _ingredients = RegExp(
     r"^(?:list )?(?:what(?:'s in| is in| goes (?:in|into))|(?:what|which) ingredients go (?:in|into)) (?:it|this|that|the)"
-    r"(?: (recipe|dish|meal|one|(?:breakfast )?bowl|pasta|toast|omelette))?(?: again)?$",
+    r"(?: (recipe|dish|meal|one|(?:breakfast |rice |salmon )?bowl|pasta|toast|omelet(?:te)?))?(?: again)?$",
   );
   static final _namedIngredient = RegExp(
     r'^(?:(?:do|will|would) (?:i|we) need|'
@@ -453,7 +454,7 @@ class MealRequest {
     if (_remaining.hasMatch(text)) return const MealDetail._(_Detail.remaining);
     final needed = _namedIngredient.firstMatch(text);
     if (needed != null) {
-      final name = needed[1]!;
+      final name = needed[1] == 'ginger' ? 'ginger root' : needed[1]!;
       if (!MealFilters.recognizes(name) && catalogShoppingName(name) == null) {
         return null;
       }
@@ -617,10 +618,12 @@ class MealRequest {
       RegExp(r'^(?:(?:can|could|would) you (?:please )?|please )'),
       '',
     );
-    var text = description.replaceFirst(
-      RegExp(r'^(?:could|can|may) (?:i|we) (?:get|have|see) '),
-      '',
-    );
+    var text = description
+        .replaceFirst(RegExp(r'^just (?=show |find |give |open )'), '')
+        .replaceFirst(
+          RegExp(r'^(?:could|can|may) (?:i|we) (?:get|have|see) '),
+          '',
+        );
     if (_next.hasMatch(text)) return last;
     text = text
         .replaceFirst(
@@ -656,7 +659,7 @@ class MealRequest {
         .replaceFirst(RegExp(r'^(?:what|how) about (?=an? |some |any )'), '')
         .replaceFirst(
           RegExp(
-            r'^(?:(?:show|tell|find|make|give) (?:me|us)|find|pull up|bring up|do you have) ',
+            r'^(?:(?:show|tell|find|make|give) (?:me|us)|get (?:me|us)(?= (?:a |the )?recipe )|find|pull up|bring up|do you have) ',
           ),
           '',
         )
@@ -788,7 +791,7 @@ class MealRequest {
     }
     text = text
         .replaceFirst(RegExp(r' for (?:tonight|today)$'), '')
-        .replaceFirst(RegExp(r' (?:tonight|today|for dinner)$'), '')
+        .replaceFirst(RegExp(r' (?:tonight|today|for dinner|for lunch)$'), '')
         .replaceFirst(
           RegExp(
             r"^(?:i|we)(?: want| would like|'d like) to (?:make|cook|prepare) (?=[a-z ]+ (?:with|using|featuring) )",
