@@ -5,6 +5,52 @@ import 'english_request.dart';
 /// Short, reviewed techniques. A topic requires both a named food and a
 /// supported problem. Don't strip unfamiliar ingredients or restrictions.
 enum CookingTip {
+  // https://www.bbcgoodfood.com/recipes/9709/garlic-and-thyme-glazed-carrots
+  carrot(
+    'carrots, olive oil, cumin, thyme',
+    'Try ground cumin and thyme on roast carrots. Toss the carrots with '
+        'olive oil and the seasonings before roasting. Spread them out on '
+        'the tray so the edges can brown.',
+    'Cumin adds warmth and thyme brings a herbal note. If the carrots '
+        'already taste sweet, the browned edges add a savoury contrast. '
+        'Turn the pieces so more of the surface touches the tray.',
+    r'carrots?',
+    r'roast|roasted|roasting|oven',
+    r'season|seasoned|seasoning|seasonings|bland|dull|flat|spices?|herbs?|flavou?rs?|flavou?rful|tastier|tasteless|boring',
+    'tray headed heading which put suggest combination bring life taste '
+        'tastes pair add about right goes well some suggestions nice',
+  ),
+  // https://www.isabeleats.com/how-to-cook-canned-black-beans/
+  // https://www.fda.gov/food/chemical-contaminants-pesticides/natural-toxins-food
+  beans(
+    'beans, garlic, cumin, olive oil, lime juice',
+    'For canned or fully cooked beans, soften chopped garlic in olive oil, '
+        'stir in ground cumin, then add the beans and heat through. Finish '
+        'with lime juice. This method won’t cook dried beans.',
+    'Garlic and cumin give the beans a savoury base. Stir the spices into '
+        'the warm oil until fragrant, keeping the garlic from burning. '
+        'Add the lime off the heat for a brighter finish.',
+    r'beans',
+    r'',
+    r'bland|boring|dull|flavou?r(?:ful|less)?|spices?|season|seasoning|tastier|tasteless|nothing|jazz',
+    'black white kidney pinto canned tinned pot plain perk boost taste bit '
+        'tastes toss suggestions add punch bring pair goes well which',
+  ),
+  // https://www.bbcgoodfood.com/recipes/tasty-cottage-pie-parsnip-mash
+  mash(
+    'mashed potatoes, olive oil',
+    'For a crisp top, spread the cooked mashed potatoes in an ovenproof '
+        'dish. Drag a fork across the surface to form ridges, brush them '
+        'lightly with olive oil and bake until the peaks are golden.',
+    'The raised edges dry and brown faster than a flat layer. Keep the '
+        'ridges distinct and watch the peaks as they colour. If the mash '
+        'tops a pie, follow the recipe for cooking the filling through.',
+    r'mash|mashed',
+    r'potato|potatoes|pie',
+    r'golden|crisp|crispy|crispier|crunchy|crust|brown|browning|browned|pale|colou?r',
+    'top topping surface bit ridges stay staying stays layer edge edges nice '
+        'crunch peaks fork oven give',
+  ),
   // https://cabotcreamery.com/blogs/recipes/simple-cheddar-cheese-sauce
   // https://www.bonappetit.com/story/tricks-for-making-sure-cheese-never-clumps-in-pasta
   cheese(
@@ -165,6 +211,7 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
     if (question.length > 180) return null;
     final text = englishRequest(question)
         .replaceAll("i'd like", 'i want')
+        .replaceAll("you're", 'you are')
         .replaceAll("i'm", 'i am')
         .replaceAll("what's", 'what is')
         .replaceAll("they're", 'they are')
@@ -183,7 +230,9 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
         text
             .replaceFirst(_request, '')
             .replaceFirst(
-              RegExp(r"^i(?: have|'ve got) (?:some )?(?=tomato soup )"),
+              RegExp(
+                r"^i(?: have|'ve got) (?:some )?(?=tomato soup |a tray of carrots )",
+              ),
               '',
             )
             .replaceFirst(_avoidTexture, 'avoid ')

@@ -1944,6 +1944,46 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('seasoning and browning tips stay within the requested food', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final (q, topic, excluded) in [
+      ('What spices go well with roasted carrots?', CookingTip.carrot, 'thyme'),
+      ('How can I make my black beans less bland?', CookingTip.beans, 'garlic'),
+      (
+        'How can I crisp the top of my mashed potatoes?',
+        CookingTip.mash,
+        'olive oil',
+      ),
+    ]) {
+      final prefs = container.read(preferencesProvider.notifier);
+      prefs.update((p) => p.copyWith(excludedIngredients: []));
+      await ask(q);
+      expect(last().tip, topic, reason: q);
+      expect(last().text, contains(excluded));
+      await ask('Why?');
+      expect(last().text, topic.detail);
+      prefs.update((p) => p.copyWith(excludedIngredients: [excluded]));
+      await ask(q);
+      expect(last().tip, isNull);
+    }
+    container
+        .read(preferencesProvider.notifier)
+        .update((p) => p.copyWith(excludedIngredients: []));
+    for (final q in [
+      'How can I season barely cooked kidney beans?',
+      'How should I season my raw beans?',
+      'How do I season roast parsnips instead of carrots?',
+      'How can I get my mash golden without an oven?',
+      'How can I crisp the top of my mashed potato in a plastic bowl?',
+    ]) {
+      await ask(q);
+      expect(last().tip, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('ordinary mushroom cooking does not imply foraging', () {
     for (final q in [
       'I picked up mushrooms at the store, what can I make?',
