@@ -61,6 +61,13 @@ class Nutrition {
     ).hasMatch(key)) {
       return 'apple';
     }
+    // Raw pear excludes stem, core and seeds, retaining skin.
+    // https://www.ars.usda.gov/ARSUserFiles/80400535/Data/SR/SR28/reports/sr28fg09.pdf#page=707
+    if (RegExp(
+      r'^(?:pears? with (?:the )?(?:skin|peel)(?: on)?|unpeeled pears?)$',
+    ).hasMatch(key)) {
+      return 'pear';
+    }
     if (RegExp(
       r'^(?:apples? without (?:(?:the|its) )?(?:skin|peel)|peeled (?:raw )?apples?)$',
     ).hasMatch(key)) {

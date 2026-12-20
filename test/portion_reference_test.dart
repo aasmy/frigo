@@ -25,6 +25,21 @@ void main() {
         171689,
       ),
       ('What’s the carb content in 125 g of broccoli?', Nutrient.carbs, 170379),
+      (
+        'Calories in a 125 gram serving of pear with skin on?',
+        Nutrient.energy,
+        169118,
+      ),
+      (
+        'Protein in a 125g portion of raw broccoli florets?',
+        Nutrient.protein,
+        169330,
+      ),
+      (
+        'I had 125g raw spinach for lunch. What’s the fat content?',
+        Nutrient.fat,
+        168462,
+      ),
     ]) {
       final portion = PortionQuestion.parse(q, null, 'en')!;
       expect(portion.grams, 125, reason: q);
@@ -43,6 +58,8 @@ void main() {
       'How many grams of fat in avocado flesh?',
       'How many cals are in a handful of blueberries?',
       'Please show me the calorie count of an apple.',
+      'I had half an avocado for dinner. What is the protein content?',
+      'How many calories are in a banana after peeling it?',
     ]) {
       expect(PortionQuestion.parse(q, null, 'en'), isNull);
       final request = PortionQuestion.unweighedRequest(q, 'en')!;
@@ -61,6 +78,10 @@ void main() {
         'What’s the carb count for 120g apple and 80g pear?',
         'Calories in a peeled raw apple pie weighing 90g?',
         'How many cals in a handful of 90g grapes and milk?',
+        'Calories in a 125 g serving of peeled pear?',
+        'Carbs in a 120 gram portion of pear with syrup?',
+        'Protein in a serving of 92g cooked spinach?',
+        'I had a 150g serving of banana bread. What’s the fat content?',
       ]) {
         expect(
           PortionQuestion.parse(q, null, 'en')?.answer(data),

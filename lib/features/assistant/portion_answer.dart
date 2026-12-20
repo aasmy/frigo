@@ -321,7 +321,7 @@ class PortionQuestion {
   }
 
   static final _peeledBanana = RegExp(
-    r'^(?:(?:fresh|raw) )?(?:peeled bananas?|bananas? without (?:(?:its|the) )?(?:peel|skin))$',
+    r'^(?:(?:fresh|raw) )?(?:peeled bananas?|bananas? (?:without (?:(?:its|the) )?(?:peel|skin)|after (?:peeling|i peel) (?:it|them)))$',
   );
 
   static final _politeStart = RegExp(
@@ -342,9 +342,10 @@ class PortionQuestion {
     r'(?:any idea )?(how (?:much|many) [a-z]+)(?: (?:was|is) (?:that|it)| (?:that|it) (?:was|is))?$',
     caseSensitive: false,
   );
-  static final _calorieCount = RegExp(
-    r"^i (?:just )?(?:ate|had|weighed) (.{1,90}?)[.,] "
-    r"what(?: is|['’]s) the calorie count(?: for (?:that|it))?$",
+  static final _nutrientContent = RegExp(
+    r"^i (?:just )?(?:ate|had|weighed) (.{1,90}?)(?: for (?:breakfast|lunch|dinner))?[.,] "
+    r"what(?: is|['’]s) the (calories?|protein|fat|carbs?|carbohydrates?|fib(?:er|re)|sodium) "
+    r"(?:count|content)(?: (?:of|for) (?:that|it))?$",
     caseSensitive: false,
   );
   static final _from = RegExp(
@@ -403,6 +404,7 @@ class PortionQuestion {
       .replaceFirst(_gramsOfNutrient, 'how much ')
       .replaceFirstMapped(_serving, (m) => m[1]!)
       .replaceFirstMapped(_article, (m) => '${m[1]} in ')
+      .replaceFirstMapped(_nutrientContent, (m) => '${m[2]} content of ${m[1]}')
       .replaceFirstMapped(_content, (m) {
         final field = switch (m[1]!.toLowerCase()) {
           'calorie' => 'calories',
@@ -414,7 +416,6 @@ class PortionQuestion {
       .replaceFirstMapped(_samePortion, (m) => m[1]!)
       .replaceFirstMapped(_repeatFor, (m) => 'what about ${m[1]}')
       .replaceFirstMapped(_also, (m) => m[1]!)
-      .replaceFirstMapped(_calorieCount, (m) => 'calories in ${m[1]}')
       .replaceFirstMapped(_ate, (m) => '${m[2]} in ${m[1]}')
       .replaceFirstMapped(_from, (m) => '${m[1]} in ${m[2]}')
       .replaceFirstMapped(
@@ -429,6 +430,14 @@ class PortionQuestion {
           caseSensitive: false,
         ),
         (m) => ' ${m[1]} ',
+      )
+      // Keep the measured grams and the full food description.
+      .replaceFirstMapped(
+        RegExp(
+          r'\b([0-9]{1,4} ?(?:grams?|g)) (?:serving|portion|helping) of ',
+          caseSensitive: false,
+        ),
+        (m) => '${m[1]} of ',
       )
       .replaceAllMapped(
         RegExp('[٠-٩۰-۹]'),
