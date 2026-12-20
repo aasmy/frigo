@@ -42,6 +42,7 @@ try {
     $archive.Dispose()
 }
 
+& (Join-Path $PSScriptRoot 'check_food_data.ps1') -Package $bundleFile.FullName
 $javaBin = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin' }
 $verify = if ($javaBin) { Join-Path $javaBin 'jarsigner' } else { 'jarsigner' }
 $inspect = if ($javaBin) { Join-Path $javaBin 'keytool' } else { 'keytool' }

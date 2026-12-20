@@ -112,6 +112,11 @@ a JDK and Android build tools 35 or later.
 .\scripts\check_local_apks.ps1 | Format-List
 ```
 
+Both package checks compare the bundled nutrition, fiber, sodium, ingredient
+and category files with the corresponding files in this checkout. Run from
+the same source revision as the build. Only line endings may differ.
+This catches stale data files independently of the signature check.
+
 The check compares the package name, SDK levels, architecture, version
 name and signer across the splits. It also checks the receipt reader,
 manifest flags, common private filenames, ZIP alignment and the load
@@ -159,7 +164,10 @@ and return to the shortcuts. Repeat with large text on a small display.
 4. Ask for the macros in an apple. Require a question about edible grams.
    Supply a weight, correct it, and compare the figures and source with
    the local food reference. Ask about a prepared pie and verify it never
-   receives the raw fruit calculation.
+   receives the raw fruit calculation. With a single food pending in the
+   on-device beta, submit only the digits. Confirm the dialog names the
+   correct food, Edit retains the draft and only explicit confirmation
+   submits grams. Check that zero and out-of-range values cannot be used.
 5. Request a recipe and ask what is missing. Change stock in Kitchen and
    check again. Confirm the answer reflects the edit. Record a meal, open
    chat immediately and verify the input works while Undo remains on Home.

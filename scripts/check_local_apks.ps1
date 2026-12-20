@@ -103,6 +103,7 @@ $report = foreach ($abi in $apkNames) {
         $entries -match '(^|/)(\.design|\.git|training|\.env(?:\..*)?|key\.properties|.*\.(jks|keystore|p12|pem)|AGENT_BRIEF\.md|PROGRESS\.md)(/|$)') {
         throw "Missing app or receipt library, or unexpected private file in $abi."
     }
+    & (Join-Path $PSScriptRoot 'check_food_data.ps1') -Package $apk.FullName
     $libraries = 0
     if ($abi -ne 'armeabi-v7a') {
         $machine = if ($abi -eq 'arm64-v8a') { 183 } else { 62 }
