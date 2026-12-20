@@ -244,6 +244,13 @@ class ReceiptTextTools {
   });
 
   static String _fixNumericTokens(String line) {
+    // Receipt typefaces can turn the first letter of OIL into a zero.
+    // Require an oil name so product codes and volume labels stay intact.
+    line = line.replaceAllMapped(
+      RegExp(r'\b(olive|canola|coconut|sunflower|avocado|sesame|vegetable) 0il\b',
+          caseSensitive: false),
+      (m) => '${m[1]} OIL',
+    );
     line = line.replaceAllMapped(_misreadSize,
         (m) => m[0]!.replaceAll(RegExp('[OoØø]'), '0'));
     return line.replaceAllMapped(_numericToken, (m) {

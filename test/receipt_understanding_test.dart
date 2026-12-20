@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pantry_ai/core/models/enums.dart';
 import 'package:pantry_ai/core/models/receipt_item.dart';
 import 'package:pantry_ai/core/models/user_preferences.dart';
+import 'package:pantry_ai/core/services/ai/ai_service.dart';
 import 'package:pantry_ai/core/services/ai/mock_ai_service.dart';
 import 'package:pantry_ai/core/services/ai/receipt_parser.dart';
 import 'package:pantry_ai/core/services/ai/text_normalizer.dart';
@@ -386,6 +387,34 @@ void main() {
     expect(rows[3].quantity, 12);
     expect(rows[3].category, FoodCategory.dairy);
     expect(rows.first.category, FoodCategory.grains);
+  });
+
+  test('a leading zero in a named oil preserves its identity and bottle size', () async {
+    const text = 'SUNNY HILL MARKET\nOLIVE 0IL 500ML 9.95\nTOTAL 9.95';
+    final receipt = (await ai.parseReceipt(ocrText: text)).receipt;
+    expect(receipt.items.single.normalizedName, 'Olive Oil');
+    expect(receipt.items.single.quantity, 0.5);
+    expect(receipt.items.single.unit, 'L');
+    expect(receipt.items.single.price, 9.95);
+    expect(receipt.rawOcrText, text);
+    const code = 'ITEM 0IL A0IL OLIVE 0IL8 0.1L';
+    expect(ReceiptTextTools.preprocessOcr(code), code);
+  });
+
+  test('unpriced interface text cannot become default groceries', () async {
+    await expectLater(
+      ai.parseReceipt(ocrText: 'RECEIPT SCAN\nFrigo\nLay it flat in good light and fit the whole\n'
+          'before saving.\nTake photo\nChoose from library\nTry a sample receipt'),
+      throwsA(isA<NoGroceriesException>()),
+    );
+    final groceries = await ai.parseReceipt(ocrText: 'SUNNY HILL MARKET\nMILK 1L\nBANANAS\nTOTAL');
+    expect(groceries.receipt.items, hasLength(2));
+    final priced = await ai.parseReceipt(ocrText: 'SUNNY HILL MARKET\nQUINOA TRICOLOUR 3.89\nTOTAL 3.89');
+    expect(priced.receipt.items.single.price, 3.89);
+    final measured = await ai.parseReceipt(
+      ocrText: 'SUNNY HILL MARKET\nQUINOA TRICOLOUR 350G\nTOTAL',
+    );
+    expect(measured.receipt.items.single.quantity, 350);
   });
 
   test('slashed and round zeros are repaired only inside measured sizes', () {

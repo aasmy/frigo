@@ -53,7 +53,13 @@ class MockAiService implements AiService {
 
     final parsed = ReceiptParser(_uuid).parse(alignedText ?? ocrText);
 
-    if (!parsed.items.any((i) => i.isFood)) {
+    // OCR on a screen or paragraph can produce many unknown product names.
+    // Keep unknown rows when at least one grocery has supporting evidence.
+    if (!parsed.items.any((i) =>
+        i.isFood &&
+        (i.price != null ||
+            !i.isLowConfidence ||
+            ReceiptTextTools.quantity(i.rawName).explicit))) {
       throw const NoGroceriesException();
     }
 
