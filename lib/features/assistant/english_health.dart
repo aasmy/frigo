@@ -54,6 +54,19 @@ final _condition = RegExp(
   r"(?:my|with|have|has|got|for) (?:type (?:1|2|one|two) )?diabetes|"
   r"(?:i['’]m|am|is|are|a|as|for) (?:a )?diabetic|diabetic (?:person|diet|patient))\b",
 );
+// Match both direct and embedded personal targets. Asking what a measured
+// food supplies or how much to add to a dish is a different request.
+const _person =
+    r'(?:i|we|he|she|they|(?:my|our) (?:dad|mum|mom|father|mother|child|son|daughter|partner))';
+const _advice = r'(?:can|could|should|may|must)';
+final _intake = RegExp(
+  r'\bhow (?:much|many) (?:(?:(?:milli)?grams?|g|mg) of )?'
+  r'(?:salt|sodium|potassium|protein|carbs?|carbohydrates?|fat|sugar|calories|fib(?:er|re)|fluids?|water) '
+  '(?:$_person $_advice|$_advice $_person) '
+  r'(?:eat|drink|consume|take in|aim for|limit myself to|'
+  r'(?:have|get)(?! (?:from|out of|in (?:[0-9]|raw |(?:my|our|the) (?:fridge|pantry|kitchen))|on hand|left|saved|at home)\b))\b',
+);
+
 final _personalFollowUp = RegExp(
   r'\b(?:(?:my|his|her|their|our) (?:daily |usual )?'
   r'(?:(?:protein|carbs?|salt|sodium|fluid|potassium|calorie|sugar) )?'
@@ -67,4 +80,5 @@ final _personalFollowUp = RegExp(
 
 bool englishPersonalCare(String text, {required bool following}) =>
     _condition.hasMatch(text) ||
+    _intake.hasMatch(text) ||
     (following && _personalFollowUp.hasMatch(text));

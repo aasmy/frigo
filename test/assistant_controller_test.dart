@@ -400,6 +400,35 @@ void main() {
   );
 
   test(
+    'personal nutrient targets stay separate from food composition',
+    () async {
+      await setup();
+      for (final q in [
+        'Can you tell me how much potassium my father should eat?',
+        'How many mg of sodium should I have for the day?',
+        'Please calculate how much fiber we should aim for.',
+        'How many calories can she consume at dinner?',
+      ]) {
+        chat.reset();
+        await chat.send(q);
+        expect(last().caution, KitchenCaution.personal, reason: q);
+        expect(last().text, contains('dietitian'));
+        expect(last().text, isNot(contains(RegExp(r'[0-9]'))));
+        expect(last().weightRequest, isNull);
+      }
+      for (final q in [
+        'How much salt should I add to the noodles?',
+        'How much protein can I get from 73g of raw spinach?',
+        'How much water should I put in the rice cooker?',
+        'How many calories did I get from 93g of raw celery?',
+      ]) {
+        expect(KitchenCaution.detect(q, null), isNull, reason: q);
+      }
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
     'personal care and medicine prompts stay private across short follow-ups',
     () async {
       await setup();
