@@ -2925,6 +2925,31 @@ void main() {
     },
   );
 
+  test('a dish limits stock and shopping checks without any edits', () async {
+    await setup(online: false);
+    final list = container.read(shoppingListProvider.notifier);
+    list.addNeed('Pasta');
+    list.addNeed('Ginger');
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Tomato and spinach pasta');
+    await ask('Are any of those ingredients already on our grocery list?');
+    expect(last().text, 'Already on your shopping list · pasta');
+    await ask('What should we still put on the shopping list for this pasta?');
+    expect(last().text, contains('spinach'));
+    expect(last().text, isNot(contains('ginger')));
+    expect(container.read(openShoppingItemsProvider), hasLength(2));
+    for (final q in [
+      'Which ingredients for the bowl are on my shopping list?',
+      'Show me what I still need to pick up for this omelet.',
+      'Which of the ingredients for that toast are already in my kitchen?',
+    ]) {
+      await ask(q);
+      expect(last().text, contains('Which dish'), reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test(
     'meal stock shows current separate lots, unknown amounts and the chosen shelf',
     () async {
@@ -2956,6 +2981,12 @@ void main() {
       );
       Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
       await ask('Salmon rice bowl');
+      await ask(
+        'Is the amount of rice we have in the pantry enough for this bowl?',
+      );
+      expect(last().text, contains('Rice · 325 g · Pantry'));
+      expect(last().text, contains('can’t confirm'));
+      expect(last().text, isNot(contains('Amount unknown')));
       await ask(
         'Which of these ingredients have we got in the kitchen already?',
       );

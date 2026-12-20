@@ -24,7 +24,8 @@ class MealStock {
     r'$',
   );
   static final _sufficient = RegExp(
-    r'^(?:is|are) (?:the |our |my )?([a-z]+(?: [a-z]+){0,2}?)'
+    r'^(?:is|are) (?:the |our |my )?(?:(?:amount|quantity|number) of )?([a-z]+(?: [a-z]+){0,2}?)'
+    r"(?: (?:i|we) (?:already )?have)?"
     '$_where enough$_forMeal'
     r'$',
   );
@@ -32,7 +33,7 @@ class MealStock {
   // should still work for foods outside this dish.
   static final _quantity = RegExp(
     r'^how (?:much|many) (?:of )?(?:the |our |my |this |that |those |these )?([a-z]+(?: [a-z]+){0,2}?) '
-    r'(?:do (?:i|we) (?:already )?have|have (?:i|we) (?:already )?got)'
+    r'(?:do (?:i|we) (?:already )?have|have (?:i|we) (?:already )?got|(?:is|are) there)'
     '$_where$_forMeal'
     r'$',
   );

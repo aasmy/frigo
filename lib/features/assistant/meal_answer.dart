@@ -151,12 +151,17 @@ class MealRequest {
     r'(?:it|(?:this|that)(?: dish| recipe| meal| one)?|the (?:dish|recipe|meal))$',
   );
   static final _toBuy = RegExp(
+    r'^what(?: else)? should (?:i|we) (?:still )?(?:put on|add to) (?:my|the|our) (?:shopping |grocery )?list for (?:it|this recipe)$|'
     r'^(?:(?:what|which)(?: ingredients| groceries| else)? (?:should|must) (?:i|we) '
     r'(?:buy|get|pick up) (?:for|to make) (?:it|this|that|the)(?: dish| recipe| meal)?|'
     r'which (?:of (?:the|these|those) )?ingredients are (?:still )?missing(?: from (?:my|the|our) kitchen)?)$',
   );
 
   static final _listed = RegExp(
+    r"^(?:(?:are (?:any|all) of |do (?:i|we) (?:already )?have (?:any |all )?of |"
+    r"(?:did|have) (?:i|we) (?:already )?(?:put|add(?:ed)?) (?:any |all )?of )"
+    r"(?:the|these|those) (?:other )?ingredients(?: for (?:it|this recipe))? (?:already )?(?:on|to) "
+    r"(?:the|my|our) (?:shopping |grocery )?list(?: already)?)$|"
     r"^(?:which (?:of (?:those|them|these)(?: items| ingredients)?|ingredients(?: for (?:it|this|that)(?: recipe| dish| meal)?)?|items) "
     r"(?:are (?:already )?on|have (?:i|we) (?:already )?(?:put on|added to))|what(?:'s| is) (?:already )?on|"
     r"do (?:i|we) (?:already )?have (?:any |all )?of (?:those|these|the) ingredients on|"
@@ -197,6 +202,9 @@ class MealRequest {
   );
   static const _cookSubject =
       r'(?:it|(?:this|that|the)(?: (one|recipe|(?:breakfast )?bowl|breakfast|dish|meal|pasta|toast|omelet(?:te)?))?)';
+  static final _purchaseSubject = RegExp(
+    ' (?:for|to make) $_cookSubject(?= |\$)',
+  );
   static final _noCook = RegExp(
     r'^(?:(?:is (?:there )?(?:any )?cooking (?:involved|needed|required)|'
     r'(?:do (?:i|we) (?:need|have) to|must (?:i|we)) cook (?:anything|any of (?:it|that|this)))'
@@ -274,18 +282,28 @@ class MealRequest {
         stock: stock,
       );
     }
-    if (_check.hasMatch(text) ||
-        _shoppingForMeal.hasMatch(text) ||
-        _toBuy.hasMatch(text)) {
-      return const MealDetail._(_Detail.missing);
+    // Use a common reference only for shopping and stock questions. Keep
+    // the original dish so that detail() can reject a different selection.
+    final purchase = _purchaseSubject.firstMatch(text);
+    final dish = _namedDish(purchase?[1]);
+    final query = text
+        .replaceFirst(_purchaseSubject, ' for this recipe')
+        .replaceFirstMapped(
+          RegExp(r'^(?:show|tell) (?:me|us) what (i|we) (?:still )?need to '),
+          (m) => 'what do ${m[1]} need to ',
+        );
+    if (_check.hasMatch(query) ||
+        _shoppingForMeal.hasMatch(query) ||
+        _toBuy.hasMatch(query)) {
+      return MealDetail._(_Detail.missing, dish: dish);
     }
-    if (_available.hasMatch(text) &&
-        RegExp(r'\b(?:ingredients|things|of|already|for)\b').hasMatch(text)) {
-      return const MealDetail._(_Detail.available);
+    if (_available.hasMatch(query) &&
+        RegExp(r'\b(?:ingredients|things|of|already|for)\b').hasMatch(query)) {
+      return MealDetail._(_Detail.available, dish: dish);
     }
-    if (_listed.hasMatch(text) &&
-        RegExp(r'\b(?:those|them|these|ingredients|for)\b').hasMatch(text)) {
-      return const MealDetail._(_Detail.listed);
+    if (_listed.hasMatch(query) &&
+        RegExp(r'\b(?:those|them|these|ingredients|for)\b').hasMatch(query)) {
+      return MealDetail._(_Detail.listed, dish: dish);
     }
     final cooking = _noCook.firstMatch(text);
     if (cooking != null) {
