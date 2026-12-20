@@ -337,3 +337,22 @@ The contextual reader copied a different food's measurement in one
 missing-weight case. Even perfect candidate coverage left most answers
 wrong. These are internal tests on fictional conversations. Independent
 review and broader linguistic coverage are still needed.
+
+## Comparing repeated ingredient phrases
+
+A learned score for repeated phrases, message order and nearby numbers
+was added to the contextual reader. Only prompt content was available
+to compute these features. The training order, split, frozen decoder,
+optimizer settings and final pass were held constant.
+
+| Internal check | Previous reader | With phrase comparisons |
+| --- | ---: | ---: |
+| Exact answers | 271/384 | 383/384 |
+| Both changed answers | 91/192 | 191/192 |
+| Visible weights | 44/64 | 64/64 |
+| Correct abstentions | 26/64 | 64/64 |
+| Numbers returned for missing weights | 38/64 | 0/64 |
+
+The remaining error named a stock item the user said they had used up.
+These kitchens share prompt templates with training. This result alone
+cannot establish reliability on a differently worded request.
