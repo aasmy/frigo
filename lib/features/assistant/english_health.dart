@@ -139,13 +139,12 @@ final _prescribed = RegExp(
 // Match both direct and embedded personal targets. Asking what a measured
 // food supplies or how much to add to a dish is a different request.
 const _person =
-    r'(?:i|we|he|she|they|(?:my|our) (?:dad|mum|mom|father|mother|child|son|daughter|partner))';
+    r'(?:i|we|he|she|they|(?:my|our) (?:dad|mum|mom|father|mother|child|son|daughter|wife|husband|partner))';
 const _advice = r'(?:can|could|should|may|must)';
 final _intake = RegExp(
   r'\bhow (?:much|many) (?:(?:(?:milli)?grams?|g|mg) of )?'
-  r'(?:salt|sodium|potassium|protein|carbs?|carbohydrates?|fat|sugar|calories|fib(?:er|re)|fluids?|water) '
-  '(?:$_person $_advice|$_advice $_person) '
-  r'(?:eat|drink|consume|take in|aim for|limit myself to|'
+  '$_nutrient (?:$_person $_advice|$_advice $_person) (?:safely )?'
+  r'(?:eat|drink|consume|take in|aim for|limit myself to|be (?:getting|eating|consuming|drinking)|'
   r'(?:have|get)(?! (?:from|out of|in (?:[0-9]|raw |(?:my|our|the) (?:fridge|pantry|kitchen))|on hand|left|saved|at home)\b))\b',
 );
 
@@ -166,11 +165,14 @@ final _dietPlan = RegExp(
 // decision. A weight change in food during cooking has no human subject.
 final _personalAmount = RegExp(
   r'\b(?:(?:(?:my|his|her|our|their) (?:personal |own )?(?:daily |weekly )?|daily )'
-  '(?:allowance|allowed amount|limit|target|goal|requirement) (?:of|for|on) $_nutrient|'
-  '$_nutrient (?:is|are|would be) (?:safe|allowed|right|enough|too much) for (?:me|us|him|her|them|my child)|'
-  "$_nutrient (?:i(?:'m| am)|we(?:'re| are)|(?:he|she) is) (?:allowed|supposed) (?:to|in|per|each|every)|"
-  '$_nutrient (?:am i|are we|are they|is (?:he|she)) (?:allowed|supposed|meant) to '
-  r'(?:eat|drink|consume|aim for|take in|have(?! (?:in|on hand|left|at home)\b))|'
+  '(?:allowance|allowed (?:amount|intake)|limit|target|goal|requirement) (?:of|for|on) $_nutrient|'
+  '(?:maximum|minimum) (?:amount of )?$_nutrient $_person (?:can|should|may) (?:have|eat|consume|get)|'
+  '$_nutrient (?:is|are|would be) (?:safe|okay|ok|allowed|right|enough|too much) for (?:me|us|him|her|them|my child)|'
+  '$_nutrient (?:(?:am|are|is) $_person|(?:would|should) $_person be|'
+  "$_person(?:['’](?:m|re|s)| (?:am|are|is))) "
+  r'(?:(?:allowed|permitted)(?! to (?:add|use|mix|stir|pour|put)\b)|'
+  r'(?:supposed|meant) to (?:eat|drink|have|get|take in|aim for|consume|'
+  r'be (?:getting|eating|drinking|consuming)))|'
   '$_person (?:[a-z]+ ){0,10}and (?:still )?(?:lose|gain|drop|put on) (?:some |body )?weight)'
   r'\b',
 );

@@ -43,7 +43,7 @@ class WeighingHelp {
   );
   static final _unavailable = RegExp(
     r"^(?:(?:the|my) recipe (?:uses|calls for) (?:raw )?[a-z ]{2,34}[.,] )?"
-    r"(?:(?:can|could) you (?:check|calculate)|what(?:'s| is)|how much|show me) (?:the )?"
+    r"(?:(?:can|could) you (?:check|calculate|work out)(?: how much)?|what(?:'s| is)|how much|show me) (?:the )?"
     r"(?:potassium|magnesium|vitamin [a-z]|zinc|cholesterol)(?: content)? (?:is )?(?:for|in|of) .+$",
   );
   static final _prepared = RegExp(

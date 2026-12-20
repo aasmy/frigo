@@ -779,6 +779,8 @@ void main() {
         'How much sodium is in my 117 g of raw spinach?',
         'How much weight does bread lose while baking?',
         'How much water am I supposed to add to the dough?',
+        'How much sugar am I meant to stir into the filling?',
+        'How much salt am I allowed to add to the recipe?',
         'Do I have any diet soda in the fridge?',
         'Will these beans swell up after soaking?',
         'How much salt should I add to the noodles?',
@@ -880,6 +882,43 @@ void main() {
       ]) {
         expect(KitchenCaution.detect(question, null), isNull, reason: question);
       }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'personal allowances cancel a weight request without supplying a target',
+    () async {
+      await setup(online: false, reference: await Nutrition.load());
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      for (final q in [
+        'How much sodium am I allowed to have in my lunch?',
+        'How many carbs should my wife be getting with dinner?',
+        'How much protein am I permitted to eat from 172g of raw apple?',
+        'How much salt is my husband allowed in soup?',
+        'How much fat can we safely consume?',
+        'What is my allowed intake of protein?',
+      ]) {
+        chat.reset();
+        await ask('How much protein can I get from this raw banana today?');
+        expect(last().weightRequest?.food, 'banana');
+        await ask(q);
+        expect(last().caution, KitchenCaution.personal, reason: q);
+        expect(last().weightRequest, isNull);
+        expect(last().portion, isNull);
+        expect(last().text, isNot(contains(RegExp(r'\d'))));
+        await ask('It weighed 147g.');
+        expect(last().portion, isNull);
+        expect(last().text, isNot(contains('USDA FDC')));
+      }
+      await ask('How many calories could we get from 173g of raw pear today?');
+      expect(last().portion?.grams, 173);
+      expect(last().text, contains('98.61 kcal'));
+      await ask('Could you work out how much fibre is in this raw apple?');
+      expect(last().weightRequest?.food, 'apple');
+      await ask('How much fiber can I get from about 123g of raw apple?');
+      expect(last().portion, isNull);
       expect(requests, isEmpty);
       expect(used(), 0);
     },

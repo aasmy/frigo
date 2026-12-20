@@ -42,14 +42,14 @@ final _beforeCooking = RegExp(
 // inside a sauce, recipe name, alternative, estimate or second ingredient.
 const _intent =
     r'(?:(?:can|could|would) you |(?:can|could|may) (?:i|we) (?:see|get|check) )?'
-    r"(?:(?:look up|find|show me|tell me|check|calculate|give me|what about|what is|what are|what's|what|"
+    r"(?:(?:look up|find|show me|tell me|check|calculate|work out|give me|what about|what is|what are|what's|what|"
     r"i (?:need|want)(?: to know)?|i'd (?:like|love) to know) )?"
     r'(?:(?:how many|how much) )?(?:the |a )?';
 final _direct = RegExp(
   '^$_intent$_field(?: content| count| figure)? '
-  '(?:(?:is|are) (?:there )?)?(?:from|in|of|for|on|i ate with|would i get from) '
-  '(?:(?:my|the) )?(?:$_weight (?:(?:portion |serving )?of )?)?$_food'
-  r'(?: by weight| for me| alone| before i cook (?:it|them))?$',
+  '(?:(?:is|are) (?:there )?)?(?:from|in|of|for|on|i ate with|(?:would|can|could|will) (?:i|we) get from) '
+  '(?:(?:my|the|this|our) )?(?:$_weight (?:(?:portion |serving )?of )?)?$_food'
+  r'(?: by weight| for me| alone| today| before i cook (?:it|them))?$',
 );
 final _byPortion = RegExp(
   '^how (?:much|many) $_field (?:does|would) (?:an? |the |my )?$_food have if (?:my|the) (?:serving|portion) weighs $_weight'
