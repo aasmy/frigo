@@ -1736,6 +1736,41 @@ void main() {
     expect(used(), 0);
   });
 
+  testWidgets('offline chat shows both stock and nutrition help', (
+    tester,
+  ) async {
+    await setup(online: false);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AssistantScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField);
+    expect(
+      tester.widget<TextField>(field).decoration?.labelText,
+      'On this device',
+    );
+    expect(find.textContaining('Do I have eggs?'), findsOneWidget);
+    await tester.enterText(field, 'Do I have eggs?');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(last().text, contains('saved quantity'));
+    await tester.enterText(field, 'Something else entirely');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(last().text, contains('protein'));
+    expect(last().text, contains('Do I have eggs?'));
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   testWidgets('kitchen shortcuts preserve the portion thread and draft', (
     tester,
   ) async {

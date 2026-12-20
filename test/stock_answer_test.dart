@@ -32,6 +32,17 @@ void main() {
     expect(reply, isNot(contains('Oat milk')));
   });
   test('no substitution or quantity guesses', () {
+    for (final package in [
+      'a bottle of juice',
+      'a bag of kale',
+      'two jars of jam',
+    ]) {
+      final answer = StockQuestion.parse(
+        'Is there $package in the fridge?',
+      )!.answer(lots);
+      expect(answer, contains('couldn’t find'));
+      expect(answer, isNot(contains(package)));
+    }
     expect(
       StockQuestion.parse('Any milk left?')!.answer(lots),
       contains('couldn’t find'),

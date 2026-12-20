@@ -291,9 +291,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                   ),
                                 )
                               : null,
-                          labelText: localOnly
-                              ? context.strings.localFoodLabel
-                              : null,
+                          labelText: !localOnly
+                              ? null
+                              : !canChat && context.strings.localeName == 'en'
+                              ? context.strings.onDevice
+                              : context.strings.localFoodLabel,
                           floatingLabelBehavior: FloatingLabelBehavior.always,
                           hintText: localOnly
                               ? context.strings.localFoodExample

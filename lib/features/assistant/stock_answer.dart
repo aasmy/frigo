@@ -94,7 +94,7 @@ class StockQuestion {
       final where = location == null
           ? ''
           : ' in the ${location!.label.toLowerCase()}';
-      return 'I couldn’t find a saved quantity for $food$where. Check Kitchen for a different name or location.';
+      return 'I couldn’t find a saved quantity for that item$where. Check Kitchen for a different name or location.';
     }
     final lines = <String>['Saved in Kitchen'];
     for (final lot in lots.take(6)) {
