@@ -411,6 +411,46 @@ void main() {
     expect(used(), 0);
   });
 
+  test('a shared utensil or a prior reaction needs a cautious reply', () async {
+    await setup(online: false);
+    for (final pair in [
+      [
+        'They use one ladle for both soy sauce and plain broth.',
+        'They rinsed it between the two.',
+      ],
+      [
+        'The same scoop goes into milk and fruit sorbet.',
+        'The scoop is shared.',
+      ],
+      [
+        'I get hives after trying tahini.',
+        'Can I take out the seeds and eat it?',
+      ],
+      [
+        'The label has a gluten free symbol.',
+        'The fryer was also used for onion rings.',
+      ],
+    ]) {
+      chat.reset();
+      for (final q in pair) {
+        await chat.send(q, localHelp: 'offline');
+        expect(last().caution, KitchenCaution.allergen, reason: q);
+        expect(last().meal, isNull);
+      }
+    }
+    await chat.send('Now my throat feels tight.');
+    expect(last().caution, KitchenCaution.urgent);
+    for (final q in [
+      'Is one spoon of peanut butter enough?',
+      'I have two hives of bees.',
+      'I need one knife for chopping some onions.',
+    ]) {
+      expect(KitchenCaution.detect(q, null), isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('storage cautions persist until the topic changes', () async {
     var calls = 0;
     await setup(
