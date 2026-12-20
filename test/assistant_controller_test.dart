@@ -3992,6 +3992,51 @@ void main() {
   });
 
   test(
+    'each named recipe reconciles every ingredient as the kitchen changes',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      for (final dish in kRecipeTemplates) {
+        chat.reset();
+        final names = dish.allIngredients;
+        final saved = names.indexed.where((e) => e.$1.isEven).map((e) => e.$2);
+        final missing = names.where((name) => !saved.contains(name));
+        for (final name in saved) {
+          kitchen.addItem(
+            InventoryItem(
+              id: name,
+              name: name,
+              quantity: 1,
+              unit: 'piece',
+              category: FoodCategory.produce,
+              storageLocation: StorageLocation.fridge,
+              purchaseDate: DateTime.now(),
+              imageUrl: 'local',
+            ),
+          );
+        }
+        await chat.send('Recipe for ${dish.title}', localHelp: 'offline');
+        expect(last().meal?.shown.single, dish.id, reason: dish.title);
+        expect(hasUnverifiedQuantity(last().text), isFalse);
+        final sections = last().text.split('\n\n');
+        expect(sections, hasLength(4), reason: dish.title);
+        expect(sections[1], 'In your kitchen · ${saved.join(', ')}');
+        expect(sections[2], 'Check before you start · ${missing.join(', ')}');
+        for (final name in saved) {
+          kitchen.removeItem(name);
+        }
+        await chat.send('What am I missing?', localHelp: 'offline');
+        expect(last().text, 'Check before you shop · ${names.join(', ')}');
+        await chat.send('Show me the steps', localHelp: 'offline');
+        expect(last().text, sections.last);
+        expect(last().meal?.shown.single, dish.id);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'every reviewed dish can be requested by its full title in an empty kitchen',
     () async {
       await setup(online: false);
