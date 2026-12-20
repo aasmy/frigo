@@ -351,6 +351,43 @@ void main() {
     },
   );
 
+  test(
+    'uncertain doneness keeps sight and taste checks on the same warning',
+    () async {
+      await setup();
+      for (final q in [
+        'The centre of my salmon looks a little bit raw.',
+        'If the inside is a bit raw can we have the fish?',
+        'The middle of this burger still looks slightly pink.',
+        'The inside of our chicken thigh looks kind of uncooked.',
+      ]) {
+        chat.reset();
+        await chat.send(q);
+        expect(last().doneness, isTrue, reason: q);
+        await chat.send('Should I trust the color instead?');
+        expect(last().text, contains('thermometer'));
+        await chat.send('Would looking at its juices work?');
+        expect(last().doneness, isTrue);
+        await chat.send('What about tasting a small piece first?');
+        expect(last().text, contains('Don’t taste'));
+        expect(last().portion, isNull);
+        await chat.send('How much protein in 116g raw spinach?');
+        expect(last().doneness, isFalse);
+        expect(last().portion?.grams, 116);
+      }
+      expect(
+        englishDonenessConcern('The inside of my grapefruit is a bit pink.'),
+        isFalse,
+      );
+      expect(
+        englishDonenessConcern('The middle of the watermelon looks pink.'),
+        isFalse,
+      );
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('requests to wait stay urgent only after an alert', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

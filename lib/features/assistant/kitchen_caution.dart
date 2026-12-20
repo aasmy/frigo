@@ -72,6 +72,8 @@ final _sameFood = RegExp(
 
 // Use these references only after a warning or a relevant cooking method.
 final _checkingBySight = RegExp(
+  r'\b(?:(?:trust|check|look(?:ing)? at|go by|rely on) (?:the |its )?(?:colou?r|juices)|'
+  r'(?:colou?r|juices) (?:has |have )?(?:changed|turned|look|looks|tell))\b|'
   r'\b(?:(?:by|from|rely on|go (?:just )?on) (?:just )?(?:looking|sight|(?:the |its )?colou?r)|how (?:it|they) looks?|'
   r'(?:the )?colou?r (?:be |is )?(?:enough|tell|mean|show)|'
   r'(?:finish|save|fix) (?:it|them) by (?:cooking|microwaving|heating|baking|grilling) (?:it|them)|'
@@ -86,7 +88,7 @@ final _salvage = RegExp(
 );
 
 final _testingFood = RegExp(
-  r'\b(?:(?:sample|try|taste|sip) (?:just |only )?(?:a |one )?(?:tiny |small )?(?:little|bit|piece|bite|sip|spoonful)|'
+  r'\b(?:(?:sample|sampling|try|trying|taste|tasting|sip|sipping) (?:just |only )?(?:a |one )?(?:tiny |small )?(?:little|bit|piece|bite|sip|spoonful)|'
   '$_sample '
   r'(?:still )?(?:be|is) (?:safe|ok|okay|all right|fine)|'
   r'(?:rest|remainder|inside|middle) (?:is |be |still )?(?:safe|ok|okay|fine)(?: to (?:drink|serve|eat))?)\b',
@@ -144,7 +146,8 @@ final _doneness = RegExp(
   r'\b(?:pink (?:around|near|by|at|next to) (?:the )?bone|'
   r'(?:cent(?:er|re)|middle|inside) '
   r'(?:of (?:the |our |my |this |that )?(?:[a-z]+ ){0,2}(?:fish|salmon|meat|chicken|poultry|turkey|pork|beef|burger|steak|fillet|breast|thigh|sausage|omelet(?:te)?|eggs?) )?'
-  r'(?:(?:is|seems|looks|still|a little|very|too) ){0,4}(?:runny|raw|pink)|'
+  r'(?:(?:is|seems|looks|still|very|too|quite|slightly|somewhat|kind of|sort of|a bit|a little(?: bit)?) ){0,5}'
+  r'(?:runny|raw|uncooked|pink)|'
   r"(?:tell|check|judge|see) (?:if |whether )?(?:it(?:['’]s| is) |(?:the )?[a-z]+ is )?(?:done |cooked (?:through )?)(?:just )?by (?:the )?colou?r|"
   r'(?:pink|runny) (?:inside|in (?:the )?(?:middle|cent(?:er|re))))\b|'
   r'\b(?:undercook(?:ed|ing)?|under[- ]?(?:cooked|done)|not (?:fully )?cooked through|'
