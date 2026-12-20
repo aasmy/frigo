@@ -138,43 +138,55 @@ class _Destination extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       onTap: onTap,
-      child: PressableScale(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 76),
-          child: Center(
-            child: scan
-                ? DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.clay,
-                      borderRadius: BorderRadius.circular(19),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(13),
-                      child: icon,
-                    ),
-                  )
-                : Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        icon,
-                        const SizedBox(height: 5),
-                        Text(
-                          label,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: color,
-                                fontWeight: active
-                                    ? FontWeight.w800
-                                    : FontWeight.w500,
+      child: Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: PressableScale(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 76),
+            child: Center(
+              child: scan
+                  ? DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.clay,
+                        borderRadius: BorderRadius.circular(19),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(13),
+                        child: icon,
+                      ),
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          icon,
+                          const SizedBox(height: 5),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                softWrap: false,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      color: color,
+                                      fontWeight: active
+                                          ? FontWeight.w800
+                                          : FontWeight.w500,
+                                    ),
                               ),
-                        ),
-                      ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),
