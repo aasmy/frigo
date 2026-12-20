@@ -296,6 +296,37 @@ void main() {
   );
 
   test(
+    'explicit contrast verifies the rejected grams before a correction',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Tell me how many carbs I’d get from 149 g of raw carrot.');
+      expect(last().text, contains('14.27 g'));
+      await ask('Actually it was 110 g, not 149 g.');
+      expect(last().text, contains('10.54 g'));
+      await ask('Would the amount change if I fried it?');
+      expect(last().text, contains('raw ingredient'));
+      expect(last().portion, isNull);
+      await ask('Calories for a small banana without the peel?');
+      expect(last().weightRequest?.food, 'banana');
+      await ask('The peeled banana weighed 96 grams.');
+      expect(last().text, contains('85.44 kcal'));
+      await ask('And a pear instead?');
+      expect(last().weightRequest?.food, 'pear');
+      await ask('172 g');
+      await ask('Actually it was 127g, not 170g.');
+      expect(last().portion, isNull);
+      expect(last().weightRequest?.food, 'pear');
+      await ask('Calories in 150 g of banana with the peel?');
+      expect(last().portion, isNull);
+      await ask('Calories in 130 g of peeled banana bread?');
+      expect(last().portion, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'a changed food needs a new explicit weight and an exact raw reference',
     () async {
       await setup(online: false);

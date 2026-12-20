@@ -18,11 +18,12 @@ class PortionChange {
   final WeightRequest? request;
 
   static final _cooking = RegExp(
-    r'\b(?:cooked|baked|roasted|fried|boiled|steamed|poached|grilled|sauteed|sautéed|in syrup)\b',
+    r'\b(?:cook|bake|roast|fry|boil|steam|poach|grill|saute|sauté|'
+    r'cooked|baked|roasted|fried|boiled|steamed|poached|grilled|sauteed|sautéed|in syrup)\b',
   );
   static final _same = RegExp(
     r'^(?:(?:and |but )?(?:what if|what about|how about|same (?:amount|weight)|'
-    r'(?:is|would|does) (?:that|it|this)|it was|that was|actually|instead)\b)',
+    r'(?:is|would|does) (?:that|it|this|the amount|the result|the total)|it was|that was|actually|instead)\b)',
   );
   static final _add = RegExp(
     r'^(?:(?:can|could|would) you |please )?(?:also )?(?:add|include|count) '
@@ -303,6 +304,7 @@ class PortionQuestion {
   // Match the folded modifier without changing how the food itself is shown.
   static String _foodName(String original) {
     final key = kitchenSearchKey(original);
+    if (_peeledBanana.hasMatch(key)) return 'banana';
     final variant = Nutrition.rawVariant(key);
     if (variant != null) return variant;
     if (_trimmedBroccoli.hasMatch(key)) return 'broccoli';
@@ -313,6 +315,10 @@ class PortionQuestion {
         ? original.substring(original.indexOf(' ') + 1)
         : original.substring(0, original.lastIndexOf(' '));
   }
+
+  static final _peeledBanana = RegExp(
+    r'^(?:(?:fresh|raw) )?(?:peeled bananas?|bananas? without (?:(?:its|the) )?(?:peel|skin))$',
+  );
 
   static final _politeStart = RegExp(
     r'^(?:(?:please|okay|ok|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:(?:can|could|would) you (?:please )?)?'
@@ -338,7 +344,7 @@ class PortionQuestion {
     caseSensitive: false,
   );
   static final _from = RegExp(
-    r'^(how (?:much|many) [a-z]+) (?:would|will|do|did) i get from (.+)$',
+    r"^(how (?:much|many) [a-z]+) (?:(?:would|will|do|did) i|i['’](?:d|ll)) get from (.+)$",
     caseSensitive: false,
   );
   static final _macros = RegExp(
@@ -605,7 +611,12 @@ class PortionQuestion {
         return (request: request, value: request.complete(named[2]!));
       }
     }
-    final value = text.replaceFirst(_replace, '');
+    final value = text
+        .replaceFirst(_replace, '')
+        .replaceFirst(
+          RegExp(r'^(?:(?:it|that|this) was|those were) (?=\d)'),
+          '',
+        );
     final hasRejectedAmount = RegExp(
       r'^[0-9].* (?:not|مو|مش|ليس|no) ',
     ).hasMatch(value);
@@ -632,12 +643,15 @@ class PortionQuestion {
   }
 
   WeightRequest? changedFood(String input, Nutrition? reference) {
-    final text = _fold(_clean(input));
+    final cleaned = _clean(
+      input,
+    ).replaceFirst(RegExp(r' instead$', caseSensitive: false), '');
+    final text = _fold(cleaned);
     final change = _change.firstMatch(text)?[1];
     if (change == null) return null;
     final name = _foodName(_countedName(change) ?? change);
     if (reference?.lookup(name)?.raw != true) return null;
-    final original = _change.firstMatch(_clean(input).toLowerCase())?[1];
+    final original = _change.firstMatch(cleaned.toLowerCase())?[1];
     final food = original == null ? name : _countedName(original) ?? original;
     return WeightRequest._(
       _foodName(food),
