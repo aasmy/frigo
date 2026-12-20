@@ -116,7 +116,12 @@ class MealStock {
           ? 'All ingredients are listed in $place. Check the amounts before you start.'
           : 'Missing from $place · ${absent.join(', ')}. Check other locations before shopping.';
     }
-    if (names.isEmpty) return 'I found none of those ingredients in $place.';
+    if (names.isEmpty) {
+      if (_view == _View.enough && needed.length == 1) {
+        return 'I couldn’t find a saved amount for ${needed.single} in $place.';
+      }
+      return 'I found none of those ingredients in $place.';
+    }
     return [
       'In $place · ${names.join(', ')}',
       if (_view == _View.amounts || _view == _View.enough) ...[

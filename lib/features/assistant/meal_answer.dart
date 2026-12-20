@@ -251,7 +251,7 @@ class MealRequest {
     r"^how (?:do|can|should) (?:i|we) (?:(?:make|cook|prepare) (?:it|this|that)|put (?:it|this) together)(?: again)?$",
   );
   static final _ingredients = RegExp(
-    r"^(?:list )?what(?:'s in| is in| goes (?:in|into)| ingredients go (?:in|into)) (?:it|this|that|the)"
+    r"^(?:list )?(?:what(?:'s in| is in| goes (?:in|into))|(?:what|which) ingredients go (?:in|into)) (?:it|this|that|the)"
     r"(?: (recipe|dish|meal|one|(?:breakfast )?bowl|pasta|toast|omelette))?(?: again)?$",
   );
   static final _namedIngredient = RegExp(
@@ -699,7 +699,21 @@ class MealRequest {
       RegExp(r'\bideas? for breakfast (?=with |using |featuring )'),
       'breakfast ideas ',
     );
+    // Drop navigation words only for title lookup. A replay still has to
+    // match a complete recipe and pass the current filters and preferences.
     final title = text
+        .replaceFirst(
+          RegExp(r'^actually,? (?=show |open |reopen |pull up |bring up )'),
+          '',
+        )
+        .replaceFirst(
+          RegExp(r'^(?:open|reopen|show (?:me|us)|pull up|bring up) '),
+          '',
+        )
+        .replaceFirst(
+          RegExp(r' (?:again|once more|one more time|for me|instead)$'),
+          '',
+        )
         .replaceFirst(RegExp(r' (?:for dinner|tonight|(?:for )?today)$'), '')
         .replaceFirst(RegExp(r'^show (?:our )?(?=.+ (?:recipe|dish)$)'), '')
         .replaceFirst(

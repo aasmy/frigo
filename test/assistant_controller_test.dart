@@ -2668,8 +2668,10 @@ void main() {
       await ask('Show us just the steps for this bowl.');
       expect(last().text, contains('thermometer'));
       await ask('Do I already have any rice in the pantry for that bowl?');
-      expect(last().text, contains('none'));
-      expect(last().text, contains('Pantry'));
+      expect(
+        last().text,
+        contains('couldn’t find a saved amount for rice in Pantry'),
+      );
       await ask('Which ingredients should I buy for the bowl?');
       expect(last().text, contains('salmon'));
       await ask('Have I got the rice for this omelette?');
@@ -3178,6 +3180,38 @@ void main() {
     }
     expect(requests, isEmpty);
     expect(used(), 0);
+  });
+
+  test('reopen a named recipe and use it for the next question', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Can you show me the vegetable omelette recipe again?');
+    expect(last().meal?.shown.last, 'local-vegetable-omelette');
+    await ask('Which ingredients go into that omelette?');
+    expect(last().text, contains('spinach'));
+    await ask('How many eggs have I got for it?');
+    expect(last().text, contains('saved amount for eggs'));
+    await ask('Which of these ingredients are on my grocery list?');
+    expect(last().text, contains('open shopping list'));
+    await ask('Actually, show me the salmon rice bowl once more.');
+    expect(last().meal?.shown.last, 'local-salmon-rice-bowl');
+    await ask('How much rice have we got in the cupboard for it?');
+    expect(last().text, contains('rice in Pantry'));
+    await ask('Reopen the avocado egg toast recipe one more time.');
+    expect(last().meal?.shown.last, 'local-avocado-egg-toast');
+    await ask('Reopen the Greek yogurt breakfast bowl instead.');
+    expect(last().meal?.shown.last, 'local-greek-yogurt-breakfast-bowl');
+    for (final q in [
+      'Open a vegan vegetable omelette recipe again.',
+      'Show me the salmon rice bowl without salmon again.',
+      'Reopen the creamy chicken pasta with anchovies.',
+      'Show me the raspberry pie recipe again.',
+    ]) {
+      await ask(q);
+      expect(last().meal, isNull, reason: q);
+    }
+    expect(used(), 0);
+    expect(requests, isEmpty);
   });
 
   test(
