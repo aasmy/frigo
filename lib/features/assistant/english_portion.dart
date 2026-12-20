@@ -4,7 +4,7 @@ import 'english_request.dart';
 // description so preparation and variety still have to match a raw entry.
 // Never choose a weight from multiple readings or calculate a net weight.
 const _field =
-    r'(calories?|energy|protein|fat|carbs?|carbohydrates?|fib(?:er|re)|sodium)';
+    r'(calories?|energy|protein|fat|carbs?|carbohydrates?|fib(?:er|re)|sodium|potassium)';
 const _weight = r'([0-9]{1,4} *(?:g|grams?))';
 const _food = r'([a-z]+(?: [a-z]+){0,6}?)';
 const _question =

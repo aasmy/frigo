@@ -14,7 +14,7 @@ class WeighingHelp {
 
   static const _vessel = r'(?:bowl|plate|container|dish)';
   static const _field =
-      r'(?:nutrition|calories|energy|protein|carbs|fat|fiber|fibre|sodium)';
+      r'(?:nutrition|calories|energy|protein|carbs|fat|fiber|fibre|sodium|potassium)';
   static final _tare = RegExp(
     r'^(?:(?:do|should) i (?:zero|tare) (?:my|the) (?:kitchen )?scale'
     '(?: (?:first|with (?:the |an? )?(?:empty )?$_vessel on it))?|'
@@ -44,7 +44,7 @@ class WeighingHelp {
   static final _unavailable = RegExp(
     r"^(?:(?:the|my) recipe (?:uses|calls for) (?:raw )?[a-z ]{2,34}[.,] )?"
     r"(?:(?:can|could) you (?:check|calculate|work out)(?: how much)?|what(?:'s| is)|how much|show me) (?:the )?"
-    r"(?:potassium|magnesium|vitamin [a-z]|zinc|cholesterol)(?: content)? (?:is )?(?:for|in|of) .+$",
+    r"(?:magnesium|vitamin [a-z]|zinc|cholesterol)(?: content)? (?:is )?(?:for|in|of) .+$",
   );
   static final _prepared = RegExp(
     r"^(?:i (?:need|want)|what about|what(?:'s| is)|show me|how much|how many) (?:the )?"

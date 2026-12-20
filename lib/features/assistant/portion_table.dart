@@ -1,7 +1,7 @@
 import '../../core/services/nutrition.dart';
 import '../../l10n/generated/app_localizations.dart';
 
-enum Nutrient { energy, protein, carbs, fat, fiber, sodium }
+enum Nutrient { energy, protein, carbs, fat, fiber, sodium, potassium }
 
 /// One weighed edible portion. Missing values stay absent in every view.
 class PortionTable {
@@ -31,6 +31,7 @@ class PortionTable {
         Nutrient.fat => (strings.foodFat, record.fat),
         Nutrient.fiber => (strings.foodFiber, record.fiber),
         Nutrient.sodium => (strings.foodSodium, record.sodiumMg),
+        Nutrient.potassium => (strings.foodPotassium, record.potassiumMg),
       };
       if (per100 == null) continue;
       // Source values have at most two decimals. Round once after scaling.
@@ -42,7 +43,7 @@ class PortionTable {
                 .replaceFirst(RegExp(r'\.?0+$'), '');
       final unit = switch (field) {
         Nutrient.energy => arabic ? 'سعرة' : 'kcal',
-        Nutrient.sodium => strings.milligramUnit,
+        Nutrient.sodium || Nutrient.potassium => strings.milligramUnit,
         _ => g,
       };
       rows[field] = (label: label, value: '$value $unit');

@@ -233,6 +233,7 @@ class PortionQuestion {
     Nutrient.fiber: ['fiber', 'fibre', 'fibra', 'الياف', 'الالياف'],
     Nutrient.fat: ['fat', 'grasa', 'grasas', 'دهون', 'الدهون'],
     Nutrient.sodium: ['sodium', 'sodio', 'صوديوم', 'الصوديوم'],
+    Nutrient.potassium: ['potassium', 'potasio', 'بوتاسيوم', 'البوتاسيوم'],
   };
   static const _unsupported = {
     'sugar',
@@ -390,7 +391,7 @@ class PortionQuestion {
   );
   static final _nutrientContent = RegExp(
     r"^i (?:just )?(?:ate|had|weighed) (.{1,90}?)(?: for (?:breakfast|lunch|dinner))?[.,] "
-    r"what(?: is|['’]s) the (calories?|protein|fat|carbs?|carbohydrates?|fib(?:er|re)|sodium) "
+    r"what(?: is|['’]s) the (calories?|protein|fat|carbs?|carbohydrates?|fib(?:er|re)|sodium|potassium) "
     r"(?:count|content)(?: (?:of|for) (?:that|it))?$",
     caseSensitive: false,
   );
@@ -430,12 +431,14 @@ class PortionQuestion {
   // Normalize only the requested nutrient. The entire food description and
   // every measurement still have to pass the usual reference checks.
   static final _content = RegExp(
-    r'^(?:a )?(calories?|protein|fat|carbs?|carbohydrates?|fib(?:er|re)|sodium) '
+    r'^(?:a )?(calories?|protein|fat|carbs?|carbohydrates?|fib(?:er|re)|sodium|potassium) '
     r'(?:content|count) (?:of|in|for) ',
     caseSensitive: false,
   );
-  static final _gramsOfNutrient = RegExp(
-    r'^how (?:many|much) (?:grams?|g) of (?=protein|fat|carbs|carbohydrates|fib(?:er|re))',
+  static final _unitOfNutrient = RegExp(
+    r'^how (?:many|much) (?:'
+    r'(?:grams?|g) of (?=protein|fat|carbs|carbohydrates|fib(?:er|re))|'
+    r'(?:milligrams?|mg) of (?=potassium|sodium))',
     caseSensitive: false,
   );
   static final _serving = RegExp(
@@ -488,7 +491,7 @@ class PortionQuestion {
         ),
         (m) => '${m[1]} in ',
       )
-      .replaceFirst(_gramsOfNutrient, 'how much ')
+      .replaceFirst(_unitOfNutrient, 'how much ')
       .replaceFirstMapped(_serving, (m) => m[1]!)
       .replaceFirstMapped(_article, (m) => '${m[1]} in ')
       .replaceFirstMapped(
@@ -1313,11 +1316,11 @@ class PortionQuestion {
     final language = RegExp('[ء-ي]').hasMatch(text)
         ? 'ar'
         : RegExp(
-            r'\b(fibra|azucar|sodio|sal|hierro|calcio|calorias|energia|proteinas?|carbohidratos|grasas?|cuantas?|cuantos?|gramos?|y)\b',
+            r'\b(fibra|azucar|sodio|potasio|sal|hierro|calcio|calorias|energia|proteinas?|carbohidratos|grasas?|cuantas?|cuantos?|gramos?|y)\b',
           ).hasMatch(text)
         ? 'es'
         : RegExp(
-            r'\b(fiber|fibre|sugar|sodium|salt|iron|calcium|calories|energy|protein|carbs|fat|carbohydrates|how|what|and)\b',
+            r'\b(fiber|fibre|sugar|sodium|potassium|salt|iron|calcium|calories|energy|protein|carbs|fat|carbohydrates|how|what|and)\b',
           ).hasMatch(text)
         ? 'en'
         : previous?.language ?? (['ar', 'es'].contains(locale) ? locale : 'en');

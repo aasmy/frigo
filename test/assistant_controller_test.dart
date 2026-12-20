@@ -1476,7 +1476,7 @@ void main() {
       await ask('Should I include the shell when weighing an egg for protein?');
       expect(last().text, contains('without the shell'));
       expect(last().weightRequest?.food, 'egg');
-      await ask('Can you check potassium in 143g of raw spinach?');
+      await ask('Can you check magnesium in 143g of raw spinach?');
       expect(last().text, contains('don’t have that nutrient'));
       expect(last().weightRequest, isNull);
       await ask('143g');
@@ -8773,6 +8773,33 @@ void main() {
       expect(last().weightRequest, isNull);
       expect(last().text, isNot(contains(RegExp(r'[0-9]'))));
       expect(requests, isEmpty);
+    },
+  );
+
+  test(
+    'potassium uses the edible weight and stays separate from intake advice',
+    () async {
+      await setup();
+      await chat.send(
+        'Could you work out how much potassium is in this raw apple?',
+      );
+      expect(last().weightRequest?.food, 'apple');
+      expect(last().portion, isNull);
+      await chat.send('150g');
+      expect(last().text, contains('Potassium ≈ 160.5 mg'));
+      expect(last().text, contains('USDA FDC 171688'));
+      await chat.send('Can you check potassium in 143g of raw spinach?');
+      expect(last().text, contains('Potassium ≈ 797.94 mg'));
+      await chat.send('What about the sodium?');
+      expect(last().text, contains('Sodium ≈ 112.97 mg'));
+      await chat.send('How many milligrams of potassium in 120g raw banana?');
+      expect(last().text, contains('Potassium ≈ 429.6 mg'));
+      await chat.send('How much potassium should I eat a day?');
+      expect(last().text, contains('dietitian'));
+      await chat.send('And 220g?');
+      expect(last().portion, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
     },
   );
 

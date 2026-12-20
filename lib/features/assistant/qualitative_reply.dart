@@ -86,7 +86,7 @@ final _foodWeight = RegExp(
   r'(?:كم|قديش|بدي|شو) (?:هو )?(?:ال)?وزن',
 );
 final _nutrition = RegExp(
-  r'\b(?:calories?|protein|fat|carbs?|carbohydrates?|fib(?:er|re)|sodium|nutrition)\b|'
+  r'\b(?:calories?|protein|fat|carbs?|carbohydrates?|fib(?:er|re)|sodium|potassium|nutrition)\b|'
   r'سعر(?:ات|ة)|بروتين|دهون|كربوهيدرات|الياف|صوديوم',
 );
 

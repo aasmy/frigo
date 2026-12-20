@@ -52,6 +52,8 @@ void main() {
         final facts = data.lookup(name)!;
         expect(table.rows.containsKey(Nutrient.fiber), facts.fiber != null);
         expect(table.rows.containsKey(Nutrient.sodium), facts.sodiumMg != null);
+        expect(facts.potassiumMg, isNotNull);
+        expect(table.rows.containsKey(Nutrient.potassium), isTrue);
         for (final row in table.rows.values) {
           final q = PortionQuestion.parse(
             '${row.label} in 83 g of raw $name',
@@ -73,6 +75,7 @@ void main() {
     () async {
       final rows = await _records('nutrition');
       final sodium = await _records('sodium');
+      final potassium = await _records('potassium');
       final fiber = await _records('fiber');
       final reference = await Nutrition.load();
       final checked = <int>{};
@@ -89,6 +92,7 @@ void main() {
           'Fat': row[5],
           'Fiber': fiber['$id'],
           'Sodium': sodium['$id'],
+          'Potassium': potassium['$id'],
         };
         for (final field in fields.entries) {
           final label = field.key;
@@ -104,7 +108,7 @@ void main() {
           expect(answer, contains('USDA FDC $id'), reason: input);
           final unit = switch (label) {
             'Energy' => 'kcal',
-            'Sodium' => 'mg',
+            'Sodium' || 'Potassium' => 'mg',
             _ => 'g',
           };
           final line = answer!.split('\n')[1];

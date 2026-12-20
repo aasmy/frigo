@@ -154,7 +154,7 @@ class StockQuestion {
     r'expired?|expires|edible|spoiled|moldy|smells?|allergic|out|since|overnight|'
     r'poisoning|diabetes|intolerance|symptoms?|blood|pressure|fever|infection|'
     r'sick|pain|nausea|reaction|risk|problem|substitute|replacement|way|difference|'
-    r'days?|hours?|weeks?|left|calories?|protein|carbs?|sodium|fat|fiber|grams?|'
+    r'days?|hours?|weeks?|left|calories?|protein|carbs?|sodium|potassium|fat|fiber|grams?|'
     r'nutrition|recipe|shopping|list|can|should|would|i|we|it|there|any|in|on|at|'
     r'from|buy|more|need|stored|expiration|expiry|expiring|due|eat|cook|involved|required|medicine|medication)\b',
   );

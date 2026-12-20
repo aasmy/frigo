@@ -10,8 +10,9 @@ final nutritionProvider = FutureProvider((ref) => Nutrition.load());
 /// Reference values for the edible portion per 100 grams. No serving size
 /// is inferred from a carton, number of pieces or weight including packaging.
 class Nutrition {
-  Nutrition._(this._records, this._fiber, this._sodium);
+  Nutrition._(this._records, this._fiber, this._sodium, this._potassium);
   final Map<String, dynamic> _sodium;
+  final Map<String, dynamic> _potassium;
   final Map<String, dynamic> _fiber;
   final Map<String, dynamic> _records;
 
@@ -19,10 +20,12 @@ class Nutrition {
     final source = await rootBundle.loadString('assets/data/nutrition.json');
     final fiber = await rootBundle.loadString('assets/data/fiber.json');
     final sodium = await rootBundle.loadString('assets/data/sodium.json');
+    final potassium = await rootBundle.loadString('assets/data/potassium.json');
     return Nutrition._(
       jsonDecode(source) as Map<String, dynamic>,
       jsonDecode(fiber) as Map<String, dynamic>,
       jsonDecode(sodium) as Map<String, dynamic>,
+      jsonDecode(potassium) as Map<String, dynamic>,
     );
   }
 
@@ -191,6 +194,7 @@ class Nutrition {
       fat: (row[5] as num).toDouble(),
       fiber: (_fiber[row[0].toString()] as num?)?.toDouble(),
       sodiumMg: _sodium[row[0].toString()] as int?,
+      potassiumMg: _potassium[row[0].toString()] as int?,
     );
   }
 }
@@ -205,6 +209,7 @@ class FoodFacts {
     required this.fat,
     this.fiber,
     this.sodiumMg,
+    this.potassiumMg,
   });
   final int id;
   final bool raw;
@@ -214,4 +219,5 @@ class FoodFacts {
   final double fat;
   final double? fiber;
   final int? sodiumMg;
+  final int? potassiumMg;
 }

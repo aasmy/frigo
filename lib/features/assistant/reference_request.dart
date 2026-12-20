@@ -12,7 +12,7 @@ class ReferenceRequest {
   final String? _weight;
 
   static final _field = RegExp(
-    r'\b(?:calories?|energy|protein|carbs?|carbohydrates?|fat|sodium|fib(?:er|re)|nutrition(?:al)?|macros)\b',
+    r'\b(?:calories?|energy|protein|carbs?|carbohydrates?|fat|sodium|potassium|fib(?:er|re)|nutrition(?:al)?|macros)\b',
   );
   static final _grams = RegExp(r'\b[1-9][0-9]{0,3} *(?:grams?|g)\b');
   static final _allowed = RegExp(r"^[a-z0-9 ,.'?!]+$");
