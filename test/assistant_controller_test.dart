@@ -578,6 +578,62 @@ void main() {
     );
   }
 
+  for (final (lang, samples) in [
+    (
+      'ar',
+      [
+        ('كم بروتين بالخيار؟', 'الخيار', '168409'),
+        ('قديش ألياف بالفراولة؟', 'الفراولة', '167762'),
+        ('كم سعرة بالبرتقال؟', 'البرتقال', '169097'),
+        ('قديش سعرات بالملفوف؟', 'الملفوف', '169975'),
+        ('كم بروتين بالبندورة؟', 'البندورة', '170457'),
+        ('كم سعرة بالبطاطا؟', 'البطاطا', '170026'),
+      ],
+    ),
+    (
+      'en',
+      [
+        ('How much protein does a cucumber have?', 'cucumber', '168409'),
+        ('How much fiber do strawberries have?', 'strawberries', '167762'),
+        ('How many calories does an orange have?', 'orange', '169097'),
+        ('How many calories does cabbage have?', 'cabbage', '169975'),
+        ('How much protein do tomatoes have?', 'tomatoes', '170457'),
+        ('How many calories does a potato have?', 'potato', '170026'),
+      ],
+    ),
+  ]) {
+    test('$lang names in natural questions keep their raw reference', () async {
+      await setup();
+      for (final (ask, food, id) in samples) {
+        chat.reset();
+        await chat.send(ask, language: lang);
+        expect(last().weightRequest?.food, food, reason: ask);
+        expect(last().text, isNot(matches(RegExp(r'[0-9٠-٩]'))));
+        await chat.send(lang == 'ar' ? '١٤٨ غ' : '148 g', language: lang);
+        expect(last().text, contains('USDA FDC $id'), reason: ask);
+        expect(last().portion?.grams, 148);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    });
+  }
+
+  test('aliases cannot turn a prepared food into a raw ingredient', () async {
+    await setup();
+    for (final ask in [
+      'كم سعرة في ١٣٥ غ بطاطا مقلية؟',
+      'Calories in 135 g potato salad?',
+      'كم سعرة في ٨٢ غ مخلل خيار؟',
+      'Calories in 82 g pickled cucumber?',
+    ]) {
+      chat.reset();
+      await chat.send(ask);
+      expect(last().portion, isNull);
+      expect(last().text, isNot(contains('USDA')));
+    }
+    expect(requests, isEmpty);
+  });
+
   test('a looping answer can be retried without losing a reply', () async {
     await setup();
     for (final text in [

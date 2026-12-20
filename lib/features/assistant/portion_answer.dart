@@ -169,6 +169,14 @@ class PortionQuestion {
         (m) => (m[0]!.codeUnitAt(0) % 16).toString(),
       )
       .replaceFirst(RegExp(r' بـ*(?=[0-9])'), ' ب ')
+      .replaceFirst(RegExp(r' ب(?=ال[ء-ي])'), ' ب ')
+      .replaceFirstMapped(
+        RegExp(
+          r'^(how (?:much|many) .+?) (?:do|does) (.+) have$',
+          caseSensitive: false,
+        ),
+        (m) => '${m[1]} in ${m[2]}',
+      )
       .replaceAllMapped(_kilos, (match) {
         final fraction = match[3] ?? '';
         if (fraction.length == 3 && match[2] != '0') return match[0]!;

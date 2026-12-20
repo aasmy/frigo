@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../utils/search_key.dart';
 import 'recipes/ingredients.dart';
 
 final nutritionProvider = FutureProvider((ref) => Nutrition.load());
@@ -25,8 +26,38 @@ class Nutrition {
     );
   }
 
+  // Exact food names only. Never strip preparation words to obtain a match.
+  static const _produce = {
+    'خيار': 'cucumber',
+    'خيارة': 'cucumber',
+    'كوسا': 'zucchini',
+    'كوسة': 'zucchini',
+    'برتقال': 'orange',
+    'برتقالة': 'orange',
+    'قرنبيط': 'cauliflower',
+    'ملفوف': 'cabbage',
+    'كرنب': 'cabbage',
+    'فريز': 'strawberries',
+    'فراولة': 'strawberries',
+    'بروكلي': 'broccoli',
+    'بطاطا': 'potato',
+    'بطاطس': 'potato',
+    'عنب': 'grapes',
+    'بندورة': 'tomatoes',
+    'بندوره': 'tomatoes',
+    'بتنجان': 'eggplant',
+    'باذنجان': 'eggplant',
+    'مانجا': 'mango',
+  };
+
+  static String _referenceName(String name) {
+    final key = kitchenSearchKey(name);
+    final bare = key.startsWith('ال') ? key.substring(2) : key;
+    return _produce[bare] ?? receiptLookupName(name);
+  }
+
   FoodFacts? lookup(String name) {
-    final row = _records[receiptLookupName(name)] as List?;
+    final row = _records[_referenceName(name)] as List?;
     if (row == null) return null;
     return FoodFacts(
       id: row[0] as int,
