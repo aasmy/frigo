@@ -4861,6 +4861,86 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  testWidgets('grocery lookup tracks one lot and only open shopping needs', (
+    tester,
+  ) async {
+    await setup(online: false);
+    final kitchen = container.read(inventoryProvider.notifier);
+    final list = container.read(shoppingListProvider.notifier);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AssistantScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Find a grocery'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Find a grocery'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add an item'), findsOneWidget);
+    final first = InventoryItem(
+      id: 'first',
+      name: 'Tomatoes',
+      quantity: 2,
+      unit: 'piece',
+      category: FoodCategory.values.first,
+      storageLocation: StorageLocation.fridge,
+      purchaseDate: DateTime.now(),
+      packageDate: DateTime(2031, 2, 3),
+      imageUrl: 'local',
+    );
+    kitchen.addItem(first);
+    kitchen.addItem(
+      InventoryItem(
+        id: 'second',
+        name: 'Tomatoes',
+        quantity: 1,
+        unit: 'bag',
+        quantityKnown: false,
+        category: FoodCategory.values.first,
+        storageLocation: StorageLocation.counter,
+        purchaseDate: DateTime.now(),
+        estimatedExpirationDate: DateTime(2031, 3, 4),
+        imageUrl: 'local',
+      ),
+    );
+    list.addSuggestion('Tomatoes', 'Low stock');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('second')));
+    await tester.pumpAndSettle();
+    expect(find.text('Amount unknown · Counter'), findsOneWidget);
+    expect(find.text('Estimated freshness · Mar 4, 2031'), findsOneWidget);
+    expect(find.text('No open item with this name.'), findsOneWidget);
+    await tester.tap(find.text('Search your kitchen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('first')));
+    await tester.pumpAndSettle();
+    expect(find.text('Date on package · Feb 3, 2031'), findsOneWidget);
+    expect(find.text('2 pieces · Fridge'), findsOneWidget);
+    list.addNeed('Tomatoes', quantity: 4, unit: 'piece');
+    await tester.pumpAndSettle();
+    expect(find.text('Tomatoes · 4 pieces'), findsOneWidget);
+    list.toggleComplete(container.read(openShoppingItemsProvider).single.id);
+    await tester.pumpAndSettle();
+    expect(find.text('No open item with this name.'), findsOneWidget);
+    kitchen.removeItem('first');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('This item is no longer in your kitchen.'),
+      findsOneWidget,
+    );
+    expect(find.text('Open item'), findsNothing);
+    expect(container.read(assistantProvider), isEmpty);
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   testWidgets('kitchen shortcuts preserve the portion thread and draft', (
     tester,
   ) async {

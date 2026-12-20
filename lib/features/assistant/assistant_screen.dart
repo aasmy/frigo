@@ -571,9 +571,9 @@ class _Welcome extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (showIntro) ...[
-          const SizedBox(height: 14),
-          const FrigoLogo(size: 56),
-          const SizedBox(height: 22),
+          const SizedBox(height: 4),
+          const FrigoLogo(size: 42),
+          const SizedBox(height: 10),
           Text(
             onSend == null ? strings.kitchenWelcome : strings.chatWelcome,
             style: AppTypography.display(41),
@@ -594,7 +594,7 @@ class _Welcome extends StatelessWidget {
                   : strings.chatContext,
               style: text.bodyLarge,
             ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 18),
         ],
         Text(
           (onSend == null
@@ -616,7 +616,7 @@ class _Welcome extends StatelessWidget {
               }
             },
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 18),
+              padding: const EdgeInsets.symmetric(vertical: 16),
               child: Row(
                 children: [
                   Expanded(child: Text(prompt, style: text.titleMedium)),

@@ -12,12 +12,14 @@ import '../../core/theme/app_typography.dart';
 import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/recipe_card.dart';
+import 'grocery_lookup.dart';
 import 'nutrition_lookup.dart';
 
 enum KitchenQuestion {
   dinner,
   soon,
   shopping,
+  grocery,
   nutrition,
   plan;
 
@@ -25,6 +27,7 @@ enum KitchenQuestion {
     dinner,
     soon,
     shopping,
+    if (strings.localeName == 'en') grocery,
     if (strings.localeName == 'en') nutrition,
     plan,
   ];
@@ -33,6 +36,7 @@ enum KitchenQuestion {
     dinner => strings.askDinner,
     soon => strings.askSoon,
     shopping => strings.askShopping,
+    grocery => strings.checkGrocery,
     nutrition => strings.checkNutrition,
     plan => strings.askPlan,
   };
@@ -51,24 +55,26 @@ Future<void> showKitchenAnswer(
     sheetAnimationStyle: reduceMotion(context)
         ? AnimationStyle.noAnimation
         : null,
-    builder: (sheet) => question == KitchenQuestion.nutrition
-        ? const NutritionLookup()
-        : SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    question.prompt(sheet.strings),
-                    style: AppTypography.display(30),
-                  ),
-                  const SizedBox(height: 16),
-                  _Answer(question),
-                ],
+    builder: (sheet) => switch (question) {
+      KitchenQuestion.nutrition => const NutritionLookup(),
+      KitchenQuestion.grocery => const GroceryLookup(),
+      _ => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                question.prompt(sheet.strings),
+                style: AppTypography.display(30),
               ),
-            ),
+              const SizedBox(height: 16),
+              _Answer(question),
+            ],
           ),
+        ),
+      ),
+    },
   );
   if (context.mounted && destination != null) {
     context.push(destination.$1, extra: destination.$2);

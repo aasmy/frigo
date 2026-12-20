@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/services/nutrition.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
 import '../../l10n/strings.dart';
+import 'lookup_sheet.dart';
 import 'portion_table.dart';
 
 /// Selection and measurements stay on this sheet. No chat, inventory edits or
@@ -55,88 +55,38 @@ class _NutritionLookupState extends ConsumerState<NutritionLookup> {
     final strings = context.strings;
     final reference = ref.watch(nutritionProvider);
     final food = _food;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: FractionallySizedBox(
-        heightFactor: .88,
-        child: SafeArea(
-          top: false,
-          child: reference.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => Center(
-              child: TextButton(
-                onPressed: () => ref.invalidate(nutritionProvider),
-                child: Text(strings.retry),
-              ),
-            ),
-            data: (data) => food == null ? _choose(data) : _weigh(data, food),
+    return LookupSheet(
+      child: reference.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) => Center(
+          child: TextButton(
+            onPressed: () => ref.invalidate(nutritionProvider),
+            child: Text(strings.retry),
           ),
         ),
+        data: (data) => food == null ? _choose(data) : _weigh(data, food),
       ),
     );
   }
 
-  Widget _heading(String title) => Row(
-    children: [
-      Expanded(child: Text(title, style: AppTypography.display(30))),
-      IconButton(
-        tooltip: context.strings.close,
-        onPressed: () => Navigator.pop(context),
-        icon: const Icon(Icons.close),
-      ),
-    ],
-  );
-
   Widget _choose(Nutrition data) {
     final strings = context.strings;
     final foods = data.rawFoods(_query.text.trim()).toList();
-    return CustomScrollView(
-      key: const ValueKey('lookup'),
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
-          sliver: SliverList.list(
-            children: [
-              _heading(strings.checkNutrition),
-              const SizedBox(height: 18),
-              TextField(
-                controller: _query,
-                textInputAction: TextInputAction.search,
-                autocorrect: false,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  labelText: strings.searchRawFoods,
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _query.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: MaterialLocalizations.of(
-                            context,
-                          ).deleteButtonTooltip,
-                          icon: const Icon(Icons.clear),
-                          onPressed: () => setState(_query.clear),
-                        ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (foods.isEmpty) Text(strings.noMatches),
-            ],
-          ),
-        ),
-        SliverList.builder(
-          itemCount: foods.length,
-          itemBuilder: (_, index) {
-            final name = foods[index];
-            return ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 22),
-              title: Text(_title(name)),
-              trailing: const Icon(Icons.chevron_right, color: AppColors.clay),
-              onTap: () => _select(name),
-            );
-          },
-        ),
-      ],
+    return LookupList(
+      title: strings.checkNutrition,
+      query: _query,
+      hint: strings.searchRawFoods,
+      onChanged: (_) => setState(() {}),
+      count: foods.length,
+      itemBuilder: (_, index) {
+        final name = foods[index];
+        return ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 22),
+          title: Text(_title(name)),
+          trailing: const Icon(Icons.chevron_right, color: AppColors.clay),
+          onTap: () => _select(name),
+        );
+      },
     );
   }
 
@@ -155,7 +105,7 @@ class _NutritionLookupState extends ConsumerState<NutritionLookup> {
       padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
-        _heading(_title(name)),
+        LookupHeading(_title(name)),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
