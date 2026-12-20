@@ -6,6 +6,8 @@ import '../../l10n/generated/app_localizations.dart';
 import 'english_cross_contact.dart';
 import 'english_emergency.dart';
 import 'english_health.dart';
+import 'english_mushrooms.dart';
+import 'english_request.dart';
 
 // Only carry a caution through a short follow-up about the same food.
 // Local emergency detection and explicit new measurements take priority.
@@ -169,6 +171,7 @@ const donenessGuidance =
 /// This only identifies some common phrases. It cannot assess a person's health.
 enum KitchenCaution {
   urgent,
+  wildMushroom,
   allergen,
   medication,
   feeding,
@@ -337,6 +340,12 @@ enum KitchenCaution {
       return urgent;
     }
     if (previous == urgent && _urgentFollowUp.hasMatch(text)) return urgent;
+    if (wildMushroomConcern(
+      text,
+      following: previous == wildMushroom && !changesTopic(question),
+    )) {
+      return wildMushroom;
+    }
     if (_medicine.hasMatch(text) ||
         englishMedication(text, following: previous == medication) ||
         (_drug.hasMatch(text) && _adjustment.hasMatch(text)) ||
@@ -365,6 +374,7 @@ enum KitchenCaution {
       return personal;
     }
     if (previous != null &&
+        previous != wildMushroom &&
         (previous == urgent || !_rawLookup.hasMatch(text)) &&
         (_follow.hasMatch(text) || englishCautionFollowUp(text))) {
       return previous;
@@ -389,6 +399,7 @@ enum KitchenCaution {
     );
     return switch (this) {
       urgent => strings.urgentGuidance,
+      wildMushroom => wildMushroomGuidance,
       allergen
           when language == 'en' &&
               englishSkinReaction(kitchenSearchKey(question)) =>

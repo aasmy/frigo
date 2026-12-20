@@ -17,7 +17,7 @@ enum StorageConcern {
     'Discard the affected food. Wash the board, tools and surfaces with hot, soapy water.',
   ),
   spoilage(
-    'Don’t taste it to check. If you notice unexpected mold, rot or a '
+    'Don’t taste it to check. If you notice unexpected mold, slime, rot or a '
     'suspicious smell, the safest choice is to throw it out. '
     'Use fresh ingredients instead.',
   ),
@@ -252,7 +252,7 @@ enum StorageConcern {
     r"(?:green|blue|white|black|grey|gray) fuzz|"
     r"(?:shows?|has|have|had|with|growing|grew|covered in|see|found|noticed|there is|there's) "
     r"(?:(?:some|any|a little|a little bit of) )?mou?ld|"
-    r"mou?ld (?:on|growing|inside|under|around|between|in|from)|"
+    r"mou?ld (?:(?:is |was |has |has been )?(?:growing|appeared|forming|started to grow|starting to grow)|on|inside|under|around|between|in|from)|"
     r"smells? (?:really |a bit |slightly )?(?:bad|off|sour|rotten|strange|odd|weird)|"
     r"(?:sour|bad|rotten|strange|off|odd|weird) (?:smell|odo[u]?r))\b",
   );
@@ -260,6 +260,10 @@ enum StorageConcern {
     r'\b(?:loaf|bread|rolls?|buns?|bagels?)\b.{0,70}\b(?:(?:go|going|gone|turned|turning|getting|looks?) (?:fuzzy|furry)|'
     r'(?:fuzzy|furry) (?:part|patch|spots?|area|edge))\b|'
     r'\b(?:fuzzy|furry) (?:part|patch|spots?|area|edge)\b.{0,45}\b(?:loaf|bread|rolls?|buns?|bagels?)\b',
+  );
+  // https://plantpathology.ca.uky.edu/files/ppfs-gen-14.pdf
+  static final _slime = RegExp(
+    r'\b(?:slim[ey]|slippery (?:film|coating)|sliminess)\b',
   );
 
   // Only revisit a warning across one intervening turn if the user
@@ -292,7 +296,10 @@ enum StorageConcern {
         .replaceAll('’', "'")
         .replaceAll(RegExp(r'\s+'), ' ')
         .replaceAll(_molds, 'bakeware');
-    if (_spoilage.hasMatch(reported) || _fuzzyBread.hasMatch(text)) {
+    if (_spoilage.hasMatch(reported) ||
+        _fuzzyBread.hasMatch(text) ||
+        (_slime.hasMatch(reported) &&
+            RegExp(r'\bmushrooms?\b').hasMatch(reported))) {
       return spoilage;
     }
     if (_odor.hasMatch(text) ||

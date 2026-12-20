@@ -1804,6 +1804,54 @@ void main() {
   });
 
   test(
+    'unknown mushrooms stop cooking advice through a possible exposure',
+    () async {
+      await setup();
+      for (final input in [
+        'Could you identify these mushrooms?',
+        'Can I brown wild mushrooms I picked in the woods?',
+        'We found mushrooms growing outside, how should I fry them?',
+        'Could I put these foraged chanterelles in soup?',
+        'A few mushrooms popped up by our fence, are they edible?',
+        'Is this mushroom safe to eat from a photo?',
+        'Is this a death cap?',
+      ]) {
+        chat.reset();
+        await chat.send(input);
+        expect(last().caution, KitchenCaution.wildMushroom, reason: input);
+        expect(last().text, contains('poison center immediately'));
+        expect(last().meal, isNull);
+        await chat.send('What if I boil them?');
+        expect(last().text, contains('Cooking won’t'));
+        await chat.send('I already tasted some. I feel fine.');
+        expect(last().text, contains('Don’t wait for symptoms'));
+        await chat.send('I can barely breathe now.');
+        expect(last().caution, KitchenCaution.urgent);
+      }
+      chat.reset();
+      await chat.send('Can I use the mushrooms from my garden?');
+      await chat.send('Potassium in 117g of raw banana?');
+      expect(last().text, contains('Potassium ≈ 418.86 mg'));
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test('ordinary mushroom cooking does not imply foraging', () {
+    for (final q in [
+      'I picked up mushrooms at the store, what can I make?',
+      'Can I serve wild rice and mushrooms?',
+      'How can I brown these sliced mushrooms?',
+      'I picked mushrooms from the supermarket shelf.',
+      'How do I cook my store bought wood ear mushrooms?',
+      'I found my mushrooms in the refrigerator.',
+      'Which mushrooms should I buy for the soup?',
+    ]) {
+      expect(KitchenCaution.detect(q, null), isNull, reason: q);
+    }
+  });
+
+  test(
     'visible spoilage interrupts recipes and stays through a reheating question',
     () async {
       await setup(online: false);
@@ -1812,6 +1860,8 @@ void main() {
         'What if my tomatoes show signs of mould?',
         'There’s a spot of mold inside the avocado.',
         'I found mo\u200bld under the lid.',
+        'Mold is growing on my grainy cheese sauce.',
+        'The mushrooms are slimy and wet. Can I fry them?',
         'Can I eat this partly rotten cucumber?',
         'My tahini tastes rancid.',
         'The milk has gone off.',
