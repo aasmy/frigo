@@ -169,6 +169,51 @@ for (const lang of ['ar', 'en']) {
     send(ar ? 'في حل غيرها؟' : 'Any alternative?', 'spreadRice')
   })
 
+  test('ask about the problem before choosing a technique in ' + lang, () => {
+    for (const [question, clarify, a, first, b, second] of [
+      [ar ? 'مشكلة مع الطحينة' : 'Help me with my tahini', 'askTahini',
+        ar ? 'تقيلة' : 'Too thick', 'sesame', ar ? 'خفيفة' : 'Runny', 'thicken'],
+      [ar ? 'ساعدني بالخبز' : 'I need help with bread', 'askBread',
+        ar ? 'مقرمش' : 'Crispy', 'toast', ar ? 'طري' : 'Soft', 'soften'],
+      [ar ? 'مشكلة مع المعكرونة' : 'I need help with pasta', 'askPasta',
+        ar ? 'ببعض' : 'The noodles', 'pasta', ar ? 'الصوص' : 'The sauce', 'cling'],
+    ]) {
+      const plan = prepare({ ...input, prompt: question })
+      assert.equal(plan.tip, clarify)
+      const history = [{ role: 'user', text: question }, { role: 'model', text: render(lang, clarify).text }]
+      const ask = (prompt, system) => prepare({ ...input, history, prompt, system })
+      assert.equal(ask(a).tip, first)
+      assert.equal(ask(b).tip, second)
+      assert.equal(ask(ar ? 'كم غرام؟' : 'How many grams?').lookup, true)
+      assert.ok(!ask(ar ? 'كيف بحمّي البيتزا؟' : 'How can I reheat pizza?').tip)
+      const restriction = '\nCURRENT KITCHEN\nDiet: Vegan. Avoids: pasta, bread, sesame. Max cooking time: Any.'
+      assert.equal(ask(b, restriction).unknown, true)
+      assert.ok(!prepare({ ...input, prompt: a }).tip)
+    }
+  })
+
+  test('distinguish the requested technique from an excluded ingredient in ' + lang, () => {
+    const menu = text => prepare({ ...input, prompt: text }).allowed ?? []
+    const peel = ar ? 'فليفلة مشوية بدي شيل القشرة' : 'How do I peel a roasted pepper?'
+    const dress = ar ? 'تتبيلة للفلفل المشوي' : 'Dressing for roasted peppers?'
+    assert.ok(menu(peel).includes('pepper') && !menu(peel).includes('dressing'))
+    assert.ok(menu(dress).includes('dressing') && !menu(dress).includes('pepper'))
+    assert.ok(!menu(dress + (ar ? ' بدون ثوم' : ' Without garlic')).includes('dressing'))
+    assert.ok(!menu(ar ? 'بطاطا مقرمشة بالفرن بلا زيت' : 'Crispy oven potatoes, no oil').includes('potatoes'))
+    assert.ok(menu(ar ? 'البطاطا المهروسة لزجة' : 'How do I avoid gummy mashed potatoes?').includes('mash'))
+    const pot = ar ? 'الرز ماسك بالطنجرة' : 'Rice stuck in my pot'
+    assert.equal(prepare({ ...input, prompt: pot }).tip, 'potRice')
+    const latte = ar ? 'هل حليب الشوفان مناسب للاتيه؟' : 'Is oat milk good for a latte?'
+    assert.equal(prepare({ ...input, prompt: latte }).unknown, true)
+    const strain = ar ? 'صفّي البزر من صلصة البندورة' : 'Get the skins out of tomato sauce'
+    assert.ok(menu(strain).includes('sieve'))
+    assert.ok(!menu(strain).includes('whisk'))
+    const thick = ar ? 'بدي صوص طماطم أسمك' : 'Thicker tomato sauce please'
+    assert.ok(menu(thick).includes('reduce') && !menu(thick).includes('sieve'))
+    assert.ok(!menu(ar ? 'صنع الطحينة من سمسم خام' : 'Make tahini from sesame seeds').includes('thicken'))
+    assert.ok(!menu(ar ? 'البصل بيدمّع عيني' : 'Why do onions make me cry?').includes('onion'))
+  })
+
   test('an alternative cannot rely on excluded equipment in ' + lang, () => {
     const history = [{ role: 'user', text: prompt }, { role: 'model', text: render(lang, 'toast').text }]
     const next = prompt => prepare({ ...input, prompt, history })

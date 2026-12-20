@@ -1,8 +1,24 @@
 import { advice, followUps } from './kitchen_advice.mjs'
 
+const noodles = /\b(?:pasta|linguine|penne|spaghetti|noodles?|macaroni)\b|معكرون|مكرون|سباغيتي|نودلز|باستا/
+const potato = /\bpotato(?:es)?\b|بطاط/
+const tomato = /tomato|بندور|طماطم/
+const peppers = /peppers?|فلفل|فليفل/
+const soup = /\bsoups?\b|شورب|حساء/
+const garlic = /\bgarlic\b|(?:ثوم|(?:^|\s)(?:ال)?توم)(?! (?:ال)?معمر)/
+const vinegar = /vinegar|خل(?![\p{L}])/u
+
 // Screen the topic separately from the model. A related ingredient alone
 // is insufficient when two tips concern different uses of the same food.
 const topics = {
+  pasta: noodles, cling: noodles, reduce: tomato, tart: tomato, garlic,
+  vinaigrette: /vinaigrette|dressing|تتبيل|فينغريت/,
+  lettuce: /lettuce|salad greens|leafy salad|salad leaves|خس|سلط[هة] (?:خضر|ورق)/,
+  potatoes: potato, mash: potato,
+  stirfry: /stir[- ]?fr|vegetables?|veggies|تشويح|خضر[هة]|خضار/,
+  breading: /bread(?:ing|ed|crumbs)|crumb coating|بقسماط|كعك مطحون/,
+  pancakes: /pancakes?|بان ?كيك/,
+  soup, dressing: peppers,
   separate: /beet|شمندر|بنجر/,
   herbs: /basil|bruise|حبق|ريحان/,
   toast: /bread|pita|خبز|رغيف/,
@@ -18,14 +34,14 @@ const topics = {
   roast: /chickpeas?|garbanz|حمص/,
   tang: /salad|slaw|سلط|فتوش/,
   rice: /\brice\b|رز/,
-  pepper: /peppers?|فلفل|فليفل/,
+  pepper: peppers,
   onion: /onions?|بصل(?!ص)/,
   greens: /radish|فجل/,
-  sieve: /tomato|بندور|طماطم/,
+  sieve: tomato,
   patties: /patt(y|ies)|burger|اقراص|برغر/,
   mushrooms: /mushroom|فطر|مشروم/,
   butter: /butter|زبد/,
-  whisk: /yogu?rt|yoghurt|لبن|زبادي/,
+  whisk: /yogu?rt|yoghurt|لبن(?!د)|زبادي/,
   dilute: /strong|overpower|salty|excess|too much|طاغ|مالح|ملح زايد|قوي/,
   stalks: /parsley|بقدونس/,
   oats: /\boats?\b|oatmeal|شوفان/,
@@ -44,12 +60,18 @@ const pan = /\b(?:skillets?|pans?|frying pans?)\b|مقلا|مقلي|طاس[ةه]
 const water = /\bwater\b|(?:^|\s)(?:ال)?(?:مي|ماء|مي[هة])(?!\p{L})/u
 const sesame = /sesame|tahini|سمسم|طحين[ةه]/
 const oven = /\bovens?\b|فرن/
-const dairy = /dairy|yogh?urt|milk|butter|البان|حليب|لبن|زبادي|زبد[هة]/
+const dairy = /dairy|yogh?urt|milk|butter|البان|حليب|لبن(?!د)|زبادي|زبد[هة]/
 const citrus = /lemon|citrus|ليمون|حمضيات/
 const oil = /olive oil|\boil\b|زيت/
 const mushroom = /mushroom|فطر|مشروم/
 const needs = {
-  acid: [citrus], tang: [/vinegar|خل(?![\p{L}])/u],
+  askPasta: [noodles], askTahini: [sesame], askBread: [topics.toast],
+  pasta: [noodles], cling: [noodles, pan], reduce: [tomato, pan], tart: [tomato, topics.onion],
+  garlic: [garlic, pan], vinaigrette: [vinegar, oil], lettuce: [topics.lettuce],
+  potatoes: [potato, oven, oil], mash: [potato], stirfry: [pan],
+  breading: [pan, topics.breading], pancakes: [topics.pancakes], soup: [soup],
+  dressing: [peppers, garlic, vinegar, oil],
+  acid: [citrus], tang: [vinegar],
   sesame: [sesame, water], thicken: [sesame], soften: [pan, topics.toast, water],
   roast: [oven, topics.roast],
   ovenBread: [oven, topics.toast], toast: [pan, topics.toast], pizza: [pan], beans: [/bean|فاصول/, citrus, oil],
@@ -61,7 +83,7 @@ const needs = {
   stalks: [topics.stalks, oil], chives: [topics.chives],
   oats: [topics.oats, /pepper|فلفل/], onion: [topics.onion],
   spreadRice: [topics.rice], askRice: [topics.rice], grains: [topics.rice], potRice: [topics.rice],
-  rice: [topics.rice], pepper: [topics.pepper], greens: [topics.greens],
+  rice: [topics.rice], pepper: [peppers], greens: [topics.greens],
   sieve: [topics.sieve], squash: [topics.squash, /pasta|معكرون|باستا/],
 }
 const normalize = value => value.toLowerCase().replaceAll('’', "'").normalize('NFKD').replace(/[\p{M}ـ]/gu, '')
@@ -77,14 +99,16 @@ function exclusions(line) {
   if (/\b(?:vegan|dairy[- ]free)\b|نباتي (?:صرف|بالكامل)|خال[ي]? من (?:ال)?البان/.test(line)) result.push('dairy')
   for (const match of line.matchAll(deny)) {
     // Removing moisture or flavor from food does not mean the ingredient ran out.
-    if (match[0] === 'out of' && /\b(?:sting|bite|heat|sharpness|bitterness|edge|burn|water|moisture|liquid|juice)\s*$/
+    if (match[0] === 'out of' && /\b(?:sting|bite|heat|sharpness|bitterness|edge|burn|water|moisture|liquid|juice|seeds?|skins?|peels?)\s*$/
       .test(line.slice(0, match.index))) continue
     const tail = line.slice(match.index + match[0].length).trimStart()
+    // Avoiding a cooking problem differs from avoiding an ingredient.
+    if (match[0] === 'avoid' && /^(?:gluey|gummy|sticky|soggy|burning|scorching|burnt|watery|overcooking|undercooking)\b/.test(tail)) continue
     // "Without peeling tomatoes" excludes the operation, not the tomatoes.
     if (/^\s*(?:peel(?:ing)?\b|ما (?:ا|ن)?قشر|تقشير)/.test(tail)) continue
     result.push(tail.split(boundary, 1)[0].split(/[,،]\s*(?=شو|كيف|ممكن|فيك|can |how |what )/i, 1)[0])
   }
-  for (const clause of line.split(/[.!?؟؛;،,]/)) {
+  for (const clause of line.split(/[.!?؟؛;،,]|\s+(?:while|because|since|if|when|لان|اذا|بما ان|لو)\s+|\s+(?=والفرن عندي|والمقلاية عندي|and my (?:oven|pan))/)) {
     if (broken.test(clause)) {
       if (oven.test(clause)) result.push('oven')
       if (pan.test(clause)) result.push('pan')
@@ -102,8 +126,8 @@ export function equipmentFollowUp(prompt) {
 // A specific problem takes precedence over a recipe for the same food.
 // These shortcuts can only select a reviewed tip after checking exclusions.
 const hands = /\b(?:hands?|palms?|fingers?|fingertips?)\b|ايد|يدي|يداي|اصابع|كفي/
-const sticks = /stick|cling|glue|لزق|لصق|التصاق|عالق|علق/
-const browning = /\bbrown(?:s|ing)?\b|darken|discolou?r|turn dark|اسمرار|سمر|سود|سواد|غمق|غميق|اغماق|تغير لون/
+const sticks = /stick|stuck|cling|glue|لزق|لصق|التصاق|عالق|علق|ماسك ب/
+const browning = /\bbrown(?:s|ing)?\b|darken|discolou?r|turn dark|اسمرار|سمر|سود|سواد|غمق|غميق|اغماق|تغير (?:ال)?لون/
 const salty = /\b(?:too salty|over[ -]?salt\w*|excess salt|too much salt)\b|مالح[ةه]? (?:كتير|زيادة|بزيادة|جدا)|(?:طلع|صار)[ت]? مالح|ملح(?:ه[ا]?|تي)? (?:زا[ئي]د|كتير|زيادة)|(?:زدت|كترت|زودت) (?:ال)?ملح|ملوح[ةه] (?:عالي|زا)/
 const pot = /\b(?:pot|pan|bottom|base|saucepan)\b|قاع|قعر|طنجر|القدر|الحل[ةه]/
 const grains = /\b(?:itself|each other|together|clump\w*|grains?)\b|ببعض|بعضها|مع بعض|معجن|كتل/
@@ -143,8 +167,56 @@ function conflicts(target) {
     }
     if (/\b(?:over-?diluted|diluted (?:too|until|so much)|too much water)\b|عكس التخفيف|كترت (?:ال)?مي/.test(clause)) blocked.add('sesame')
     if (/\b(?:too stiff to pour|won't pour|won't flow)\b|عكس التكثيف|اكشطها|ما عم تنصب/.test(clause)) blocked.add('thicken')
+    if (/بخفف|كيف (?:ارقق|اخفف)|سميك[ةه] (?:كتير|زيادة)/.test(clause)) blocked.add('thicken')
   }
   return blocked
+}
+
+// Shared ingredients can lead to unrelated advice. Require evidence of the
+// problem as well as the food before offering a technique to the selector.
+const burn = /burn|scorch|char|blacken|smok|حرق|احتر|يحتر|شياط|شيط|يسود|مسود|يلسع/
+const thin = /\bthin\b|thicken|thicker|watery|runny|soupy|too loose|more body|كثف|اتقل|تقل|سميك|اسمك|سمكها|سايل|سائل|خفيف|مائي|مثل المي|متل المي/
+const crispy = /crisp|crunch|قرمش/
+const sauces = /sauce|صوص|صلص/
+const action = {
+  pasta: /stick|stuck|clump|glue|لزق|لصق|معجن|ببعض|تكتل/,
+  cling: /coat|cling|pool|slide|slip|sauce.*stick|يمسك|تمسك|يلزق|تلزق|ينزلق|تزحلق|بقاع/,
+  reduce: thin, tart: /too (?:sour|acidic|sharp|tart)|acidit|acidity|sourness|حامض|حموض/,
+  garlic: burn,
+  vinaigrette: /separat|split|emulsif|broken|blend back|فصل|يفرط|فرط|تمتزج|يتجانس/,
+  lettuce: /wilt|soggy|limp|crisp|wet|dressing|تدبل|تذبل|يدبل|يذبل|تطرى|يطرى|قرمش|تتبيل/,
+  potatoes: crispy,
+  mash: /glue|gummy|sticky|pasty|rubbery|لزج|مطاط|معجن|لاصق/,
+  stirfry: /steam|brown|soggy|watery|mushy|بخار|تسلق|بتنزل مي|تحمير|تحمر/,
+  breading: /fall|stick|adhere|slip|توقع|يوقع|تلزق|يلزق|تفصل|يفصل|تثبت|يثبت/,
+  pancakes: /fluff|dense|flat|airy|heavy|light|هش|منفوش|ينفش|تقيل|ثقيل|مسطح/,
+  soup: thin,
+  dressing: /marinad|marinat|dressing|seasoning|تتبيل|بتبل|اتبل/,
+  popcorn: burn,
+}
+
+function matchesAction(key, text) {
+  if (action[key] && !action[key].test(text)) return false
+  switch (key) {
+    case 'pasta': return !sauces.test(text) || /together|each other|ببعض/.test(text)
+    case 'cling': return sauces.test(text)
+    case 'tart': case 'reduce': return sauces.test(text)
+    case 'stirfry': return /pan\b|wok|skillet|stir[- ]?fr|مقلا|طاس[هة]|تشويح|بشوح/.test(text)
+    case 'breading': return /veg|zucchini|eggplant|cauliflower|خض|كوسا|باذنجان|زهر[هة]/.test(text)
+    case 'potatoes': return /roast|oven|bak[ei]|فرن|مشوي/.test(text)
+    case 'mash': return /mash|puree|مهروس|هرس|هريس/.test(text)
+    case 'milk': return burn.test(text) || sticks.test(text) || /catch|residue|coat|قاع|قعر|يشيط/.test(text)
+    case 'oats': return /savo[u]?ry|greens|chard|spinach|kale|not sweet|مالح|خضرة|خضار|ورق|سلق|سبانخ/.test(text)
+    case 'dressing': return /roast|charred|grilled|مشوي|شوي/.test(text)
+    case 'beans': return /beans?|creamy|dairy[- ]free|فاصول|كريمي|بلا البان/.test(text)
+    case 'sieve': return /strain|smooth|peel|skin|seed|sieve|قشر|بذر|بذور|بزر|صفي|ناعم/.test(text)
+    case 'pepper': return /peel|skin|papery|قشر|تقشير/.test(text)
+    case 'onion': return !/smell|odou?r|tear|cry|eyes?|ريح[هة]|رائح|ابكي|دمع/.test(text)
+    case 'sesame': case 'thicken':
+      return !/sesame seeds?|from scratch|grind|بذور السمسم|طحن السمسم|سمسم خام/.test(text)
+    case 'store': return !/marinad|pair|flavo[u]?r|planting|grow|تتبيل|زراع/.test(text)
+    default: return true
+  }
 }
 
 // Resolve only the immediately preceding reviewed reply. A free-form answer
@@ -152,6 +224,19 @@ function conflicts(target) {
 function continuation(text, last, answer, blocked) {
   if (!answer) return
   const replied = key => (followUps[key] ?? advice[key].slice(1)).includes(answer)
+  const short = text.replace(/[؟?!.]+$/, '').trim()
+  if (replied('askPasta') && noodles.test(last)) {
+    if (/^(?:the )?(?:noodles|pasta|sticking together|they stick together|عم تلزق ببعضها|ببعض|المعكرونة)$/.test(short)) return 'pasta'
+    if (/^(?:(?:the |my )?sauce(?: slides off| won't stick)?|sliding off|الصوص|الصلصة|ما عم يمسك)$/.test(short)) return 'cling'
+  }
+  if (replied('askTahini') && topics.sesame.test(last)) {
+    if (/^(?:(?:it's |it is )?(?:too |very )?(?:thick|stiff)|(?:سميك|تقيل)[هة]?(?: كتير)?|ما عم تنصب)$/.test(short)) return 'sesame'
+    if (/^(?:(?:it's |it is )?(?:too |very )?(?:runny|thin|watery)|(?:خفيف|سايل)[هة]?(?: كتير)?|متل المي)$/.test(short)) return 'thicken'
+  }
+  if (replied('askBread') && topics.toast.test(last)) {
+    if (/^(?:crispy?|crunchy|for topping|مقرمش|يقرمش|للفتوش)$/.test(short)) return 'toast'
+    if (/^(?:soft|softer|for wrap(?:s|ping)?|to wrap|طري|يلين|للف|للسندويش)$/.test(short)) return 'soften'
+  }
   if (['askRice', 'rice', 'grains', 'potRice'].some(replied) && !otherFood(text, ['rice'])) {
     const target = riceTarget(text)
     if (replied('grains') && (target === 'grains' || alternate.test(text))) return 'spreadRice'
@@ -166,12 +251,21 @@ function continuation(text, last, answer, blocked) {
 }
 
 function specificProblem(text) {
+  const help = /(?:need help with|help me (?:with|fix)|trouble with|texture is (?:off|wrong)|fix my|(?:ساعدني|مساعدة) ب|مشكلة (?:مع|ب)|قوام.{0,20}(?:غلط|مو زابط))/.test(text)
+  if (help && noodles.test(text) && !action.pasta.test(text) && !action.cling.test(text) &&
+      !otherFood(text, ['pasta', 'cling'])) return 'askPasta'
+  if (help && topics.sesame.test(text) && !/thick|runny|thin|سميك|خفيف/.test(text) &&
+      !otherFood(text, ['sesame', 'beans'])) return 'askTahini'
+  if (help && topics.toast.test(text) && !/dough|baking|عجين|تخمير/.test(text) &&
+      !otherFood(text, ['toast']) && !conflicts(text).size) return 'askBread'
   if ((salty.test(text) || /(?:شورب|يخن|سلط)\S* .{0,15}مالح/.test(text)) &&
       !/not too salty|(?:مش|مو|فطور|تارت|سناك|بدي شي) مالح|avoid|اتجنب|حتى ما/.test(text)) {
     return 'dilute'
   }
   if (topics.pastry.test(text) && /soggy|wet base|بتعجن|معجن|مبلل/.test(text) &&
       /bottom|base|underneath|قاع|من تحت/.test(text)) return 'pastry'
+  if (topics.drain.test(text) && /tomato|lettuce|cucumber|vegetable|بندور|طماطم|خس|خيار|خضار/.test(text) &&
+      /soak|soggy|damp|wet|تبلل|بتبل|بتعجن|مبلل/.test(text)) return 'drain'
   if (topics.rice.test(text) && (sticks.test(text) || riceIssue.test(text)) &&
       !/\b(?:spoon|recipe|mango|noodles?|paper|flour|cake|pudding)\b|ملعق|وصف[هة]|مانجو|نودلز|ورق الارز|طحين الرز/.test(text)) {
     return riceTarget(text) ?? 'askRice'
@@ -187,7 +281,8 @@ export function matchAdvice(prompt, history, preferences) {
   const previousAnswer = history.at(-1)?.text
   const wasFollowUp = Object.values(followUps).some(pair => pair.includes(previousAnswer))
   const newTopic = Object.values(topics).some(pattern => pattern.test(latest))
-  const resetTopic = newTopic && (equipmentFollowUp(prompt) || wasFollowUp || correction.test(latest))
+  const resetTopic = newTopic && (equipmentFollowUp(prompt) || wasFollowUp || correction.test(latest) ||
+    Object.values(topics).some(rule => rule.test(latest) && !rule.test(last)))
   const context = resetTopic ? latest : latest + ' ' + last
   const restrictions = [latest, ...history.filter(m => m.role === 'user')
     .map(m => normalize(m.text))].flatMap(exclusions)
@@ -216,8 +311,7 @@ export function matchAdvice(prompt, history, preferences) {
     if (key === 'roast' && topics.toast.test(context) &&
         !/chickpeas?|garbanz|(?:^|\s)(?:ال)?حمص(?!\p{L}|\s+(?:ال)?(?:رغيف|خبز))/u.test(context)) return false
     if (key === 'fruit' && !browning.test(context)) return false
-    if (key === 'pepper' && !/peel|skin|roast|charred|قشر|تقشير|شوي|شوا/.test(context)) return false
-    if (key === 'onion' && /smell|odou?r|ريح[هة]|رائح/.test(context)) return false
+    if (!matchesAction(key, context)) return false
     if (key === 'cucumber' && !topics.whisk.test(context)) return false
     if ((key === 'tang' || key === 'sumac') &&
         !/tang|bright|acid|lemon|citrus|vinegar|حموض|حمض|ليمون|حامض|خل /.test(context)) return false

@@ -1,6 +1,76 @@
 // Only these reviewed texts can reach the preview. Keys describe techniques,
 // never ingredients supplied by the model. Keep both languages together.
 export const advice = {
+  pasta: [
+    'Keep noodles or pasta from sticking together',
+    'حرّك المعكرونة أول ما تنزل بالمي المغلية وبداية السلق. حضّر الصوص قبل التصفية واخلطها فيه فوراً بدل ما تتركها تنشف بالمصفاية.',
+    'Stir the pasta as it goes into boiling water and again as it softens. Have the sauce ready so you can toss the pasta straight in instead of letting it dry in the colander.',
+  ],
+  cling: [
+    'Help sauce coat pasta instead of pooling underneath',
+    'احتفظ بمي السلق قبل ما تصفّي المعكرونة. قلّب المعكرونة بالصوص عالنار وضيف من مي السلق بالتدريج لحتى يمسك الصوص فيها.',
+    'Save some starchy cooking water before draining. Toss the pasta with the sauce over gentle heat, adding the cooking water gradually until the sauce clings.',
+  ],
+  reduce: [
+    'Thicken a watery tomato sauce by simmering',
+    'انقل صلصة البندورة لمقلاية واسعة، وخليها تغلي بهدوء بلا غطا وحرّكها حتى يتبخر السائل الزايد. ذوقها قبل ما تملّحها لأن النكهة بتتركّز.',
+    'Simmer the tomato sauce uncovered in a wide pan, stirring as it thickens. Taste before seasoning because the flavor concentrates as water evaporates.',
+  ],
+  tart: [
+    'Mellow an acidic or sour tomato sauce',
+    'جرّب تخلط مع الصلصة بصل مطبوخ لحد ما يحلى طعمه. ذوقها بصحنك قبل ما تعدّل كل الطبخة.',
+    'Try stirring sweet, slowly cooked onions into a sample of the sauce. Taste it before changing the whole batch.',
+  ],
+  garlic: [
+    'Prevent minced garlic from burning in a pan',
+    'إذا المقلاية حامية كتير، خفّف النار قبل ما تضيف الثوم المفروم. ضيفه بآخر التشويح وحرّكه لحد ما تفوح ريحته، بعدين انتقل للخطوة اللي بعدها.',
+    'Turn down the heat before adding minced garlic. Add it near the end of sautéing and keep it moving. Once fragrant, move on to the next step before it darkens.',
+  ],
+  vinaigrette: [
+    'Bring separated oil and vinegar dressing back together',
+    'اخفق الخل وارجع ضيف الزيت بالتدريج مع الخفق. إذا فصلت التتبيلة قبل الأكل، رجّها بمرطبان مسكّر قبل التقديم مباشرة.',
+    'Whisk the vinegar while slowly streaming the oil back in. If the dressing separates again, shake it in a closed jar just before serving.',
+  ],
+  lettuce: [
+    'Stop a leafy salad from going limp or soggy',
+    'نشّف ورق الخس منيح بعد الغسيل وخليه بارد. خلي التتبيلة لحالها واخلطها مع الورق وقت التقديم.',
+    'Dry the leaves thoroughly after washing and keep them cool. Pack the dressing separately and toss it with the leaves just before serving.',
+  ],
+  potatoes: [
+    'Get crisp edges on oven-roasted potatoes',
+    'نشّف قطع البطاطا منيح وقلّبها بالزيت. وزّعها بصينية واسعة واترك فراغات بينها. استنى ليتحمّر الوجه الملامس للصينية قبل التقليب.',
+    'Dry the potato pieces well and toss them with oil. Leave space between them on the roasting tray so steam escapes. Let the undersides brown before turning.',
+  ],
+  mash: [
+    'Prevent gluey or gummy mashed potatoes',
+    'بعد التصفية خلّي البخار يطلع من البطاطا. اهرسها وهي سخنة بإيدك بهراسة البطاطا ووقف لما توصل للقوام المطلوب. الخلاط بيخليها لزجة.',
+    'After draining, let the steam escape. Mash the potatoes by hand while warm and stop as soon as the texture is right. A blender can make them gluey.',
+  ],
+  stirfry: [
+    'Brown stir-fried vegetables instead of steaming them',
+    'نشّف الخضرة قبل التشويح وخلي المقلاية تسخن. إذا تزاحمت الخضرة، اطبخها على دفعات وخلي الصوص للآخر.',
+    'Dry the vegetables before they hit the hot pan. Cook in batches if the pan is crowded, and save the sauce for the end so the vegetables brown instead of steaming.',
+  ],
+  breading: [
+    'Keep a breadcrumb coating from falling off vegetables',
+    'نشّف الخضرة قبل التغليف. اضغط البقسماط على الطبقة الرطبة برفق، وخلي القشرة تتماسك بالمقلاية قبل ما تقلّب الخضرة.',
+    'Pat the vegetables dry before coating. Press the crumbs gently onto the wet coating, then let the crust set in the pan before turning the vegetables.',
+  ],
+  pancakes: [
+    'Make pancakes fluffier instead of dense',
+    'حرّك خليط البان كيك بس لحتى يختفي الطحين الناشف. عادي يضل فيه تكتلات صغيرة. لما تقلّب البان كيك لا تكبس عليه.',
+    'Mix just until the dry flour disappears. Small lumps are fine. When you flip the pancakes, resist pressing them down with the spatula.',
+  ],
+  soup: [
+    'Thicken thin vegetable soup without cream or flour',
+    'اهرِس قسم من الخضار المطبوخة بالشوكة وارجع حرّكه مع الشوربة. خليها تغلي بهدوء بلا غطا إذا بعدها خفيفة.',
+    'Mash some of the cooked vegetables with a fork and stir them back into the soup. If it still seems thin, let it simmer uncovered.',
+  ],
+  dressing: [
+    'Dress roasted peppers with garlic, olive oil and vinegar',
+    'صفّي الفليفلة المشوية وقطّعها شرايح. اخلط زيت الزيتون مع الخل والثوم المهروس، وقلّب الشرايح بالتتبيلة.',
+    'Drain the roasted peppers and slice them into strips. Whisk olive oil with vinegar and crushed garlic, then toss the peppers in the dressing.',
+  ],
   separate: [
     'Keep strong colors or moist toppings separate until serving',
     'خلّي المكوّن اللي بينزّل لون أو مي لحاله لوقت التقديم، وحطّه عالوجه بدل ما تخلطه بالطبق كله.',
@@ -191,6 +261,18 @@ export const advice = {
 // Short clarifications and alternatives are selected by the conversation
 // state. They are never offered to the model as independent recipe ideas.
 export const followUps = {
+  askPasta: [
+    'المعكرونة عم تلزق ببعضها، ولا الصوص ما عم يمسك فيها؟',
+    'Are the noodles sticking together, or is the sauce sliding off them?',
+  ],
+  askTahini: [
+    'الطحينة سميكة وصعب تنصب، ولا خفيفة وعم تسيل عن الأكل؟',
+    'Is the tahini too thick to pour, or too runny to coat the food?',
+  ],
+  askBread: [
+    'بدك الخبز يقرمش، ولا يطرى لحتى تقدر تلفّه؟',
+    'Do you want the bread crisp for topping a dish, or soft enough to wrap?',
+  ],
   askRice: [
     'الرز عم يلزق بإيدك، بقاع الطنجرة، ولا الحبات عم تلزق ببعض؟',
     'Is the rice sticking to your hands, to the bottom of the pot, or to itself?',
