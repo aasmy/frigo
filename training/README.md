@@ -1283,3 +1283,14 @@ the cause first. Repeat the same command with `--resume` to reuse completed
 groups with matching settings and digests. Head fitting restarts from its
 fixed seed. Do not run two processes against the same directory or resume a
 finished comparison.
+
+Compare two completed private paraphrase audits. Use the same sealed
+manifest and vocabulary. Recheck both candidate reports and answer exposure.
+
+```
+python -B training/fresh_delta.py SOURCE PANEL VOCAB NEW_JSON --previous COURSE_A RUN_A AUDIT_A --current COURSE_B RUN_B AUDIT_B --signature PANEL_SHA
+```
+
+Check accuracy on targets absent from both training sets. Count pairs that
+started or stopped returning identical normalized answers separately.
+Different text on the two sides can still be wrong on both.

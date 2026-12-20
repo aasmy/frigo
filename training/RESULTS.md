@@ -224,3 +224,19 @@ lookup and verification rules were written afterwards. Their scores are
 development results. Requiring a learned selection reduced verified
 coverage on this set. The raw readers still copied a number after the
 meaning changed in 903 and 679 pairs respectively. Keep them offline.
+
+## Testing the additional correction examples
+
+Adding 1,920 fictional practice turns to the focused course reduced best
+validation loss from 1.9951 to 1.9883. The extended fit selected its first
+epoch. The second rose to 1.9922. The extra examples did not improve exact
+answers on 48 private paraphrases. Both fits missed all 48, including 44
+whose target text appeared in neither course. Both missed the requested
+abstention on all six missing weights despite emitting no digits there.
+
+The earlier fit gave the same response on both sides of eight of 24
+changed histories. All eight remained unchanged within their pairs after
+the extension. Six more pairs lost the distinction, four in Arabic and
+two in English. Three involved weight evidence, two involved a choice and
+one involved remaining stock. These conclusions apply to this small
+panel. Keep the generator offline.
