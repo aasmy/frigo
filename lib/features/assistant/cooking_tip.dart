@@ -1,5 +1,6 @@
 import '../../core/models/user_preferences.dart';
 import '../../core/services/recipes/recipe_diet.dart';
+import 'cooking_goal.dart';
 import 'english_request.dart';
 
 /// Short, reviewed techniques. A topic requires both a named food and a
@@ -17,8 +18,8 @@ enum CookingTip {
     r'carrots?',
     r'roast|roasted|roasting|oven',
     r'season|seasoned|seasoning|seasonings|bland|dull|flat|spices?|herbs?|flavou?rs?|flavou?rful|tastier|tasteless|boring',
-    'tray headed heading which put suggest combination bring life taste '
-        'tastes pair add about right goes well some suggestions nice',
+    'tray headed heading which put suggest combination combinations bring life taste '
+        'tastes pair add boost about right goes well some suggestions nice',
   ),
   // https://www.isabeleats.com/how-to-cook-canned-black-beans/
   // https://www.fda.gov/food/chemical-contaminants-pesticides/natural-toxins-food
@@ -47,9 +48,9 @@ enum CookingTip {
         'tops a pie, follow the recipe for cooking the filling through.',
     r'mash|mashed',
     r'potato|potatoes|pie',
-    r'golden|crisp|crispy|crispier|crunchy|crust|brown|browning|browned|pale|colou?r',
+    r'golden|crisp|crispy|crispier|crunchy|crunch|crust|brown|browning|browned|pale|colou?r',
     'top topping surface bit ridges stay staying stays layer edge edges nice '
-        'crunch peaks fork oven give',
+        'add peaks fork oven give',
   ),
   // https://cabotcreamery.com/blogs/recipes/simple-cheddar-cheese-sauce
   // https://www.bonappetit.com/story/tricks-for-making-sure-cheese-never-clumps-in-pasta
@@ -64,7 +65,7 @@ enum CookingTip {
         'too cool, warm it gently while stirring.',
     r'cheese|cheddar|cheesy',
     r'sauce|dip|mac',
-    r'grainy|grains?|gritty|sandy|clumps?|clumping|clumpy|lumps?|lumpy|curdled?|curdling|split|splitting|separate[ds]?|separating|oily|smooth|smoother',
+    r'grainy|grains?|gritty|sandy|clumps?|clumping|clumpy|lumps?|lumpy|curdled?|curdling|split|splitting|separate[ds]?|separating|oily|smooth|smoother|smoothly',
     'pan pot pasta macaroni bits tiny feel feels through turned heat stove '
         'burner melt melting melts adding add added after once save rescue '
         'soon secret preventing avoiding has looks look',
@@ -82,7 +83,7 @@ enum CookingTip {
     r'soup|bisque',
     r'creamy|creamier|creaminess|smooth|smoother|silky|silkier|velvety|rich|richer|body|watery|thin|thicken|thickening|thicker',
     'roasted homemade basil pot feel feels bit juice stir mix add stirred '
-        'adding finish nice easy ways hob stove something texture',
+        'adding finish nice easy ways hob stove something texture put made',
   ),
   // https://www.fda.gov/food/buy-store-serve-safe-food/what-you-need-know-about-egg-safety
   // https://www.incredibleegg.org/recipe/basic-scrambled-eggs/
@@ -97,7 +98,7 @@ enum CookingTip {
     r'eggs?',
     r'scrambl(?:e|ed|ing)',
     r'rubber|rubbery|dry|drying|tough|chewy|soft|softer|tender|fluffy|fluffier|overcook|overcooked|overcooking',
-    'breakfast morning pan skillet stove hard curds bounce bouncy',
+    'breakfast morning pan skillet stove hard curds bounce bouncy frying',
   ),
   // https://www.barilla.com/en-us/help-with/pasta-kitchen-tips/how-to-cook-pasta
   pasta(
@@ -111,7 +112,7 @@ enum CookingTip {
     r'pasta|spaghetti|penne|macaroni|linguine|fettuccine|fusilli|rigatoni',
     r'',
     r'stick|sticks|sticky|sticking|stuck|clump|clumps|clumpy|clumping|glue|glued|separate|separated',
-    'boil boiling pot water strands pieces solid mass one another itself each other together',
+    'boil boils boiling pot water strands pieces solid mass one another itself each other together',
   ),
   // https://www.mushroomcouncil.com/articles/kitchen-tip-how-to-saute-mushrooms/
   mushroom(
@@ -127,7 +128,7 @@ enum CookingTip {
     r'brown|browning|browned|golden|sear|seared|searing|soggy|watery|water|liquid|steam|steaming|puddle',
     'pan skillet fry fried frying sauté saute sauteed sautéed sauteing '
         'sautéing stir sliced slices button white chestnut release releasing '
-        'pool much lots',
+        'pool much lots lot sure',
   );
 
   const CookingTip(
@@ -155,8 +156,10 @@ and but or in on into out up from to of for at with as so like if while when whe
 is are am was were be get gets getting got goes go going gone come comes came turn turns turning turned
 end ends ending start starts keep keeps keeping always often really too very every time just more less
 people ones little good all coming change
+went back what happened about small big bit nice nicely somehow suggestions some tonight
+fast home pretty helps off
 do does did can could should would how why what any there help want need trying try make making
-cook cooks cooking cooked stop prevent avoid fix give advice tip tips trick tricks way best better
+cook cooks cooking cooked stop prevent avoid fix give giving advice tip tips trick tricks way best better
 idea ideas pointers please tell show explain cause causes causing wrong doing missing instead still
 '''
           .split(RegExp(r'\s+'))
@@ -171,7 +174,7 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
     r'^(?:do you have|have you got|can you give me) (?:any |some )?(?=tips?|advice|tricks?|pointers?)',
   );
   static final _avoidTexture = RegExp(
-    r'\bwithout (?=(?:going |getting |turning )?(?:grainy|gritty|lumps?|clumps?|curdling|splitting|clumping)\b)',
+    r'\bwithout (?=(?:going |getting |turning )?(?:grainy|gritty|lumps?|clumps?|curdling|splitting|clumping|steaming)\b)',
   );
   // "My brown mushrooms" describes the food, not a request to brown it.
   static final _brownVariety = RegExp(
@@ -225,10 +228,19 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
         previous._fits(preferences, text)) {
       return (topic: previous, text: previous.detail);
     }
-    if (!_words.hasMatch(text) || _steaming.hasMatch(text)) return null;
+    if (!_words.hasMatch(text) ||
+        _steaming.hasMatch(text) ||
+        incompatibleCookingGoal(text)) {
+      return null;
+    }
     final words =
         text
             .replaceFirst(_request, '')
+            .replaceFirst(
+              RegExp(r"^why (?:won't|doesn't) (?=.{1,70} melt smoothly\b)"),
+              'why ',
+            )
+            .replaceFirst(RegExp(r"^(?:i|we) have (?:some )?(?=cooked )"), '')
             .replaceFirst(
               RegExp(
                 r"^i(?: have|'ve got) (?:some )?(?=tomato soup |a tray of carrots )",
@@ -238,6 +250,7 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
             .replaceFirst(_avoidTexture, 'avoid ')
             .replaceAll(_brownVariety, '')
             .split(RegExp(r'[ ,.!?-]+'))
+            .map(cookingSubject)
             .toSet()
           ..remove('');
     for (final topic in values) {

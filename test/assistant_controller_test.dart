@@ -1984,6 +1984,66 @@ void main() {
     expect(used(), 0);
   });
 
+  test('cooking tips honor the direction of the requested change', () async {
+    await setup(online: false);
+    for (final (problem, opposite, topic) in [
+      (
+        'What can I mix in to thicken my tomato soup?',
+        'How do I stop the tomato soup getting thicker?',
+        CookingTip.tomato,
+      ),
+      (
+        'How can I make roast carrots more flavorful?',
+        'How do I make oven roasted carrots less flavorful?',
+        CookingTip.carrot,
+      ),
+      (
+        'My spaghetti keeps sticking together. What helps?',
+        'I want my pasta to stick together. How do I do that?',
+        CookingTip.pasta,
+      ),
+      (
+        'How can I keep my mushrooms from getting soggy?',
+        'How can I keep mushrooms from browning in the pan?',
+        CookingTip.mushroom,
+      ),
+      (
+        'How do I crisp up the mashed potato topping?',
+        'I want to keep the top of my mashed potato from going brown.',
+        CookingTip.mash,
+      ),
+      (
+        'How should I season the carrots before roasting them?',
+        'My carrots taste too seasoned. How do I fix the roast carrots?',
+        CookingTip.carrot,
+      ),
+      (
+        'Why is my sauce grainy after adding cheese?',
+        'How do I make my cheese sauce grainy?',
+        CookingTip.cheese,
+      ),
+    ]) {
+      await chat.send(problem, localHelp: 'offline');
+      expect(last().tip, topic, reason: problem);
+      await chat.send(opposite, localHelp: 'offline');
+      expect(last().tip, isNull, reason: opposite);
+      await chat.send('Why?', localHelp: 'offline');
+      expect(last().tip, isNull);
+    }
+    await chat.send(
+      'Help with scrambeld eggs, they turn tough.',
+      localHelp: 'offline',
+    );
+    expect(last().tip, CookingTip.egg);
+    await chat.send(
+      'Can I make my scrambeld eggs fluffy without a stove?',
+      localHelp: 'offline',
+    );
+    expect(last().tip, isNull);
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('ordinary mushroom cooking does not imply foraging', () {
     for (final q in [
       'I picked up mushrooms at the store, what can I make?',
