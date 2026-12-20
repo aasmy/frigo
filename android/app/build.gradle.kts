@@ -1,5 +1,6 @@
 import java.util.Properties
 import java.io.FileInputStream
+import java.util.Base64
 
 // Release signing comes from android/key.properties, which is git-ignored.
 // Without it the build still works and falls back to the debug key, so a fresh
@@ -16,6 +17,27 @@ plugins {
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Match the app's placement check before Android merges library manifests.
+// No advertising initializer or ad permissions are needed in a local build.
+val androidUnits = providers.gradleProperty("dart-defines").orNull.orEmpty()
+    .split(',')
+    .mapNotNull { encoded ->
+        val entry = runCatching { Base64.getDecoder().decode(encoded).decodeToString() }
+            .getOrNull() ?: return@mapNotNull null
+        val name = entry.substringBefore('=')
+        if (name != "ADMOB_ANDROID_BANNER" && name != "ADMOB_ANDROID_REWARDED") {
+            return@mapNotNull null
+        }
+        name to entry.substringAfter('=', "").trim()
+    }.toMap()
+val unitPattern = Regex("ca-app-pub-([0-9]{16})/[0-9]{10}")
+val bannerUnit = androidUnits["ADMOB_ANDROID_BANNER"].orEmpty()
+val rewardedUnit = androidUnits["ADMOB_ANDROID_REWARDED"].orEmpty()
+val publisher = unitPattern.matchEntire(bannerUnit)?.groupValues?.get(1)
+val releaseAds = publisher != null && publisher != "3940256099942544" &&
+    bannerUnit != rewardedUnit &&
+    publisher == unitPattern.matchEntire(rewardedUnit)?.groupValues?.get(1)
 
 android {
     namespace = "com.pantryai.pantry_ai"
@@ -38,6 +60,10 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    if (!releaseAds) {
+        sourceSets.getByName("release").manifest.srcFile("src/noAds/AndroidManifest.xml")
     }
 
     signingConfigs {

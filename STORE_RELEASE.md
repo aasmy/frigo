@@ -40,9 +40,11 @@ For native process crashes, check the store crash dashboards separately.
 The default release runs without ad requests. If either placement is missing,
 malformed, a sample unit or shared with the other placement, the app skips
 the ad consent and loading flow. Both placements must use the same publisher.
-This check does not validate the native application ID or remove the SDK
-from the package. Review the packaged SDK and privacy disclosures even for a
-build with placements disabled.
+For an Android release without valid placements, the manifest also excludes
+the ad startup provider, native ad application ID, advertising ID and ad
+services permissions. The SDK remains a dependency. Check the final package
+and privacy disclosures for each configuration. With ads enabled, verify
+the native application ID separately.
 
 The defaults use Google's [adaptive banner](https://developers.google.com/admob/flutter/banner)
 and [rewarded](https://developers.google.com/admob/flutter/rewarded) samples.
