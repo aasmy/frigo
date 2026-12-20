@@ -197,3 +197,30 @@ outputs contained the correct record identifier but omitted the amount.
 Digits appeared in 29 missing cases, including 27 English and two Arabic.
 There were 76 repetitions and 68 unfinished replies. Neither source ID
 alone nor the absence of digits establishes an appropriate response.
+
+## Minimal changes to the question
+
+A third reader predicted the row, nutrient and scope separately. On the
+earlier 4,800 variations it gave 814 correct values, selected 27 wrong
+fields and returned 473 values that should have been withheld. The original
+strict verification grammar withheld all 1,200 answerable values. A wider
+grammar with direct source verification recovered 300 of those values.
+
+Ten bilingual pairs of new forms produced 8,000 questions on the same
+records. Only 312 normalized wordings were distinct. Among the 4,000
+pairs, 2,000 had a visible measurement followed by a request that required
+abstention. Both decisions must be correct for pair credit.
+
+| Method | Pairs correct | Incorrect numeric replies across all cases |
+| --- | ---: | ---: |
+| Second reader | 538/2,000 | 1,717 |
+| Third reader | 680/2,000 | 761 |
+| Direct verified lookup | 1,800/2,000 | 0 |
+| Second reader with verification | 1,407/2,000 | 0 |
+| Third reader with verification | 1,212/2,000 | 0 |
+
+The two readers were frozen before the wording was written. Direct
+lookup and verification rules were written afterwards. Their scores are
+development results. Requiring a learned selection reduced verified
+coverage on this set. The raw readers still copied a number after the
+meaning changed in 903 and 679 pairs respectively. Keep them offline.

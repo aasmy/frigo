@@ -1234,3 +1234,17 @@ allows one to three word edits. Review meanings manually before sealing.
 Keep the resulting manifest and contrast report digests. The count of
 distinct requests is smaller than the number of cases because contexts
 repeat. Evaluate both sides of each pair with a visible positive target.
+
+Compare two frozen readers with direct verified lookup. Pass the prior
+manifest digest and the newer contrast report digest. Also supply both
+training report digests.
+
+```
+python -B training/contrast_review.py SR_LEGACY_ZIP CARDS AUDIT NEW_JSON --previous FIRST SHA1 --current SECOND SHA2 --early OLD_FORMS OLD_PANEL MANIFEST_SHA --late NEW_FORMS NEW_PANEL CONTRAST_SHA
+```
+
+The direct lookup requires a whole supported question and one visible
+match, then checks the source record. Each checked reader additionally
+requires agreement with that lookup. Keep the individual decisions to
+audit changes in coverage. The grammar was written after the questions.
+Use another independent evaluation before relying on it.
