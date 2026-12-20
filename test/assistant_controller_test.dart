@@ -1236,6 +1236,74 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test(
+    'stock dates and shopping follow the requested shelf and product',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      final eggs = InventoryItem(
+        id: 'package',
+        name: 'Eggs',
+        quantity: 6,
+        unit: 'piece',
+        category: FoodCategory.dairy,
+        storageLocation: StorageLocation.fridge,
+        purchaseDate: DateTime.now(),
+        packageDate: DateTime(2031, 5, 11),
+        imageUrl: 'local',
+      );
+      kitchen.addItem(eggs);
+      kitchen.addItem(
+        InventoryItem(
+          id: 'estimate',
+          name: 'Eggs',
+          quantity: 2,
+          unit: 'piece',
+          category: FoodCategory.dairy,
+          storageLocation: StorageLocation.counter,
+          purchaseDate: DateTime.now(),
+          estimatedExpirationDate: DateTime(2031, 4, 29),
+          imageUrl: 'local',
+        ),
+      );
+      container
+          .read(shoppingListProvider.notifier)
+          .addNeed('Eggs', quantity: 3, unit: 'piece');
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask("I'm checking the fridge. Are there any eggs left?");
+      expect(last().text, contains('6 pieces'));
+      expect(last().text, isNot(contains('2 pieces')));
+      await ask('Is there a best before date saved for them?');
+      expect(last().text, contains('Package date · May 11, 2031'));
+      await ask('When will the eggs on our counter expire?');
+      expect(last().text, contains('Estimated date · Apr 29, 2031'));
+      expect(last().text, isNot(contains('May 11')));
+      await ask('Is that a package date or your estimate?');
+      expect(last().text, contains('Estimated date'));
+      await ask('Are those on our list as well?');
+      expect(last().text, contains('Eggs · 3 pieces'));
+      await ask('Please list my fridge contents.');
+      await ask('What quantity of eggs do we have there?');
+      expect(last().text, contains('6 pieces'));
+      await ask('Did we put any on the counter?');
+      expect(last().text, contains('2 pieces'));
+      await ask('What is the date for those in the fridge?');
+      expect(last().text, contains('May 11'));
+      await ask('Where did I put my eggs again?');
+      expect(last().text, contains('2 pieces'));
+      expect(last().text, contains('6 pieces'));
+      await ask('At the market now, could you pull up our grocery list?');
+      expect(last().text, contains('Eggs · 3 pieces'));
+      await ask('What have we actually got left to pick up?');
+      expect(last().text, contains('Eggs · 3 pieces'));
+      chat.reset();
+      await ask('How many eggs do we have there?');
+      expect(last().stock, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('stock questions and replies stay out of hosted history', () async {
     await setup();
     await chat.send('Do I have green onions left in my fridge?');
