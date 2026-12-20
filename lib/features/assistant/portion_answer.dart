@@ -7,8 +7,9 @@ import '../../core/services/recipes/ingredients.dart';
 import '../../core/utils/search_key.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'english_request.dart';
+import 'portion_table.dart';
 
-enum Nutrient { energy, protein, carbs, fat, fiber, sodium }
+export 'portion_table.dart' show Nutrient;
 
 /// A change in preparation or an extra ingredient invalidates the prior
 /// calculation. Only a separately weighed raw food can start a new one.
@@ -1047,47 +1048,21 @@ class PortionQuestion {
       lookupAppLocalizations(Locale(language)).portionMissingFiber;
 
   String? answer(Nutrition data) {
-    final record = data.lookup(food);
-    if (record == null || !record.raw) return null;
     final strings = lookupAppLocalizations(Locale(language));
-    if (missingFiber(data)) return null;
-    if (record.sodiumMg == null && nutrients.contains(Nutrient.sodium)) {
-      return null;
-    }
+    final table = PortionTable.measure(data, food, grams, strings);
+    if (table == null || !nutrients.every(table.rows.containsKey)) return null;
+    final lines = nutrients
+        .map((field) {
+          final row = table.rows[field]!;
+          return '${row.label} ≈ ${row.value}';
+        })
+        .join('\n');
     final arabic = language == 'ar';
     final g = arabic ? 'غ' : 'g';
-    String line(Nutrient field) {
-      final (label, per100) = switch (field) {
-        Nutrient.energy => (strings.foodEnergy, record.energy),
-        Nutrient.protein => (strings.foodProtein, record.protein),
-        Nutrient.carbs => (strings.foodCarbs, record.carbs),
-        Nutrient.fat => (strings.foodFat, record.fat),
-        Nutrient.fiber => (strings.foodFiber, record.fiber!),
-        Nutrient.sodium => (strings.foodSodium, record.sodiumMg!),
-      };
-      // Source values have at most two decimals. Round once after scaling.
-      final hundredths = ((per100 * 100).round() * grams + 50) ~/ 100;
-      final value = hundredths == 0 && per100 > 0
-          ? '<0.01'
-          : (hundredths / 100)
-                .toStringAsFixed(2)
-                .replaceFirst(RegExp(r'\.?0+$'), '');
-      final unit = switch (field) {
-        Nutrient.energy => arabic ? 'سعرة' : 'kcal',
-        Nutrient.sodium => strings.milligramUnit,
-        _ => g,
-      };
-      return '$label ≈ $value $unit';
-    }
-
-    final lines = nutrients.map(line).join('\n');
-    final basis = record.id == data.lookup('chicken breast')?.id
-        ? strings.rawChickenReference
-        : strings.rawReference;
     // A follow-up can change language without changing the original name.
     // Keep that name from reversing the number and unit in the new answer.
     final mixed = arabic ? Bidi.startsWithLtr(food) : Bidi.startsWithRtl(food);
     final name = mixed ? '\u2068$food\u2069' : food;
-    return '$name · $grams $g\n$lines\n$basis\n\u2066USDA FDC ${record.id}\u2069';
+    return '$name · $grams $g\n$lines\n${table.basis}\n\u2066USDA FDC ${table.id}\u2069';
   }
 }

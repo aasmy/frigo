@@ -1,9 +1,13 @@
 import 'dart:convert';
+import 'dart:ui' show Locale;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pantry_ai/core/services/nutrition.dart';
 import 'package:pantry_ai/features/assistant/portion_answer.dart';
+import 'package:pantry_ai/features/assistant/portion_table.dart'
+    show PortionTable;
+import 'package:pantry_ai/l10n/generated/app_localizations.dart';
 
 Future<Map<String, dynamic>> _records(String table) async =>
     jsonDecode(await rootBundle.loadString('assets/data/$table.json'))
@@ -11,6 +15,58 @@ Future<Map<String, dynamic>> _records(String table) async =>
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'direct choices cover each raw record once and require edible grams',
+    () async {
+      final data = await Nutrition.load();
+      final strings = lookupAppLocalizations(const Locale('en'));
+      final rows = await _records('nutrition');
+      final ids = {
+        for (final row in rows.values)
+          if (row[1] == true) row[0] as int,
+      };
+      final choices = data.rawFoods('').toList();
+      expect(choices.length, ids.length);
+      expect(
+        choices.map((name) => data.lookup(name)?.id),
+        unorderedEquals(ids),
+      );
+      expect(
+        data.rawFoods('ApPlE'),
+        containsAll(['apple', 'apple without skin']),
+      );
+      expect(
+        data.rawFoods('broccoli'),
+        containsAll(['broccoli florets', 'broccoli stalks']),
+      );
+      expect(data.rawFoods('apples'), contains('apples'));
+      expect(data.rawFoods('cooked apples'), isEmpty);
+      for (final grams in [null, -5, 0, 5001]) {
+        expect(PortionTable.measure(data, 'apple', grams, strings), isNull);
+      }
+      expect(PortionTable.measure(data, 'apple pie', 100, strings), isNull);
+      for (final name in choices) {
+        final table = PortionTable.measure(data, name, 83, strings)!;
+        expect(table.id, rows[name][0]);
+        final facts = data.lookup(name)!;
+        expect(table.rows.containsKey(Nutrient.fiber), facts.fiber != null);
+        expect(table.rows.containsKey(Nutrient.sodium), facts.sodiumMg != null);
+        for (final row in table.rows.values) {
+          final q = PortionQuestion.parse(
+            '${row.label} in 83 g of raw $name',
+            null,
+            'en',
+          );
+          expect(
+            q?.answer(data),
+            contains('${row.label} ≈ ${row.value}'),
+            reason: name,
+          );
+        }
+      }
+    },
+  );
 
   test(
     'every raw name resolves to its own data, units and reference',

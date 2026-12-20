@@ -91,6 +91,21 @@ class Nutrition {
     return rawVariant(key) ?? _produce[bare] ?? receiptLookupName(name);
   }
 
+  /// Search only labels in the bundled raw table. Keep distinct preparations
+  /// separate. A partial match is a choice to display, never an automatic pick.
+  Iterable<String> rawFoods(String query) sync* {
+    final filter = kitchenSearchKey(query);
+    final seen = <int>{};
+    for (final entry in _records.entries) {
+      final row = entry.value as List;
+      if (row[1] != true || !kitchenSearchKey(entry.key).contains(filter)) {
+        continue;
+      }
+      final id = row.first as int;
+      if (seen.add(id)) yield entry.key;
+    }
+  }
+
   FoodFacts? lookup(String name) {
     final row = _records[_referenceName(name)] as List?;
     if (row == null) return null;
