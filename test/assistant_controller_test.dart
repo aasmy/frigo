@@ -1034,6 +1034,30 @@ void main() {
   );
 
   test(
+    'questions about a listed item only read open shopping entries',
+    () async {
+      await setup(online: false);
+      final shopping = container.read(shoppingListProvider.notifier);
+      shopping.addNeed('Tomatoes', quantity: 4, unit: 'piece');
+      final before = container.read(openShoppingItemsProvider);
+      for (final question in [
+        'Are the tomatoes on my shopping list?',
+        'Have I put our tomatoes on the list?',
+        'Does our grocery list include the tomatoes?',
+        'Do we still need to buy the tomatoes?',
+      ]) {
+        await chat.send(question, localHelp: 'offline');
+        expect(last().text, contains('Tomatoes · 4 pieces'), reason: question);
+      }
+      await chat.send('Did I put the butter on my list?', localHelp: 'offline');
+      expect(last().text, contains('don’t see'));
+      expect(container.read(openShoppingItemsProvider), same(before));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'a single saved ingredient can carry from stock into a recipe request',
     () async {
       await setup(online: false);

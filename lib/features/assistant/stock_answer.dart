@@ -71,6 +71,11 @@ class StockQuestion {
       RegExp(r'^[a-z-]+(?: [a-z-]+){0,4}$').hasMatch(food) &&
       !_otherIntent.hasMatch(food);
 
+  // Remove the determiner from a question only. Saved labels and food
+  // qualifiers such as "oat" in "the oat milk" remain untouched.
+  static final _determiner = RegExp(r'^(?:of )?(?:the|our|my) ');
+  static String? _subject(String? name) => name?.replaceFirst(_determiner, '');
+
   static final _otherShelf = RegExp(
     '^(?:and|(?:and )?(?:how|what) about)(?: (?:in|on))?$_shelf',
   );
@@ -93,7 +98,7 @@ class StockQuestion {
     if (previous != null &&
         previous.food == null &&
         previous.location != null) {
-      final name = _withinShelf.firstMatch(text)?[1];
+      final name = _subject(_withinShelf.firstMatch(text)?[1]);
       if (name != null && _validFood(name)) {
         return StockQuestion._(name, previous.location);
       }
@@ -121,7 +126,7 @@ class StockQuestion {
       }
     }
     for (final pattern in _asks) {
-      final food = pattern.firstMatch(text)?[1];
+      final food = _subject(pattern.firstMatch(text)?[1]);
       if (food != null && _validFood(food)) {
         return StockQuestion._(food, location);
       }
@@ -363,7 +368,8 @@ final _showShopping = RegExp(
   r"what (?:am i|are we) supposed to (?:get|buy|pick up))$",
 );
 final _checkShopping = RegExp(
-  r'^(?:(?:is|are) (?:there )?(?:any )?|do (?:i|we) (?:already |also )?have )'
+  r'^(?:(?:is|are) (?:there )?(?:any )?|do (?:i|we) (?:already |also )?have |'
+  r'(?:did|have) (?:i|we) (?:already )?put )'
   r'(.+?) (?:still |already )?on (?:my |the |our |that )?(?:(?:grocery|shopping) )?list(?: already)?$',
 );
 final _needToBuy = RegExp(
@@ -387,11 +393,12 @@ String? shoppingAnswer(
           r'^(?:and )?(?:is|are|was|were) (?:any )?(.+?) (?:also |still )?on (?:there|it)(?: too| already)?$',
         ).firstMatch(text)?.group(1)
       : null;
-  final food =
-      onThere ??
-      _checkShopping.firstMatch(text)?[1] ??
-      _needToBuy.firstMatch(text)?[1] ??
-      _listed.firstMatch(text)?[1];
+  final food = StockQuestion._subject(
+    onThere ??
+        _checkShopping.firstMatch(text)?[1] ??
+        _needToBuy.firstMatch(text)?[1] ??
+        _listed.firstMatch(text)?[1],
+  );
   if (food == null && !_showShopping.hasMatch(text)) return null;
   if (food != null && !StockQuestion._validFood(food)) return null;
   final open = readOpen();

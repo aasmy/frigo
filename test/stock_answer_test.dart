@@ -60,6 +60,9 @@ void main() {
     for (final question in [
       'Are we out of eggs?',
       'Where did I put the eggs?',
+      'Are our eggs in the refrigerator?',
+      'How many of the eggs are left?',
+      'Do I have my eggs on hand?',
       'Where are my eggs stored?',
       'Hi Frigo, where do we keep the eggs?',
       'Please check if we have eggs.',
@@ -111,6 +114,22 @@ void main() {
     );
     expect(StockQuestion.forDate('Read the use-by date on them.'), isNull);
   });
+
+  test(
+    'removing a determiner never drops the variety or the rest of the question',
+    () {
+      expect(
+        StockQuestion.parse('Do I have the oat milk?')?.answer(lots),
+        contains('Oat milk'),
+      );
+      expect(
+        StockQuestion.parse('Do I have the almond milk?')?.answer(lots),
+        contains('couldn’t find'),
+      );
+      expect(StockQuestion.parse('Are our eggs safe in the fridge?'), isNull);
+      expect(StockQuestion.parse('How many of the eggs should I eat?'), isNull);
+    },
+  );
 
   test(
     'broad questions find saved varieties while specific names remain strict',
