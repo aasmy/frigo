@@ -1,4 +1,5 @@
 import 'english_request.dart';
+import 'recipe_sharing.dart';
 
 /// Examples for the English on-device composer. These are starting points
 /// for a new question, never a rewrite or a guess at the previous answer.
@@ -76,6 +77,7 @@ enum LocalQuestionGuide {
   }
 
   static String? _limitation(String text) {
+    if (localRecipeShare(text) != null) return null;
     final request = text.replaceFirst(
       RegExp(
         r"^(?:(?:can|could|will|would) you (?:please )?|i(?: need| want|'d like) you to )?(?:just |now )?",
@@ -90,6 +92,7 @@ enum LocalQuestionGuide {
     }
     if (RegExp(
       r'^(?:send|share|forward|mail|e-?mail|text|message|post|upload)\b|'
+      r'^(?:(?:do|would) you )?mind sharing\b|'
       r'^tell .{1,45} (?:by|via) (?:text|e-?mail|message)\b|'
       r'^(?:create|make|generate) (?:a |an )?(?:shared|public|private|shareable) link\b|'
       r'^(?:copy|clone|sync)\b.{0,72}\b(?:account|device|cloud)\b',

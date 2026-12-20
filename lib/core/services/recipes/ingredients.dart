@@ -222,6 +222,11 @@ const _plainNames = <String, List<String>>{
   'vegetable broth': ['veggie broth'],
   'vegetable stock': ['veggie stock'],
   'rolled oats': ['old fashioned oats', 'old-fashioned oats', 'rolled oat'],
+  'steel-cut oats': [
+    'steel cut oats',
+    'steel-cut oatmeal',
+    'steel cut oatmeal',
+  ],
   'oats': ['oat'],
   'canned chickpeas': [
     'tinned chickpeas',

@@ -4819,6 +4819,36 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('share a recipe here keeps recipients and channels separate', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Could you share your mushroom risotto recipe with me?');
+    expect(last().meal?.shown.single, 'chat-mushroom-risotto');
+    await ask('Share the ingredients for that risotto with us');
+    expect(last().text, contains('arborio rice'));
+    await ask('Do you mind sharing the steps for that recipe?');
+    expect(last().text, contains('until tender'));
+    await ask('Share a recipe for overnight oats with steel-cut oats');
+    expect(last().meal, isNull);
+    expect(last().text, contains('recipe by name'));
+    expect(last().example, isNotNull);
+    for (final q in [
+      'Share that recipe with Lee',
+      'Would you mind sharing the recipe with the team?',
+      'Please share the mushroom risotto recipe via email',
+      'Share a hummus recipe with my family',
+      'Share the ingredients for that risotto in a message',
+      'Share my kitchen list with me',
+    ]) {
+      await ask(q);
+      expect(last().text, contains('didn’t send'), reason: q);
+      expect(last().meal, isNull);
+      expect(last().example, isNull);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('reopen a named recipe and use it for the next question', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

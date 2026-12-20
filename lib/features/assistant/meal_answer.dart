@@ -9,6 +9,7 @@ import 'english_request.dart';
 import 'meal_filters.dart';
 import 'meal_stock.dart';
 import 'qualitative_reply.dart';
+import 'recipe_sharing.dart';
 import 'recipe_swap.dart';
 import 'specialist_preview.dart';
 
@@ -320,7 +321,8 @@ class MealRequest {
 
   static MealDetail? followUp(String question) {
     if (question.length > 160) return null;
-    final text = englishRequest(question)
+    final original = englishRequest(question);
+    final text = (localRecipeShare(original) ?? original)
         .replaceFirst(
           RegExp(r'^(?:(?:can|could|would|will) you (?:please )?|please )'),
           '',
@@ -690,7 +692,8 @@ class MealRequest {
     MealRequest? last,
     String? stockFood,
   ) {
-    final description = englishRequest(question).replaceFirst(
+    final original = englishRequest(question);
+    final description = (localRecipeShare(original) ?? original).replaceFirst(
       RegExp(r'^(?:(?:can|could|would) you (?:please )?|please )'),
       '',
     );
