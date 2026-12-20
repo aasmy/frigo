@@ -687,6 +687,51 @@ void main() {
   );
 
   test(
+    'net readings must identify the edible part without estimating a yield',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String text) => chat.send(text, localHelp: 'offline');
+      for (final reply in [
+        'They’re 73 g without the packaging.',
+        'The portion I ate weighed 73 grams.',
+        '73g in all.',
+      ]) {
+        chat.reset();
+        await ask('How much protein in raw broccoli stalks?');
+        await ask(reply);
+        expect(last().portion?.grams, 73, reason: reply);
+        expect(last().text, contains('169331'));
+        await ask('And the calories for this same portion?');
+        expect(last().text, contains('20.44 kcal'));
+      }
+      await ask('Calories for a mango?');
+      await ask('It weighed 113 g after removing the skin and pit.');
+      expect(last().text, contains('67.8 kcal'));
+      await ask('Correction, that should be 111 grams of mango.');
+      expect(last().text, contains('66.6 kcal'));
+      for (final invalid in [
+        'It weighs 90g after removing the pit.',
+        'I think it weighs 90g after peeling and removing the pit.',
+        'It weighs 90g including the pit and peel.',
+        'They are 64 grams with the container.',
+        'The part I ate weighs 56 g with cream.',
+        '63g or 67g in all.',
+      ]) {
+        chat.reset();
+        await ask('Calories for one mango?');
+        await ask(invalid);
+        expect(last().portion, isNull, reason: invalid);
+        expect(last().text, isNot(contains('USDA')), reason: invalid);
+      }
+      await ask('Calories in a raw apple?');
+      await ask('It weighs 112g after peeling and removing the pit.');
+      expect(last().portion, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'raw parts require their own edible weight and cite the right source',
     () async {
       await setup(online: false);
