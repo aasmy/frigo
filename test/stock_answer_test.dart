@@ -376,6 +376,18 @@ void main() {
     final stock = [milk, carton];
     final egg = savedDateAnswer('What date is on my egg box?', () => stock)!;
     expect(egg.text, contains('Package date · May 4, 2040'));
+    for (final text in [
+      'Did that date come off the box?',
+      'Was that date copied from the label?',
+      'Has that been read off the carton?',
+      'Is this based on the label or is it an estimate?',
+      'What is their printed best-before date?',
+    ]) {
+      expect(StockQuestion.forDate(text), isNull);
+      final follow = StockQuestion.forDate(text, previous: egg.subject);
+      expect(follow?.dates(stock), contains('Package date · May 4, 2040'));
+      expect(follow?.dates([milk]), contains('couldn’t find'));
+    }
     expect(
       StockQuestion.forDate(
         'Does that date come from the package?',
@@ -387,6 +399,11 @@ void main() {
       'What date is printed on the oat milk carton?',
       'When will our oat milk go out of date?',
       'Do I have oat milk with a saved package date?',
+      'Can you tell me when the oat milk is due to expire?',
+      'Has our oat milk got a best-before date on it?',
+      'What date have I got for the oat milk?',
+      'Is there a use by date marked on my carton of oat milk?',
+      'Was the oat milk given a date from the label or an estimate?',
     ]) {
       final reply = savedDateAnswer(q, () => stock);
       expect(reply?.text, contains('Estimated date · Feb 14, 2040'), reason: q);
