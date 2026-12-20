@@ -121,12 +121,13 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       return;
     }
-    final counted = portion == null
-        ? PortionQuestion.countedRequest(question, language)
+    final unweighed = portion == null
+        ? PortionQuestion.unweighedRequest(question, language)
         : null;
-    if (portion != null || counted != null) {
+    if (portion != null || unweighed != null) {
       final ticket = _conversation;
-      final turns = [...state, user];
+      final before = state;
+      final turns = [...before, user];
       state = [
         ...turns,
         const ChatMessage(fromUser: false, text: '', pending: true),
@@ -134,7 +135,8 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       String? result;
       PortionQuestion? retry;
       WeightRequest? request;
-      var unavailable = portion?.unavailable ?? counted!.unavailable;
+      var openQuestion = false;
+      var unavailable = portion?.unavailable ?? unweighed!.unavailable;
       try {
         final records = await ref.read(nutritionProvider.future);
         if (portion != null) {
@@ -143,26 +145,32 @@ class AssistantController extends Notifier<List<ChatMessage>> {
             unavailable = portion.missingNutrient;
             retry = portion;
           }
-        } else if (counted != null &&
-            records.lookup(counted.food)?.raw == true) {
-          request = counted;
+        } else if (unweighed != null &&
+            records.lookup(unweighed.food)?.raw == true) {
+          request = unweighed;
+        } else {
+          openQuestion = unweighed?.counted == false;
         }
       } on Exception {
         // Keep local requests private even if the reference failed to load.
       }
       if (ticket != _conversation) return;
-      state = [
-        ...turns,
-        ChatMessage(
-          fromUser: false,
-          text: result ?? request?.prompt ?? unavailable,
-          weightRequest: request,
-          portion: result == null ? null : portion,
-          retryNutrient: retry,
-          local: true,
-        ),
-      ];
-      return;
+      if (openQuestion) {
+        state = before;
+      } else {
+        state = [
+          ...turns,
+          ChatMessage(
+            fromUser: false,
+            text: result ?? request?.prompt ?? unavailable,
+            weightRequest: request,
+            portion: result == null ? null : portion,
+            retryNutrient: retry,
+            local: true,
+          ),
+        ];
+        return;
+      }
     }
 
     final weightRequest =

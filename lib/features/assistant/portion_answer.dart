@@ -9,9 +9,16 @@ import '../../l10n/generated/app_localizations.dart';
 
 enum Nutrient { energy, protein, carbs, fat, fiber, sodium }
 
-/// A counted food has no known weight until the user provides it.
+/// A food has no known weight until the user provides it.
 class WeightRequest {
-  const WeightRequest._(this.food, this.nutrients, this.language);
+  const WeightRequest._(
+    this.food,
+    this.nutrients,
+    this.language, {
+    this.counted = true,
+  });
+
+  final bool counted;
 
   final String food;
   final List<Nutrient> nutrients;
@@ -186,9 +193,9 @@ class PortionQuestion {
     return count?[1] ?? count?[2] ?? count?[3];
   }
 
-  // A count can start a conversation. The controller checks the raw-food
-  // reference before asking for the edible weight, including on a cold start.
-  static WeightRequest? countedRequest(String input, String locale) {
+  // An exact raw reference is required before treating a bare subject
+  // as food. A phrase such as "protein ideas" belongs in ordinary chat.
+  static WeightRequest? unweighedRequest(String input, String locale) {
     final cleaned = _clean(input);
     final text = _fold(cleaned);
     final query = _request.firstMatch(text);
@@ -199,15 +206,19 @@ class PortionQuestion {
     final names = query[1]!.split(_separator);
     if (names.any(_unsupported.contains)) return null;
     final counted = _countedName(subject);
-    if (counted == null) return null;
+    if (counted == null && RegExp(r'[0-9]').hasMatch(subject)) return null;
     final words = cleaned.split(' ');
     final start = words.length - subject.split(' ').length;
     if (start < 0) return null;
-    final original = words.sublist(start).join(' ');
+    final raw = counted == null ? _raw.firstMatch(subject) : null;
+    final first = start + (raw?.start == 0 ? 1 : 0);
+    final end = words.length - (raw != null && raw.start > 0 ? 1 : 0);
+    final original = words.sublist(first, end).join(' ');
     return WeightRequest._(
-      _countedName(original) ?? counted,
+      counted == null ? original : _countedName(original) ?? counted,
       List.unmodifiable(names.map((name) => _byName[name]!).toSet()),
       _language(text, null, locale),
+      counted: counted != null,
     );
   }
 

@@ -985,6 +985,40 @@ void main() {
     },
   );
 
+  test(
+    'an unweighed ingredient asks for grams in the question language',
+    () async {
+      const limit = AppConfig.freeAssistantRepliesPerDay;
+      await setup(spent: limit);
+      for (final (question, food, weight, answer) in [
+        ('كم سعرة في تفاح؟', 'تفاح', '١٥٠ غ', '78 سعرة'),
+        ('Protein and fiber in raw apple?', 'apple', '100 g', '2.4 g'),
+        ('¿Calorías en plátano crudo?', 'plátano', '120 g', '106.8 kcal'),
+      ]) {
+        await chat.send(question, localHelp: 'help');
+        expect(last().weightRequest?.food, food, reason: question);
+        expect(last().portion, isNull);
+        await chat.send(weight);
+        expect(last().text, contains(answer));
+      }
+      expect(requests, isEmpty);
+      expect(used(), limit);
+    },
+  );
+
+  test('open questions about protein stay in chat once only', () async {
+    await setup();
+    await chat.send('Calories in apple?');
+    expect(last().weightRequest?.food, 'apple');
+    await chat.send('Protein ideas for dinner?');
+    expect(requests.single['history'], isEmpty);
+    expect(used(), 1);
+    expect(container.read(assistantProvider), hasLength(4));
+    expect(last().weightRequest, isNull);
+    await chat.send('100 g', localHelp: 'help');
+    expect(last().portion, isNull);
+  });
+
   test('a counted first request waits for an explicit edible weight', () async {
     const limit = AppConfig.freeAssistantRepliesPerDay;
     await setup(spent: limit);
