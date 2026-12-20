@@ -136,7 +136,7 @@ class PortionQuestion {
     r'cuantas?|cuantos?|y(?: el| la| las| los)?|(?:كم|قديش|شو)(?: في)?|'
     r'طيب|وكمان|و) )?'
     '((?:$_field)(?:$_joiner(?:$_field))*)'
-    r'(?: (?:(?:(?:(?:is|are)(?: there)? )?in|for|en|de|hay en|tiene|tienen|في|ب) )?(.+))?$',
+    r'(?: (?:(?:(?:(?:is|are)(?: there)? |there (?:is|are) )?in|for|en|de|hay en|tiene|tienen|في|ب) )?(.+))?$',
   );
   static const _kiloUnit = r'(?:kg|kilograms?|kilogramos?|كغ|كيلو(?: ?غرام)?)';
   // Three decimal places are ambiguous with thousands separators unless

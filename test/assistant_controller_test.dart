@@ -751,6 +751,7 @@ void main() {
         ('قديش بروتين في السبانخ النيّة؟', 'السبانخ'),
         ('سعرات الموز النيء لو سمحت', 'الموز'),
         ('من فضلك، كم بروتين في الخيار النيّئ؟', 'الخيار'),
+        ('لو سمحت، قديش في سعرات في التفاح النيّ؟', 'التفاح'),
       ],
       '١٤٢ غ',
     ),
@@ -760,6 +761,8 @@ void main() {
         ('Please tell me how much protein is in raw spinach?', 'spinach'),
         ('Calories in a raw banana, please?', 'banana'),
         ('Could you tell me how much protein a raw cucumber has?', 'cucumber'),
+        ('Please tell me how many calories there are in raw apples', 'apples'),
+        ('Tell me how much protein there is in raw spinach', 'spinach'),
       ],
       '142 g',
     ),
@@ -778,6 +781,46 @@ void main() {
       }
       expect(requests, isEmpty);
       expect(used(), 0);
+    });
+  }
+
+  for (final (lang, examples) in [
+    (
+      'en',
+      [
+        ('How long should I cook this pasta?', 'cooking time'),
+        ('What oven temperature should I use for pie?', 'temperature'),
+        ('How many servings can I get from this soup?', 'servings'),
+        ('How much do large tomatoes weigh?', 'scale'),
+        ('How much oil should I add to my potatoes?', 'ingredient amount'),
+      ],
+    ),
+    (
+      'ar',
+      [
+        ('قديش وقت بدها المعكرونة؟', 'وقت طهي'),
+        ('شو حرارة الفرن للفطيرة؟', 'درجة حرارة'),
+        ('كم حصة بتعطي هالشوربة؟', 'الحصص'),
+        ('شو وزن تفاحة كبيرة؟', 'ميزان'),
+        ('كم غرام زيت للبطاطا؟', 'كمية'),
+      ],
+    ),
+  ]) {
+    test('$lang cooking measurements get relevant private guidance', () async {
+      await setup();
+      for (final (question, expected) in examples) {
+        await chat.send(question, language: lang);
+        expect(last().local, isTrue);
+        expect(last().text, contains(expected));
+        expect(last().text, isNot(matches(RegExp(r'[0-9٠-٩]|calories|سعرات'))));
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+      await chat.send(
+        lang == 'ar' ? 'كيف بقرمش الخبز؟' : 'Can I crisp up my bread?',
+        language: lang,
+      );
+      expect(requests.single['history'], isEmpty);
     });
   }
 

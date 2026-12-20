@@ -71,7 +71,7 @@ const needs = {
   potatoes: [potato, oven, oil], mash: [potato], stirfry: [pan],
   breading: [pan, topics.breading], pancakes: [topics.pancakes], soup: [soup],
   dressing: [peppers, garlic, vinegar, oil],
-  acid: [citrus], tang: [vinegar],
+  acid: [citrus], tang: [vinegar], herbs: [/basil|حبق|ريحان/],
   sesame: [sesame, water], thicken: [sesame], soften: [pan, topics.toast, water],
   roast: [oven, topics.roast],
   ovenBread: [oven, topics.toast], toast: [pan, topics.toast], pizza: [pan], beans: [/bean|فاصول/, citrus, oil],
@@ -105,7 +105,7 @@ function exclusions(line) {
     if (match[0] === 'out of' && /^(?:the |my )?(?:oven|pan|skillet)\b/.test(tail) &&
         /\b(?:get|take|pull|lift|straight|fresh|coming|come)\b/.test(line.slice(0, match.index))) continue
     // Avoiding a cooking problem differs from avoiding an ingredient.
-    if (match[0] === 'avoid' && /^(?:gluey|gummy|sticky|soggy|burning|scorching|burnt|watery|overcooking|undercooking)\b/.test(tail)) continue
+    if (match[0] === 'avoid' && /^(?:gluey|gummy|sticky|soggy|burning|bruising|scorching|burnt|watery|overcooking|undercooking)\b/.test(tail)) continue
     // "Without peeling tomatoes" excludes the operation, not the tomatoes.
     if (/^\s*(?:peel(?:ing)?\b|ما (?:ا|ن)?قشر|تقشير)/.test(tail)) continue
     result.push(tail.split(boundary, 1)[0].split(/[,،]\s*(?=شو|كيف|ممكن|فيك|can |how |what )/i, 1)[0])
@@ -151,7 +151,7 @@ const correction = /\b(?:i meant|actually|instead i want)\b|قصدي|اقصد/
 const desired = {
   thicken: /\b(?:thicken|thicker|too thin|too runny|too watery)\b|[بتان]سمكها|[بتان]كثف|اكثف|اتقل|اسمك|خفيف[هة] (?:زيادة|كتير)/,
   sesame: /\b(?:loosen|thinner|too thick|thin (?:out|my|the|this|it)|more fluid)\b|[بتان]رقق|برخي|اخف|[اب]خففها|(?:^|\s)ارق(?!\p{L})|تقيل[هة]? (?:زيادة|كتير)|بدي يطلع سائل/u,
-  soften: /\b(?:soften|softer|pliable|flexible|rollable|easier to fold)\b|[باتن]طر[يى]|[باتن]لين|طراو|ليون[هة]|مرون[هة]|سهل اللف/,
+  soften: /\b(?:soften|softer|pliable|flexible|rollable|easier to fold)\b|[باتن]طر[يى]|[باتن]لين|طراو|ليون[هة]|مرون[هة]|سهل اللف|(?:^|\s)(?:طري|لين) (?:ال)?(?:خبز|رغيف)/,
   toast: /\b(?:crisp up|crispier|crunchier|lost its crunch|make it crisp|make it crunchy|toast (?:my|the|this))\b|[باتني]قرمش|قرمش[هة]|بحمص|احمص|تحميص|(?:^|\s)حمص\s+(?:ال)?(?:رغيف|خبز)/,
 }
 
@@ -168,6 +168,7 @@ function conflicts(target) {
       if (pattern.test(clause)) blocked.add(negated !== excess ? key : reverse[key])
     }
     if (/\b(?:over-?diluted|diluted (?:too|until|so much)|too much water)\b|عكس التخفيف|كترت (?:ال)?مي/.test(clause)) blocked.add('sesame')
+    if (/^(?:(?:it's |it is )?(?:watery|runny|like water)|م(?:ت|ث)ل (?:ال)?(?:مي|ماء))$/.test(clause.trim())) blocked.add('sesame')
     if (/\b(?:too stiff to pour|won't pour|won't flow)\b|عكس التكثيف|اكشطها|ما عم تنصب/.test(clause)) blocked.add('thicken')
     if (/بخفف|كيف (?:ارقق|اخفف)|سميك[ةه] (?:كتير|زيادة)/.test(clause)) blocked.add('thicken')
   }
@@ -233,7 +234,7 @@ function continuation(text, last, answer, blocked) {
   }
   if (replied('askTahini') && topics.sesame.test(last)) {
     if (/^(?:(?:it's |it is )?(?:too |very )?(?:thick|stiff)|(?:سميك|تقيل)[هة]?(?: كتير)?|ما عم تنصب)$/.test(short)) return 'sesame'
-    if (/^(?:(?:it's |it is )?(?:too |very )?(?:runny|thin|watery)|(?:خفيف|سايل)[هة]?(?: كتير)?|متل المي)$/.test(short)) return 'thicken'
+    if (/^(?:(?:it's |it is )?(?:too |very )?(?:runny|thin|watery|like water)|(?:خفيف|سايل)[هة]?(?: كتير)?|م(?:ت|ث)ل (?:ال)?(?:مي|ماء))$/.test(short)) return 'thicken'
   }
   if (replied('askBread') && topics.toast.test(last)) {
     if (/^(?:crispy?|crunchy|for topping|مقرمش|يقرمش|للفتوش)$/.test(short)) return 'toast'
@@ -256,10 +257,15 @@ function specificProblem(text) {
   const help = /(?:need help with|help me (?:with|fix)|trouble with|texture is (?:off|wrong)|fix my|(?:ساعدني|مساعدة) (?:مع|ب)|مشكلة (?:مع|ب)|قوام.{0,20}(?:غلط|مو زابط))/.test(text)
   if (help && noodles.test(text) && !action.pasta.test(text) && !action.cling.test(text) &&
       !otherFood(text, ['pasta', 'cling'])) return 'askPasta'
-  if (help && topics.sesame.test(text) && !/thick|runny|thin|سميك|خفيف/.test(text) &&
-      !otherFood(text, ['sesame', 'beans', 'vinaigrette'])) return 'askTahini'
+  if (help && topics.sesame.test(text) && !/thick|runny|thin|watery|stiff|سميك|خفيف|تقيل|مائي|سايل/.test(text) &&
+      !conflicts(text).size &&
+      !otherFood(text, ['sesame', 'beans', 'vinaigrette', 'tang', 'sumac'])) return 'askTahini'
   if (help && topics.toast.test(text) && !/dough|baking|عجين|تخمير/.test(text) &&
       !otherFood(text, ['toast']) && !conflicts(text).size) return 'askBread'
+  if (/basil|حبق|ريحان/.test(text) && /chop|cut|slice|قطي?ع|فرم/.test(text) &&
+      /bruis|crush|رض|هرس|سود/.test(text)) return 'herbs'
+  if (topics.acid.test(text) && /bright|bland|flat|more flavo[u]?r|انتعاش|نكهة|ناقص.{0,8}طعم/.test(text) &&
+      /(?:without|no) (?:any )?(?:adding )?(?:extra |more )?salt|(?:بلا|بدون|من دون|من غير) (?:اضافة )?ملح/.test(text)) return 'acid'
   if ((salty.test(text) || /(?:شورب|يخن|سلط)\S* .{0,15}مالح/.test(text)) &&
       !/not too salty|(?:مش|مو|فطور|تارت|سناك|بدي شي) مالح|avoid|اتجنب|حتى ما/.test(text)) {
     return 'dilute'

@@ -54,9 +54,54 @@ bool hasUnverifiedQuantity(String text) {
       _singular.hasMatch(words.join(' '));
 }
 
-String localLookupPrompt(String question, String language) {
+AppLocalizations _strings(String question, String language) {
   final locale = RegExp('[ء-ي]').hasMatch(question) ? 'ar' : language;
   return lookupAppLocalizations(
     Locale(const {'ar', 'es'}.contains(locale) ? locale : 'en'),
-  ).localFoodHelp;
+  );
+}
+
+// These requests cannot be answered by weighing a raw ingredient. Keep them
+// private and distinguish the requested measurement from a nutrition lookup.
+final _temperature = RegExp(
+  r'\b(?:what (?:oven )?temperature|which temperature|how hot|what heat|how many degrees|oven setting|oven temperature|temperature (?:should|for|to))\b|حرارة الفرن|كم درجة|شو (?:درجة )?الحرارة|درجة حرارة',
+);
+final _duration = RegExp(
+  r'\b(?:how long|how much time|how many (?:hours|minutes|seconds)|cooking time|baking time)\b|'
+  r'كم (?:دقيق|ساعة|ثاني)|قديش (?:من )?(?:وقت|دقيق|ساعة)|مدة (?:ال)?(?:طبخ|طهي|خبز|شوي|سلق)',
+);
+final _yield = RegExp(
+  r'\bhow many (?:servings|portions|people)\b|(?:كم|قديش) (?:حصة|حصص|شخص)',
+);
+final _amount = RegExp(
+  r'\bhow many (?:grams|cups|spoons|teaspoons|tablespoons|ounces|milliliters)\b|'
+  r'\bhow much .{1,50} (?:should i|do i need|to add|to use)\b|'
+  r'(?:كم|قديش) (?:غرام|جرام|كوب|ملعق|معلق|كاسة)',
+);
+final _foodWeight = RegExp(
+  r'\b(?:how much (?:does|do) .{1,55} weigh|(?:edible |net )?weight of)\b|'
+  r'(?:كم|قديش|بدي|شو) (?:هو )?(?:ال)?وزن',
+);
+final _nutrition = RegExp(
+  r'\b(?:calories?|protein|fat|carbs?|carbohydrates?|fib(?:er|re)|sodium|nutrition)\b|'
+  r'سعر(?:ات|ة)|بروتين|دهون|كربوهيدرات|الياف|صوديوم',
+);
+
+String? cookingMeasurementHelp(String question, String language) {
+  final text = kitchenSearchKey(question);
+  final strings = _strings(question, language);
+  if (_temperature.hasMatch(text)) return strings.cookingTemperatureHelp;
+  if (_duration.hasMatch(text)) return strings.cookingTimeHelp;
+  if (_nutrition.hasMatch(text)) return null;
+  if (_foodWeight.hasMatch(text)) return strings.edibleWeightHelp;
+  if (_yield.hasMatch(text)) return strings.cookingYieldHelp;
+  if (_amount.hasMatch(text)) return strings.cookingAmountHelp;
+  return null;
+}
+
+String localLookupPrompt(String question, String language) {
+  final strings = _strings(question, language);
+  return _nutrition.hasMatch(kitchenSearchKey(question))
+      ? strings.unverifiedNutritionHelp
+      : strings.localFoodHelp;
 }

@@ -16,6 +16,29 @@ for (const lang of ['ar', 'en']) {
   const prompt = ar ? 'كيف بقرمش الخبز؟' : 'How can I toast bread?'
   const input = { format: 'text', prompt }
   const request = { lang, allowed: ['unknown', ...Object.keys(advice)] }
+  test('flavor and texture requests keep their direction in ' + lang, () => {
+    const ask = (prompt, history = [], system = '') => prepare({ ...input, prompt, history, system })
+    const basil = ar ? 'عم ينرض الحبق لما بفرمه' : 'How do I chop basil without bruising it?'
+    const soup = ar ? 'شوربة ناقصها طعمة بلا ملح زيادة' : 'Brighten bland soup without more salt'
+    const bread = ar ? 'حابب طرّي خبز يابس للسندويشة' : 'I want to soften stale bread for sandwiches'
+    assert.equal(ask(basil).tip, 'herbs')
+    assert.equal(ask(ar ? 'كيف بتجنب رض الحبق بالتقطيع؟' : 'How can I avoid bruising basil as I cut it?').tip, 'herbs')
+    const noBasil = '\nCURRENT KITCHEN\nDiet: Vegan. Avoids: basil. Max cooking time: Any.'
+    assert.ok(ask(basil, [], noBasil).unknown)
+    assert.equal(ask(soup).tip, 'acid')
+    const noLemon = '\nCURRENT KITCHEN\nDiet: Vegan. Avoids: lemon. Max cooking time: Any.'
+    assert.ok(ask(soup, [], noLemon).unknown)
+    assert.ok(ask(bread).allowed.includes('soften'))
+    assert.ok(!ask(bread).allowed.includes('toast'))
+    const sauce = ar ? 'مشكلة مع تتبيلة الطحينة للسلطة' : 'Help me with tahini salad dressing'
+    assert.equal(ask(sauce).tip, 'askTahini')
+    const history = [
+      { role: 'user', text: sauce },
+      { role: 'model', text: render(lang, 'askTahini').text },
+    ]
+    assert.equal(ask(ar ? 'مثل الماء' : "It's like water", history).tip, 'thicken')
+    assert.equal(ask(ar ? 'متل المي' : 'Watery', history).tip, 'thicken')
+  })
   test('opposite texture changes have distinct reviewed replies in ' + lang, () => {
     const sauce = ar ? 'كيف بسمّك الطحينة؟' : 'How do I thicken tahini sauce?'
     const bread = ar ? 'كيف بليّن رغيف يابس؟' : 'Can I soften dry pita?'
