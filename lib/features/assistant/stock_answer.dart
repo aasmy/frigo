@@ -583,6 +583,9 @@ String? shoppingAnswer(
     food = previous?.food;
     if (food == null) return null;
   }
+  if (food == 'ingredients') {
+    return 'Which ingredients do you mean? Ask about a recipe or name an item on your list.';
+  }
   // These subjects refer to the list itself. Never look them up as products.
   final wholeList = const {
     'anything',

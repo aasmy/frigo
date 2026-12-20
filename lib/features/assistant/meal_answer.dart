@@ -18,6 +18,7 @@ enum _Detail {
   method,
   cooking,
   ingredients,
+  fruit,
   remaining,
   ingredient,
 }
@@ -130,7 +131,7 @@ class MealRequest {
   );
   static final _shoppingForMeal = RegExp(
     r'^(?:(?:what|which) (?:(?:other )?(?:groceries|ingredients) |else )?(?:do|will|would)|(?:is there )?anything(?: else)?) (?:i|we) (?:still )?'
-    r'(?:need(?: to (?:buy|get|pick up))?|have to (?:buy|get|pick up)) (?:for|to make) '
+    r'(?:need(?: to (?:buy|get|pick up))?|have (?:left )?to (?:buy|get|pick up)) (?:for|to make) '
     r'(?:it|(?:this|that)(?: dish| recipe| meal| one)?|the (?:dish|recipe|meal))$',
   );
   static final _toBuy = RegExp(
@@ -141,7 +142,8 @@ class MealRequest {
 
   static final _listed = RegExp(
     r"^(?:which (?:of (?:those|them|these)(?: items| ingredients)?|ingredients(?: for (?:it|this|that)(?: recipe| dish| meal)?)?|items) "
-    r"(?:are (?:already )?on|have (?:i|we) (?:already )?(?:put on|added to))|what(?:'s| is) (?:already )?on) "
+    r"(?:are (?:already )?on|have (?:i|we) (?:already )?(?:put on|added to))|what(?:'s| is) (?:already )?on|"
+    r"(?:did|have) (?:i|we) (?:already )?(?:put|add(?:ed)?) (?:any |all )?(?:of )?(?:those|these|the) ingredients (?:on|to)) "
     r"(?:my|our|the) (?:(?:shopping|grocery) )?list(?: for (?:it|(?:this|that)(?: recipe| dish| meal)?))?$",
   );
   static final _available = RegExp(
@@ -159,8 +161,16 @@ class MealRequest {
     r"(?: for (?:it|that|this|the)(?: (recipe|meal|dish|one|(?:breakfast )?bowl|breakfast|pasta|toast|omelet(?:te)?))?)?(?: again)?$",
   );
   static final _methodSubject = RegExp(
-    r'^(?:walk (?:me|us) through (?:making|cooking|preparing)|what (?:do|should) (?:i|we) do with) '
+    r'^(?:walk (?:me|us) through (?:making|cooking|preparing)|what (?:do|should) (?:i|we) do with|'
+    r'(?:(?:show|tell) (?:me|us)|(?:can|could|may) (?:i|we) see) how to (?:make|cook|prepare)) '
     r'(?:the )?([a-z]+(?: [a-z]+){0,2}?)(?: first| from start to finish)?$',
+  );
+  static final _withIngredients = RegExp(
+    r'^(?:(?:tell|show) (?:me|us) what to do|what (?:do|should) (?:i|we) do) with (?:these|those|the) ingredients$',
+  );
+  static final _fruit = RegExp(
+    r'^(?:what|which) fruits? (?:is in|are in|(?:do|will) (?:i|we) need (?:for|to make)) '
+    r'(?:it|this|that|(?:this|that|the) ((?:breakfast )?bowl|dish|recipe|meal|toast|breakfast|pasta))$',
   );
   static final _noCook = RegExp(
     r'^(?:is (?:there )?(?:any )?cooking (?:involved|needed|required)|'
@@ -179,14 +189,15 @@ class MealRequest {
     r'(?:any |some )?([a-z]+(?: [a-z]+){0,2}?)(?: (?:to|in|into) (?:it|the (?:pan|bowl|dish|pot)))?$',
   );
   static final _remaining = RegExp(
-    r'^(?:(?:what|which) are |(?:list|show me) )?(?:the )?(?:other|remaining) ingredients(?: for (?:it|this|that))?$',
+    r'^(?:(?:(?:what|which) are |(?:list|show me) )?(?:the )?(?:other|remaining) ingredients(?: for (?:it|this|that))?|'
+    r'(?:what|which) (?:other|remaining) ingredients does (?:it|(?:this|that)(?: recipe| dish| one| meal)?) (?:need|use|require))$',
   );
   static final _ingredient = RegExp(
     r'^(?:does (?:it|this|that|the recipe) (?:have|need|use|include|contain)|do (?:i|we) need) (?:any |some )?([a-z]+(?: [a-z]+){0,2}?)(?: for (?:it|that|this))?$',
   );
   static final _inRecipe = RegExp(
-    r'^(?:is|are) (?:there )?(?:any )?([a-z]+(?: [a-z]+){0,2}?) '
-    r'(?:(?:one of |among )(?:the |its )?ingredients|(?:in|listed for) (?:it|(?:this|that|the) (dish|recipe|meal|bowl|pasta|toast|omelette)))$',
+    r'^(?:is|are) (?:there )?(?:any |an? )?([a-z]+(?: [a-z]+){0,2}?) '
+    r'(?:(?:one of |among )(?:the |its )?ingredients|(?:in|listed for) (?:it|this|that|(?:this|that|the) (dish|recipe|meal|bowl|pasta|toast|omelet(?:te)?)))$',
   );
 
   static String? _namedDish(String? subject) {
@@ -261,7 +272,13 @@ class MealRequest {
         dish: named,
       );
     }
-    if (_steps.hasMatch(text)) return const MealDetail._(_Detail.method);
+    if (_steps.hasMatch(text) || _withIngredients.hasMatch(text)) {
+      return const MealDetail._(_Detail.method);
+    }
+    final fruit = _fruit.firstMatch(text);
+    if (fruit != null) {
+      return MealDetail._(_Detail.fruit, dish: _namedDish(fruit[1]));
+    }
     final subject = _methodSubject.firstMatch(text)?[1];
     if (subject != null) {
       return MealDetail._(_Detail.method, dish: _namedDish(subject));
@@ -339,6 +356,14 @@ class MealRequest {
             : 'In your kitchen · ${saved.join(', ')}. Check the amounts before you start.';
       case _Detail.ingredients:
         return 'You’ll need ${names.join(', ')}.';
+      case _Detail.fruit:
+        final fruit = names.where(
+          (name) =>
+              _satisfies('fruit', {name}) ||
+              const {'lime', 'lemon', 'avocado'}.contains(name),
+        );
+        if (fruit.isEmpty) return 'The recipe lists ${names.join(', ')}.';
+        return 'Fruit in this recipe · ${fruit.join(', ')}';
       case _Detail.remaining:
         final rest = names.where((name) {
           final supplied = suppliedIngredients(name).toSet();

@@ -1968,6 +1968,45 @@ void main() {
   );
 
   test(
+    'recipe details preserve the dish and distinguish groups from products',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      const listQuestion = 'Have we put any of those ingredients on our list?';
+      await ask(listQuestion);
+      expect(last().text, contains('Which ingredients'));
+      await ask('A recipe with eggs and cheese');
+      final dish = last().meal!.shown.last;
+      await ask('What other ingredients does that dish need?');
+      expect(last().text, contains('spinach'));
+      await ask('Is there an egg in that?');
+      expect(last().text, contains('calls for eggs'));
+      await ask('Can we see how to prepare this omelet?');
+      expect(last().text, contains('thermometer'));
+      await ask('Show me how to cook the salmon.');
+      expect(last().text, contains('Which dish'));
+      expect(last().meal?.shown.last, dish);
+      final list = container.read(shoppingListProvider.notifier);
+      list.addSuggestion('Butter', 'Try it');
+      list.addNeed('Spinach');
+      await ask(listQuestion);
+      expect(last().text, 'Already on your shopping list · spinach');
+      await ask('What do we have left to get for this dish?');
+      expect(last().text, contains('butter'));
+      expect(last().text, contains('Already on your shopping list · spinach'));
+      await ask('Greek yogurt breakfast bowl');
+      await ask('Which fruits are in that bowl?');
+      expect(last().text, contains('apples'));
+      expect(last().text, contains('bananas'));
+      expect(last().text, isNot(contains('yogurt')));
+      await ask('Show us what to do with those ingredients.');
+      expect(last().text, contains('yogurt'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'meal openings preserve all constraints and distinguish breakfast from dinner',
     () async {
       await setup(online: false);
