@@ -5,10 +5,27 @@ from unittest.mock import Mock
 
 import numpy as np
 
+from routing.compare_specialists import compare, read_panel
 from routing.specialists import Specialist, Specialists, TOPICS, fit
 
 
 class SpecialistTest(unittest.TestCase):
+    def test_paired_scores_distinguish_gains_from_lost_abstentions(self):
+        prior, candidate = Mock(), Mock()
+        prior.predict.side_effect = [None, None, "stock"]
+        candidate.predict.side_effect = ["stock", "stock", None]
+        counts = compare("pantry", prior, candidate, ["stock", "storage", "other"],
+                         np.eye(3, 384))
+        self.assertEqual(counts["stock"]["gained"], 1)
+        self.assertEqual(counts["other"], dict(total=2, prior=1, candidate=1, gained=1, lost=1))
+        self.assertEqual(counts["shopping"]["total"], 0)
+
+    def test_panel_rejects_duplicates_and_unknown_labels(self):
+        self.assertEqual(read_panel(["stock|Any eggs?"]), [("stock", "Any eggs?")])
+        for lines in ([], ["stock| "], ["stoc|Any eggs?"], ["stock|Any eggs?", "other|ANY  EGGS?"]):
+            with self.assertRaises(ValueError):
+                read_panel(lines)
+
     def test_cooking_and_storage_are_separate(self):
         experts = Specialists.__new__(Specialists)
         experts.heads = {"safety": Mock()}
