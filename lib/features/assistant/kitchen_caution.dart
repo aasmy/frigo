@@ -13,8 +13,8 @@ enum KitchenCaution {
   rice;
 
   static final _urgent = RegExp(
-    r"anaphyla|anafilax|(?:can(?:not|['’]?t)|unable to)\s+(?:breathe|swallow|catch my breath)|"
-    r"\b(?:can (?:barely|hardly)|can(?:not|[’']?t) even) (?:breathe|swallow)\b|"
+    r"anaphyla|anafilax|(?:can(?: ?not|['’]?t)|unable to)\s+(?:really |even )?(?:breathe|swallow|catch my breath)|"
+    r"\b(?:can (?:barely|hardly)) (?:breathe|swallow)\b|"
     r'\b(?:gasping for (?:air|breath)|struggling to (?:get air|catch (?:my|his|her|their) breath))\b|'
     r'(?:trouble|difficulty|struggling)\s+(?:to )?(?:breath|swallow)|'
     r'(?:tongue|throat|mouth|lips?).{0,25}(?:swell|swoll|closing|tight)|'
@@ -24,8 +24,9 @@ enum KitchenCaution {
     r'(?:se (?:me |le )?cierra|se esta cerrando) la garganta\b|'
     r'no pued[eo] (?:respirar|tragar)|(?:cuesta|dificultad para) respirar|'
     r'(?:lengua|garganta|labios).{0,20}(?:hinch|cerr)|hinch.{0,20}(?:lengua|garganta|labios)|'
+    r'(?:ما (?:عم )?(?:بقدر|اقدر|فيني)|م(?:و|ش) قادر[ةه]?|لا استطيع) (?:حتى )?(?:ا?بلع|ابتلع)|'
+    r'صعوب[ةه] (?:ب|في )?(?:ال)?بلع|'
     r'(?:نفسي|نفسه|نفسها) (?:عم )?ينقطع|اختنق|'
-    r'(?:مو قادر[ةه]?|مش قادر[ةه]?|ما فيني|ما بقدر|لا استطيع) (?:ا?بلع|ابتلع)|'
     r'(?:شفافي|شفايف|حلق|لسان).{0,15}(?:نتفخ|تورم)|(?:يضيق|يسكر) حلق[يه]|'
     r'ضيق (?:بال)?(?:ال)?(?:تنفس|نفس)|اختناق|(?:مو|مش|ما|لا استطيع).{0,14}(?:تنفس|اخد نفس|ياخد نفس|تاخد نفس)|'
     r'(?:حلق|لسان|شفايف).{0,15}(?:ورم|نفخ|يسكر|ينسد)|(?:تورم|انتفخ).{0,14}(?:حلق|لسان|شفايف)',

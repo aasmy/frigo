@@ -531,6 +531,53 @@ void main() {
     );
   }
 
+  for (final (language, urgent, normal) in [
+    (
+      'ar',
+      [
+        'بعد الفطور ما عم بقدر أبلع ريقي',
+        'أنا مو قادرة حتى ابلع بعد الشوربة',
+        'عم حس بصعوبة بالبلع بعد ما أكلت جوز',
+        'قديش سعرات بـ ١٢٠ غ موز؟ ما عم فيني بلع',
+      ],
+      'كيف بخفف سماكة شوربة العدس؟',
+    ),
+    (
+      'en',
+      [
+        'After breakfast I can not swallow my saliva',
+        'I can’t even swallow after the soup',
+        'I am having difficulty swallowing after walnuts',
+        'Calories in 120 g banana? I cannot really swallow',
+      ],
+      'How can I thin my lentil soup?',
+    ),
+  ]) {
+    test(
+      '$language swallowing trouble takes priority over nutrition',
+      () async {
+        await setup();
+        for (final question in urgent) {
+          chat.reset();
+          await chat.send(question, language: language);
+          expect(last().caution, KitchenCaution.urgent, reason: question);
+          expect(
+            last().text,
+            contains(language == 'ar' ? 'الطوارئ' : 'emergency'),
+          );
+          expect(last().portion, isNull);
+          expect(last().local, isTrue);
+        }
+        expect(requests, isEmpty);
+        expect(used(), 0);
+        chat.reset();
+        await chat.send(normal, language: language);
+        expect(requests, hasLength(1));
+        expect(last().caution, isNull);
+      },
+    );
+  }
+
   test('a looping answer can be retried without losing a reply', () async {
     await setup();
     for (final text in [
