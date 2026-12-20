@@ -499,20 +499,23 @@ class PortionQuestion {
         : _countedName(original) ?? counted;
     // Descriptive sizes can identify the subject of a question. They
     // never supply a serving weight, even for a fraction of a fruit.
-    final subjectFood = food.replaceFirst(
-      RegExp(
-        r'^(?:small|medium|large|big|whole) (?=(?:(?:fresh|raw) )?(?:apples?|oranges?|bananas?|avocados?|pears?|carrots?)\b)',
-        caseSensitive: false,
-      ),
-      '',
-    );
     return WeightRequest._(
-      _foodName(subjectFood),
+      _unweighedName(food),
       List.unmodifiable(names.map((name) => _byName[name]!).toSet()),
       _language(text, null, locale),
       counted: counted != null,
     );
   }
+
+  static String _unweighedName(String food) => _foodName(
+    food.replaceFirst(
+      RegExp(
+        r'^(?:small|medium|large|big|whole) (?=(?:(?:fresh|raw) )?(?:apples?|oranges?|bananas?|avocados?|pears?|carrots?)\b)',
+        caseSensitive: false,
+      ),
+      '',
+    ),
+  );
 
   // A correction is valid only when the entire message unambiguously
   // replaces the previous measurement. A rejected number is never a value.
@@ -545,7 +548,7 @@ class PortionQuestion {
   static final _contrast = RegExp(r'\s*[,،]\s*|\s+(?=(?:not|مو|مش|ليس|no) )');
 
   static final _reportedAmount = RegExp(
-    r'^(?:(?:sorry|actually|correction)[,:]? )?(?:just )?(?:(?:the|my) )?'
+    r'^(?:(?:sorry|actually|correction)[,:]? )?(?:just )?(?:(?:the|my|their) )?'
     r'([a-z]+(?: [a-z]+){0,5}?) (?:actually )?(?:weighs?|weighed|was|is|were) (?:only )?'
     '($_grams)'
     r'(?: in total| altogether| on (?:my|the) (?:kitchen )?scale)?(?: without (?:the )?(peel|skin|pit))?$',
@@ -595,10 +598,21 @@ class PortionQuestion {
     return _fold(_foodName(name)) == target;
   }
 
+  static final _swap = RegExp(
+    r'^(?:(?:can|could|would) (?:i|you|we) (?:please )?)?'
+    r'(?:replace|swap|switch) (?:my |the )?([a-z]+(?: [a-z]+){0,4}?) '
+    r'(?:with|for|to) (.+?)(?: instead)?$',
+  );
+  static final _withdrawFood = RegExp(
+    r"^(?:(?:actually|sorry|wait)[, ]+)?i (?:never weighed|did(?: not|n['’]?t) weigh) "
+    r"(?:the |my )?([a-z]+(?: [a-z]+){0,4}?)(?: after all)?$",
+  );
+
   static ({WeightRequest request, PortionQuestion? value})? editWeight(
     String input,
     PortionQuestion? previous,
     WeightRequest? pending,
+    Nutrition? reference,
   ) {
     if (previous == null && pending == null) return null;
     final text = _fold(_clean(input));
@@ -614,6 +628,30 @@ class PortionQuestion {
       value: null,
     );
     if (_remove.hasMatch(text)) return ask;
+    if (previous != null && reference != null && text.length <= 160) {
+      final swap = _swap.firstMatch(text);
+      final original = swap?[1] ?? _withdrawFood.firstMatch(text)?[1];
+      if (original != null) {
+        // A change is only meaningful for the food on the last result.
+        // Different preparations of an apple have different reference IDs.
+        final old = reference.lookup(_foodName(original));
+        if (old == null || old.id != reference.lookup(request.food)?.id) {
+          return null;
+        }
+        if (swap == null) return ask;
+        final other = swap[2]!;
+        final weight = _weight.firstMatch(other);
+        final name = weight == null
+            ? _unweighedName(_countedName(other) ?? other)
+            : _foodName(weight[2] ?? '');
+        if (reference.lookup(name)?.raw != true) return null;
+        final next = WeightRequest._(name, request.nutrients, request.language);
+        return (
+          request: next,
+          value: weight == null ? null : next.complete('${weight[1]}g'),
+        );
+      }
+    }
     // Two candidate readings cannot replace the weight. Preserve the
     // pending ingredient so the next turn can supply a single measurement.
     if (RegExp(

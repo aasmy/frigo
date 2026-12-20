@@ -104,7 +104,12 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         ? null
         : ref.read(nutritionProvider).asData?.value;
     final pendingWeight = last?.weightRequest;
-    final edit = PortionQuestion.editWeight(question, previous, pendingWeight);
+    final edit = PortionQuestion.editWeight(
+      question,
+      previous,
+      pendingWeight,
+      reference,
+    );
     final portion = edit != null
         ? edit.value
         : last?.fruitChoice?.chooseFruit(question) ??

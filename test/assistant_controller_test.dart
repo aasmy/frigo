@@ -369,6 +369,43 @@ void main() {
     },
   );
 
+  test(
+    'a nutrition swap needs both the right source and a new weight',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      for (final q in [
+        'Replace the banana with 86g raw pear',
+        'Swap apple for 86g raw pear',
+        'Replace peeled apple with 86g baked pear',
+        'Switch peeled apple to 86g of pear and banana',
+        'Swap peeled apple for 86g or 99g of pear',
+        'Swap peeled apple for 86g pear in syrup',
+      ]) {
+        await ask('Protein in 104g of peeled apple?');
+        await ask(q);
+        expect(last().portion, isNull, reason: q);
+        expect(last().text, isNot(contains('USDA FDC')), reason: q);
+      }
+      await ask('Protein in 104g of peeled apple?');
+      await ask('Could we swap the peeled apple for a small banana?');
+      expect(last().weightRequest?.food, 'banana');
+      expect(last().portion, isNull);
+      await ask('The peeled banana weighed 91g.');
+      expect(last().portion?.grams, 91);
+      await ask('Replace banana with 139g raw pear.');
+      expect(last().portion?.food, 'pear');
+      expect(last().portion?.grams, 139);
+      expect(last().text, contains('Protein'));
+      expect(last().text, contains('169118'));
+      await ask("I didn't weigh the pear after all.");
+      expect(last().portion, isNull);
+      expect(last().weightRequest?.food, 'pear');
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('a changed edible portion must have its own measured weight', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
