@@ -49,11 +49,18 @@ class ReminderControls extends ConsumerStatefulWidget {
   ConsumerState<ReminderControls> createState() => _ReminderControlsState();
 }
 
+enum _Choice { expiry, dinner }
+
 class _ReminderControlsState extends ConsumerState<ReminderControls> {
   bool _asking = false;
-  bool _denied = false;
+  _Choice? _denied;
+  final _notice = GlobalKey();
 
-  Future<void> _change(bool value, ValueChanged<bool> save) async {
+  Future<void> _change(
+    _Choice choice,
+    bool value,
+    ValueChanged<bool> save,
+  ) async {
     if (_asking) return;
     if (!value) {
       save(false);
@@ -66,10 +73,38 @@ class _ReminderControlsState extends ConsumerState<ReminderControls> {
     if (!mounted) return;
     setState(() {
       _asking = false;
-      _denied = !granted;
+      _denied = granted ? null : choice;
     });
-    if (granted) save(true);
+    if (granted) {
+      save(true);
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final notice = _notice.currentContext;
+        if (notice == null || !notice.mounted) return;
+        Scrollable.ensureVisible(
+          notice,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          duration: reduceMotion(notice)
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+        );
+      });
+    }
   }
+
+  Widget _feedback(BuildContext context) => Semantics(
+    key: _notice,
+    liveRegion: true,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Text(
+        context.strings.notificationsOff,
+        style: Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(color: AppColors.clay),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -89,12 +124,14 @@ class _ReminderControlsState extends ConsumerState<ReminderControls> {
           onChanged: _asking
               ? null
               : (next) => _change(
+                  _Choice.expiry,
                   next,
                   (v) => ref
                       .read(preferencesProvider.notifier)
                       .update((p) => p.copyWith(expiryNotifications: v)),
                 ),
         ),
+        if (_denied == _Choice.expiry) _feedback(context),
         SwitchListTile(
           secondary: Icon(
             CupertinoIcons.moon_stars,
@@ -110,23 +147,14 @@ class _ReminderControlsState extends ConsumerState<ReminderControls> {
           onChanged: _asking
               ? null
               : (next) => _change(
+                  _Choice.dinner,
                   next,
                   (v) => ref
                       .read(preferencesProvider.notifier)
                       .update((p) => p.copyWith(dailyCookIdea: v)),
                 ),
         ),
-
-        if (_denied)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              context.strings.notificationsOff,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: AppColors.clay),
-            ),
-          ),
+        if (_denied == _Choice.dinner) _feedback(context),
       ],
     );
   }

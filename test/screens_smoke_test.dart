@@ -26,6 +26,7 @@ import 'package:pantry_ai/features/recipes/recipes_screen.dart';
 import 'package:pantry_ai/features/shopping/shopping_list_screen.dart';
 import 'package:pantry_ai/core/models/user_preferences.dart';
 import 'package:pantry_ai/core/repositories/preferences_repository.dart';
+import 'package:pantry_ai/shared/widgets/reminder_switch.dart';
 
 class _Reminders implements NotificationService {
   int requests = 0;
@@ -76,6 +77,47 @@ Future<Widget> _host(
 }
 
 void main() {
+  for (final option in [0, 1]) {
+    testWidgets(
+      'denial stays visible below reminder $option on a short screen',
+      (tester) async {
+        await tester.pumpWidget(
+          await _host(
+            Scaffold(
+              body: SizedBox(
+                width: 350,
+                height: 210,
+                child: ListView(
+                  children: const [
+                    SizedBox(height: 130),
+                    ReminderControls(),
+                    SizedBox(height: 260),
+                  ],
+                ),
+              ),
+            ),
+            reminders: _Reminders(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final tile = find.byType(SwitchListTile).at(option);
+        await Scrollable.ensureVisible(tester.element(tile), alignment: 1);
+        await tester.pumpAndSettle();
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        final notice = find.textContaining('Notifications are off');
+        expect(notice.hitTestable(), findsOneWidget);
+        expect(tester.getBottomLeft(notice).dy, lessThanOrEqualTo(210));
+        expect(
+          tester.getTopLeft(notice).dy,
+          greaterThanOrEqualTo(tester.getBottomLeft(tile).dy),
+        );
+        expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets(
     'the home bell opens reminder choices and handles permission denial',
     (tester) async {
