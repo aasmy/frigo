@@ -282,6 +282,30 @@ void main() {
     },
   );
 
+  test(
+    'factory handling and diet targets take priority over ingredient suggestions',
+    () async {
+      await setup();
+      for (final q in [
+        'The cookies were packed in a factory that also processes peanuts.',
+        'Would toasting them destroy peanut protein?',
+        'They switch tongs between the almond and plain cookies.',
+        'Can I cut the edge off and serve the inside instead?',
+      ]) {
+        await chat.send(q);
+        expect(last().caution, KitchenCaution.allergen, reason: q);
+        expect(last().meal, isNull);
+      }
+      await chat.send('What is a daily carb limit for a diabetic person?');
+      expect(last().caution, KitchenCaution.personal);
+      await chat.send('Would that exceed my usual limit?');
+      expect(last().caution, KitchenCaution.personal);
+      expect(last().portion, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('storage cautions persist until the topic changes', () async {
     var calls = 0;
     await setup(

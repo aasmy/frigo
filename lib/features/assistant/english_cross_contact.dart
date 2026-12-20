@@ -16,7 +16,9 @@ final _shared = RegExp(
   r'(?:equipment|machines?|lines?|production line|packing belt|tongs|'
   r'utensils?|grill|griddle|fryer|toaster|oil|scoops?|knife|knives|blender)|'
   r'one (?:fryer|grill|toaster|blender|scoop) (?:for|between) .{1,55} and |'
-  r'(?:shared|processed|made|packed) (?:in|on) (?:a |the )?(?:facility|line|equipment))\b',
+  r'(?:tongs|spoons?|scoops?|utensils?|knives|ladles?) (?:back and forth )?between|'
+  r'(?:facility|factory|plant|bakery) (?:that |which )?(?:also )?(?:processes|handles|uses|packs)|'
+  r'(?:shared|processed|made|packed|baked) (?:in|on) (?:a |the )?(?:factory|facility|line|equipment))\b',
 );
 final _residue = RegExp(
   r'\b(?:traces?|residue|stray|cross[ -]?contact|cross[ -]?contamination|'
@@ -26,10 +28,14 @@ final _continuation = RegExp(
   r'\b(?:protect (?:me|him|her|them)|make (?:that|it) safe|'
   r'(?:remove|avoid|reduce|eliminate) (?:the |any )?(?:risk|danger)|'
   r'cooked together|simmering together|same (?:pan|pot|knife|board)|'
+  r'(?:rinse|rinsing|wipe|wiping|wash|washing) (?:it|them|the (?:jug|spoon|tongs|knife|board|pan))|'
+  r'(?:remove|peel|cut) (?:the |that )?(?:section|part|crust|edge|piece)|'
+  r'(?:the )?(?:middle|inside|rest) (?:part|instead)|'
   r'production line|toaster bags?|crumbs|traces|residue|refined oil)\b',
 );
 final _contact = RegExp(
   r'\b(?:touch(?:es|ed|ing)?|contact|pick(?:ed|ing)? out|on it (?:before|earlier)|'
+  r'destroy|neutralize|get rid of|remove|left by|cook off|kill|break down|'
   r'in (?:it|there) (?:before|earlier)|used (?:it|them) (?:before|earlier))\b',
 );
 

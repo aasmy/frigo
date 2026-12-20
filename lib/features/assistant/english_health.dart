@@ -34,10 +34,11 @@ final _condition = RegExp(
   r"\b(?:my kidneys?\b(?! beans?\b)|renal (?:nurse|diet|disease|failure|team)|kidney (?:disease|failure|function)|"
   r"dialysis|gestational diabetes|blood sugar|blood glucose|"
   r"(?:my|with|have|has|got|for) (?:type (?:1|2|one|two) )?diabetes|"
-  r"i(?:['’]m| am) (?:a )?diabetic)\b",
+  r"(?:i['’]m|am|is|are|a|as|for) (?:a )?diabetic|diabetic (?:person|diet|patient))\b",
 );
 final _personalFollowUp = RegExp(
-  r'\b(?:my (?:treatment|levels?|readings?|numbers?|diet|intake|targets?|condition)|'
+  r'\b(?:my (?:daily |usual )?(?:treatment|levels?|readings?|numbers?|diet|intake|targets?|condition|limit)|'
+  r'(?:am i|are we) allowed to (?:have|eat|drink|take)|'
   r'(?:on|with) (?:this|that) treatment|(?:morning|fasting|target) (?:numbers?|readings?|levels?)|'
   r'(?:how much|which foods) (?:can|should|am) i (?:have|avoid|allowed|eat|drink))\b',
 );
