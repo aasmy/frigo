@@ -479,7 +479,7 @@
       }
     }
   },
-  "leftIn": "{amount} left in your {label}",
+  "leftIn": "{amount} left · {label}",
   "@leftIn": {
     "placeholders": {
       "amount": {

@@ -12,6 +12,7 @@ import 'package:pantry_ai/core/services/ai/ai_service.dart';
 import 'package:pantry_ai/core/services/ai/mock_ai_service.dart';
 import 'package:pantry_ai/core/services/local_store.dart';
 import 'package:pantry_ai/core/theme/app_theme.dart';
+import 'package:pantry_ai/features/assistant/assistant_screen.dart';
 import 'package:pantry_ai/features/inventory/kitchen_screen.dart';
 import 'package:pantry_ai/features/inventory/inventory_item_details_screen.dart';
 import 'package:pantry_ai/core/repositories/inventory_repository.dart';
@@ -20,6 +21,7 @@ import 'package:pantry_ai/core/models/inventory_item.dart';
 import 'package:pantry_ai/features/home/home_screen.dart';
 import 'package:pantry_ai/features/paywall/paywall_screen.dart';
 import 'package:pantry_ai/features/recipes/recipes_screen.dart';
+import 'package:pantry_ai/features/shopping/shopping_list_screen.dart';
 import 'package:pantry_ai/core/models/user_preferences.dart';
 import 'package:pantry_ai/core/repositories/preferences_repository.dart';
 
@@ -51,6 +53,54 @@ Future<Widget> _host(Widget child, {List<InventoryItem>? stock}) async {
 }
 
 void main() {
+  testWidgets('opening chat leaves the cooking undo action on home', (
+    tester,
+  ) async {
+    await tester.pumpWidget(await _host(const Scaffold(body: Text('Home'))));
+    final home = tester.element(find.text('Home'));
+    var undone = false;
+    ScaffoldMessenger.of(home).showSnackBar(
+      SnackBar(
+        content: const Text('Updated 1 item'),
+        action: SnackBarAction(label: 'Undo', onPressed: () => undone = true),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Navigator.of(
+      home,
+    ).push(MaterialPageRoute<void>(builder: (_) => const AssistantScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('Updated 1 item'), findsNothing);
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+    Navigator.of(home).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(undone, isTrue);
+  });
+
+  testWidgets('low stock shows the amount and the actual storage label', (
+    tester,
+  ) async {
+    final tomato = InventoryItem(
+      id: 'tomato',
+      name: 'Tomatoes',
+      category: FoodCategory.produce,
+      quantity: 1,
+      unit: 'piece',
+      storageLocation: StorageLocation.counter,
+      purchaseDate: DateTime.now(),
+    );
+    await tester.pumpWidget(
+      await _host(const ShoppingListScreen(), stock: [tomato]),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 piece left · Counter'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('local membership does not advertise unavailable limits or ads', (
     tester,
   ) async {

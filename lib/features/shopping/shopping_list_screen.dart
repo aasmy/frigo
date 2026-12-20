@@ -593,9 +593,7 @@ String _reason(AppLocalizations strings, ShoppingReason reason) {
     case LowStock(:final item):
       return strings.leftIn(
         strings.quantityLabel(item.quantity, item.unit),
-        strings.localeName == 'en'
-            ? strings.storage(item.storageLocation).toLowerCase()
-            : strings.storage(item.storageLocation),
+        strings.storage(item.storageLocation),
       );
   }
 }

@@ -108,6 +108,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Keep undo actions on the previous route, clear of the composer.
+    return ScaffoldMessenger(child: _chat(context));
+  }
+
+  Widget _chat(BuildContext context) {
     final preview = ref.watch(localChatPreviewProvider);
     final available =
         ref.watch(assistantAvailableProvider) &&
