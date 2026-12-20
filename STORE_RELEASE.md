@@ -245,18 +245,15 @@ offline reader for its own architecture.
 
 ## 8. Store listing
 
-Needed for both stores:
+Use the [English listing and capture guide](STORE_LISTING.md) for the local
+Android build. Review the final features and the
+[Play asset specifications](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en)
+again before submission. Play requires a 512×512 PNG icon with an alpha
+channel and a 1024×500 feature graphic without one. Supply square artwork
+without baked-in rounded corners.
 
-- **Icon** — 512×512 (Play), 1024×1024 (App Store), no transparency, no rounded
-  corners baked in
-- **Screenshots** — at least 2 for Play, and one set per required iPhone size
-  for the App Store. Good order: Home, Kitchen, a scan result, Recipes
-- **Feature graphic** — 1024×500, Play only
-- **Short description** (80 chars) — e.g.
-  *"Scan receipts, track freshness, cook before food goes to waste."*
-- **Full description** — lead with the receipt scan; it is the thing nothing
-  else does as well
-- **Privacy policy URL** — host `PRIVACY_POLICY.md` publicly and link it
+Prepare separate iPhone screenshots and the app icon for the iOS build.
+Host the reviewed privacy policy publicly and link it in both consoles.
 
 ## 9. Play Data Safety form
 

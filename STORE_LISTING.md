@@ -1,0 +1,66 @@
+# Frigo on Google Play
+
+English copy for the on-device Android build.
+
+## App name
+
+Frigo
+
+## Short description
+
+Scan grocery receipts, track what you have and plan your next meal.
+
+## Full description
+
+Scan a grocery receipt to start your kitchen list. Check the names, quantities
+and prices, then choose which groceries to save. You can also pick a receipt
+from your photos or add a single item by hand.
+
+See what needs using
+
+Find food in your fridge, freezer, pantry or on the counter. Add the date
+from the package or use an estimate to plan ahead. Choose whether to get
+reminders about food coming due. An estimate cannot tell you if food is safe
+to eat.
+
+Decide what to cook
+
+Browse a collection of recipes that shows which ingredients you have and
+what you still need. Filter by time or food preferences, follow the steps
+and add missing ingredients to your shopping list. Check them off as you shop.
+
+Ask about your kitchen
+
+Ask Frigo questions like “Do I have eggs?” or “What should I buy?” For
+supported foods, enter a weight in grams to see nutrition estimates based on
+USDA FoodData Central.
+
+Your kitchen works without an account. Receipt reading and kitchen answers
+run on your device. You can turn online food photos off in Profile.
+
+## Release notes
+
+Start with a receipt or a single grocery. Review your kitchen, find a meal
+that uses what you have and take a shopping list with you.
+
+## Capture guide for the release team
+
+Use a fresh test kitchen with sample groceries, a fictional shop and no
+personal information. Keep online photos off. Wait for animations to settle
+and dismiss keyboards, alerts and unrelated notifications. Capture the
+release build at 1080×1920. Export opaque 24-bit PNG files and compare
+decoded pixels with the originals. Keep the captures outside source control.
+
+| Order | Screen | Suggested alt text |
+| --- | --- | --- |
+| 1 | Home | A yogurt breakfast bowl uses ingredients already in the kitchen. |
+| 2 | Receipt review | Nine groceries are selected. Four are already in the kitchen. |
+| 3 | Kitchen | Fridge items show quantities and days left. |
+| 4 | Recipes | Meal ideas show cooking times and how many ingredients to buy. |
+| 5 | Recipe | Tomato and spinach pasta separates ingredients on hand from the shopping list. |
+| 6 | Shopping | Apples are checked off and two groceries remain on the list. |
+| 7 | Ask Frigo | Shortcuts cover meal ideas, dates, shopping and dinner planning. |
+
+Recheck the text and screenshots against the signed build before upload.
+See the [release checklist](STORE_RELEASE.md) for the other store assets
+and privacy disclosures.
