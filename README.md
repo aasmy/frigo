@@ -213,24 +213,15 @@ launch works offline. Their licenses are in `assets/fonts/`.
 
 ### Food and recipe images
 
-- **Item thumbnails** — deterministic by construction. `ImageResolver` resolves
-  a name in this order and never guesses:
-  1. **`assets/data/ingredients.json`** — a bundled catalog of 892 ingredient
-     names, every one verified (HTTP 200) to have an image at
-     `themealdb.com/images/ingredients/<Name>-Medium.png`. Matching uses a
-     **subset rule**: a catalog entry only wins if *every* one of its tokens
-     appears in the query, so "Salmon Fillet" can never resolve to "Anchovy
-     Fillet". Where a more specific entry exists ("Basmati Rice", "Ground
-     Cinnamon"), it is preferred over the generic one.
-  2. **Wikipedia exact page** only (`page/summary/<Title>`) — never Wikipedia
-     *search*, which was the source of the same item showing different pictures
-     on different runs.
-  3. Otherwise **nothing** → a tinted category icon.
-  Positive results are written through to `LocalStore.kImageCache`, so an item
-  keeps the same picture across app launches; concurrent lookups for one name
-  are de-duplicated. The URL is also stored on the item
-  (`InventoryItem.imageUrl`) at add time and backfilled by `InventoryNotifier`.
-  Covered by `test/image_catalog_test.dart` and `test/image_coverage_test.dart`.
+- **Item thumbnails** use a local photo, a match in the bundled
+  `assets/data/ingredients.json` catalog or a category icon. The catalog
+  prefers specific matches such as Basmati Rice over Rice. Only catalog
+  names form image URLs. Unmatched names never go to an external search.
+  Receipt review and its editor use local art until the groceries are saved.
+  Restored name-to-URL entries must still match the catalog. Item thumbnails
+  ignore old remote links saved directly on the item.
+  Covered by `test/image_catalog_test.dart`, `test/image_coverage_test.dart`
+  and `test/online_photos_test.dart`.
 - **Recipe photos** — recipes sourced from TheMealDB carry their own real photo.
   Only HTTPS photos from the library's meal directory are accepted for these
   recipes. Local recipes keep their illustrated fallback.

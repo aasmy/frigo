@@ -62,7 +62,7 @@ void main() {
     final images = ImageResolver.instance..attachStore(store);
     AppConfig.networkImagesEnabled = true;
     addTearDown(() => AppConfig.networkImagesEnabled = false);
-    expect(images.quick('old name'), 'cached');
+    expect(images.quick('old name'), isNull);
     final pending = images.resolve('Chicken Breast');
     final cleared = kitchen.read(inventoryProvider.notifier).clear();
     expect(await pending, isNull);

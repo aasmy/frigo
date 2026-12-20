@@ -143,7 +143,6 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                       image: (size) => FoodImage(
                         name: item.displayName,
                         category: item.category,
-                        imageUrl: item.imageUrl,
                         photoPath: item.photoPath,
                         framed: false,
                         size: size,

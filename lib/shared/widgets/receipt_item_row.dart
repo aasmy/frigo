@@ -71,6 +71,7 @@ class ReceiptItemRow extends StatelessWidget {
                   children: [
                     if (item.isFood) ...[
                       FoodImage(
+                        localOnly: true,
                         name: item.normalizedName,
                         category: item.category,
                         size: 45,

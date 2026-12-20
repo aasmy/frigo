@@ -405,7 +405,6 @@ class _UseSoon extends StatelessWidget {
                     child: FoodImage(
                       name: item.displayName,
                       category: item.category,
-                      imageUrl: item.imageUrl,
                       photoPath: item.photoPath,
                       size: 76,
                       framed: false,

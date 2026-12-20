@@ -38,7 +38,6 @@ class InventoryItemTile extends StatelessWidget {
               FoodImage(
                 name: item.displayName,
                 category: item.category,
-                imageUrl: item.imageUrl,
                 photoPath: item.photoPath,
                 size: 52,
                 framed: false,

@@ -12,28 +12,27 @@ import '../../core/theme/app_colors.dart';
 
 /// Rounded thumbnail for a food item.
 ///
-/// Priority: a user photo ([photoPath]) → a stored URL ([imageUrl]) → a URL
-/// resolved live from the name (curated CDN, then Wikipedia) → a tinted
-/// category icon. Nothing here can break a layout.
+/// Prefer a local photo. Online requests use only a bundled catalog name.
+/// Never follow an arbitrary URL from a restored item or receipt draft.
 class FoodImage extends StatefulWidget {
   const FoodImage({
     super.key,
     required this.name,
     required this.category,
-    this.imageUrl,
     this.photoPath,
     this.size = 44,
     this.radius = 12,
     this.framed = true,
+    this.localOnly = false,
   });
 
   final String name;
   final FoodCategory category;
-  final String? imageUrl;
   final String? photoPath;
   final double size;
   final double radius;
   final bool framed;
+  final bool localOnly;
 
   @override
   State<FoodImage> createState() => _FoodImageState();
@@ -60,8 +59,8 @@ class _FoodImageState extends State<FoodImage> {
   @override
   void didUpdateWidget(FoodImage old) {
     super.didUpdateWidget(old);
-    if (old.name != widget.name ||
-        old.imageUrl != widget.imageUrl ||
+    if (old.localOnly != widget.localOnly ||
+        old.name != widget.name ||
         old.photoPath != widget.photoPath) {
       _resolve();
     }
@@ -69,16 +68,20 @@ class _FoodImageState extends State<FoodImage> {
 
   void _resolve() {
     final name = widget.name;
-    _resolved = widget.imageUrl ?? ImageResolver.instance.quick(name);
-    if (_resolved != null ||
-        widget.photoPath != null ||
+    _resolved = null;
+    if (widget.localOnly ||
+        name.trim().isEmpty ||
         !ImageResolver.instance.enabled) {
       return;
     }
+    final catalog = ImageResolver.instance.quick(name);
+    _resolved = catalog;
+    if (catalog != null || widget.photoPath != null) return;
     ImageResolver.instance.resolve(name).then((url) {
       if (mounted &&
+          !widget.localOnly &&
           widget.name == name &&
-          widget.imageUrl == null &&
+          ImageResolver.instance.enabled &&
           url != null) {
         setState(() => _resolved = url);
       }

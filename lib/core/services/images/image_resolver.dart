@@ -1,7 +1,4 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 
 import '../../config/app_config.dart';
 import '../local_store.dart';
@@ -23,7 +20,6 @@ class ImageResolver {
 
   final Map<String, String?> _memory = {};
   final Map<String, Future<String?>> _inFlight = {};
-  final _http = http.Client();
   LocalStore? _store;
   final _online = ValueNotifier<bool>(true);
   ValueListenable<bool> get online => _online;
@@ -60,12 +56,15 @@ class ImageResolver {
     if (!_online.value) return;
     final saved = store.readMap(LocalStore.kImageCache);
     if (saved != null) {
-      saved.forEach((k, v) => _memory[k] = v is String ? v : null);
+      // Older installations can have external article URLs in this cache.
+      saved.forEach((name, value) {
+        if (value is String &&
+            value == IngredientCatalog.instance.imageUrl(name)) {
+          _memory[name] = value;
+        }
+      });
     }
   }
-
-  static const _ua = 'Frigo/1.0 (kitchen inventory app)';
-  static const _wikiHeaders = {'User-Agent': _ua, 'Accept': 'application/json'};
 
   /// Instant, offline answer from the bundled catalog — used for first paint.
   String? quick(String rawName) {
@@ -84,31 +83,15 @@ class ImageResolver {
     final generation = _generation;
     return _inFlight.putIfAbsent(key, () async {
       try {
-        final url = await _resolveUncached(rawName, generation);
+        await IngredientCatalog.instance.load();
         if (generation != _generation) return null;
+        final url = IngredientCatalog.instance.imageUrl(rawName);
         _remember(key, url);
         return url;
       } finally {
         if (generation == _generation) _inFlight.remove(key);
       }
     });
-  }
-
-  Future<String?> _resolveUncached(String rawName, int generation) async {
-    // 1. Curated catalog — deterministic, consistent style, always renders.
-    await IngredientCatalog.instance.load();
-    if (generation != _generation) return null;
-    final catalog = IngredientCatalog.instance.imageUrl(rawName);
-    if (catalog != null) return catalog;
-
-    // 2. Wikipedia's own page for this exact food (never a search guess).
-    final words = _significantWords(rawName);
-    if (words.isEmpty) return null;
-    final hit = await _wikipediaSummary(words.join(' '));
-    if (hit != null && hit.image != null && _namesTheFood(hit, words)) {
-      return hit.image;
-    }
-    return null;
   }
 
   void _remember(String key, String? url) {
@@ -123,76 +106,5 @@ class ImageResolver {
     });
   }
 
-  /// Best-effort prefetch, used by the inventory image backfill.
-  Future<void> warm(Iterable<String> names) async {
-    for (final n in names) {
-      try {
-        await resolve(n);
-      } catch (e) {
-        debugPrint('image warm failed for $n: $e');
-      }
-    }
-  }
-
-  // --- helpers ---------------------------------------------------------------
   String _key(String s) => s.trim().toLowerCase();
-
-  static const _descriptors = {
-    'organic', 'fresh', 'large', 'small', 'mini', 'baby', 'boneless',
-    'skinless', 'sliced', 'shredded', 'whole', 'half', 'family', 'value',
-    'pack', 'raw', 'free', 'range', 'extra', 'lean', 'light', 'low',
-    'reduced', 'unsalted', 'salted', 'premium', 'natural', 'classic',
-    'original', 'brand', 'style', 'bicolor', 'bicolour', 'heirloom', 'hass',
-    'roma', 'gala', 'fuji', 'russet', 'yukon', 'beefsteak', 'jumbo',
-    'seedless', 'english', 'sweet', 'red', 'green', 'yellow', 'white',
-    'purple', 'golden', 'dark', 'hot', 'mild', 'the', 'and', 'with', 'of',
-  };
-
-  List<String> _significantWords(String name) => name
-      .toLowerCase()
-      .replaceAll(RegExp(r'^\d+%\s*'), '')
-      .replaceAll(RegExp(r"[^a-z'\s]"), ' ')
-      .split(RegExp(r'\s+'))
-      .where((w) => w.length >= 3 && !_descriptors.contains(w))
-      .toList();
-
-  /// The article must actually be about this food: its title or summary has to
-  /// contain the query's head noun.
-  bool _namesTheFood(_Hit hit, List<String> words) {
-    final hay = '${hit.title} ${hit.extract}'.toLowerCase();
-    return hay.contains(words.last) ||
-        words.any(hit.title.toLowerCase().contains);
-  }
-
-  Future<_Hit?> _wikipediaSummary(String name) async {
-    final title = Uri.encodeComponent(name.replaceAll(' ', '_'));
-    try {
-      final res = await _http
-          .get(
-            Uri.parse(
-              'https://en.wikipedia.org/api/rest_v1/page/summary/$title',
-            ),
-            headers: _wikiHeaders,
-          )
-          .timeout(const Duration(seconds: 5));
-      if (res.statusCode != 200) return null;
-      final b = jsonDecode(res.body) as Map<String, dynamic>;
-      if ((b['type'] as String?) == 'disambiguation') return null;
-      final src = (b['thumbnail'] as Map?)?['source'] as String?;
-      return _Hit(
-        title: b['title'] as String? ?? '',
-        extract: b['extract'] as String? ?? '',
-        image: (src == null || src.isEmpty) ? null : src.split('?').first,
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-}
-
-class _Hit {
-  const _Hit({required this.title, required this.extract, required this.image});
-  final String title;
-  final String extract;
-  final String? image;
 }

@@ -196,7 +196,6 @@ class _Group extends StatelessWidget {
                       FoodImage(
                         name: item.displayName,
                         category: item.category,
-                        imageUrl: item.imageUrl,
                         photoPath: item.photoPath,
                         framed: false,
                         size: 52,

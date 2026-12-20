@@ -488,11 +488,9 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
                       style: AppTypography.display(inSheet ? 32 : 39),
                       imageSize: inSheet ? 72 : 104,
                       image: (size) => FoodImage(
-                        name: '',
+                        localOnly: widget.reviewDate != null,
+                        name: draft.name,
                         category: draft.category,
-                        imageUrl: draft.sameFood
-                            ? widget.item?.imageUrl
-                            : ImageResolver.instance.quick(draft.name),
                         photoPath: draft.sameFood
                             ? widget.item?.photoPath
                             : null,
