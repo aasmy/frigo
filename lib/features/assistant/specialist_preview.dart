@@ -10,6 +10,7 @@ import '../../core/services/recipes/recipe_diet.dart';
 import '../../core/services/frigo_api.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'qualitative_reply.dart';
+import 'kitchen_caution.dart';
 
 enum Specialty {
   cook,
@@ -61,25 +62,13 @@ const _englishHelp = {
   Specialty.storage: storageGuidance,
 };
 
-// Only carry a caution through a short follow-up about the same food.
-// Local emergency detection and explicit new measurements take priority.
-final _cautionFollowUp = RegExp(
-  r'^(?:(?:and |but )?(?:what if i |can i |could i |should i |is it (?:safe|ok|okay) to )'
-  r'(?:just |still |only )?(?:eat|try|taste|reheat|cook|boil|freeze|wash|rinse|toast|microwave|bake|fry|serve) '
-  r'(?:it|them|some|a little|a bite)(?: anyway| again| thoroughly| first| instead)?|'
-  r'(?:what if i |can i |could i )(?:just )?(?:cut|scrape|trim) (?:it|that|the (?:spot|mou?ld)) off|'
-  r'(?:even |what about |how about )?(?:just )?(?:a little|a bite|a taste|a small amount)|'
-  r'is (?:it|that) (?:safe|ok|okay)(?: now)?)[?.!]*$',
-  caseSensitive: false,
-);
-
 Specialty? followUpCaution(Specialty? previous, String question) {
   if (previous != Specialty.storage &&
       previous != Specialty.health &&
       previous != Specialty.allergen) {
     return null;
   }
-  return _cautionFollowUp.hasMatch(question) ? previous : null;
+  return englishCautionFollowUp(question) ? previous : null;
 }
 
 String? preparationGuidance(String question) {

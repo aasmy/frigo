@@ -4,6 +4,50 @@ import '../../core/services/expiration/cooked_rice.dart';
 import '../../core/utils/search_key.dart';
 import '../../l10n/generated/app_localizations.dart';
 
+// Only carry a caution through a short follow-up about the same food.
+// Local emergency detection and explicit new measurements take priority.
+final _cautionFollowUp = RegExp(
+  r'^(?:(?:and |but )?(?:what if i |can i |could i |should i |is it (?:safe|ok|okay) to )'
+  r'(?:just |still |only )?(?:eat|try|taste|reheat|cook|boil|freeze|wash|rinse|toast|microwave|bake|fry|serve) '
+  r'(?:it|them|some|a little|a bite)(?: anyway| again| thoroughly| first| instead)?|'
+  r'(?:what if i |can i |could i )(?:just )?(?:cut|scrape|trim) (?:it|that|the (?:spot|mou?ld)) off|'
+  r'(?:even |what about |how about )?(?:just )?(?:a little|a bite|a taste|a small amount)|'
+  r'is (?:it|that) (?:safe|ok|okay)(?: now)?)[?.!]*$',
+  caseSensitive: false,
+);
+
+// A short conditional question can refer back to the previous warning.
+// Keep the object explicit so new ingredients do not inherit that warning.
+const _treatment =
+    r'(?:reheat|cook|boil|steam|freeze|wash|rinse|toast|microwave|bake|fry|grill|roast|heat up)';
+const _qualifier =
+    r'(?: anyway| again| thoroughly| first| instead| longer| well| really well| all the way through)?';
+const _condition =
+    r'(?: (?:if|after|once|as long as) (?:i|we) '
+    r'(?:just )?'
+    '$_treatment'
+    r' (?:it|them)'
+    '$_qualifier'
+    r')?';
+final _conditional = RegExp(
+  r"^(?:(?:but|and|so) )?(?:(?:(?:may|can|could|should) (?:i|we) |"
+  r"(?:is|would|will) (?:it|that|they) (?:be )?(?:safe|ok|okay) to )"
+  r"(?:just |still |only )?(?:eat|use|taste|serve|try|keep|have) "
+  r"(?:it|them|some|a bite|a little)(?: in (?:a recipe|soup|a stew))?"
+  r"|(?:is|would|will) (?:it|that|they) (?:be )?(?:safe|ok|okay)(?: to eat)?"
+  r"|(?:what if|could|can|should) (?:i|we) (?:just )?"
+  '$_treatment'
+  r" (?:it|them))"
+  '$_qualifier$_condition'
+  r'[?.!]*$',
+);
+
+bool englishCautionFollowUp(String question) {
+  if (question.length > 180) return false;
+  final text = question.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  return _cautionFollowUp.hasMatch(text) || _conditional.hasMatch(text);
+}
+
 // Check storage problems before suggesting recipes or reading quantities.
 // Ordinary ingredient omissions ("left out salt") and cake molds are fine.
 final _spoilage = RegExp(
@@ -129,7 +173,10 @@ enum KitchenCaution {
         isCookedRice(text)) {
       return rice;
     }
-    if (previous != null && _follow.hasMatch(text)) return previous;
+    if (previous != null &&
+        (_follow.hasMatch(text) || englishCautionFollowUp(text))) {
+      return previous;
+    }
     return null;
   }
 

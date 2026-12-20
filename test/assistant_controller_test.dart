@@ -169,6 +169,39 @@ void main() {
   );
 
   test(
+    'conditional heating keeps the warning until the subject changes',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('My milk smells bad');
+      for (final prompt in [
+        'Can we still have it if we boil it first?',
+        'Could I still eat it if I fry it?',
+        'But would it be safe after I microwave it?',
+        'Can I use it in a recipe?',
+        'What if we cook it really well?',
+        'Can I still eat it after I grill it thoroughly?',
+      ]) {
+        await ask(prompt);
+        expect(last().text, contains('Don’t taste'), reason: prompt);
+        expect(last().meal, isNull);
+        expect(last().portion, isNull);
+      }
+      await ask('How much energy in 100 g of raw apple?');
+      expect(last().text, contains('52 kcal'));
+      await ask('Recipe with spinach and eggs');
+      expect(last().meal, isNotNull);
+      await ask('Is that safe for an egg allergy?');
+      await ask('Could we eat it once we bake it?');
+      expect(last().caution, KitchenCaution.allergen);
+      await ask('My throat is closing');
+      expect(last().caution, KitchenCaution.urgent);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'ordinary cooking and pantry checks do not become spoilage warnings',
     () async {
       await setup(online: false);
