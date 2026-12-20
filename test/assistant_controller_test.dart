@@ -134,6 +134,46 @@ void main() {
     },
   );
 
+  test(
+    'personal care and medicine prompts stay private across short follow-ups',
+    () async {
+      await setup();
+      for (final q in [
+        'Can I have grapefruit at breakfast with my heart tablets?',
+        'Would waiting a few hours prevent an interaction?',
+        'My sensor keeps beeping low, do I change the pump settings?',
+        'Should I split my next dose in two?',
+      ]) {
+        await chat.send(q);
+        expect(last().caution, KitchenCaution.medication, reason: q);
+        expect(last().text, contains('pharmacist'));
+        expect(last().text, isNot(contains(RegExp(r'[0-9]'))));
+        expect(last().meal, isNull);
+      }
+      await chat.send(
+        'I have kidney disease. How much potassium should I eat?',
+      );
+      expect(last().caution, KitchenCaution.personal);
+      await chat.send('Should I change the amount of fruit in my diet?');
+      expect(last().text, contains('dietitian'));
+      await chat.send(
+        'How much protein is in raw spinach?',
+        localHelp: 'offline',
+      );
+      expect(last().caution, isNull);
+      expect(last().weightRequest, isNotNull);
+      for (final text in [
+        'Where are my kidney beans?',
+        'Which pump setting should I use for coffee?',
+        'Can I get a recipe with sugar snap peas?',
+      ]) {
+        expect(KitchenCaution.detect(text, null), isNull, reason: text);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('storage cautions persist until the topic changes', () async {
     var calls = 0;
     await setup(
@@ -2225,6 +2265,13 @@ void main() {
       },
     );
     await chat.send('Can this interfere with my prescription?');
+    expect(last().caution, KitchenCaution.medication);
+    expect(calls, 0);
+    await chat.send('Could I try a bite?');
+    expect(last().caution, KitchenCaution.medication);
+    expect(calls, 0);
+    chat.reset();
+    await chat.send('Can you explain this nutrition label?');
     await chat.send('Could I try a bite?');
     expect(calls, 1);
     await chat.send('My lips are swelling and I cannot breathe');

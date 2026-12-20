@@ -4,6 +4,7 @@ import '../../core/services/expiration/cooked_rice.dart';
 import '../../core/utils/search_key.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'english_emergency.dart';
+import 'english_health.dart';
 
 // Only carry a caution through a short follow-up about the same food.
 // Local emergency detection and explicit new measurements take priority.
@@ -153,6 +154,7 @@ enum KitchenCaution {
   urgent,
   allergen,
   medication,
+  personal,
   rice;
 
   // A description of someone's voice alone has many ordinary uses.
@@ -291,6 +293,13 @@ enum KitchenCaution {
     r'ولو|طيب|وشو|واذا|شوي|بس |حتى|فيني (?:اكل|اخد|جرب)|قديش|كم |جرعة)',
   );
 
+  // A new ingredient lookup must not inherit an earlier personal warning.
+  // Keep "how much can I take?" and similar unresolved follow-ups guarded.
+  static final _rawLookup = RegExp(
+    r'^how (?:much|many) (?:calories|protein|fat|carbs|carbohydrates|fib(?:er|re)|sodium|potassium) '
+    r'(?:(?:is|are)(?: there)? |can (?:i|we) find )?(?:in|for) (?:an? |the )?raw [a-z-]+(?: [a-z-]+){0,4}[?.!]*$',
+  );
+
   static KitchenCaution? detect(String question, KitchenCaution? previous) {
     final text = kitchenSearchKey(question)
         .replaceAll(RegExp(r'[\p{Cf}]', unicode: true), '')
@@ -306,17 +315,22 @@ enum KitchenCaution {
     }
     if (previous == urgent && _urgentFollowUp.hasMatch(text)) return urgent;
     if (_medicine.hasMatch(text) ||
+        englishMedication(text, following: previous == medication) ||
         (_drug.hasMatch(text) && _adjustment.hasMatch(text)) ||
         (previous == medication && _changeDose.hasMatch(text))) {
       return medication;
     }
     if (_allergen.hasMatch(text)) return allergen;
+    if (englishPersonalCare(text, following: previous == personal)) {
+      return personal;
+    }
     if (_overnight.hasMatch(text) &&
         _unrefrigerated.hasMatch(text) &&
         isCookedRice(text)) {
       return rice;
     }
     if (previous != null &&
+        (previous == urgent || !_rawLookup.hasMatch(text)) &&
         (_follow.hasMatch(text) || englishCautionFollowUp(text))) {
       return previous;
     }
@@ -342,6 +356,7 @@ enum KitchenCaution {
       urgent => strings.urgentGuidance,
       allergen => strings.allergenGuidance,
       medication => strings.medicationGuidance,
+      personal => strings.personalCareGuidance,
       rice => strings.riceLeftOut,
     };
   }

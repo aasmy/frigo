@@ -498,6 +498,7 @@
   "urgentGuidance": "Llama ahora a los servicios de emergencia de tu zona. Podría ser una urgencia médica. No puedo llamar por ti.",
   "allergenGuidance": "No puedo confirmar que este alimento esté libre de alérgenos. Revisa todos los ingredientes y pregunta al fabricante por el contacto cruzado. Si tienes dudas, evítalo.",
   "medicationGuidance": "No puedo calcular ni cambiar dosis de medicamentos. Consulta a tu médico o farmacéutico.",
+  "personalCareGuidance": "No puedo fijar objetivos de salud personales ni decirte qué alimentos son adecuados para tu enfermedad. Consulta a tu equipo médico o a un dietista.",
   "askMeasuredWeight": "Necesito el peso real de {food}. Pesa la parte comestible sin el envase y envíame el total en gramos cuando lo tengas.",
   "askEdibleWeight": "¿Cuánto pesa la parte comestible de {food}? Indica el peso en gramos sin el envase.",
   "portionWeightHelp": "Indica un ingrediente crudo y un peso entero entre 1 y 5000 g. Prueba con «Calorías en manzana 150 g».",
