@@ -248,7 +248,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       final meal = MealRequest.parse(question, last?.meal);
       if (meal != null) {
         final result = meal.answer(
-          ref.read(kitchenChatMealsProvider(meal.foods.isNotEmpty)),
+          ref.read(kitchenChatMealsProvider(meal.includeUnmatched)),
           ref.read(preferencesProvider),
         );
         state = [

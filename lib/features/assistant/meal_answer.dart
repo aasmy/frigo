@@ -1,15 +1,37 @@
 import '../../core/models/recipe.dart';
 import '../../core/models/user_preferences.dart';
+import '../../core/services/ai/recipe_templates.dart';
 import '../../core/services/recipes/ingredients.dart';
 import 'qualitative_reply.dart';
 import 'specialist_preview.dart';
 
 /// Remember the requested ingredients, never a snapshot of the fridge.
 class MealRequest {
-  const MealRequest._(this.foods, this.dinner, this.shown);
+  const MealRequest._(this.foods, this.dinner, this.shown, {this.dishId});
+  final String? dishId;
+  bool get includeUnmatched => dishId != null || foods.isNotEmpty;
   final List<String> foods;
   final bool dinner;
   final Set<String> shown;
+
+  // Only accept a complete catalog title. Matching part of a title could
+  // silently drop a qualification such as "without cheese".
+  static String _titleKey(String text) => text
+      .toLowerCase()
+      .replaceAll(RegExp(r'\s*&\s*'), ' and ')
+      .replaceAll('-', ' ')
+      .replaceAll(RegExp(r'\bomelet\b'), 'omelette')
+      .replaceAll(RegExp(r'\byoghurt\b'), 'yogurt');
+
+  static final _titles = {
+    for (final recipe in kRecipeTemplates) _titleKey(recipe.title): recipe.id,
+    'roast chicken and vegetables': 'local-one-pan-chicken-vegetables',
+  };
+  static final _method = RegExp(
+    r"^(?:how (?:do|can|should) (?:you|i|we) |how to |"
+    r"(?:i'd like|i want|we want) to )?(?:make|cook|prepare) |"
+    r"^(?:walk me through|(?:i want |give me |i need )?(?:a |the )?recipe for) ",
+  );
 
   static final _suggest = RegExp(
     r'^(?:what (?:can|should|could) (?:i|we) (?:cook|make)|'
@@ -104,6 +126,13 @@ class MealRequest {
       '',
     );
     if (_next.hasMatch(text)) return last;
+    text = text.replaceFirst(RegExp(r'^show me '), '');
+    final title = text
+        .replaceFirst(_method, '')
+        .replaceFirst(RegExp(r'^(?:a|an|the) '), '')
+        .replaceFirst(RegExp(r' recipe$'), '');
+    final id = _titles[_titleKey(title)];
+    if (id != null) return MealRequest._([], false, {}, dishId: id);
     final dinner = text.contains('dinner') || text.contains('tonight');
     if (const {
       "what's for dinner",
@@ -115,7 +144,7 @@ class MealRequest {
       return const MealRequest._([], true, {});
     }
     text = text
-        .replaceFirst(RegExp(r' (?:tonight|for dinner)$'), '')
+        .replaceFirst(RegExp(r' (?:tonight|today|for dinner)$'), '')
         .replaceFirstMapped(_intro, (m) => 'recipe with ${m[1]}')
         .replaceFirstMapped(_useUp, (m) => 'recipe with ${m[1]}');
     final match = _suggest.firstMatch(text);
@@ -141,11 +170,12 @@ class MealRequest {
     UserPreferences prefs,
   ) {
     for (final meal in meals) {
+      if (dishId != null && meal.id != dishId) continue;
       if (shown.contains(meal.id) ||
           (dinner && meal.tags.contains('Breakfast'))) {
         continue;
       }
-      if (foods.isEmpty && meal.availableIngredients.isEmpty) continue;
+      if (!includeUnmatched && meal.availableIngredients.isEmpty) continue;
       final ingredients = recipeStock(
         meal.ingredients.map((item) => item.name),
       );
@@ -169,15 +199,17 @@ class MealRequest {
       if (hasUnverifiedQuantity(answer)) continue;
       return (
         text: answer,
-        next: MealRequest._(foods, dinner, {...shown, meal.id}),
+        next: MealRequest._(foods, dinner, {...shown, meal.id}, dishId: dishId),
       );
     }
     return (
       text: shown.isNotEmpty
           ? 'I’m out of matching ideas. Try a different ingredient.'
+          : dishId != null
+          ? 'That recipe doesn’t match your food preferences or cooking time. Try another dish.'
           : foods.isEmpty
           ? 'I couldn’t match your kitchen and preferences to a meal. Add groceries in Kitchen or name an ingredient to try.'
-          : 'I couldn’t match all those ingredients with your preferences. Try a different combination.',
+          : 'I couldn’t match a recipe to all those ingredients and your preferences. Try a different combination.',
       next: null,
     );
   }

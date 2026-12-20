@@ -592,6 +592,58 @@ void main() {
   });
 
   test(
+    'every reviewed dish can be requested by its full title in an empty kitchen',
+    () async {
+      await setup(online: false);
+      for (final dish in kRecipeTemplates) {
+        chat.reset();
+        await chat.send(
+          'How can we prepare the ${dish.title}?',
+          localHelp: 'offline',
+        );
+        expect(last().meal?.shown.single, dish.id, reason: dish.title);
+        expect(last().text, contains('Check before you start'));
+        expect(last().text, isNot(contains('In your kitchen')));
+        expect(last().portion, isNull);
+        await chat.send('What am I missing?', localHelp: 'offline');
+        expect(last().text, contains(dish.coreIngredients.first));
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'dish aliases preserve the exact request, preferences and safety checks',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Please show me how to make a vegetable omelet.');
+      expect(last().meal?.dishId, 'local-vegetable-omelette');
+      await ask('Another one');
+      expect(last().meal, isNull);
+      await ask('Roast chicken & vegetables recipe');
+      expect(last().meal?.dishId, 'local-one-pan-chicken-vegetables');
+      await ask('Walk me through the Greek yoghurt breakfast bowl.');
+      expect(last().meal?.dishId, 'local-greek-yogurt-breakfast-bowl');
+      await ask('How can I cook creamy chicken pasta without cheese?');
+      expect(last().meal, isNull);
+      await ask('Salmon rice bowl with spoiled fish');
+      expect(last().meal, isNull);
+      expect(last().text, contains('safe'));
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(excludedIngredients: ['salmon']));
+      await ask('Recipe for salmon rice bowl');
+      expect(last().meal, isNull);
+      expect(last().text, contains('preferences'));
+      expect(last().text, isNot(contains('chicken')));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'meal phrasing keeps the full request and does not assume package amounts',
     () async {
       await setup(online: false);
