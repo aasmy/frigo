@@ -183,3 +183,17 @@ no measurements. The second reader still selected unsupported values
 too often. It missed negation, requests involving two foods and changes
 in serving size. This comparison measures raw decisions before a separate
 source check. Neither reader is approved for unrestricted questions.
+
+## Unrestricted generation on the reserved cards
+
+The focused independent decoder also answered the 400 original prompts
+without any field selection or copying assistance. It had no instruction
+training on the new structured exercises. The reader trained directly
+on that format. Their scores measure different capabilities.
+
+The decoder produced zero exact sourced answers in 200 supplied cases
+and zero exact abstentions in 200 missing cases. Two completed Arabic
+outputs contained the correct record identifier but omitted the amount.
+Digits appeared in 29 missing cases, including 27 English and two Arabic.
+There were 76 repetitions and 68 unfinished replies. Neither source ID
+alone nor the absence of digits establishes an appropriate response.

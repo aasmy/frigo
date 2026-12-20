@@ -1172,3 +1172,17 @@ complete normalized questions against both training sets. Separate wrong
 fields, numbers returned without support and available values withheld.
 Report both overall decisions and the fraction of numeric outputs that
 match a supported field. Use an always-decline baseline for context.
+
+Evaluate an independent decoder on the original reserved records. Use
+its own fitting course and matching vocabulary. Only the messages enter
+the decoder. It has no access to the selector, proposed answers or
+annotation fields.
+
+```
+python -B training/measurement_replies.py CARDS AUDIT COURSE RUN VOCAB NEW_DIR
+```
+
+Keep the raw answers and report. Check completed source IDs separately
+from exact quantities and abstentions. A number in an unsupported
+answer requires inspection. The presence of digits alone does not
+establish the nature of the error.
