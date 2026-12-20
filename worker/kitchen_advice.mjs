@@ -16,10 +16,20 @@ export const advice = {
     'حمّص الخبز بمقلاية ناشفة وقلّبه لحد ما يقرمش. خلّيه يبرد من دون غطا حتى ما يطرى من البخار.',
     'Toast the bread in a dry pan, turning until crisp. Cool it uncovered so steam can escape.',
   ],
+  soften: [
+    'Make dry flatbread or pita soft enough to fold',
+    'رشّ وجه الرغيف بالمي، وسخّنه بمقلاية مغطّاية على نار هادية ليرجع طري. لفّه بفوطة نظيفة ليضلّ سهل الطيّ.',
+    'Mist the flatbread with water and warm it in a covered pan over low heat until it bends easily. Wrap it in a clean towel to keep it soft.',
+  ],
   sesame: [
     'Loosen stiff tahini dressing',
     'الطحينة ممكن تشدّ لما يلمسها المي بالأول. ضيف مي بالتدريج مع التحريك لحد ما ترجع ناعمة.',
     'Tahini can thicken when water first touches it. Keep whisking in water gradually until the dressing loosens.',
+  ],
+  thicken: [
+    'Thicken watery tahini sauce with plain tahini paste',
+    'إذا صلصة الطحينة طلعت خفيفة، حرّك الطحينة الخام بمرطبانها، وبعدين اخلطها مع الصلصة بالتدريج ليتماسك القوام.',
+    'Stir the plain tahini in its jar first. Whisk it gradually into the runny sauce until the sauce coats the back of a spoon.',
   ],
   bitter: [
     'Balance bitterness in cooked vegetables',

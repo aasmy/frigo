@@ -7,6 +7,8 @@ import { isDeepStrictEqual } from 'node:util'
 import { render } from './local_conversation.mjs'
 import { advice } from './kitchen_advice.mjs'
 
+const opposite = { soften: 'toast', toast: 'soften', sesame: 'thicken', thicken: 'sesame' }
+
 function score(row, record) {
   const { lang, pair, prompt, expected, allowed } = row
   if (record.lang !== lang || record.pair !== pair || record.prompt !== prompt ||
@@ -18,7 +20,8 @@ function score(row, record) {
 }
 
 function totals() {
-  return { total: 0, base: 0, candidate: 0, wins: [], regressions: [], misses: [] }
+  return { total: 0, base: 0, candidate: 0, wins: [], regressions: [], misses: [],
+    reversed: { base: [], candidate: [] } }
 }
 
 export function compare(panel, base, candidate) {
@@ -51,6 +54,9 @@ export function compare(panel, base, candidate) {
     if (after && !before) group.wins.push(pair)
     if (!after && before) group.regressions.push(pair)
     if (!after) group.misses.push(pair)
+    // A reversal is worse than declining. Count it even if both versions failed.
+    if (base[i].raw === opposite[expected]) group.reversed.base.push(pair)
+    if (candidate[i].raw === opposite[expected]) group.reversed.candidate.push(pair)
   }
   if (targets.size * 2 !== panel.length) throw Error('Missing translation')
   return report

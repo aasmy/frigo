@@ -41,6 +41,8 @@ const topics = {
 }
 
 const pan = /\b(?:skillets?|pans?|frying pans?)\b|مقلا|مقلي|طاس[ةه]/
+const water = /\bwater\b|(?:^|\s)(?:ال)?(?:مي|ماء|مي[هة])(?:$|\s)/
+const sesame = /sesame|tahini|سمسم|طحين[ةه]/
 const oven = /\bovens?\b|فرن/
 const dairy = /dairy|yogh?urt|milk|butter|البان|حليب|لبن|زبادي|زبد[هة]/
 const citrus = /lemon|citrus|ليمون|حمضيات/
@@ -48,7 +50,8 @@ const oil = /olive oil|\boil\b|زيت/
 const mushroom = /mushroom|فطر|مشروم/
 const needs = {
   acid: [citrus], tang: [/vinegar|خل(?![\p{L}])/u],
-  sesame: [/sesame|tahini|سمسم|طحين[ةه]/], roast: [oven, topics.roast],
+  sesame: [sesame, water], thicken: [sesame], soften: [pan, topics.toast, water],
+  roast: [oven, topics.roast],
   ovenBread: [oven, topics.toast], toast: [pan, topics.toast], pizza: [pan], beans: [/bean|فاصول/, citrus, oil],
   sumac: [/sumac|سماق/], depth: [mushroom], bitter: [topics.onion],
   fruit: [citrus], cucumber: [dairy, topics.mint, topics.cucumber],
@@ -167,7 +170,8 @@ export function matchAdvice(prompt, history, preferences) {
   if (problem === 'fruit' && blocked('fruit')) return { tip: 'cover' }
   if (problem) return blocked(problem) ? { choices: [] } : { tip: problem }
   const choices = Object.keys(advice).filter(key => {
-    if (!topics[key].test(context)) return false
+    const topic = key === 'thicken' ? 'sesame' : key === 'soften' ? 'toast' : key
+    if (!topics[topic].test(context)) return false
     if (blocked(key)) return false
     if (key === 'fruit' && !browning.test(context)) return false
     if (key === 'pepper' && !/peel|skin|roast|charred|قشر|تقشير|شوي|شوا/.test(context)) return false

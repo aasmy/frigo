@@ -16,6 +16,28 @@ for (const lang of ['ar', 'en']) {
   const prompt = ar ? 'كيف بقرمش الخبز؟' : 'How can I toast bread?'
   const input = { format: 'text', prompt }
   const request = { lang, allowed: ['unknown', ...Object.keys(advice)] }
+  test('opposite texture changes have distinct reviewed replies in ' + lang, () => {
+    const sauce = ar ? 'كيف بسمّك الطحينة؟' : 'How do I thicken tahini sauce?'
+    const bread = ar ? 'كيف بليّن رغيف يابس؟' : 'Can I soften dry pita?'
+    for (const [question, key, opposite] of [
+      [sauce, 'thicken', 'sesame'], [bread, 'soften', 'toast'],
+    ]) {
+      const plan = prepare({ ...input, prompt: question })
+      assert.equal(validate(plan, choice(key)).text, advice[key][ar ? 1 : 2])
+      assert.notEqual(render(lang, key).text, render(lang, opposite).text)
+      const amount = (ar ? 'قديش مي ' : 'How much water for ') + question
+      assert.deepEqual(prepare({ ...input, prompt: amount }), { lang, lookup: true })
+    }
+    const system = '\nCURRENT KITCHEN\nDiet: No preference. Avoids: sesame. Max cooking time: Any.'
+    const restricted = prepare({ ...input, prompt: sauce, system })
+    assert.throws(() => validate(restricted, choice('thicken')))
+    assert.throws(() => validate(restricted, choice('sesame')))
+    const noPan = prepare({ ...input, prompt: bread + (ar ? ' ما عندي مقلاية' : ' No pan') })
+    assert.throws(() => validate(noPan, choice('soften')))
+    const dry = prepare({ ...input, prompt: sauce + (ar ? ' بدون مي' : ' Without water') })
+    assert.throws(() => validate(dry, choice('sesame')))
+  })
+
   test('only reviewed text can be displayed in ' + lang, () => {
     for (const [key, tips] of Object.entries(advice)) {
       assert.equal(validate(request, choice(key)).text, tips[ar ? 1 : 2])
