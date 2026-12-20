@@ -5392,6 +5392,40 @@ void main() {
     expect(used(), 0);
   });
 
+  test(
+    'named ingredients stay separate from instructions and shopping',
+    () async {
+      await setup();
+      for (final recipe in conversationRecipes) {
+        chat.reset();
+        await chat.send(
+          'Could you list the ingredients in your ${recipe.title} recipe?',
+        );
+        expect(last().recipeReference?.shown.single, recipe.id);
+        expect(last().meal, isNull);
+        expect(last().text, 'You’ll need ${recipe.allIngredients.join(', ')}.');
+        for (final food in recipe.allIngredients) {
+          await chat.send('Does ${recipe.title} use $food?');
+          expect(last().recipeReference?.shown.single, recipe.id, reason: food);
+          expect(last().text, contains('calls for $food'), reason: recipe.id);
+          expect(last().meal, isNull);
+          expect(last().shopping, isFalse);
+        }
+      }
+      await chat.send('Does your hummus use any sesame oil?');
+      expect(last().text, contains('don’t see it listed'));
+      await chat.send('Does it contain sesame?');
+      expect(last().text, contains('tahini, which contains sesame'));
+      await chat.send('Does chicken curry use chicken thighs?');
+      expect(last().text, contains('don’t see it listed'));
+      expect(last().text, contains('chicken breast'));
+      await chat.send('Is any chicken needed for your chicken curry recipe?');
+      expect(last().text, contains('calls for chicken breast'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('missing products are explained without inventing a swap', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

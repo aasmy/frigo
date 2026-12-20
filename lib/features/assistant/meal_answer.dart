@@ -381,7 +381,7 @@ class MealRequest {
     r'(?:what|which) (?:other|remaining) ingredients does (?:it|(?:this|that)(?: recipe| dish| one| meal)?) (?:need|use|require))$',
   );
   static final _ingredient = RegExp(
-    r'^(?:does (?:it|this|that|(?:your|the) recipe) (?:have|need|use|include|contain|call for)|do (?:i|we) need) (?:any |some )?([a-z]+(?: [a-z]+){0,2}?)(?: for (?:it|that|this))?$',
+    r'^(?:does (?:it|this|that|(?:your|the) recipe) (?:have|need|use|include|contain|call for)|do (?:i|we) need) (?:any |some )?([a-z]+(?: [a-z]+){0,2}?)(?: (?:for|in) (?:it|that|this))?$',
   );
   static final _dishUses = RegExp(
     '^does $_cookSubject'
@@ -415,6 +415,66 @@ class MealRequest {
     r'(?: at home| tonight| today| this (?:morning|evening)| for (?:dinner|supper|lunch|breakfast))?$',
   );
 
+  static final _contents = RegExp(
+    r"^(?:what(?:'s| is| goes) (?:in|into)|(?:which|what) ingredients (?:go|are) (?:in|into)|"
+    r"(?:(?:can|could|will|would) you )?list (?:the )?ingredients in) (.+)$",
+  );
+  static final _callsFor = RegExp(
+    r'^what (?:ingredients )?does (.+?) (?:call for|require|include|use)$',
+  );
+  static const _product = r'(?:any |some |an? )?([a-z]+(?: [a-z]+){0,2}?)';
+  static final _usesProduct = RegExp(
+    r'^does (.+?) (?:include|use|contain|have|need|require|call for) '
+    '$_product'
+    r'$',
+  );
+  static final _needsProduct = RegExp(
+    r'^(?:(?:do|will|would) (?:i|we) need|(?:is|are) there(?! .+ for )|is|are) '
+    '$_product'
+    r' (?:in|for|to (?:make|cook|prepare)|listed for|(?:needed|required) for) (.+)$',
+  );
+
+  static ({String title, MealDetail detail})? _contentsTarget(String text) {
+    final list = _contents.firstMatch(text) ?? _callsFor.firstMatch(text);
+    if (list != null) {
+      return (title: list[1]!, detail: const MealDetail._(_Detail.ingredients));
+    }
+    final uses = _usesProduct.firstMatch(text);
+    final match = uses ?? _needsProduct.firstMatch(text);
+    if (match == null) return null;
+    final food = match[uses == null ? 1 : 2]!;
+    final base = food.replaceFirst(RegExp(r'^(?:fresh|regular|dried) '), '');
+    if (!MealFilters.recognizes(base) &&
+        catalogShoppingName(base) == null &&
+        !const {
+          'broccoli',
+          'broth',
+          'stock',
+          'sesame oil',
+          'peanut oil',
+          'dairy',
+          'nuts',
+          'peanuts',
+          'walnuts',
+          'almonds',
+          'flour',
+          'sugar',
+          'baking powder',
+          'honey',
+          'chili flakes',
+          'coconut milk',
+          'coconut oil',
+          'garlic powder',
+          'onion powder',
+        }.contains(food)) {
+      return null;
+    }
+    return (
+      title: match[uses == null ? 2 : 1]!,
+      detail: MealDetail._(_Detail.ingredient, food: food),
+    );
+  }
+
   /// Route a complete title through the same read-only detail handlers as
   /// a follow-up. A shelf after the title belongs to the inventory question.
   static ({MealRequest meal, MealDetail detail})? namedDetail(
@@ -422,7 +482,35 @@ class MealRequest {
     MealRequest? previous,
   ) {
     if (question.length > 160) return null;
-    final target = _namedTarget.firstMatch(englishRequest(question));
+    final text = englishRequest(question)
+        .replaceFirst(
+          RegExp(r'\b(?:a |the )?home[- ]?made (?=[a-z& -]+ recipe\b)'),
+          '',
+        )
+        .replaceFirst(
+          RegExp(r'\b(?:a |the )?list of ingredients for '),
+          'the ingredients for ',
+        )
+        .replaceFirst(
+          RegExp(r'^how about (?:the )?ingredients for '),
+          'ingredients for ',
+        )
+        .replaceFirst(
+          RegExp(r'^what (?:do|will) (?:i|we) need to make '),
+          'ingredients for ',
+        );
+    final contents = _contentsTarget(text);
+    final target = _namedTarget.firstMatch(text);
+    MealRequest select(String id) =>
+        previous != null && previous.shown.lastOrNull == id
+        ? previous
+        : MealRequest.selected(id, const MealFilters());
+    if (contents != null) {
+      final id = resolveTitle(contents.title, null);
+      if (id != null) {
+        return (meal: select(id), detail: contents.detail);
+      }
+    }
     if (target == null) return null;
     final id = resolveTitle(target[2]!, null);
     if (id == null) return null;
@@ -434,6 +522,8 @@ class MealRequest {
     final detail = followUp('$request$shelf for it');
     if (detail == null ||
         !const {
+          _Detail.ingredients,
+          _Detail.ingredient,
           _Detail.stock,
           _Detail.available,
           _Detail.missing,
@@ -442,10 +532,7 @@ class MealRequest {
         }.contains(detail._kind)) {
       return null;
     }
-    final meal = previous != null && previous.shown.lastOrNull == id
-        ? previous
-        : MealRequest.selected(id, const MealFilters());
-    return (meal: meal, detail: detail);
+    return (meal: select(id), detail: detail);
   }
 
   static MealDetail? followUp(String question) {
@@ -718,7 +805,16 @@ class MealRequest {
         }
         final matches = names.where(
           (n) => request._kind == _Detail.ingredient
-              ? recipeIncludes(n, request.food!)
+              ? (recipeIncludes(n, request.food!) ||
+                    (const {'broth', 'stock'}.contains(key) &&
+                        n == 'vegetable broth') ||
+                    (key == 'dairy' &&
+                        const {
+                          'butter',
+                          'greek yogurt',
+                          'milk',
+                          'cheese',
+                        }.contains(n)))
               : suppliedIngredients(n).contains(key),
         );
         if (request._kind == _Detail.purchase && matches.isNotEmpty) {
