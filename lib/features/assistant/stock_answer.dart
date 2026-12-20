@@ -195,7 +195,7 @@ class StockQuestion {
           '',
         )
         .replaceFirst(
-          RegExp(r'^what else is (?:stored|kept) (?=in |on )'),
+          RegExp(r'^what else is (?:there|stored|kept) (?=in |on )'),
           'what else is ',
         )
         .replaceFirst(
@@ -233,6 +233,15 @@ class StockQuestion {
           RegExp(r' (?:at home|at (?:my|our) place|at all|on hand)$'),
           '',
         );
+    if (_enough.hasMatch(text)) {
+      // A time alone gives no serving requirement. Retain any named shelf.
+      text = text.replaceFirst(
+        RegExp(
+          r' for (?:today|tonight|tomorrow|this (?:evening|morning|afternoon))$',
+        ),
+        '',
+      );
+    }
     final find = _findItem.firstMatch(text);
     if (find != null) return _search(find[1]!, null);
     if (_whereSaved.hasMatch(text)) {
@@ -297,7 +306,14 @@ class StockQuestion {
             .substring(0, place.start)
             .replaceFirst(RegExp(r' already$'), '');
       }
-      if (_sameFood.hasMatch(text)) {
+      // Only read a saved location. "Where should I keep it?" is asking
+      // for advice and has no explicit shelf to look up.
+      if (RegExp(
+        r'^(?:is|are|do (?:i|we) have|have (?:i|we) got) ',
+      ).hasMatch(text)) {
+        text = text.replaceFirst(RegExp(r' (?:stored|kept|saved)$'), '');
+      }
+      if (text == 'are they' || _sameFood.hasMatch(text)) {
         return previous?.food == null
             ? null
             : StockQuestion._(previous!.food, location);
@@ -632,7 +648,7 @@ final _dates = [
   ),
   RegExp(r'^how long (?:does|do|will) (?:the |my |our )?(.+?) (?:keep|last)$'),
   RegExp(
-    '^(?:(?:can|could|would|will) you )?(?:check|look up|show(?: me)?|read(?: me)?) (?:the )?(?:saved )?(?:$_dateType )?date (?:for|on) (?:the |my |our )?(.+)\$',
+    '^(?:(?:can|could|would|will) you )?(?:check|look up|tell me|show(?: me)?|read(?: me)?) (?:the )?(?:saved )?(?:$_dateType )?date (?:for|on) (?:the |my |our )?(.+)\$',
   ),
   RegExp(
     r'^how long (?:(?:do (?:i|we) have|is it) )?(?:before|until|till) (?:my |our |the )?(.+?) expires?$',

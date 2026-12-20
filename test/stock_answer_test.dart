@@ -55,6 +55,46 @@ void main() {
     );
   });
 
+  test('saved location checks respect the shelf and the last subject', () {
+    final item = StockQuestion.parse('Are our eggs kept in the fridge?')!;
+    expect(item.answer(lots), contains('3 pieces'));
+    final other = StockQuestion.parse(
+      'Are they stored in our pantry?',
+      previous: item,
+    )!;
+    expect(other.answer(lots), contains('couldn’t find'));
+    final rest = StockQuestion.parse(
+      'What else is there in the refrigerator?',
+      previous: item,
+    )!;
+    expect(rest.answer(lots), contains('Oat milk'));
+    expect(rest.answer(lots), isNot(contains('Eggs')));
+    expect(
+      StockQuestion.parse(
+        'Is our oat milk saved in the freezer?',
+      )!.answer(lots),
+      contains('couldn’t find'),
+    );
+    final enough = StockQuestion.parse('Do I have enough eggs for tonight?')!;
+    expect(enough.answer(lots), contains('3 pieces'));
+    expect(enough.answer(lots), contains('can’t confirm'));
+    final misplaced = StockQuestion.parse(
+      'Is there enough oat milk in our cupboard for tonight?',
+    )!;
+    expect(misplaced.answer(lots), contains('couldn’t find'));
+    expect(
+      StockQuestion.parse('Do we have any eggs stored in the fridge?')!.food,
+      'eggs',
+    );
+    expect(
+      StockQuestion.forDate('Tell me the package date for my eggs.')!.food,
+      'eggs',
+    );
+    expect(StockQuestion.parse('Should eggs be kept in the fridge?'), isNull);
+    expect(StockQuestion.parse('Is it safe stored in the fridge?'), isNull);
+    expect(StockQuestion.parse('Do I have enough eggs for two?'), isNull);
+  });
+
   test('list questions keep modifiers and never add items', () {
     expect(
       shoppingAnswer("Show me what's on my list today.", () => []),
