@@ -630,6 +630,42 @@ void main() {
   );
 
   test(
+    'recipe checks distinguish missing, listed and checked-off ingredients',
+    () async {
+      await setup(online: false);
+      final list = container.read(shoppingListProvider.notifier);
+      list.addSuggestion('Cheese', 'Suggestion');
+      list.addNeed('Tomato Paste');
+      list.addNeed('Baby Spinach');
+      await chat.send(
+        'I need a dish with eggs and spinach.',
+        localHelp: 'offline',
+      );
+      Future<void> check() => chat.send(
+        'Do we have everything we need for this recipe?',
+        localHelp: 'offline',
+      );
+      await check();
+      final groups = last().text.split('\n\n');
+      expect(groups.first, contains('tomatoes'));
+      expect(groups.first, contains('cheese'));
+      expect(groups.first, isNot(contains('spinach')));
+      expect(groups.last, 'Already on your shopping list · spinach');
+      final active = container.read(openShoppingItemsProvider);
+      expect(active, hasLength(2));
+      list.toggleComplete(
+        active.firstWhere((i) => i.name == 'Baby Spinach').id,
+      );
+      await check();
+      expect(last().text, contains('spinach'));
+      expect(last().text, isNot(contains('Already on your shopping list')));
+      expect(container.read(openShoppingItemsProvider), hasLength(1));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'a recipe check follows live groceries and exclusions without editing Shopping',
     () async {
       await setup(online: false);

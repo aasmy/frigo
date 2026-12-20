@@ -39,11 +39,11 @@ class MealRequest {
   static final _check = RegExp(
     r"^(?:what(?:'s| is| else is) (?:still )?missing|(?:which ingredients|what) (?:am i|are we) (?:still )?missing|"
     r"(?:is there )?anything (?:else |still )?missing|"
-    r"do (?:i|we) have (?:everything|all (?:the )?ingredients))"
+    r"do (?:i|we) have (?:everything(?: (?:i|we) need)?|all (?:the )?ingredients))"
     r"(?: for (?:it|this|that|this recipe|that recipe))?$",
   );
   static final _shoppingForMeal = RegExp(
-    r'^(?:what (?:else )?do|(?:is there )?anything(?: else)?) (?:i|we) (?:still )?need'
+    r'^(?:what (?:else )?(?:do|will)|(?:is there )?anything(?: else)?) (?:i|we) (?:still )?need'
     r'(?: to (?:buy|get|pick up))? for (?:it|this|that|this recipe|that recipe)$',
   );
 
@@ -70,7 +70,11 @@ class MealRequest {
     return meals.where((meal) => meal.id == id).firstOrNull;
   }
 
-  String checkIngredients(List<Recipe> meals, UserPreferences prefs) {
+  String checkIngredients(
+    List<Recipe> meals,
+    UserPreferences prefs,
+    Set<String> onList,
+  ) {
     final recipe = current(meals, prefs);
     if (recipe == null) {
       return 'That recipe no longer matches your preferences. Ask for another idea.';
@@ -79,8 +83,16 @@ class MealRequest {
     if (missing.isEmpty) {
       return 'All the ingredients appear in Kitchen. Check the amounts before you start.';
     }
-    return 'I don’t see these ingredients in Kitchen · ${missing.join(', ')}. '
-        'Check what you have before you shop.';
+    final listed = <String>[];
+    final unlisted = <String>[];
+    for (final name in missing) {
+      (onList.contains(shoppingKey(name)) ? listed : unlisted).add(name);
+    }
+    return [
+      if (unlisted.isNotEmpty) 'Check before you shop · ${unlisted.join(', ')}',
+      if (listed.isNotEmpty)
+        'Already on your shopping list · ${listed.join(', ')}',
+    ].join('\n\n');
   }
 
   static MealRequest? parse(String question, MealRequest? last) {

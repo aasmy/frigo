@@ -139,6 +139,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       final result = activeMeal.checkIngredients(
         ref.read(kitchenChatMealsProvider(true)),
         ref.read(preferencesProvider),
+        listedIngredients(ref.read(openShoppingItemsProvider)),
       );
       state = [
         ...state,
