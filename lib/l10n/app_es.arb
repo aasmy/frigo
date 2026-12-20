@@ -515,6 +515,8 @@
   "specialistRecipes": "Abre Recetas para encontrar platos según tus ingredientes y preferencias.",
   "sendChat": "Enviar",
   "chatWelcome": "¿Qué tienes en mente?",
+  "kitchenWelcome": "Preguntas de cocina",
+  "kitchenScope": "Puedo ayudarte con la compra, las recetas y la nutrición. No puedo dar consejos médicos ni confirmar si un alimento es seguro.",
   "tipsContext": "Prueba un consejo de cocina guardado en este dispositivo. Si no encuentro una respuesta, te pediré más detalles.",
   "tipsHint": "Pregunta cómo cocinar…",
   "tipsMilk": "¿Cómo evito que se queme la leche?",

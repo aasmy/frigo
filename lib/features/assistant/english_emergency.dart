@@ -8,7 +8,7 @@ const _person =
 
 const _state =
     r"(?:(?:is|are|feels?|seems?|looks?|getting|started|became|"
-    r"has|have|become|gone|going|suddenly|just|now|really|very|so|all|a|lot|much) ){0,5}";
+    r"has|have|become|gone|going|went|suddenly|just|now|really|very|so|all|a|lot|much) ){0,5}";
 
 final _danger = RegExp(
   r'\b(?:call|dial|send for|get) (?:me |us )?(?:an ambulance|emergency services|911|999|112)\b|'
@@ -21,6 +21,9 @@ final _danger = RegExp(
   r'\b(?:lips?|tongue|face|skin) (?:turned |turning |has turned |have turned |became |becoming |going |gone |is |looks? |are |very |really |suddenly ){1,5}'
   r'(?:blue|grey|gray|pale)\b|'
   // A person struggling to speak because of breathing difficulty.
+  r'\b(?:short (?:and )?(?:quick|rapid|shallow)|quick (?:and )?shallow|rapid shallow) breaths?\b|'
+  r'\b(?:mouth.{0,36}too small for (?:my|her|his|their) tongue|'
+  r'tongue.{0,24}too (?:big|large) for (?:my|her|his|their) mouth)\b|'
   r"\b(?:can(?: ?not|['’]?t)|struggl(?:e|ing) to|can barely|unable to) "
   r"(?:even )?(?:speak|talk|finish|say|get through|get) (?:a |one |full |whole |complete |single |my ){0,3}"
   r"(?:sentence|words?)(?: out)? without .{0,36}\b(?:air|breath|breathing|breathe|gasping)\b|"
@@ -33,6 +36,9 @@ final _danger = RegExp(
 );
 
 final _delay = RegExp(
+  r'\b(?:worth waiting|wait (?:a bit|until later)|wait and see|'
+  r'(?:it|this|that) (?:go away|pass|clear up) if|'
+  r'(?:he|she|they) (?:rests?|lies? down|sleeps?))\b|'
   r'\b(?:call|dial) (?:for )?help\b|'
   r'\b(?:waiting|wait) (?:[a-z]+ ){0,9}(?:doctor|clinic|gp|appointment|morning|help)\b|'
   r'\b(?:let (?:him|her|them) sleep|sleep (?:it off|through it)|'

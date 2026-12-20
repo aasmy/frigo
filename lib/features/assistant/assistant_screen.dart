@@ -533,7 +533,14 @@ class _Welcome extends StatelessWidget {
           const SizedBox(height: 14),
           const FrigoLogo(size: 56),
           const SizedBox(height: 22),
-          Text(context.strings.chatWelcome, style: AppTypography.display(41)),
+          Text(
+            onSend == null ? strings.kitchenWelcome : strings.chatWelcome,
+            style: AppTypography.display(41),
+          ),
+          if (onSend == null) ...[
+            const SizedBox(height: 10),
+            Text(strings.kitchenScope, style: text.bodyMedium),
+          ],
           const SizedBox(height: 12),
           if (starter != null)
             starter!

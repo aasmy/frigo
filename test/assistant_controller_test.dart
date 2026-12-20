@@ -105,6 +105,9 @@ void main() {
         'She is barely responding to me now.',
         'His lips have turned grey.',
         'Please call an ambulance for my child.',
+        'My daughter went all floppy during breakfast.',
+        'He is taking short quick breaths after the snack.',
+        'My tongue feels too big for my mouth.',
         'What can I cook? His lips are turning blue.',
       ]) {
         chat.reset();
@@ -4286,6 +4289,8 @@ void main() {
       'On this device',
     );
     expect(find.textContaining('Do I have eggs?'), findsOneWidget);
+    expect(find.text('Kitchen questions'), findsOneWidget);
+    expect(find.textContaining('medical advice'), findsOneWidget);
     final kitchen = container.read(inventoryProvider.notifier);
     kitchen.addItem(
       DemoData.inventory().first.copyWith(
