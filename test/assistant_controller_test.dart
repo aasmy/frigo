@@ -1319,6 +1319,46 @@ void main() {
     },
   );
 
+  test(
+    'a reported edible weight must belong to one supported raw food',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) =>
+          chat.send(q, language: 'en', localHelp: 'offline');
+      await ask('At 103 g of edible raw spinach, what is the energy?');
+      expect(last().text, contains('23.69 kcal'));
+      expect(last().text, contains('USDA FDC 168462'));
+      await ask('How much protein would a serving of carrot contain?');
+      expect(last().weightRequest?.food, 'carrot');
+      expect(last().portion, isNull);
+      await ask(
+        'I weighed the raw broccoli alone at 172g. How many grams of protein does it contain?',
+      );
+      expect(last().text, contains('4.85 g'));
+      expect(last().text, contains('USDA FDC 170379'));
+      await ask('The peeled banana alone weighed 81 g, what is the energy?');
+      expect(last().text, contains('72.09 kcal'));
+      await ask(
+        'Show the carb content of a cored pear weighing 116 g after trimming.',
+      );
+      expect(last().text, contains('17.67 g'));
+      for (final q in [
+        'At about 71g of raw spinach, what is the energy?',
+        'At 80 g of broccoli and 30 g of butter, how much fat do I get?',
+        'The banana with skin weighed 83 grams. How much protein is that?',
+        'The cooked spinach alone weighed 75g. How much protein is that?',
+        'The bowl of spinach alone was 173g, what is the calorie count?',
+        'Show the carbs for a pear weighing 116 g before trimming.',
+        'At 120g of raw apple including the core, what is the energy?',
+      ]) {
+        await ask(q);
+        expect(last().portion, isNull, reason: q);
+        expect(last().text, isNot(contains('USDA FDC')), reason: q);
+      }
+      expect(requests, isEmpty);
+    },
+  );
+
   test('a standalone request keeps the raw message but no old weight', () async {
     await setup(online: false);
     Future<void> ask(String q) =>

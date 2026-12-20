@@ -6,6 +6,7 @@ import '../../core/services/nutrition.dart';
 import '../../core/services/recipes/ingredients.dart';
 import '../../core/utils/search_key.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'english_portion.dart';
 import 'english_request.dart';
 import 'portion_table.dart';
 
@@ -588,8 +589,15 @@ class PortionQuestion {
   // Strip time only from a complete food question. “Calories today?”
   // must never turn into a request to reuse the last measured portion.
   static String _portionInput(String input, String locale) {
-    final cleaned = _clean(input);
-    if (locale != 'en') return cleaned;
+    if (locale != 'en') return _clean(input);
+    final cleaned = _clean(englishPortionRequest(input) ?? input)
+        .replaceFirstMapped(
+          RegExp(
+            r' (weighing [0-9]{1,4} *(?:grams?|g)) after trimming$',
+            caseSensitive: false,
+          ),
+          (match) => ' ${match[1]}',
+        );
     final food = cleaned.replaceFirst(_mealTime, '');
     if (food == cleaned || _request.firstMatch(_fold(food))?[2] == null) {
       return cleaned;
@@ -963,6 +971,11 @@ class PortionQuestion {
           previous.nutrients,
           _language(text, previous, previous.language),
         );
+    // A new food and nutrient form an independent question, even when
+    // it opens with a weighing statement like a pending reply.
+    if (request.language == 'en' && englishPortionRequest(input) != null) {
+      return null;
+    }
     final ({WeightRequest request, PortionQuestion? value}) ask = (
       request: request,
       value: null,
