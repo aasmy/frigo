@@ -54,7 +54,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     diets: {DietPreference.none, DietPreference.halal},
     steps: [
       'Cook the rice and set aside.',
-      'Season and sear the chicken breast until cooked through, then slice.',
+      'Season and sear the chicken breast. Check the thickest part with a food thermometer for a safe poultry temperature before slicing.',
       'Soften the diced onion and garlic in olive oil.',
       'Top the rice with the onion, garlic, chicken and sliced avocado.',
       'Finish with salt, pepper and a squeeze of lime.',
@@ -105,7 +105,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
       'Whisk the eggs with salt and pepper.',
       'Wilt spinach and onion in butter.',
       'Pour in the eggs, scatter cheese and diced tomato.',
-      'Fold once the base is set, slide onto a plate.',
+      'Fold the omelette and cook until the eggs are fully set throughout. Slide it onto a plate.',
     ],
   ),
   RecipeTemplate(
@@ -126,7 +126,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     steps: [
       'Toast the bread.',
       'Mash avocado with lemon, salt and pepper.',
-      'Fry the eggs in olive oil.',
+      'Fry the eggs in olive oil until the whites and yolks are firm.',
       'Spread avocado on toast, top with egg.',
     ],
   ),
@@ -203,7 +203,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     diets: {DietPreference.none, DietPreference.pescatarian},
     steps: [
       'Cook the rice.',
-      'Season the salmon with salt and pepper and sear skin-side down in olive oil until cooked through.',
+      'Season the salmon and sear it skin-side down in olive oil. Cook until the flesh is opaque and flakes easily with a fork.',
       'Wilt spinach with garlic.',
       'Plate rice, greens and salmon; finish with lime.',
     ],

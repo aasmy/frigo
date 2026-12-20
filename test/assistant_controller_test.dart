@@ -99,7 +99,7 @@ void main() {
         );
       },
     );
-    await chat.send('My soup sat out overnight. Is it safe?');
+    await chat.send('I forgot to chill my soup. Is it safe?');
     final caution = last().text;
     expect(caution, contains('Don’t taste'));
     for (final q in [
@@ -119,6 +119,58 @@ void main() {
     expect(calls, 1);
     expect(requests, isEmpty);
   });
+
+  test(
+    'explicit storage problems and short follow-ups never reach inference',
+    () async {
+      await setup(
+        preview: true,
+        router: (_) async => fail('Unexpected classification'),
+      );
+      for (final prompt in [
+        'My soup sat out overnight. Is it safe?',
+        'Can I eat the salmon after the power went out?',
+        'This chicken smells a bit off. Can I cook it?',
+        'Recipe with moldy tomatoes',
+        'Do I have spoiled milk?',
+        'I left my pasta on the counter all night.',
+        'Calories in 150g of broccoli that smells bad?',
+      ]) {
+        chat.reset();
+        await chat.send(prompt);
+        expect(last().text, contains('Don’t taste'), reason: prompt);
+        expect(last().local, isTrue);
+        await chat.send('Can I boil it?');
+        expect(last().text, contains('Don’t taste'));
+      }
+      await chat.send('I can barely breathe after tasting it');
+      expect(last().caution, KitchenCaution.urgent);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'ordinary cooking and pantry checks do not become spoilage warnings',
+    () async {
+      await setup(online: false);
+      for (final q in [
+        'Do I have any ginger left at home?',
+        'How do I grease a cake mold?',
+        'I left out the salt.',
+        'Can I ferment dough overnight in the fridge?',
+        'I have eggs left in the fridge.',
+      ]) {
+        expect(englishStorageConcern(q), isFalse, reason: q);
+      }
+      await chat.send('The fridge lost power.', localHelp: 'help');
+      expect(last().text, contains('Don’t taste'));
+      await chat.send('Is that safe now?', localHelp: 'help');
+      expect(last().text, contains('Don’t taste'));
+      await chat.send('How much fiber is in broccoli?', localHelp: 'help');
+      expect(last().weightRequest?.food, 'broccoli');
+    },
+  );
 
   test(
     'stock uses live quantities and skips inference even at quota',

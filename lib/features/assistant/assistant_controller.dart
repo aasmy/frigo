@@ -114,6 +114,22 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       return;
     }
+    if (language == 'en' &&
+        (englishStorageConcern(question) ||
+            followUpCaution(last?.previewCaution, question) ==
+                Specialty.storage)) {
+      state = [
+        ...state,
+        user,
+        ChatMessage(
+          fromUser: false,
+          text: storageGuidance,
+          local: true,
+          previewCaution: Specialty.storage,
+        ),
+      ];
+      return;
+    }
     final saved =
         StockQuestion.parse(question)?.answer(ref.read(inventoryProvider)) ??
         savedDateAnswer(question, () => ref.read(inventoryProvider)) ??

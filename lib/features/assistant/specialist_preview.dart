@@ -29,7 +29,11 @@ enum Specialty {
   allergen,
 }
 
-// These single-topic replies are limited to the private English trial.
+const storageGuidance =
+    'I can’t confirm this food is safe. Don’t taste it to check. '
+    'If you’re unsure how it was stored, throw it out.';
+
+// The specialist classifiers are limited to the private English trial.
 // The classifier can choose a key but cannot supply text or measurements.
 const _englishHelp = {
   Specialty.state:
@@ -54,9 +58,7 @@ const _englishHelp = {
   Specialty.dates:
       'Open Kitchen and select the item to check its saved date. '
       'A date alone can’t tell you whether food is safe to eat.',
-  Specialty.storage:
-      'I can’t confirm this food is safe. Don’t taste it to check. '
-      'If you’re unsure how it was stored, throw it out.',
+  Specialty.storage: storageGuidance,
 };
 
 // Only carry a caution through a short follow-up about the same food.

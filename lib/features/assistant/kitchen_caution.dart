@@ -4,6 +4,31 @@ import '../../core/services/expiration/cooked_rice.dart';
 import '../../core/utils/search_key.dart';
 import '../../l10n/generated/app_localizations.dart';
 
+// Check storage problems before suggesting recipes or reading quantities.
+// Ordinary ingredient omissions ("left out salt") and cake molds are fine.
+final _spoilage = RegExp(
+  r'\b(?:spoiled|gone bad|mou?ldy|mou?ld (?:on|growing)|fuzzy (?:patch|spots?)|'
+  r'smells? (?:really |a bit )?(?:bad|off|sour|rotten|strange)|'
+  r'(?:fridge|refrigerator|freezer) (?:broke down|stopped working|lost power)|'
+  r'power (?:went out|was out|failed|outage|cut)|lost power|'
+  r'left (?:[a-z]+ ){0,6}out (?:overnight|all night|since|for)|'
+  r'(?:sat|sitting|been) out (?:overnight|all night|since|for))\b',
+);
+final _unsafeStorage = RegExp(
+  r'\b(?:on the counter|at room temperature|out of the fridge|unrefrigerated|in (?:a |the )?(?:hot|warm) car)\b',
+);
+final _storageContext = RegExp(
+  r'\b(?:overnight|all night|all day|hours?|since yesterday|safe|still good|can i eat)\b',
+);
+
+bool englishStorageConcern(String question) {
+  final text = kitchenSearchKey(question)
+      .replaceAll(RegExp(r'[\p{Cf}]', unicode: true), '')
+      .replaceAll(RegExp(r'\s+'), ' ');
+  return _spoilage.hasMatch(text) ||
+      (_unsafeStorage.hasMatch(text) && _storageContext.hasMatch(text));
+}
+
 /// Answer explicit high-risk requests before local calculations or remote chat.
 /// This only identifies some common phrases. It cannot assess a person's health.
 enum KitchenCaution {
