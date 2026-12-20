@@ -400,6 +400,44 @@ void main() {
   });
 
   test(
+    'meal phrasing keeps the full request and does not assume package amounts',
+    () async {
+      await setup(online: false);
+      for (final prompt in [
+        'What can I cook with a bag of spinach and some eggs?',
+        'Got spinach and eggs. Any dinner ideas?',
+        'Can you recommend a dish with eggs & spinach?',
+        'I need a recipe using eggs and spinach.',
+        'Help me use up my eggs and spinach.',
+        'Any ideas for spinach and eggs tonight?',
+        'I have spinach plus eggs. What can I cook with these?',
+        'Any suggestions for dinner with spinach and eggs?',
+        'Could you recommend something using eggs and spinach?',
+      ]) {
+        chat.reset();
+        await chat.send(prompt, localHelp: 'offline');
+        expect(last().text, contains('Vegetable Omelette'), reason: prompt);
+        expect(last().meal?.foods, unorderedEquals(['eggs', 'spinach']));
+        expect(last().text, contains('Check before you start'));
+        expect(last().portion, isNull);
+      }
+      for (final prompt in [
+        'What can I cook with a bag of spinach and eggs without cheese?',
+        'Help me use up some eggs and anchovies.',
+        'I have eggs plus anchovies. What should we make with that?',
+        'Got eggs and spoiled spinach. Any meal ideas?',
+        'I need a recipe with yogurt and bananas for dinner.',
+      ]) {
+        chat.reset();
+        await chat.send(prompt, localHelp: 'offline');
+        expect(last().meal, isNull, reason: prompt);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'offline ideas use the actual kitchen and keep requested ingredients',
     () async {
       await setup(online: false);

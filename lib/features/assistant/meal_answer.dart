@@ -13,9 +13,23 @@ class MealRequest {
 
   static final _suggest = RegExp(
     r'^(?:what (?:can|should|could) (?:i|we) (?:cook|make)|'
-    r'what can i do|(?:give me |suggest )?(?:a |some )?(?:dinner|meal|recipe) ideas?|'
-    r'(?:give me |suggest )?a (?:recipe|dinner|meal)|recipe)'
-    r'(?: (?:for dinner|tonight))?(?: (?:with|using|for) (.+))?$',
+    r'what can (?:i|we) do|(?:give me |suggest |recommend )?(?:a |some |any )?(?:dinner|meal|recipe) ideas?|'
+    r'(?:any )?(?:meal |recipe |dinner )?suggestions|'
+    r'(?:(?:give me|suggest|recommend|i need|i want|we need|we want) )?'
+    r'(?:a (?:recipe|dinner|meal|dish)|something)|recipe)'
+    r'(?: (?:for dinner|tonight))?(?: (?:with|using|for|from) (.+))?$',
+  );
+  static final _intro = RegExp(
+    r"^(?:(?:i|we)(?: have|'ve got)|got) (.+?)[,.?!]? "
+    r"(?:any (?:meal|recipe|dinner) ideas|what (?:can|could|should) (?:we|i) (?:make|cook)"
+    r"(?: with (?:that|these|those|them))?)$",
+  );
+  static final _useUp = RegExp(
+    r'^(?:(?:help (?:me|us)|i need to|we need to|how (?:can|do) (?:i|we)) use up|'
+    r'(?:any )?ideas (?:with|for|using)) (.+)$',
+  );
+  static final _prefix = RegExp(
+    r'^(?:(?:a |an |some |my |our )?(?:bunch|bag|handful|pack|carton|head) of |some |my |our |a |an )',
   );
   static final _next = RegExp(
     r'^(?:another(?: one| idea| recipe)?|something else|what else|any other ideas|next)(?: please)?$',
@@ -23,7 +37,7 @@ class MealRequest {
 
   static MealRequest? parse(String question, MealRequest? last) {
     if (question.length > 160) return null;
-    final text = question
+    var text = question
         .trim()
         .toLowerCase()
         .replaceAll('’', "'")
@@ -32,40 +46,41 @@ class MealRequest {
         .replaceFirst(RegExp(r',? please$'), '')
         .replaceFirst(
           RegExp(
-            r'^(?:(?:could|can|would) you (?:please )?|(?:could|can) i get )',
+            r'^(?:(?:could|can|would) you (?:please )?|(?:could|can) (?:i|we) (?:get|have) |please )',
           ),
           '',
-        )
-        .replaceFirstMapped(
-          RegExp(
-            r"^(?:i|we)(?: have|'ve got) (.+?),? (?:any (?:meal|recipe) ideas|what can (?:we|i) (?:make|cook))$",
-          ),
-          (m) => 'recipe with ${m[1]}',
         );
     if (_next.hasMatch(text)) return last;
+    final dinner = text.contains('dinner') || text.contains('tonight');
     if (const {
       "what's for dinner",
       'what can we have for dinner',
+      'what can i have for dinner',
       'what can i cook with what i have',
       'what can i make from my fridge',
     }.contains(text)) {
       return const MealRequest._([], true, {});
     }
+    text = text
+        .replaceFirst(RegExp(r' (?:tonight|for dinner)$'), '')
+        .replaceFirstMapped(_intro, (m) => 'recipe with ${m[1]}')
+        .replaceFirstMapped(_useUp, (m) => 'recipe with ${m[1]}');
     final match = _suggest.firstMatch(text);
-    if (match == null || text == 'what can i do') return null;
+    if (match == null || text.endsWith(' do') || text == 'something') {
+      return null;
+    }
     final subject = match[1];
     final foods = subject == null
         ? <String>[]
-        : subject.split(RegExp(r',\s*(?:and )?| and '));
+        : subject
+              .split(RegExp(r',\s*(?:and )?| (?:and|plus|&|[+]) '))
+              .map((food) => food.replaceFirst(_prefix, ''))
+              .toList();
     if (foods.length > 4 ||
         foods.any((s) => !RegExp(r'^[a-z]+(?: [a-z]+){0,3}$').hasMatch(s))) {
       return null;
     }
-    return MealRequest._(
-      foods,
-      text.contains('dinner') || text.contains('tonight'),
-      {},
-    );
+    return MealRequest._(foods, dinner, {});
   }
 
   ({String text, MealRequest? next}) answer(
