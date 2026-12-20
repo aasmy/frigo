@@ -1302,6 +1302,41 @@ void main() {
   );
 
   test(
+    'a shelf search can switch locations without guessing the product',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      kitchen.addItem(
+        DemoData.inventory().first.copyWith(
+          normalizedName: 'Ginger root',
+          quantity: 141,
+          unit: 'g',
+          storageLocation: StorageLocation.fridge,
+        ),
+      );
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask("I'm looking for the ginger. Is it in the pantry?");
+      expect(last().text, contains('couldn’t find'));
+      await ask('How about in my fridge then?');
+      expect(last().text, contains('Ginger root · 141 g · Fridge'));
+      await ask('How much of that is left in there?');
+      expect(last().text, contains('141 g'));
+      await ask('Is there any more of it in the freezer?');
+      expect(last().text, contains('couldn’t find'));
+      await ask('Which shelf did I put it on?');
+      expect(last().text, contains('Ginger root · 141 g · Fridge'));
+      await ask('Could I see everything in my fridge?');
+      expect(last().text, contains('Ginger root · 141 g · Fridge'));
+      await ask('Do we have any more of it in the pantry?');
+      expect(last().stock, isNull);
+      await ask("I can't find ginger or milk. Are they in the fridge?");
+      expect(last().stock, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'shelf and label follow-ups refresh a named batch before answering',
     () async {
       await setup(online: false);

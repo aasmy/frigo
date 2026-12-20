@@ -52,8 +52,18 @@ class StockQuestion {
     _ => null,
   };
   static final _sameFood = RegExp(
+    r'^how (?:much|many) (?:of )?(?:it|them|that|those) (?:(?:do )?(?:i|we) (?:still )?have|(?:is|are)(?: left)?)$|'
     r'^(?:(?:is|are) (?:there )?|(?:do (?:we|i) have|(?:did|have) (?:we|i) (?:put|stored?|got|kept)) )'
-    r'(?:(?:any|some)(?: of (?:it|them|that|those))?|it|them|that|those)(?: left)?$',
+    r'(?:(?:any|some)(?: more)?(?: of (?:it|them|that|those))?|it|them|that|those)(?: left)?$',
+  );
+  static final _whereSaved = RegExp(
+    r'^(?:(?:which|what) (?:shelf|location) did (?:i|we) (?:save|put|store) (?:it|them|those) (?:in|on)|'
+    r'where (?:in (?:my|our|the) kitchen )?(?:did|have) (?:i|we) (?:save|put|store|keep|kept) (?:it|them|those))$',
+  );
+  static final _tryingToFind = RegExp(
+    r"^(?:i|we)(?: can['’]?t find| cannot find|['’]m trying to find|['’]re trying to find|['’]m looking for|['’]re looking for) "
+    r"(.+?)[.,] (?:is it|are they) (?:in|on)"
+    '$_shelf',
   );
   static final _withinShelf = RegExp(
     r'^(?:does (?:that|it)|do (?:any of )?(?:those|these|them)) (?:include|contain) (?:any )?(.+)$',
@@ -64,7 +74,7 @@ class StockQuestion {
     r'[,.] ((?:is|are) there .+|(?:do|have) (?:i|we) .+|how (?:much|many) .+)$',
   );
   static final _shelfContents = RegExp(
-    r'^(?:show|list|read)(?: me)?(?: the contents of)?'
+    r'^(?:(?:show|list|read)(?: me)?|(?:can|could|may) (?:i|we) see)(?: the contents of)?'
     '$_placeName'
     r'(?: contents)?$',
   );
@@ -85,7 +95,7 @@ class StockQuestion {
       r"(?: left| remaining| in stock)?$",
     ),
     RegExp(
-      r"^how (?:much|many) (.+?) (?:(?:do )?(?:i|we) (?:still )?have|have (?:i|we) got|(?:i|we)'ve got|can you (?:see|find)|(?:is|are) (?:still )?(?:there|left|remaining))(?: left)?$",
+      r"^how (?:much|many) (.+?) (?:(?:do )?(?:i|we) (?:(?:still|actually) )?have|have (?:i|we) got|(?:i|we)'ve got|can you (?:see|find)|(?:is|are) (?:still )?(?:there|left|remaining))(?: left)?$",
     ),
     RegExp(
       r'^(?:(?:what|how) about )?(?:(?:those|these|the) )?([a-z -]+), (?:have (?:i|we) got|do (?:i|we) have) (?:any|some)(?: left)?$',
@@ -99,7 +109,8 @@ class StockQuestion {
     ),
   ];
   static final _contents = RegExp(
-    r"^(?:what(?:'s| is)(?: still)?(?: left)?|what else is|what do (?:we|i) (?:still )?have(?: left)?|what have (?:we|i) got|show (?:me )?what(?:'s| is)|(?:is there )?anything(?: left)?)$",
+    r"^(?:what(?:'s| is)(?: still)?(?: left)?|what else is|what do (?:we|i) (?:still )?have(?: left)?|what have (?:we|i) (?:still )?got|show (?:me )?what(?:'s| is)|"
+    r"(?:(?:can|could|may) (?:i|we) see|show(?: me)?|list) everything|(?:is there )?anything(?: left)?)$",
   );
   static final _otherIntent = RegExp(
     r'\b(?:and|or|but|with|without|for|to|that|which|what|enough|safe|unsafe|bad|'
@@ -127,10 +138,12 @@ class StockQuestion {
   static StockQuestion? parse(String question, {StockQuestion? previous}) {
     if (question.length > 160) return null;
     var text = _clean(question)
-        .replaceFirst(RegExp(r' again$'), '')
+        .replaceFirst(RegExp(r' (?:again|for me)$'), '')
         .replaceFirst(RegExp(r'^what (?:amount|quantity) of '), 'how much ')
         .replaceFirst(
-          RegExp(r'^and (?=(?:are we|am i|do we|do i|is there|are there) )'),
+          RegExp(
+            r'^and (?=(?:are we|am i|do we|do i|is there|are there|how much|how many) )',
+          ),
           '',
         )
         .replaceFirstMapped(
@@ -148,6 +161,18 @@ class StockQuestion {
           RegExp(r' (?:at home|at (?:my|our) place|at all|on hand)$'),
           '',
         );
+    if (_whereSaved.hasMatch(text)) {
+      return previous?.food == null
+          ? null
+          : StockQuestion._(previous!.food, null);
+    }
+    final looking = _tryingToFind.firstMatch(text);
+    if (looking != null) {
+      final food = _subject(looking[1])!;
+      return _validFood(food)
+          ? StockQuestion._(food, _location(looking[2]))
+          : null;
+    }
     final intro = _shelfIntro.firstMatch(text);
     if (intro != null) {
       if (_place.hasMatch(intro[2]!)) return null;
@@ -172,7 +197,9 @@ class StockQuestion {
     }
     final other = previous == null
         ? null
-        : _otherShelf.firstMatch(text.replaceFirst(RegExp(r' instead$'), ''));
+        : _otherShelf.firstMatch(
+            text.replaceFirst(RegExp(r' (?:instead|then)$'), ''),
+          );
     final there =
         text.endsWith(' in there') ||
         RegExp(r'\b(?:have|got|stored|kept|left) there$').hasMatch(text);
@@ -183,10 +210,12 @@ class StockQuestion {
     final shelf = other?[1] ?? place?[1];
     final location = there ? previous!.location : _location(shelf);
     if (other != null) return StockQuestion._(previous!.food, location);
-    if (place != null) {
-      text = text
-          .substring(0, place.start)
-          .replaceFirst(RegExp(r' already$'), '');
+    if (place != null || there) {
+      if (place != null) {
+        text = text
+            .substring(0, place.start)
+            .replaceFirst(RegExp(r' already$'), '');
+      }
       if (_sameFood.hasMatch(text)) {
         return previous?.food == null
             ? null
