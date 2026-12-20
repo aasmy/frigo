@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/providers/service_providers.dart';
+import '../../../core/services/camera_access.dart';
 import '../../../core/services/local_store.dart';
 
 enum ScanSource { camera, gallery, demo }
@@ -15,6 +16,7 @@ final receiptPickerProvider = Provider<ReceiptPicker>((ref) {
   final recovery = ref.watch(receiptRecoveryProvider);
   return (source) {
     Future<String?> pick() async {
+      if (source == ScanSource.camera) await requireCamera();
       final image = await ImagePicker().pickImage(
         source: source == ScanSource.camera
             ? ImageSource.camera

@@ -158,6 +158,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                   ScanIssue.failed => context.strings.readFailure,
                 },
                 canRetry: canRetry,
+                onGallery: issue == ScanIssue.camera
+                    ? () => controller.start(ScanSource.gallery)
+                    : null,
                 onSample: issue == ScanIssue.phoneOnly
                     ? () => controller.start(ScanSource.demo)
                     : null,
@@ -254,6 +257,7 @@ class _ErrorView extends StatelessWidget {
   const _ErrorView({
     required this.message,
     required this.canRetry,
+    required this.onGallery,
     required this.onRetry,
     required this.onSample,
     required this.onAnother,
@@ -261,6 +265,7 @@ class _ErrorView extends StatelessWidget {
   });
   final String message;
   final bool canRetry;
+  final VoidCallback? onGallery;
   final VoidCallback? onSample;
   final VoidCallback onRetry, onAnother, onManual;
 
@@ -286,7 +291,13 @@ class _ErrorView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 26),
-            if (onSample != null) ...[
+            if (onGallery != null) ...[
+              PrimaryButton(
+                label: context.strings.choosePhoto,
+                onPressed: onGallery!,
+              ),
+              const SizedBox(height: 12),
+            ] else if (onSample != null) ...[
               PrimaryButton(
                 label: context.strings.sampleReceipt,
                 onPressed: onSample!,

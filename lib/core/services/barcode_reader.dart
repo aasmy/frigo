@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'camera_access.dart';
+
 /// One canonical key for UPC-A and its zero-prefixed EAN-13 representation.
 String? productCode(String? value) {
   if (value == null ||
@@ -36,6 +38,7 @@ final barcodeReaderProvider = Provider<BarcodeReader?>((ref) {
     return null;
   }
   return () async {
+    await requireCamera();
     final photo = await ImagePicker().pickImage(
       source: ImageSource.camera,
       maxWidth: 1920,
