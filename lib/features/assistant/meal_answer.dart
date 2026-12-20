@@ -63,6 +63,18 @@ class MealRequest {
     r"^(?:walk (?:me|us) through|(?:i want |give me |i need )?(?:a |the )?recipe for) ",
   );
 
+  // Parse a meal noun and the relation to its ingredients together. Keep
+  // every word after the relation for matching, including extra constraints.
+  // Meal type and exclusions are recorded before reducing the opening.
+  static final _mealWith = RegExp(
+    r"^(?:(?:what(?:'s| is) for|(?:is|are) there|give (?:me|us)|"
+    r"suggest|recommend|(?:i|we)(?: need| want|'d (?:like|love)| would like)) )?"
+    r"(?:(?:a|an|any|some) )?(?:meal|dish|recipe|breakfast|dinner)(?: ideas?)? "
+    r"(?:(?:that|which) (?:uses?|includes?|contains?|calls? for)|"
+    r"(?:(?:that )?(?:i|we) (?:can|could) (?:make|cook|prepare) )?"
+    r"(?:with|using|from)) (.+)$",
+  );
+
   static final _suggest = RegExp(
     r'^(?:what (?:can|should|could) (?:i|we) (?:cook|make)|'
     r'what can (?:i|we) do|(?:give me |suggest |recommend )?(?:a |some |any )?(?:dinner|meal|recipe) ideas?|'
@@ -279,11 +291,16 @@ class MealRequest {
           '',
         )
         .replaceFirst(
-          RegExp(r"^what(?:'s| is) a (?:good |simple |easy )?"),
+          RegExp(r"^what(?:'s| is) an? (?:good |simple |easy )?"),
           'a ',
         )
         .replaceFirst(RegExp(r"^(?:(?:i'm|we're) )?looking for "), '')
-        .replaceFirst(RegExp(r'^an? (?:easy|simple) '), 'a ')
+        .replaceFirst(
+          RegExp(
+            r'\ban? (?:easy|simple) (?=(?:[a-z]+ )?(?:meal|dish|recipe|dinner|breakfast)\b)',
+          ),
+          'a ',
+        )
         .replaceFirst(
           RegExp(r'^something (?:meatless|vegetarian) '),
           'a vegetarian meal ',
@@ -317,6 +334,7 @@ class MealRequest {
     text = text
         .replaceFirst(RegExp(r' for (?:tonight|today)$'), '')
         .replaceFirst(RegExp(r' (?:tonight|today|for dinner)$'), '')
+        .replaceFirstMapped(_mealWith, (m) => 'recipe with ${m[1]}')
         .replaceFirst(
           RegExp(
             r'^(?:something|anything)(?: (?:i|we) can| to) (?:cook|make) ',

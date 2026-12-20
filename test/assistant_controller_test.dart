@@ -950,6 +950,39 @@ void main() {
   });
 
   test(
+    'meal openings preserve all constraints and distinguish breakfast from dinner',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Any breakfast ideas that use eggs and avocado?');
+      expect(last().meal?.shown.last, 'local-avocado-egg-toast');
+      expect(last().meal?.filters.breakfast, isTrue);
+      await ask('What’s for dinner using eggs and avocado?');
+      expect(last().meal, isNull);
+      await ask(
+        'Is there a quick vegetarian dish I can make with cheese and eggs?',
+      );
+      expect(last().meal?.shown.last, 'local-vegetable-omelette');
+      expect(last().meal?.filters.quick, isTrue);
+      expect(last().meal?.filters.diet, DietPreference.vegetarian);
+      await ask('What’s an easy meal that includes pasta, no dairy?');
+      expect(last().meal?.shown.last, 'local-tomato-spinach-pasta');
+      for (final question in [
+        'A dish that uses pasta with no tomatoes or cheese',
+        'Any dinner I can make with salmon and rice without lime?',
+        'Any recipe that contains chicken and chocolate?',
+        'A breakfast idea with eggs and a mystery ingredient',
+        'A dinner recipe which calls for rice but no unrecognizedfood',
+      ]) {
+        await ask(question);
+        expect(last().meal, isNull, reason: question);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'requested exclusions narrow the current meal search and its alternatives',
     () async {
       await setup(online: false);

@@ -66,8 +66,7 @@ class MealFilters {
         .replaceFirst(speed, '')
         .replaceFirst(RegExp(r'\bmeatless\b'), 'vegetarian');
     final breakfast =
-        _breakfast.hasMatch(text) ||
-        RegExp(r'\bbreakfast(?: ideas?| with| using|$)').hasMatch(text);
+        _breakfast.hasMatch(text) || RegExp(r'\bbreakfast\b').hasMatch(text);
     text = text.replaceFirst(_breakfast, '');
     final excluded = <String>[];
     final omit = _without.firstMatch(text);
