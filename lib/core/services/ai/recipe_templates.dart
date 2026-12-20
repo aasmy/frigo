@@ -19,7 +19,12 @@ class RecipeTemplate {
 
   final String title;
   final String emoji;
+
+  /// Zero denotes an untimed method. It cannot meet a time limit.
   final int minutes;
+
+  bool fitsTime(int? limit) =>
+      limit == null || (minutes > 0 && minutes <= limit);
 
   /// Ingredients that really define the dish. Missing these hurts the score.
   final List<String> coreIngredients;

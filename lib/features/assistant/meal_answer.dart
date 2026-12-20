@@ -1,7 +1,7 @@
 import '../../core/models/inventory_item.dart';
 import '../../core/models/recipe.dart';
 import '../../core/models/user_preferences.dart';
-import '../../core/services/ai/recipe_templates.dart';
+import '../../core/services/ai/chat_recipes.dart';
 import '../../core/services/recipes/ingredients.dart';
 import 'dish_description.dart';
 import 'english_request.dart';
@@ -55,7 +55,7 @@ class MealRequest {
 
   bool get checksDoneness =>
       shown.isNotEmpty &&
-      kRecipeTemplates.any(
+      conversationRecipes.any(
         (dish) =>
             dish.id == shown.last &&
             dish.coreIngredients.any(
@@ -78,18 +78,21 @@ class MealRequest {
       .replaceAll(RegExp(r'\byoghurt\b'), 'yogurt');
 
   static final _titles = {
-    for (final recipe in kRecipeTemplates) _titleKey(recipe.title): recipe.id,
+    for (final recipe in conversationRecipes)
+      _titleKey(recipe.title): recipe.id,
     'roast chicken and vegetables': 'local-one-pan-chicken-vegetables',
     'avocado toast with egg': 'local-avocado-egg-toast',
     'avocado toast with eggs': 'local-avocado-egg-toast',
     'avocado and egg toast': 'local-avocado-egg-toast',
     'salmon and rice bowl': 'local-salmon-rice-bowl',
+    'lentil soup': 'chat-red-lentil-soup',
+    'garbanzo bean salad': 'chat-chickpea-salad',
   };
   static final _method = RegExp(
     r"^(?:how (?:do|can|should) (?:you|i|we) |how to |help (?:me|us) (?:to )?|"
     r"(?:could|can|may) (?:i|we) |"
     r"(?:(?:i|we)(?:'d like| would like| want)) to )?(?:make|cook|prepare) |"
-    r"^(?:walk (?:me|us) through|(?:i want |give (?:me|us) |i need )?(?:a |the |your )?(?:recipe|steps|instructions|method|directions) for) "
+    r"^(?:walk (?:me|us) through|(?:(?:i|we)(?: want| need|'d love|'d like| would like) |give (?:me|us) )?(?:a |the |your )?(?:recipe|steps|instructions|method|directions) for) "
     r"(?:(?:making|preparing|cooking) )?",
   );
 
@@ -194,7 +197,7 @@ class MealRequest {
     r"(?:(?:can|could|may) (?:i|we) )?(?:see|have|get|go back to|return to|run through|go through) |what(?: are| is|'s) )?"
     r"(?:the |that |those |all (?:of )?the )?(ingredients|everything (?:we|i) need|"
     r"first step|(?:cooking )?(?:directions|instructions|steps|method))"
-    r"(?: for (?:it|that|this|the)(?: (recipe|meal|dish|one|(?:breakfast )?bowl|breakfast|pasta|toast|omelet(?:te)?))?)?(?: again)?$",
+    r"(?: for (?:it|that|this|the)(?: (recipe|meal|dish|one|(?:breakfast )?bowl|breakfast|pasta|toast|soup|salad|hummus|guacamole|omelet(?:te)?))?)?(?: again)?$",
   );
   static final _methodSubject = RegExp(
     r'^(?:walk (?:me|us) through (?:making|cooking|preparing)|what (?:do|should) (?:i|we) do with|'
@@ -213,7 +216,7 @@ class MealRequest {
     r'(?:it|this|that|(?:this|that|the) ((?:breakfast )?bowl|dish|recipe|meal|toast|breakfast|pasta))$',
   );
   static const _cookSubject =
-      r'(?:it|(?:this|that|the)(?: (one|recipe|(?:breakfast |chicken |salmon )?bowl|breakfast|dish|meal|pasta|toast|omelet(?:te)?))?)';
+      r'(?:it|(?:this|that|the)(?: (one|recipe|(?:breakfast |chicken |salmon )?bowl|breakfast|dish|meal|pasta|toast|soup|salad|hummus|guacamole|omelet(?:te)?))?)';
   static final _repeatMethod = RegExp(
     r'^(?:walk (?:me|us) through|how (?:do|can|should) (?:i|we) (?:make|prepare|cook)|'
     r'what are the steps to (?:make|prepare|cook)) '
@@ -242,11 +245,11 @@ class MealRequest {
   );
   static final _reviewSteps = RegExp(
     r'^(?:(?:can|could|may) (?:i|we) )?go over (?:the|that|those|these) '
-    r'((?:breakfast )?bowl|pasta|toast|omelet(?:te)?) (?:instructions|steps|directions|method)(?: again)?$',
+    r'((?:breakfast )?bowl|pasta|toast|soup|salad|hummus|guacamole|omelet(?:te)?) (?:instructions|steps|directions|method)(?: again)?$',
   );
   static final _noCook = RegExp(
     r'^(?:(?:is (?:there )?(?:any )?cooking (?:involved|needed|required)|'
-    r'(?:do (?:i|we) (?:need|have) to|must (?:i|we)) cook (?:anything|any of (?:it|that|this)))'
+    r'(?:(?:do|would|will) (?:i|we) (?:need|have) to|must (?:i|we)) cook (?:anything|any of (?:it|that|this)))'
     '(?: for $_cookSubject)?|does $_cookSubject'
     r' (?:require|need) (?:any )?cooking)$',
   );
@@ -255,7 +258,7 @@ class MealRequest {
   );
   static final _ingredients = RegExp(
     r"^(?:list )?(?:what(?:'s in| is in| goes (?:in|into))|(?:what|which) ingredients go (?:in|into)) (?:it|this|that|the)"
-    r"(?: (recipe|dish|meal|one|(?:breakfast |rice |salmon )?bowl|pasta|toast|omelet(?:te)?))?(?: again)?$",
+    r"(?: (recipe|dish|meal|one|(?:breakfast |rice |salmon )?bowl|pasta|toast|soup|salad|hummus|guacamole|omelet(?:te)?))?(?: again)?$",
   );
   static final _namedIngredient = RegExp(
     r'^(?:(?:do|will|would) (?:i|we) need|'
@@ -284,7 +287,7 @@ class MealRequest {
   );
   static final _inRecipe = RegExp(
     r'^(?:is|are) (?:there )?(?:any |an? )?([a-z]+(?: [a-z]+){0,2}?) '
-    r'(?:(?:one of |among )(?:the |its )?ingredients|(?:in|listed for) (?:it|this|that|(?:this|that|the) (dish|recipe|meal|(?:breakfast )?bowl|pasta|toast|omelet(?:te)?)))$',
+    r'(?:(?:one of |among )(?:the |its )?ingredients|(?:in|listed for) (?:it|this|that|(?:this|that|the) (dish|recipe|meal|(?:breakfast )?bowl|pasta|toast|soup|salad|hummus|guacamole|omelet(?:te)?)))$',
   );
 
   static String? _namedDish(String? subject) {
@@ -358,7 +361,7 @@ class MealRequest {
     // Use a common reference only for shopping and stock questions. Keep
     // the original dish so that detail() can reject a different selection.
     final namedIngredients = RegExp(
-      r'^which (?:of )?(?:the |this |that )?(omelet(?:te)?|(?:breakfast )?bowl|pasta|toast) ingredients ',
+      r'^which (?:of )?(?:the |this |that )?(omelet(?:te)?|(?:breakfast )?bowl|pasta|toast|soup|salad|hummus|guacamole) ingredients ',
     ).firstMatch(text);
     if (namedIngredients != null &&
         _listed.hasMatch(
@@ -555,6 +558,12 @@ class MealRequest {
       case _Detail.ingredient:
       case _Detail.purchase:
         final key = shoppingKey(request.food!);
+        // Tahini contains sesame, but whole seeds cannot supply tahini.
+        if (request._kind == _Detail.ingredient &&
+            const {'sesame', 'sesame seed', 'sesame seeds'}.contains(key) &&
+            names.contains('sesame tahini')) {
+          return 'The recipe calls for tahini, which contains sesame.';
+        }
         final matches = names.where(
           (n) => suppliedIngredients(n).contains(key),
         );
@@ -748,6 +757,7 @@ class MealRequest {
         .replaceFirst(_method, '')
         .replaceFirst(RegExp(r'^(?:a|an|the|your|our|my own|our own) '), '')
         .replaceFirst(RegExp(r'^home[- ]?made '), '')
+        .replaceFirst(RegExp(r'^simple '), '')
         .replaceFirst(RegExp(r' (?:recipe|dish)$'), '');
     final id =
         _titles[_titleKey(title.replaceFirst(RegExp(r' from scratch$'), ''))];
@@ -874,11 +884,11 @@ class MealRequest {
     UserPreferences prefs,
   ) {
     final currentDish = current(meals, prefs);
-    final original = kRecipeTemplates
+    final original = conversationRecipes
         .where((r) => r.id == currentDish?.id)
         .firstOrNull;
     if (original != null) {
-      final candidates = kRecipeTemplates
+      final candidates = conversationRecipes
           .where((other) => swap.related(original, other))
           .map((other) => other.id)
           .toSet();
@@ -936,7 +946,9 @@ class MealRequest {
         }.contains(extra.single)) {
       return null;
     }
-    final template = kRecipeTemplates.where((t) => t.id == meal.id).firstOrNull;
+    final template = conversationRecipes
+        .where((t) => t.id == meal.id)
+        .firstOrNull;
     if (template == null) return null;
     final matched = template.coreIngredients.where((core) {
       final stock = recipeStock([core]);
@@ -1036,6 +1048,8 @@ class MealRequest {
     // Category matches narrow the reviewed recipe list only. A general fish
     // entry in Kitchen still cannot count as a specific piece of salmon.
     if (food == 'fish') return ingredients.contains('salmon');
+    if (food == 'soup') return dish?.endsWith('-soup') == true;
+    if (food == 'salad') return dish?.endsWith('-salad') == true;
     if (food == 'salmon bowl') return dish == 'local-salmon-rice-bowl';
     if (food == 'chicken bowl') {
       return dish == 'local-chicken-avocado-rice-bowl';

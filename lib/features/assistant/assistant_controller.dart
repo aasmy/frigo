@@ -242,7 +242,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     if (activeMeal != null && swap != null) {
       final result = activeMeal.alternative(
         swap,
-        ref.read(kitchenChatMealsProvider(true)),
+        ref.read(conversationMealsProvider(true)),
         ref.read(preferencesProvider),
       );
       state = [
@@ -263,7 +263,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     if (activeMeal != null && detail != null) {
       final result = activeMeal.detail(
         detail,
-        ref.read(kitchenChatMealsProvider(true)),
+        ref.read(conversationMealsProvider(true)),
         ref.read(preferencesProvider),
         listedIngredients(ref.read(openShoppingItemsProvider)),
         recipeInventory(ref.read(inventoryProvider)),
@@ -416,7 +416,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       );
       if (meal != null) {
         final result = meal.answer(
-          ref.read(kitchenChatMealsProvider(meal.includeUnmatched)),
+          ref.read(conversationMealsProvider(meal.includeUnmatched)),
           ref.read(preferencesProvider),
         );
         state = [

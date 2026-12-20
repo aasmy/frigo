@@ -213,6 +213,16 @@ const _plainNames = <String, List<String>>{
   ],
   'soy': ['soja', 'soya', 'صويا', 'الصويا'],
   'sesame': ['sésamo', 'ajonjolí', 'سمسم', 'السمسم'],
+  'sesame tahini': ['tahini', 'sesame paste'],
+  'chickpeas': ['chickpea', 'garbanzo beans', 'garbanzo bean'],
+  'canned chickpeas': [
+    'tinned chickpeas',
+    'canned garbanzo beans',
+    'tinned garbanzo beans',
+  ],
+  'lentils': ['lentil'],
+  'red lentils': ['red lentil'],
+  'cucumber': ['cucumbers'],
   'shrimp': [
     'prawn',
     'prawns',
@@ -562,6 +572,8 @@ const _translatedProducts = <String, String>{
 // One-way matches. Plain bread cannot stand in for a whole wheat loaf.
 const _supplies = <String, String>{
   ..._translatedProducts,
+  'canned chickpeas': 'chickpeas',
+  'red lentils': 'lentils',
   'fish fillet': 'fish',
   'tuna steak': 'tuna',
   'chicken breast': 'chicken',
@@ -706,6 +718,10 @@ bool containsExcludedIngredient(String text, Iterable<String> exclude) {
   for (final entry in exclude) {
     final term = kitchenSearchKey(entry);
     if (term.isEmpty) continue;
+    if ((term == 'sesame seeds' || term == 'sesame seed') &&
+        words.contains(' sesame tahini ')) {
+      return true;
+    }
     final key = ingredientKey(term);
     final variants = _exclusionNames[key];
     if (variants == null) {

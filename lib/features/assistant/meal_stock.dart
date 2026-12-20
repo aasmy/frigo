@@ -16,7 +16,7 @@ class MealStock {
   static const _where =
       r'(?: at home| (?:in|on) (?:the |our |my )?(fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen))?';
   static const _forMeal =
-      r' (?:for|to make) (?:it|this|that|(?:this|that|the) (recipe|dish|meal|one|omelet(?:te)?|bowl|pasta|toast|breakfast))';
+      r' (?:for|to make) (?:it|this|that|(?:this|that|the) (recipe|dish|meal|one|omelet(?:te)?|bowl|pasta|toast|breakfast|soup|salad|hummus|guacamole))';
   static final _enough = RegExp(
     r'^(?:(?:is|are) there|do (?:i|we) have|have (?:we|i) got) enough '
     r'([a-z]+(?: [a-z]+){0,2}?)'

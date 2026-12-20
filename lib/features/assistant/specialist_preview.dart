@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../../core/providers/service_providers.dart';
 import '../../core/models/user_preferences.dart';
+import '../../core/services/ai/chat_recipes.dart';
 import '../../core/services/ai/recipe_templates.dart';
 import '../../core/services/recipes/recipe_diet.dart';
 import '../../core/services/frigo_api.dart';
@@ -147,12 +148,12 @@ Future<RouteDecision> lookupIntents(FrigoApi api, String text) async {
 /// on the device. Never display quantities from recipe instructions in chat.
 String? englishDish(String? id, UserPreferences preferences) {
   if (id == null) return null;
-  for (final item in kRecipeTemplates) {
+  for (final item in conversationRecipes) {
     if (item.id != id) continue;
     final limit = preferences.maxCookingTime.minutes;
     final ingredients = item.allIngredients.join(', ');
     if (!item.diets.contains(preferences.diet) ||
-        (limit != null && item.minutes > limit) ||
+        !item.fitsTime(limit) ||
         !RecipeDiet.allows(
           ingredients,
           diet: preferences.diet,

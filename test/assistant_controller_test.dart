@@ -22,6 +22,7 @@ import 'package:pantry_ai/core/repositories/shopping_repository.dart';
 import 'package:pantry_ai/core/providers/service_providers.dart';
 import 'package:pantry_ai/core/repositories/entitlement_repository.dart';
 import 'package:pantry_ai/core/services/ai/llm_client.dart';
+import 'package:pantry_ai/core/services/ai/chat_recipes.dart';
 import 'package:pantry_ai/core/services/ai/proxy_client.dart';
 import 'package:pantry_ai/core/services/ai/recipe_templates.dart';
 import 'package:pantry_ai/core/services/frigo_api.dart';
@@ -3991,12 +3992,92 @@ void main() {
     expect(used(), 0);
   });
 
+  test('a dip needs canned chickpeas and respects sesame exclusions', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    final kitchen = container.read(inventoryProvider.notifier);
+    for (final name in ['Chickpeas', 'Sesame seeds']) {
+      kitchen.addItem(
+        InventoryItem(
+          id: name,
+          name: name,
+          quantity: 1,
+          unit: 'piece',
+          category: FoodCategory.produce,
+          storageLocation: StorageLocation.pantry,
+          purchaseDate: DateTime.now(),
+          imageUrl: 'local',
+        ),
+      );
+    }
+    await ask('Can we make a vegan hummus?');
+    expect(last().meal?.shown.single, 'chat-hummus');
+    expect(
+      last().text,
+      contains('Check before you start · canned chickpeas, sesame tahini'),
+    );
+    await ask('Does it contain sesame seeds?');
+    expect(last().text, contains('contains sesame'));
+    await ask('Would we need to cook anything for this hummus?');
+    expect(last().text, startsWith('No cooking'));
+    for (final name in [
+      'sesame',
+      'sesame seeds',
+      'tahini',
+      'sesame paste',
+      'chickpeas',
+    ]) {
+      await ask('Hummus without $name');
+      expect(last().meal, isNull, reason: name);
+      await ask('Recipe for hummus');
+      expect(last().meal?.shown.single, 'chat-hummus');
+      final prefs = container.read(preferencesProvider.notifier);
+      prefs.update((p) => p.copyWith(excludedIngredients: [name]));
+      await ask('Repeat the method');
+      expect(last().text, contains('no longer matches'), reason: name);
+      await ask('Recipe for hummus');
+      expect(last().meal, isNull, reason: name);
+      prefs.update((p) => p.copyWith(excludedIngredients: []));
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
+  test('untimed recipes keep live details and decline time limits', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('I need a recipe for lentil soup');
+    expect(last().meal?.shown.single, 'chat-red-lentil-soup');
+    await ask('Do we have any red lentils for that soup?');
+    expect(last().text, contains('saved amount for red lentils'));
+    await ask('What goes into this salad?');
+    expect(last().text, contains('Which dish'));
+    await ask('A quick recipe with red lentils');
+    expect(last().meal, isNull);
+    for (final t in chatMethods) {
+      expect(
+        englishDish(
+          t.id,
+          const UserPreferences(maxCookingTime: MaxCookingTime.under45),
+        ),
+        isNull,
+      );
+      expect(
+        englishDish(t.id, const UserPreferences(diet: DietPreference.vegan)),
+        isNotNull,
+        reason: t.id,
+      );
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test(
     'each named recipe reconciles every ingredient as the kitchen changes',
     () async {
       await setup(online: false);
       final kitchen = container.read(inventoryProvider.notifier);
-      for (final dish in kRecipeTemplates) {
+      for (final dish in conversationRecipes) {
         chat.reset();
         final names = dish.allIngredients;
         final saved = names.indexed.where((e) => e.$1.isEven).map((e) => e.$2);
@@ -4611,7 +4692,6 @@ void main() {
         'Can you recommend a pasta recipe without milk or cheese?',
         'We’d like a pasta recipe without butter or chicken.',
         'A vegetarian dinner with pasta',
-        'Make a vegan dish with tomatoes',
         'I need a recipe with pasta but no chicken',
         'Suggest a recipe with pasta, no dairy',
       ]) {
@@ -4624,6 +4704,14 @@ void main() {
         await ask('Another one');
         expect(last().meal, isNull, reason: q);
       }
+      await ask('Make a vegan dish with tomatoes');
+      expect(last().meal?.shown.single, 'local-tomato-spinach-pasta');
+      await ask('Another one');
+      expect(
+        last().meal?.shown.last,
+        anyOf('chat-tomato-soup', 'chat-chickpea-salad'),
+      );
+      expect(last().meal?.filters.diet, DietPreference.vegan);
       await ask('How do I use up Greek yogurt and bananas for breakfast?');
       expect(last().meal?.shown.last, 'local-greek-yogurt-breakfast-bowl');
       await ask('A meal with rice without fish');

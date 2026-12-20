@@ -55,11 +55,13 @@ class MockAiService implements AiService {
 
     // OCR on a screen or paragraph can produce many unknown product names.
     // Keep unknown rows when at least one grocery has supporting evidence.
-    if (!parsed.items.any((i) =>
-        i.isFood &&
-        (i.price != null ||
-            !i.isLowConfidence ||
-            ReceiptTextTools.quantity(i.rawName).explicit))) {
+    if (!parsed.items.any(
+      (i) =>
+          i.isFood &&
+          (i.price != null ||
+              !i.isLowConfidence ||
+              ReceiptTextTools.quantity(i.rawName).explicit),
+    )) {
       throw const NoGroceriesException();
     }
 
@@ -237,6 +239,7 @@ class MockAiService implements AiService {
   }
 
   static List<Recipe> localRecipes({
+    List<RecipeTemplate> templates = kRecipeTemplates,
     bool includeUnmatched = false,
     required List<RecipeRequestItem> inventory,
     List<String> prioritiseNames = const [],
@@ -248,16 +251,14 @@ class MockAiService implements AiService {
     final available = recipeStock(inventory.map((i) => i.name));
     final soon = recipeStock([
       ...prioritiseNames,
-      ...inventory
-          .where((i) => i.useSoon)
-          .map((i) => i.name),
+      ...inventory.where((i) => i.useSoon).map((i) => i.name),
     ]);
     final avoid = avoidTitles.map((e) => e.toLowerCase()).toSet();
 
     final scored = <_ScoredRecipe>[];
-    for (final t in kRecipeTemplates) {
+    for (final t in templates) {
       if (diet != DietPreference.none && !t.diets.contains(diet)) continue;
-      if (maxMinutes != null && t.minutes > maxMinutes) continue;
+      if (!t.fitsTime(maxMinutes)) continue;
       if (avoid.contains(t.title.toLowerCase())) continue;
       if (containsExcludedIngredient(
         t.allIngredients.join(' '),
@@ -299,7 +300,9 @@ class MockAiService implements AiService {
 
       final availability =
           ingredients.where((i) => i.available).length / ingredients.length;
-      final speedBonus = (60 - t.minutes).clamp(0, 60) / 60.0;
+      final speedBonus = t.minutes == 0
+          ? 0.0
+          : (60 - t.minutes).clamp(0, 60) / 60.0;
       final score =
           soonHits * 3.0 +
           coreHave * 2.0 +

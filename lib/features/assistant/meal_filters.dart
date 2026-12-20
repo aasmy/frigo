@@ -1,6 +1,6 @@
 import '../../core/models/recipe.dart';
 import '../../core/models/user_preferences.dart';
-import '../../core/services/ai/recipe_templates.dart';
+import '../../core/services/ai/chat_recipes.dart';
 import '../../core/services/recipes/ingredients.dart';
 import '../../core/services/recipes/recipe_diet.dart';
 
@@ -35,38 +35,44 @@ class MealFilters {
 
   bool permits(Recipe recipe) {
     if (!specific) return true;
-    if (quick && recipe.cookingMinutes > 15) return false;
+
     if (noCook && !recipe.tags.contains('No cook')) return false;
     if (breakfast && !canServeForBreakfast(recipe)) return false;
-    final template = kRecipeTemplates
+    final template = conversationRecipes
         .where((t) => t.id == recipe.id)
         .firstOrNull;
     return template != null &&
+        (!quick || template.fitsTime(15)) &&
         template.diets.contains(diet) &&
         RecipeDiet.allowsRecipe(recipe, diet: diet, exclude: excluded);
   }
 
   static final _known = {
-    for (final t in kRecipeTemplates)
+    for (final t in conversationRecipes)
       for (final name in t.allIngredients) ingredientKey(name),
   };
   static const _groups = {
     'dairy': ['milk', 'butter', 'cheese', 'yogurt'],
     'fish': ['salmon'],
+    'sesame': ['sesame'],
+    'sesame seed': ['sesame'],
+    'sesame seeds': ['sesame'],
+    'chickpeas': ['chickpeas'],
+    'lentils': ['lentils'],
     'chicken': ['chicken'],
     'meat': ['chicken', 'beef', 'pork', 'lamb', 'turkey', 'fish', 'salmon'],
   };
   static bool recognizes(String name) =>
       _groups.containsKey(name) || _known.contains(ingredientKey(name));
   static final _diet = RegExp(
-    r'\b(vegetarian|vegan|pescatarian|halal) (?=(?:[a-z]+ ){0,3}(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?|bowl|pasta|toast)\b)',
+    r'\b(vegetarian|vegan|pescatarian|halal) (?=(?:[a-z]+ ){0,3}(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?|bowl|pasta|toast|soup|salad|hummus|guacamole)\b)',
   );
   static final _without = RegExp(
     r',? (?:(?:and |but )?(?:without|no|hold)|with no) (.+)$',
   );
   static final _noCook = RegExp(
     r" (?:that )?(?:i|we) (?:don't|do not) (?:have|need) to cook,?(?=$| (?:with|using|featuring|without) )|"
-    r'\bno[ -]cook (?=(?:[a-z]+ )?(?:breakfast|meal|dish|recipes?|dinner|omelet(?:te)?|ideas?)\b)|'
+    r'\bno[ -]cook (?=(?:[a-z]+ )?(?:breakfast|meal|dish|recipes?|dinner|omelet(?:te)?|ideas?|salad|hummus|guacamole)\b)|'
     r" (?:that|which) (?:doesn't|does not) (?:need|require) cooking$|"
     r',? (?:(?:and |but )?no|without) (?:any )?cooking(?: (?:needed|required))?$',
   );
@@ -79,7 +85,7 @@ class MealFilters {
     text = text.replaceFirst(_noCook, '');
     // Keep the time constraint when asking for another option or a swap.
     final speed = RegExp(
-      r'\b(?:quick|fast) (?=(?:[a-z-]+ ){0,5}(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?|bowl|pasta|toast|vegetables|to make|i can|we can)\b)',
+      r'\b(?:quick|fast) (?=(?:[a-z-]+ ){0,5}(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?|bowl|pasta|toast|soup|salad|hummus|guacamole|vegetables|to make|i can|we can)\b)',
     );
     final quick = speed.hasMatch(text);
     text = text

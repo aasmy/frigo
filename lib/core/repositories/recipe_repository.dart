@@ -7,7 +7,9 @@ import '../models/recipe.dart';
 import '../models/user_preferences.dart';
 import '../providers/service_providers.dart';
 import '../services/ai/ai_service.dart';
+import '../services/ai/chat_recipes.dart';
 import '../services/ai/mock_ai_service.dart';
+import '../services/ai/recipe_templates.dart';
 import '../services/local_store.dart';
 import '../services/recipes/ingredients.dart';
 import '../services/recipes/recipe_diet.dart';
@@ -64,8 +66,10 @@ List<Recipe> _localMeals(
   UserPreferences prefs,
   List<String> prioritise, {
   bool includeUnmatched = false,
+  List<RecipeTemplate> templates = kRecipeTemplates,
 }) => _allowed(
   MockAiService.localRecipes(
+    templates: templates,
     includeUnmatched: includeUnmatched,
     inventory: items,
     prioritiseNames: prioritise,
@@ -88,6 +92,24 @@ final kitchenChatMealsProvider = Provider.family<List<Recipe>, bool>((
     const [],
     includeUnmatched: includeUnmatched,
   );
+});
+
+/// Chat can offer untimed methods after the illustrated recipes. Only the
+/// latter have a detail screen or appear in the recipe browser.
+final conversationMealsProvider = Provider.family<List<Recipe>, bool>((
+  ref,
+  all,
+) {
+  return [
+    ...ref.watch(kitchenChatMealsProvider(all)),
+    ..._localMeals(
+      _toRequest(ref.watch(inventoryProvider)),
+      ref.watch(preferencesProvider),
+      const [],
+      includeUnmatched: all,
+      templates: chatMethods,
+    ),
+  ];
 });
 
 final dinnerPlanProvider = Provider<List<Recipe>>((ref) {

@@ -628,10 +628,13 @@ class _OpenRecipe extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final recipe = meal.current(
-      ref.watch(kitchenChatMealsProvider(true)),
+      ref.watch(conversationMealsProvider(true)),
       ref.watch(preferencesProvider),
     );
     if (recipe == null) return const SizedBox.shrink();
+    if (recipe.cookingMinutes == 0) {
+      return questions ?? const SizedBox.shrink();
+    }
     Future<void> open() async {
       FocusScope.of(context).unfocus();
       await context.push(Routes.recipeDetails(recipe.id), extra: recipe);
