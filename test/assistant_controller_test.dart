@@ -4675,6 +4675,18 @@ void main() {
       container.read(shoppingListProvider.notifier).addNeed('Limes');
       for (final (question, expected) in [
         ('How much fresh ginger is in my fridge?', '31 g'),
+        ('I just got home. Have we got any ginger left?', '31 g'),
+        ("Can you check if there's any ginger in the fridge?", '31 g'),
+        ('And how about ginger in the refrigerator?', '31 g'),
+        (
+          'Is the bag of ginger in my fridge still listed in my kitchen inventory?',
+          '31 g',
+        ),
+        ('Do we have ginger in the refrigerator to use tonight?', '31 g'),
+        ('How much ginger have we actually got on hand?', '31 g'),
+        ('Then tell me what we still need to buy at the supermarket.', 'Limes'),
+        ('What groceries do I need to purchase at the market?', 'Limes'),
+        ('Tell me what we need to purchase at the store.', 'Limes'),
         ('Do we already have any ginger here at home?', '31 g'),
         ('Where do we currently keep the ginger root?', '31 g'),
         ('What do we still have left to buy at the store?', 'Limes'),
