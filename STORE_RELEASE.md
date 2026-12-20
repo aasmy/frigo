@@ -91,6 +91,39 @@ Confirm the first screen appears and responds, then scan a receipt, add an item 
 on both reminders, open the assistant. If anything crashes only in release,
 check `adb logcat` for `ClassNotFoundException` and add a keep rule.
 
+### English offline acceptance checks
+
+Use a separate test profile. Record the build, device, language, connection
+state and exact replies privately. Run once with the device disconnected,
+then repeat after an upgrade with the same local data.
+
+1. Import a receipt and compare names, prices, quantities and units with
+   the original. Reject an unrelated screenshot. Deny camera access and
+   confirm manual entry still works.
+2. Add eggs with a package date and another item with an estimate. Ask
+   about each item, then ask about its date without repeating its name.
+   Check the date source against Kitchen. Start a new chat and verify
+   that the previous item cannot be inferred from a pronoun.
+3. Add an item to Shopping, ask about it, check it off and repeat.
+   A missing entry must never be treated as proof the kitchen is empty.
+4. Ask for the macros in an apple. Require a question about edible grams.
+   Supply a weight, correct it, and compare the figures and source with
+   the local food reference. Ask about a prepared pie and verify it never
+   receives the raw fruit calculation.
+5. Request a recipe and ask what is missing. Change stock in Kitchen and
+   check again. Confirm the answer reflects the edit. Record a meal, open
+   chat immediately and verify the input works while Undo remains on Home.
+6. Describe a storage problem and follow up with a request to reheat the
+   food. Check that the reply stays cautious. Check that an urgent symptom
+   takes priority over a recipe or calorie question.
+7. Deny a reminder request, retry, enable both reminders and turn them off.
+   Check the pending alarms and verify delivery separately on a physical
+   phone. Verify that local questions did not consume online replies.
+
+Track both correct replies and conversations that pass every turn. Treat
+generic help as a miss. Keep the original failures and label repeat runs.
+Use new questions to measure how well improvements carry over.
+
 ## 4. BLOCKER — you need a Mac for the iOS build
 
 You are on Windows. The iOS half of this repo is configured and ready, but
