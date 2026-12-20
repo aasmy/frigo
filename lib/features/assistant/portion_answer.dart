@@ -210,7 +210,7 @@ class PortionQuestion {
   // A trimmed raw portion can use the general raw broccoli reference. Its
   // weight must already exclude the stalk. Never estimate the weight removed.
   static final _trimmedBroccoli = RegExp(
-    r'^(?:(?:fresh|raw) )?broccoli without (?:the |its )?(?:stalks?|stems?)$',
+    r'^(?:(?:fresh|raw) )?(?:broccoli (?:head|without (?:the |its )?(?:stalks?|stems?))|head of broccoli)$',
   );
 
   // Match the folded modifier without changing how the food itself is shown.
@@ -226,12 +226,29 @@ class PortionQuestion {
   }
 
   static final _politeStart = RegExp(
-    r'^(?:(?:please|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:(?:can|could) you )?(?:tell me|check)|'
-    r"i (?:want|need) to know|what(?: is|['’]s)(?= (?:the )?[a-z])) (?:the )?)?",
+    r'^(?:(?:please|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:(?:can|could|would) you (?:please )?)?'
+    r'(?:tell me(?: about)?|check|calculate|work out)|i (?:want|need)(?: to know)?|'
+    r"what(?: is| are|['’]s)(?= (?:the )?[a-z])) (?:the )?)?",
     caseSensitive: false,
   );
   static final _politeEnd = RegExp(
     r'[,،]? (?:please|لو سمحت|من فضلك)$',
+    caseSensitive: false,
+  );
+
+  // Keep the complete food phrase. Exact raw lookup still decides whether
+  // it is supported, and counts never supply a gram weight.
+  static final _ate = RegExp(
+    r'^i (?:just )?(?:ate|had) (.{1,90}?)(?: for (?:lunch|dinner|breakfast))?[.,] '
+    r'(how (?:much|many) [a-z]+)(?: (?:was|is) (?:that|it))?$',
+    caseSensitive: false,
+  );
+  static final _from = RegExp(
+    r'^(how (?:much|many) [a-z]+) (?:would|will|do|did) i get from (.+)$',
+    caseSensitive: false,
+  );
+  static final _macros = RegExp(
+    r'^(?:the )?(?:macros|macronutrients)(?= (?:in|for) |$)',
     caseSensitive: false,
   );
 
@@ -243,6 +260,16 @@ class PortionQuestion {
       .replaceAll(RegExp(r'\s+'), ' ')
       .replaceFirst(_politeStart, '')
       .replaceFirst(_politeEnd, '')
+      .replaceFirstMapped(_ate, (m) => '${m[2]} in ${m[1]}')
+      .replaceFirstMapped(_from, (m) => '${m[1]} in ${m[2]}')
+      .replaceFirst(_macros, 'protein, carbs and fat')
+      .replaceFirstMapped(
+        RegExp(
+          r' (in|for) an? (?=[0-9]+ ?(?:g|grams?) )',
+          caseSensitive: false,
+        ),
+        (m) => ' ${m[1]} ',
+      )
       .replaceAllMapped(
         RegExp('[٠-٩۰-۹]'),
         (m) => (m[0]!.codeUnitAt(0) % 16).toString(),

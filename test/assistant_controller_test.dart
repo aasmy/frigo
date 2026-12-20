@@ -228,6 +228,68 @@ void main() {
   });
 
   test(
+    'conversational portions keep the edible weight and all requested macros',
+    () async {
+      await setup(online: false);
+      await chat.send('I ate an apple. How many calories was that?');
+      expect(last().weightRequest?.food, 'apple');
+      expect(last().text, isNot(matches(RegExp(r'\d'))));
+      await chat.send('145 g');
+      expect(last().text, contains('75.4 kcal'));
+      await chat.send('Can you calculate the macros for a raw cucumber?');
+      expect(last().weightRequest?.food, 'cucumber');
+      expect(last().text, isNot(matches(RegExp(r'\d'))));
+      await chat.send('110 grams');
+      for (final label in ['Protein ≈', 'Carbs ≈', 'Fat ≈', 'USDA FDC']) {
+        expect(last().text, contains(label));
+      }
+      expect(last().text, isNot(contains('kcal')));
+      await chat.send('How much protein does a raw broccoli head have?');
+      expect(last().weightRequest?.food, 'broccoli');
+      await chat.send('How many calories would I get from 125 g broccoli?');
+      expect(last().text, contains('42.5 kcal'));
+      await chat.send('What are the macros for 100 g of broccoli?');
+      expect(last().text, contains('Protein ≈ 2.82 g'));
+      expect(last().text, contains('USDA FDC 170379'));
+      await chat.send('I just ate an apple for lunch. How many calories?');
+      expect(last().weightRequest?.food, 'apple');
+      expect(last().portion, isNull);
+      await chat.send('Work out the calories in 120g of apple.');
+      expect(last().text, contains('62.4 kcal'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'meal descriptions and mixed weights never become raw portions',
+    () async {
+      await setup(online: false);
+      for (final prompt in [
+        'I had an apple pie. How many calories was that?',
+        'I ate 125 g apple with sugar. How many calories?',
+        'Calculate the macros for 130 g cooked broccoli.',
+        'What are the calories in a 128 g apple pie?',
+        'What are the macros for 135 g broccoli casserole?',
+      ]) {
+        chat.reset();
+        await chat.send(prompt, localHelp: 'offline');
+        expect(last().portion, isNull, reason: prompt);
+        expect(last().weightRequest, isNull, reason: prompt);
+        expect(last().text, isNot(contains('USDA FDC')), reason: prompt);
+        expect(last().text, contains('prepared dish'), reason: prompt);
+      }
+      await chat.send(
+        'How much protein would I get from 80 g broccoli and 50 g cheese?',
+        localHelp: 'offline',
+      );
+      expect(last().text, contains('one raw ingredient'));
+      expect(last().portion, isNull);
+      expect(last().text, isNot(contains('USDA FDC')));
+    },
+  );
+
+  test(
     'trimmed broccoli uses only the weight of the part being eaten',
     () async {
       await setup(online: false);
