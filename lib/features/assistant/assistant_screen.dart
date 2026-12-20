@@ -455,7 +455,11 @@ class _Message extends StatelessWidget {
                     : message.text,
                 textDirection: message.failed || message.pending
                     ? null
-                    : contentDirection(message.text),
+                    : switch (message.portion?.language) {
+                        'ar' => TextDirection.rtl,
+                        'en' || 'es' => TextDirection.ltr,
+                        _ => contentDirection(message.text),
+                      },
                 style: text.bodyLarge?.copyWith(
                   height: 1.5,
                   color: message.failed ? AppColors.expired : AppColors.ink,

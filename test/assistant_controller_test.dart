@@ -576,6 +576,54 @@ void main() {
     );
   }
 
+  for (final (first, next, heading, direction) in [
+    (
+      'سعرات في ١٥٠ غ تفاح',
+      'What about sodium?',
+      '\u2068تفاح\u2069 · 150 g',
+      TextDirection.ltr,
+    ),
+    (
+      'Calories in 150g apple',
+      'والصوديوم؟',
+      '\u2068apple\u2069 · 150 غ',
+      TextDirection.rtl,
+    ),
+    (
+      'سعرات في ١٥٠ غ تفاح',
+      '¿Y el sodio?',
+      '\u2068تفاح\u2069 · 150 g',
+      TextDirection.ltr,
+    ),
+  ]) {
+    testWidgets('portion follows the language of $next', (tester) async {
+      await setup(online: false);
+      await tester.runAsync(() async {
+        await chat.send(first);
+        await chat.send(next);
+      });
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            locale: Locale('ar'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: AssistantScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(last().text, startsWith(heading));
+      expect(last().text, endsWith('\u2066USDA FDC 171688\u2069'));
+      final answer = tester.widget<SelectableText>(
+        find.byType(SelectableText).last,
+      );
+      expect(answer.textDirection, direction);
+      expect(answer.data, last().text);
+    });
+  }
+
   testWidgets('the editable nutrition example keeps a separate private draft', (
     tester,
   ) async {

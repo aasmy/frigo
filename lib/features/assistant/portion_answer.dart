@@ -1,5 +1,7 @@
 import 'dart:ui' show Locale;
 
+import 'package:intl/intl.dart' show Bidi;
+
 import '../../core/services/nutrition.dart';
 import '../../core/services/recipes/ingredients.dart';
 import '../../core/utils/search_key.dart';
@@ -376,6 +378,10 @@ class PortionQuestion {
     final basis = record.id == data.lookup('chicken breast')?.id
         ? strings.rawChickenReference
         : strings.rawReference;
-    return '$food · $grams $g\n$lines\n$basis\n\u2066USDA FDC ${record.id}\u2069';
+    // A follow-up can change language without changing the original name.
+    // Keep that name from reversing the number and unit in the new answer.
+    final mixed = arabic ? Bidi.startsWithLtr(food) : Bidi.startsWithRtl(food);
+    final name = mixed ? '\u2068$food\u2069' : food;
+    return '$name · $grams $g\n$lines\n$basis\n\u2066USDA FDC ${record.id}\u2069';
   }
 }
