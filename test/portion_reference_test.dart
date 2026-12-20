@@ -9,69 +9,88 @@ void main() {
     'raw food lookups preserve source, nutrient and quantity across languages',
     () async {
       final data = await Nutrition.load();
-      // Source ID, localized ingredient, energy, protein, carbohydrate, fat, fiber per 100 g.
+      // Source ID, localized ingredient, energy, protein, carbohydrate, fat, fiber and sodium (mg) per 100 g.
       const references = [
         (
           168389,
           ['asparagus', 'الهليون', 'espárragos'],
-          [20, 2.2, 3.88, .12, 2.1],
+          [20, 2.2, 3.88, .12, 2.1, 2],
         ),
-        (168448, ['pumpkin', 'يقطين', 'pumpkin'], [26, 1, 6.5, .1, .5]),
-        (169134, ['pomegranate', 'رمان', 'granada'], [83, 1.67, 18.7, 1.17, 4]),
+        (168448, ['pumpkin', 'يقطين', 'pumpkin'], [26, 1, 6.5, .1, .5, 1]),
+        (
+          169134,
+          ['pomegranate', 'رمان', 'granada'],
+          [83, 1.67, 18.7, 1.17, 4, 3],
+        ),
         (
           169231,
           ['ginger root', 'جذر الزنجبيل', 'raíz de jengibre'],
-          [80, 1.82, 17.77, .75, 2],
+          [80, 1.82, 17.77, .75, 2, 13],
         ),
-        (169260, ['okra', 'بامية', 'quimbombó'], [33, 1.93, 7.45, .19, 3.2]),
-        (169949, ['plum', 'برقوق', 'ciruelas'], [46, .7, 11.42, .28, 1.4]),
+        (169260, ['okra', 'بامية', 'quimbombó'], [33, 1.93, 7.45, .19, 3.2, 7]),
+        (169949, ['plum', 'برقوق', 'ciruelas'], [46, .7, 11.42, .28, 1.4, 0]),
         (
           170068,
           ['watercress', 'جرجير الماء', 'berros'],
-          [11, 2.3, 1.29, .1, .5],
+          [11, 2.3, 1.29, .1, .5, 41],
         ),
-        (170465, ['turnips', 'لفت', 'nabo'], [28, .9, 6.43, .1, 1.8]),
-        (171697, ['apricot', 'مشمش', 'albaricoque'], [48, 1.4, 11.12, .39, 2]),
+        (170465, ['turnips', 'لفت', 'nabo'], [28, .9, 6.43, .1, 1.8, 67]),
+        (
+          171697,
+          ['apricot', 'مشمش', 'albaricoque'],
+          [48, 1.4, 11.12, .39, 2, 1],
+        ),
         (
           171711,
           ['blueberries', 'توت أزرق', 'arándanos azules'],
-          [57, .74, 14.49, .33, 2.4],
+          [57, .74, 14.49, .33, 2.4, 1],
         ),
-        (173021, ['figs', 'تين', 'higo'], [74, .75, 19.18, .3, 2.9]),
-        (169910, ['mango', 'مانغا', 'mango'], [60, .82, 14.98, .38, 1.6]),
-        (169387, ['arugula', 'جرجير', 'rúcula'], [25, 2.58, 3.65, .66, 1.6]),
+        (173021, ['figs', 'تين', 'higo'], [74, .75, 19.18, .3, 2.9, 1]),
+        (169910, ['mango', 'مانغا', 'mango'], [60, .82, 14.98, .38, 1.6, 1]),
+        (
+          169387,
+          ['arugula', 'جرجير', 'rúcula'],
+          [25, 2.58, 3.65, .66, 1.6, 27],
+        ),
         (
           170427,
           ['green bell pepper', 'فليفلة خضرا', 'pimiento verde dulce'],
-          [20, .86, 4.64, .17, 1.7],
+          [20, .86, 4.64, .17, 1.7, 3],
         ),
         (
           173946,
           ['blackberry', 'توت العليق الأسود', 'zarzamora'],
-          [43, 1.39, 9.61, .49, 5.3],
+          [43, 1.39, 9.61, .49, 5.3, 1],
         ),
         (
           168421,
           ['kale', 'كرنب أجعد', 'col rizada'],
-          [35, 2.92, 4.42, 1.49, 4.1],
+          [35, 2.92, 4.42, 1.49, 4.1, 53],
         ),
       ];
       const forms = [
         (
           'en',
-          ['Calories', 'Protein', 'Carbs', 'Fat', 'Fiber'],
+          ['Calories', 'Protein', 'Carbs', 'Fat', 'Fiber', 'Sodium'],
           'in',
           ['100 g', '0.1 kg', '280g'],
         ),
         (
           'ar',
-          ['سعرات', 'بروتين', 'كربوهيدرات', 'دهون', 'ألياف'],
+          ['سعرات', 'بروتين', 'كربوهيدرات', 'دهون', 'ألياف', 'صوديوم'],
           'في',
           ['١٠٠ غ', '٠٫١ كغ', '٢٨٠غ'],
         ),
         (
           'es',
-          ['Calorías', 'Proteínas', 'Carbohidratos', 'Grasas', 'Fibra'],
+          [
+            'Calorías',
+            'Proteínas',
+            'Carbohidratos',
+            'Grasas',
+            'Fibra',
+            'Sodio',
+          ],
           'en',
           ['100 g', '0,1 kg', '280g'],
         ),
@@ -105,7 +124,7 @@ void main() {
           }
         }
       }
-      expect(checked, 720);
+      expect(checked, 864);
     },
   );
 

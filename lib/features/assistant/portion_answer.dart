@@ -5,7 +5,7 @@ import '../../core/services/recipes/ingredients.dart';
 import '../../core/utils/search_key.dart';
 import '../../l10n/generated/app_localizations.dart';
 
-enum Nutrient { energy, protein, carbs, fat, fiber }
+enum Nutrient { energy, protein, carbs, fat, fiber, sodium }
 
 /// A counted food has no known weight until the user provides it.
 class WeightRequest {
@@ -78,19 +78,21 @@ class PortionQuestion {
     ],
     Nutrient.fiber: ['fiber', 'fibre', 'fibra', 'الياف', 'الالياف'],
     Nutrient.fat: ['fat', 'grasa', 'grasas', 'دهون', 'الدهون'],
+    Nutrient.sodium: ['sodium', 'sodio', 'صوديوم', 'الصوديوم'],
   };
   static const _unsupported = {
     'sugar',
-    'sodium',
+    'salt',
     'iron',
     'calcium',
     'azucar',
-    'sodio',
+    'sal',
     'hierro',
     'calcio',
     'سكر',
     'السكر',
-    'صوديوم',
+    'ملح',
+    'الملح',
     'حديد',
     'كالسيوم',
   };
@@ -160,7 +162,7 @@ class PortionQuestion {
 
   static String _fold(String cleaned) => kitchenSearchKey(cleaned).replaceFirst(
     RegExp(
-      r'^و(?=الالياف|الياف|البروتين|الدهون|الكربوهيدرات|السعرات|بروتين|دهون|كربوهيدرات|سعرات|[0-9])',
+      r'^و(?=الصوديوم|صوديوم|الملح|ملح|الالياف|الياف|البروتين|الدهون|الكربوهيدرات|السعرات|بروتين|دهون|كربوهيدرات|سعرات|[0-9])',
     ),
     'و ',
   );
@@ -213,11 +215,11 @@ class PortionQuestion {
     final language = RegExp('[ء-ي]').hasMatch(text)
         ? 'ar'
         : RegExp(
-            r'\b(fibra|azucar|sodio|hierro|calcio|calorias|energia|proteinas?|carbohidratos|grasas?|cuantas?|cuantos?|gramos?|y)\b',
+            r'\b(fibra|azucar|sodio|sal|hierro|calcio|calorias|energia|proteinas?|carbohidratos|grasas?|cuantas?|cuantos?|gramos?|y)\b',
           ).hasMatch(text)
         ? 'es'
         : RegExp(
-            r'\b(fiber|fibre|sugar|sodium|iron|calcium|calories|energy|protein|carbs|fat|carbohydrates|how|what|and)\b',
+            r'\b(fiber|fibre|sugar|sodium|salt|iron|calcium|calories|energy|protein|carbs|fat|carbohydrates|how|what|and)\b',
           ).hasMatch(text)
         ? 'en'
         : previous?.language ?? (['ar', 'es'].contains(locale) ? locale : 'en');
@@ -332,6 +334,9 @@ class PortionQuestion {
     if (record == null || !record.raw) return null;
     final strings = lookupAppLocalizations(Locale(language));
     if (missingFiber(data)) return null;
+    if (record.sodiumMg == null && nutrients.contains(Nutrient.sodium)) {
+      return null;
+    }
     final arabic = language == 'ar';
     final g = arabic ? 'غ' : 'g';
     String line(Nutrient field) {
@@ -341,6 +346,7 @@ class PortionQuestion {
         Nutrient.carbs => (strings.foodCarbs, record.carbs),
         Nutrient.fat => (strings.foodFat, record.fat),
         Nutrient.fiber => (strings.foodFiber, record.fiber!),
+        Nutrient.sodium => (strings.foodSodium, record.sodiumMg!),
       };
       // Source values have at most two decimals. Round once after scaling.
       final hundredths = ((per100 * 100).round() * grams + 50) ~/ 100;
@@ -349,7 +355,11 @@ class PortionQuestion {
           : (hundredths / 100)
                 .toStringAsFixed(2)
                 .replaceFirst(RegExp(r'\.?0+$'), '');
-      final unit = field == Nutrient.energy ? (arabic ? 'سعرة' : 'kcal') : g;
+      final unit = switch (field) {
+        Nutrient.energy => arabic ? 'سعرة' : 'kcal',
+        Nutrient.sodium => strings.milligramUnit,
+        _ => g,
+      };
       return '$label ≈ $value $unit';
     }
 

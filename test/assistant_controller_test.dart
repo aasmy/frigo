@@ -746,7 +746,7 @@ void main() {
       await chat.send('السعرات، والألياف، والبروتين والسعرات؟');
       expect(last().portion?.nutrients, hasLength(3));
       expect('52 سعرة'.allMatches(last().text), hasLength(1));
-      await chat.send('Carbs, protein and sodium?');
+      await chat.send('Carbs, protein and calcium?');
       expect(last().text, isNot(contains('≈')));
       expect(last().portion, isNull);
       await chat.send('Calories, protein and fiber in 150 g purslane?');
@@ -908,15 +908,34 @@ void main() {
     },
   );
 
+  test('sodium keeps milligrams across weight and language changes', () async {
+    await setup();
+    await chat.send('Sodium in 150 g spinach?');
+    expect(last().text, contains('Sodium ≈ 118.5 mg'));
+    await chat.send('And 200g?');
+    expect(last().text, contains('Sodium ≈ 158 mg'));
+    await chat.send('الصوديوم والبروتين في ١٠٠ غ تفاح؟');
+    expect(last().text, contains('صوديوم ≈ 1 ملغ'));
+    expect(last().text, contains('بروتين ≈ 0.26 غ'));
+    await chat.send('¿Sodio en 150 g de manzana?');
+    expect(last().text, contains('Sodio ≈ 1.5 mg'));
+    await chat.send('والصوديوم؟');
+    expect(last().text, contains('صوديوم ≈ 1.5 ملغ'));
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test(
     'missing nutrient data never returns a partial nutrition answer',
     () async {
       await setup();
       for (final question in [
         'Fiber and protein in 100 g of purslane',
-        'How much protein and sodium are in 100 g of apple?',
+        'How much protein and salt are in 100 g of apple?',
+        'Sodium and fiber in 100 g purslane',
+        'كم ملح في ١٠٠ غ تفاح؟',
         'كم حديد في ١٠٠ غ مانغا؟',
-        '¿Sodio en 150 g de manzana?',
+        '¿Sal en 150 g de manzana?',
         'And calcium?',
       ]) {
         await chat.send('Calories in 100g apple');

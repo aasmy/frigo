@@ -549,6 +549,8 @@ class _NutritionState extends State<_Nutrition> {
                 (strings.foodFat, grams(facts.fat)),
                 if (facts.fiber case final fiber?)
                   (strings.foodFiber, grams(fiber)),
+                if (facts.sodiumMg case final sodium?)
+                  (strings.foodSodium, '$sodium ${strings.milligramUnit}'),
               ])
                 TableRow(
                   children: [

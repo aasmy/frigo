@@ -789,6 +789,12 @@ Join nutrient 1079 in grams per 100 g by exact food ID. Keep the separate
 asset so existing instruction datasets still reference the same four
 original values. Omit absent measurements and preserve reported zeroes.
 
+Refresh sodium with `python -B training/sodium.py SR_LEGACY_ZIP`. This
+checks the source digest and nutrient 1093 definition, then requires exactly
+one whole milligram value per 100 g per bundled food ID before writing
+`assets/data/sodium.json`. Keep salt requests separate. Never substitute
+zero for an absent value or infer a branded product from a raw ingredient.
+
 Check preference revisions, inventory changes and missing quantities on a
 completed independent candidate. Include the actual instruction training
 course and any other courses to exclude. Keep these fictional questions
