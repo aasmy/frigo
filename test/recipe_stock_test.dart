@@ -61,7 +61,7 @@ void main() {
         includeUnmatched: true,
       );
       expect(local.length, greaterThan(4));
-      final choices = homeDinnerChoices([...local, ...meals]);
+      final choices = homeMealChoices([...local, ...meals]);
       expect(choices, [local.first, ...meals, ...local.skip(1)]);
       expect(RecipeApiService.hosted(null).available, isFalse);
     },

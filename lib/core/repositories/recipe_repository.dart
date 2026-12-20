@@ -144,7 +144,7 @@ final recipeSuggestionsProvider = StreamProvider.autoDispose<List<Recipe>>(
 );
 
 /// Keep all current selections reachable when the library finishes loading.
-List<Recipe> homeDinnerChoices(List<Recipe> meals) => [
+List<Recipe> homeMealChoices(List<Recipe> meals) => [
   ...meals.take(1),
   ...meals.skip(1).where((r) => r.id.startsWith('meal-')),
   ...meals.skip(1).where((r) => !r.id.startsWith('meal-')),

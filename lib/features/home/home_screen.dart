@@ -140,7 +140,7 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
                 ],
                 _Heading(
-                  title: strings.tonight,
+                  title: strings.mealIdeasToday,
                   action: strings.recipes,
                   onTap: () => context.go(Routes.recipes),
                 ),
@@ -160,7 +160,7 @@ class HomeScreen extends ConsumerWidget {
                           if (recipes.isEmpty) {
                             return Text(strings.recipeHint);
                           }
-                          return _Tonight(homeDinnerChoices(recipes));
+                          return _MealIdea(homeMealChoices(recipes));
                         },
                       ),
                 ),
@@ -177,15 +177,15 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _Tonight extends StatefulWidget {
-  const _Tonight(this.recipes);
+class _MealIdea extends StatefulWidget {
+  const _MealIdea(this.recipes);
   final List<Recipe> recipes;
 
   @override
-  State<_Tonight> createState() => _TonightState();
+  State<_MealIdea> createState() => _MealIdeaState();
 }
 
-class _TonightState extends State<_Tonight> {
+class _MealIdeaState extends State<_MealIdea> {
   String? _selected;
 
   @override
@@ -221,7 +221,7 @@ class _TonightState extends State<_Tonight> {
                 _selected = recipes[(index + 1) % recipes.length].id;
               }),
               icon: const Icon(CupertinoIcons.shuffle, size: 18),
-              label: Text(context.strings.anotherDinner),
+              label: Text(context.strings.anotherMealIdea),
             ),
           ),
       ],

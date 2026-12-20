@@ -261,7 +261,33 @@ void main() {
     await tester.pumpWidget(await _host(const HomeScreen()));
     await tester.pumpAndSettle();
     expect(find.textContaining('Use soon'), findsWidgets);
-    expect(find.textContaining('What to cook tonight?'), findsOneWidget);
+    expect(find.textContaining('What to make today'), findsOneWidget);
+  });
+
+  testWidgets('a breakfast match stays available without a dinner label', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      await _host(
+        const HomeScreen(),
+        stock: [
+          InventoryItem(
+            id: 'morning',
+            name: 'Greek yogurt',
+            quantity: 1,
+            unit: 'tub',
+            category: FoodCategory.dairy,
+            storageLocation: StorageLocation.fridge,
+            purchaseDate: DateTime.now(),
+            imageUrl: 'local',
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('What to make today'), findsOneWidget);
+    expect(find.text('Greek Yogurt Breakfast Bowl'), findsOneWidget);
+    expect(find.textContaining('tonight'), findsNothing);
   });
 
   testWidgets('a shell message cannot block choosing a diet', (tester) async {
