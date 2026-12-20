@@ -502,6 +502,8 @@
   "weighRawFood": "زِن الجزء المأكول دون العبوة. أدخل الوزن بالغرامات الصحيحة.",
   "showNutrition": "عرض القيم الغذائية",
   "gramsRange": "أدخل عددًا صحيحًا من 1 إلى 5000 غرام.",
+  "confirmFoodWeight": "هل وزنت الجزء المأكول من {food} دون العبوة؟",
+  "useGrams": "استخدام {grams} غ",
   "chooseAnotherFood": "اختر طعامًا آخر",
   "appleWithSkin": "تفاح بقشره",
   "localFoodExample": "كم سعرة في ١٥٠ غ تفاح؟",

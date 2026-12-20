@@ -6458,6 +6458,65 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  testWidgets('a bare number requires explicit edible grams in local chat', (
+    tester,
+  ) async {
+    final reference = await tester.runAsync(Nutrition.load);
+    await setup(online: false, reference: reference!);
+    await chat.send('Calories in a banana?', localHelp: 'offline');
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AssistantScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField);
+    final pending = container.read(assistantProvider);
+    for (final value in ['0', '5001', '119']) {
+      await tester.enterText(field, value);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pumpAndSettle();
+      expect(container.read(assistantProvider), same(pending));
+      if (value == '119') {
+        expect(find.textContaining('edible part of banana'), findsOneWidget);
+        expect(find.text('Use 119 g'), findsOneWidget);
+      } else {
+        expect(find.textContaining('1 to 5000'), findsOneWidget);
+        expect(find.text('Use $value g'), findsNothing);
+      }
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(field).controller!.text, value);
+      expect(container.read(assistantProvider), same(pending));
+    }
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use 119 g'));
+    await tester.pumpAndSettle();
+    final log = container.read(assistantProvider);
+    expect(log.length, pending.length + 2);
+    expect(log[log.length - 2].text, '119 g');
+    expect(last().text, contains('105.91 kcal'));
+    expect(last().text, contains('USDA FDC 173944'));
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isFalse);
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    await tester.enterText(field, '110 g');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(last().text, contains('97.9 kcal'));
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   testWidgets('offline chat shows both stock and nutrition help', (
     tester,
   ) async {

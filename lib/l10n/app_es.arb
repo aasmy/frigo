@@ -502,6 +502,8 @@
   "weighRawFood": "Pesa la parte comestible sin el envase. Indica gramos enteros.",
   "showNutrition": "Ver nutrientes",
   "gramsRange": "Introduce un número entero de 1 a 5000 g.",
+  "confirmFoodWeight": "¿Pesaste la parte comestible de {food} sin el envase?",
+  "useGrams": "Usar {grams} g",
   "chooseAnotherFood": "Elegir otro alimento",
   "appleWithSkin": "Manzana con piel",
   "localFoodExample": "Calorías en 150 g de manzana",

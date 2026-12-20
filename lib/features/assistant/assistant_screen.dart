@@ -127,6 +127,48 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         .send(t, language: context.strings.localeName, localHelp: localHelp);
   }
 
+  // A bare number could be a count. Keep it out of the conversation
+  // until the person confirms both the food and the unit.
+  Future<void> _confirmGrams(ChatMessage reply, String digits) async {
+    final strings = context.strings;
+    final valid = reply.weightRequest!.complete('$digits g') != null;
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        title: Text(strings.edibleWeightHint),
+        content: Text(
+          valid
+              ? strings.confirmFoodWeight(reply.weightRequest!.food)
+              : strings.gramsRange,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(strings.edit),
+          ),
+          if (valid)
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(strings.useGrams(digits)),
+            ),
+        ],
+      ),
+    );
+    if (!mounted ||
+        !identical(ref.read(assistantProvider).lastOrNull, reply) ||
+        _food.text.trim() != digits) {
+      return;
+    }
+    if (accepted != true) {
+      _focus.requestFocus();
+      return;
+    }
+    _focus.unfocus();
+    _food.clear();
+    _send(preset: '$digits g', localHelp: strings.localFoodHelp);
+  }
+
   Widget _mealQuestions() {
     final strings = context.strings;
     return ValueListenableBuilder(
@@ -265,8 +307,20 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         : null;
     final input = localOnly ? _food : _input;
     final showOptions = first || (!busy && !messages.last.local);
-    void submit() =>
-        _send(localHelp: localOnly ? context.strings.localFoodHelp : null);
+    void submit() {
+      final reply = messages.lastOrNull;
+      final digits = input.text.trim();
+      if (offlineEnglish &&
+          reply != null &&
+          reply.weightRequest?.separate == false &&
+          reply.weightRequest?.language == 'en' &&
+          RegExp(r'^[0-9]+$').hasMatch(digits)) {
+        _confirmGrams(reply, digits);
+        return;
+      }
+      _send(localHelp: localOnly ? context.strings.localFoodHelp : null);
+    }
+
     final compact =
         MediaQuery.sizeOf(context).width <
         MediaQuery.textScalerOf(context).scale(first ? 350 : 400);
