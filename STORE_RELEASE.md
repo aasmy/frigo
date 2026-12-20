@@ -100,6 +100,20 @@ adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 adb shell am start -W -n com.frigo.app/com.pantryai.pantry_ai.MainActivity
 ```
 
+For the default ad-free Android splits, run the following on Windows with
+a JDK and Android build tools 35 or later.
+
+```powershell
+.\scripts\check_local_apks.ps1 | Format-List
+```
+
+The check compares the package name, SDK levels, architecture, version
+name and signer across the splits. It also checks the receipt reader,
+manifest flags, common private filenames and ZIP alignment. A debug
+certificate is acceptable only for device tests. Review native library
+segments and exercise a [16 KB device](https://developer.android.com/guide/practices/page-sizes)
+separately. Inspect the final signed bundle before submission.
+
 Confirm the first screen appears and responds, then scan a receipt, add an item by hand, open Recipes, switch
 on both reminders, open the assistant. If anything crashes only in release,
 check `adb logcat` for `ClassNotFoundException` and add a keep rule.
@@ -216,13 +230,13 @@ Compare the actual certificate with the upload certificate in the console
 before submitting. A local signature check cannot establish that match.
 
 Measured local release APK sizes with [per-ABI splitting](https://docs.flutter.dev/deployment/android#build-an-apk)
-on 19 December 2026. Store download sizes depend on device configuration and compression.
+on 20 December 2026. Store download sizes depend on device configuration and compression.
 
 | Artefact | Size |
 |---|---|
-| arm64-v8a APK | 38.8 MiB |
-| armeabi-v7a APK | 32.6 MiB |
-| x86_64 APK | 40.8 MiB |
+| arm64-v8a APK | 39.2 MiB |
+| armeabi-v7a APK | 33.0 MiB |
+| x86_64 APK | 41.2 MiB |
 
 Use the split APKs for phone tests. In this build, specifying only
 `--target-platform android-arm64` retained three copies of the native
