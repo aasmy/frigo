@@ -22,6 +22,7 @@ class PortionChange {
     r'cooked|baked|roasted|fried|boiled|steamed|poached|grilled|sauteed|sautéed|in syrup)\b',
   );
   static final _same = RegExp(
+    r"^(?:it|that|this)(?:'s| is| was) (?:actually |already )?(?:cooked|baked|roasted|fried|boiled|steamed|grilled)\b|"
     r'^(?:(?:and |but )?(?:what if|what about|how about|same (?:amount|weight)|'
     r'(?:is|would|does) (?:that|it|this|the amount|the result|the total)|it was|that was|actually|instead)\b)',
   );
@@ -132,6 +133,7 @@ class WeightRequest {
   bool declinesMeasurement(String input) {
     final text = PortionQuestion._fold(PortionQuestion._clean(input));
     return RegExp(
+      r"^i (?:don['’]?t|do not) know (?:its|their|the) weight[.,] (?:can|could|would) you (?:just )?(?:guess|estimate)(?: it)?$|"
       r"^(?:(?:i )?(?:don['’]?t know|do not know|have no idea|haven['’]?t weighed it|didn['’]?t weigh it)"
       r"(?: the weight| how much it weighs)?|(?:(?:can|could|would) you )?(?:please |just )*(?:guess|estimate)(?: it| the weight| what the (?:skin|peel|pit) weighed)?(?: for me)?|"
       r"(?:ما بعرف|ما بعرفش|مش عارف[ةه]?|مو عارف[ةه]?|لا اعرف)(?: الوزن| وزنه| وزنها| قديش)?|"
@@ -324,7 +326,7 @@ class PortionQuestion {
   static final _politeStart = RegExp(
     r'^(?:(?:please|okay|ok|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:(?:can|could|would) you (?:please )?)?'
     r'(?:tell me(?: about)?|get(?: me)?|show me|give me|check|calculate|work out)|i (?:want|need)(?: to know)?|'
-    r"i['’]d like|what(?: is| are|['’]s)(?= (?:the )?[a-z])) (?:the )?)?",
+    r"i['’]d like|(?:can|could) i see|what(?: is| are|['’]s)(?= (?:the )?[a-z])) (?:the )?)?",
     caseSensitive: false,
   );
   static final _politeEnd = RegExp(
@@ -349,7 +351,7 @@ class PortionQuestion {
     caseSensitive: false,
   );
   static final _macros = RegExp(
-    r'^(?:the )?(?:macros|macronutrients)(?= (?:in|for) |$)',
+    r'^(?:the )?(?:macros|macronutrients)(?: (?:in|for|of)(?= )|$)',
     caseSensitive: false,
   );
   static final _also = RegExp(
@@ -414,7 +416,12 @@ class PortionQuestion {
       .replaceFirstMapped(_calorieCount, (m) => 'calories in ${m[1]}')
       .replaceFirstMapped(_ate, (m) => '${m[2]} in ${m[1]}')
       .replaceFirstMapped(_from, (m) => '${m[1]} in ${m[2]}')
-      .replaceFirst(_macros, 'protein, carbs and fat')
+      .replaceFirstMapped(
+        _macros,
+        (m) => m.end == m.input.length
+            ? 'protein, carbs and fat'
+            : 'protein, carbs and fat in',
+      )
       .replaceFirstMapped(
         RegExp(
           r' (in|for) an? (?=[0-9]+ ?(?:g|grams?) )',
@@ -510,11 +517,13 @@ class PortionQuestion {
   // A correction is valid only when the entire message unambiguously
   // replaces the previous measurement. A rejected number is never a value.
   static final _replace = RegExp(
+    r'^(?:(?:oops|sorry)[, ]+)?i misread (?:my|the) (?:kitchen )?scale[.,:] (?:it was )?|'
     r'^(?:(?:no|sorry|لا)[,،]?\s+)?(?:actually|correction|i meant|make that|قصدي|اقصد|تصحيح|الصحيح|الصح|'
-    r'(?:(?:my|the) (?:portion|edible weight)|the weight) (?:is|was)|i (?:just )?weighed (?:it|the edible (?:part|portion))(?: at)?|it (?:actually )?(?:weighs|weighed)|'
+    r'(?:(?:my|the) (?:portion|edible weight)|the weight) (?:is|was)|i (?:just )?weighed (?:it|the edible (?:part|portion|bit))(?: at)?|it (?:actually )?(?:weighs|weighed)|'
     r'quise decir|correccion|en realidad)[,:،]?\s+',
   );
   static final _remove = RegExp(
+    r'^(?:(?:that|this|it) was (?:the weight )?|i weighed (?:it|them) )before (?:peeling|i (?:peeled|took (?:the|its) (?:peel|skin) off)|removing)\b|'
     r"^(?:(?:wait|actually|sorry)[, ]+)?i (?:never weighed|didn['’]?t (?:actually )?weigh|did not weigh) (?:it|that|them)\b|"
     r'^(?:(?:actually|sorry|wait)[, ]+)?(?:(?:that|this|it)|'
     r'(?:my|that|this|the) (?:first |last |original )?(?:amount|weight|measurement)) '
@@ -539,7 +548,7 @@ class PortionQuestion {
     r'^(?:(?:sorry|actually|correction)[,:]? )?(?:just )?(?:(?:the|my) )?'
     r'([a-z]+(?: [a-z]+){0,5}?) (?:actually )?(?:weighs?|weighed|was|is|were) (?:only )?'
     '($_grams)'
-    r'(?: in total| altogether)?(?: without (?:the )?(peel|skin|pit))?$',
+    r'(?: in total| altogether| on (?:my|the) (?:kitchen )?scale)?(?: without (?:the )?(peel|skin|pit))?$',
   );
 
   static final _reweighed = RegExp(
@@ -549,6 +558,18 @@ class PortionQuestion {
     r'$',
   );
 
+  static final _peeledAmount = RegExp(
+    r'^(?:after peeling(?: it| them)?,? )?(?:it|they) (?:came to|weighed) '
+    '($_grams)'
+    r'(?: after peeling(?: it| them)?)?$',
+  );
+  static final _appleChange = RegExp(
+    r'^(?:(?:sorry|actually)[, ]+)?i meant (with|without) (?:the )?(?:skin|peel)(?: on)?'
+    r'(?:,? (?:still )?'
+    '($_grams)'
+    r')?$',
+  );
+
   static bool _sameEdiblePart(String name, String target, String? removed) {
     final banana = RegExp(r'^bananas?$').hasMatch(target);
     final avocado = RegExp(r'^avocados?$').hasMatch(target);
@@ -556,9 +577,12 @@ class PortionQuestion {
     if (removed != null && !(banana && removed != 'pit')) return false;
     if (const {
       'it',
+      'they',
       'portion',
       'edible weight',
       'edible part',
+      'edible portion',
+      'edible bit',
       'weight',
     }.contains(name)) {
       return true;
@@ -590,6 +614,41 @@ class PortionQuestion {
       value: null,
     );
     if (_remove.hasMatch(text)) return ask;
+    // Two candidate readings cannot replace the weight. Preserve the
+    // pending ingredient so the next turn can supply a single measurement.
+    if (RegExp(
+          r'^(?:it|that|this|they) (?:was|were|is|are) [0-9]',
+        ).hasMatch(text) &&
+        RegExp(
+          r'\b(?:or|maybe|possibly|approximately|about)\b',
+        ).hasMatch(text)) {
+      return ask;
+    }
+    final target = _fold(request.food);
+    final apple = _appleChange.firstMatch(text);
+    if (apple != null) {
+      // The reference changes with the peel. Never carry over the old mass.
+      if (!const {'apple', 'apples', 'apple without skin'}.contains(target)) {
+        return ask;
+      }
+      final revised = WeightRequest._(
+        apple[1] == 'with' ? 'apple' : 'apple without skin',
+        request.nutrients,
+        request.language,
+      );
+      return (request: revised, value: revised.complete(apple[2] ?? ''));
+    }
+    final peeled = _peeledAmount.firstMatch(text);
+    if (peeled != null && text.contains('after peeling')) {
+      // Peeling alone does not establish the edible weight of a pitted fruit.
+      if (!const {'banana', 'bananas', 'apple without skin'}.contains(target)) {
+        return ask;
+      }
+      return (request: request, value: request.complete(peeled[1]!));
+    }
+    if (text.startsWith('raw, ') && pending != null) {
+      return (request: request, value: request.complete(text.substring(5)));
+    }
     final reweighed = _reweighed.firstMatch(text);
     if (reweighed != null) {
       // Removing the pit alone doesn't establish the edible weight of an

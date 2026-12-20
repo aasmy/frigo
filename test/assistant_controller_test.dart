@@ -369,6 +369,45 @@ void main() {
     },
   );
 
+  test('a changed edible portion must have its own measured weight', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Can I see the macros of 154g banana?');
+    expect(last().portion?.grams, 154);
+    await ask('I weighed it before peeling it.');
+    expect(last().weightRequest?.food, 'banana');
+    await ask('It was 122g or maybe 125g.');
+    expect(last().portion, isNull);
+    expect(last().weightRequest?.food, 'banana');
+    await ask('After peeling it came to 113 grams.');
+    expect(last().portion?.grams, 113);
+    expect(last().portion?.nutrients, hasLength(3));
+    await ask('Oops, I misread the scale. It was 114g.');
+    expect(last().portion?.grams, 114);
+    await ask('Calories in 81 grams of peeled apple?');
+    expect(last().text, contains('171689'));
+    await ask('I meant with the skin on.');
+    expect(last().weightRequest?.food, 'apple');
+    expect(last().portion, isNull);
+    await ask('The edible part weighed 95g on my scale.');
+    expect(last().text, contains('171688'));
+    expect(last().portion?.grams, 95);
+    await ask('I meant without the skin, 77g.');
+    expect(last().text, contains('171689'));
+    expect(last().portion?.grams, 77);
+    await ask('How much protein in an avocado?');
+    await ask('It weighed 180g after peeling.');
+    expect(last().weightRequest?.food, 'avocado');
+    expect(last().portion, isNull);
+    await ask('Just the flesh weighed 104g on my kitchen scale.');
+    expect(last().portion?.grams, 104);
+    await ask('It was actually grilled.');
+    expect(last().text, contains('only the raw food'));
+    expect(last().portion, isNull);
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test(
     'named weights and withdrawals keep the exact food and preparation',
     () async {
