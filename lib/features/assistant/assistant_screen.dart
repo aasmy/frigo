@@ -299,6 +299,21 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       meal: messages.last.meal!,
                       onReturn: _resumeReading,
                     ),
+                  if (localOnly && !first && messages.last.example != null)
+                    ValueListenableBuilder(
+                      valueListenable: _food,
+                      builder: (_, value, _) => value.text.isNotEmpty
+                          ? const SizedBox.shrink()
+                          : Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: OutlinedButton.icon(
+                                onPressed: () =>
+                                    _rephrase(messages.last.example!),
+                                icon: const Icon(Icons.edit_outlined, size: 18),
+                                label: Text(messages.last.example!),
+                              ),
+                            ),
+                    ),
                   if (!first && messages.last.local)
                     Wrap(
                       spacing: 4,

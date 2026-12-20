@@ -14,6 +14,7 @@ import '../../core/services/ai/llm_client.dart';
 import '../../core/services/nutrition.dart';
 import 'english_request.dart';
 import 'kitchen_caution.dart';
+import 'local_question_guide.dart';
 import 'meal_answer.dart';
 import 'portion_answer.dart';
 import 'qualitative_reply.dart';
@@ -42,6 +43,7 @@ class ChatMessage {
     this.stock,
     this.shopping = false,
     this.canRephrase = false,
+    this.example,
     this.local = false,
   });
 
@@ -62,6 +64,7 @@ class ChatMessage {
   final StockQuestion? stock;
   final bool shopping;
   final bool canRephrase;
+  final String? example;
   final bool local;
 
   /// Rendered with an upgrade affordance rather than as a failure.
@@ -365,12 +368,18 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         cookingMeasurementHelp(question, language) ??
         localHelp;
     if (guidance != null) {
+      final guide = language == 'en' && guidance == localHelp
+          ? LocalQuestionGuide.forQuestion(question)
+          : null;
       state = [
         ...state,
         user,
         ChatMessage(
           fromUser: false,
-          text: guidance,
+          text: guide == null
+              ? guidance
+              : 'I couldn’t answer that. ${guide.hint}',
+          example: guide?.example,
           local: true,
           canRephrase: guidance == localHelp,
           weightRequest: weightRequest,

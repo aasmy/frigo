@@ -911,7 +911,9 @@ void main() {
       list.addNeed('Eggs', quantity: 6, unit: 'piece');
       list.addNeed('Tomatoes');
       await ask('Are they on our grocery list?');
-      expect(last().text, 'offline');
+      expect(last().canRephrase, isTrue);
+      expect(last().shopping, isFalse);
+      expect(last().text, isNot(contains('Eggs')));
       await ask('Do I need to get more eggs or have we still got some?');
       expect(last().stock?.food, 'eggs');
       await ask("When’s the date on the box again?");
@@ -924,7 +926,9 @@ void main() {
       expect(last().text, isNot(contains('Eggs')));
       await ask('How many eggs do we have?');
       await ask('New question, are they on our shopping list?');
-      expect(last().text, 'offline');
+      expect(last().canRephrase, isTrue);
+      expect(last().shopping, isFalse);
+      expect(last().text, isNot(contains('Eggs')));
       await ask('Calories in raw carrots?');
       expect(last().weightRequest, isNotNull);
       await ask('Switching topics, 104g');
@@ -1076,15 +1080,18 @@ void main() {
       expect(last().text, contains('couldn’t find'));
       await ask('What is in the fridge?');
       await ask('When do they expire?');
-      expect(last().text, 'offline');
+      expect(last().canRephrase, isTrue);
+      expect(last().stock, isNull);
       await ask('Do I have eggs?');
       await ask('What is on my grocery list?');
       await ask('When do they expire?');
-      expect(last().text, 'offline');
+      expect(last().canRephrase, isTrue);
+      expect(last().stock, isNull);
       await ask('Do I have any eggs?');
       chat.reset();
       await ask('And when do they expire?');
-      expect(last().text, 'offline');
+      expect(last().canRephrase, isTrue);
+      expect(last().stock, isNull);
       expect(requests, isEmpty);
       expect(used(), 0);
     },
@@ -1140,7 +1147,8 @@ void main() {
       'When does milk expire and is it safe?',
       localHelp: 'offline',
     );
-    expect(last().text, 'offline');
+    expect(last().canRephrase, isTrue);
+    expect(last().text, contains('date alone can’t tell'));
     expect(requests, isEmpty);
     expect(used(), 0);
   });
@@ -3619,7 +3627,8 @@ void main() {
     () async {
       await setup();
       await chat.send('Private shopping details', localHelp: 'Try grams');
-      expect(last().text, 'Try grams');
+      expect(last().canRephrase, isTrue);
+      expect(last().example, 'What’s on my shopping list?');
       expect(last().local, isTrue);
       expect(requests, isEmpty);
       expect(used(), 0);
@@ -3636,7 +3645,8 @@ void main() {
     const limit = AppConfig.freeAssistantRepliesPerDay;
     await setup(spent: limit);
     await chat.send('Dinner?', localHelp: 'Try grams');
-    expect(last().text, 'Try grams');
+    expect(last().canRephrase, isTrue);
+    expect(last().text, contains('recipe by name'));
     await chat.send('Calories in 150 g of apple', localHelp: 'Try grams');
     expect(last().text, contains('78 kcal'));
     await chat.send('And 100 g?', localHelp: 'Try grams');
@@ -3892,6 +3902,69 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Open recipe').hitTestable(), findsOneWidget);
     }
+  });
+
+  test('local examples work without assuming a weight', () async {
+    await setup(online: false, reference: await Nutrition.load());
+    for (final q in [
+      'Chart the expiry dates.',
+      'Group my shopping by store.',
+      'Graph weekly calories.',
+      'Organize my recipes by cost.',
+      'Draw a map of the fridge.',
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().canRephrase, isTrue, reason: q);
+      expect(last().example, isNotNull, reason: q);
+      expect(last().portion, isNull);
+      await chat.send(last().example!, localHelp: 'offline');
+      expect(last().canRephrase, isFalse, reason: q);
+      if (q.contains('calories')) {
+        expect(last().weightRequest, isNotNull);
+        expect(last().portion, isNull);
+      }
+      if (q.contains('recipes')) expect(last().meal, isNotNull);
+    }
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
+  testWidgets('local examples are editable and protect the current draft', (
+    tester,
+  ) async {
+    await setup(online: false);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AssistantScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'Can you group my recipes by price?');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    final before = container.read(assistantProvider);
+    final example = find.text('What can I make with spinach and tomatoes?');
+    await tester.ensureVisible(example);
+    await tester.pumpAndSettle();
+    await tester.tap(example);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text, last().example);
+    expect(container.read(assistantProvider), same(before));
+    await tester.enterText(field, 'Keep this');
+    await tester.pumpAndSettle();
+    expect(example, findsNothing);
+    expect(find.text('Edit question'), findsNothing);
+    expect(tester.widget<TextField>(field).controller!.text, 'Keep this');
+    expect(used(), 0);
+    expect(requests, isEmpty);
   });
 
   testWidgets('offline chat shows both stock and nutrition help', (
@@ -4393,14 +4466,18 @@ void main() {
         await chat.send('Calories in 100 g apple');
         await chat.send('What about salt?');
         await chat.send(followup, localHelp: 'Try grams');
-        expect(last().text, 'Try grams', reason: followup);
+        expect(last().canRephrase, isTrue, reason: followup);
+        expect(last().text, isNot(contains(RegExp(r'[0-9]'))));
         expect(last().portion, isNull);
         expect(last().retryNutrient, isNull);
       }
       await chat.send('Protein in 150g banana');
       await chat.send('Sugar in 200g apple');
       await chat.send('And fat?', localHelp: 'Try grams');
-      expect(last().text, 'Try grams');
+      expect(last().canRephrase, isTrue);
+      expect(last().portion, isNull);
+      expect(last().weightRequest, isNull);
+      expect(last().text, isNot(contains(RegExp(r'[0-9]'))));
       expect(requests, isEmpty);
     },
   );
