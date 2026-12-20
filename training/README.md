@@ -1263,3 +1263,23 @@ message. Compare exact answer text only after building the options. A
 repeated answer can have several valid spans. Hold out the same eight
 kitchens as the earlier next-token comparison. These are internal practice
 partitions, separate from the sealed conversation audits.
+
+Fit two answer span readers on the same practice kitchens. Use the final
+weights of each fixed run. Supply the audit digest before feature extraction.
+
+```
+python -B training/span_fit.py COURSE BASE AUDIT NEW_DIR --signature AUDIT_SHA
+```
+
+The frozen independent base supplies both input word vectors and causal
+context states at the same offsets. Only the two small attention heads
+learn. Both use identical seeds and batches. Training sums the probability
+of all correct occurrences. Evaluation selects the single highest scoring
+span. Report complete matches, paired changes and novel label performance.
+
+Feature extraction saves verified groups of 60 conversations inside the
+private run directory. If the process exits before the final report, resolve
+the cause first. Repeat the same command with `--resume` to reuse completed
+groups with matching settings and digests. Head fitting restarts from its
+fixed seed. Do not run two processes against the same directory or resume a
+finished comparison.
