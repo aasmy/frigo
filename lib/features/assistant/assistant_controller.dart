@@ -16,6 +16,7 @@ import 'kitchen_caution.dart';
 import 'meal_answer.dart';
 import 'portion_answer.dart';
 import 'qualitative_reply.dart';
+import 'recipe_swap.dart';
 import 'specialist_preview.dart';
 import 'stock_answer.dart';
 
@@ -133,6 +134,27 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       return;
     }
     final activeMeal = last?.meal;
+    final swap = language == 'en' && activeMeal != null
+        ? RecipeSwap.parse(question)
+        : null;
+    if (activeMeal != null && swap != null) {
+      final result = activeMeal.alternative(
+        swap,
+        ref.read(kitchenChatMealsProvider(true)),
+        ref.read(preferencesProvider),
+      );
+      state = [
+        ...state,
+        user,
+        ChatMessage(
+          fromUser: false,
+          text: result.text,
+          local: true,
+          meal: result.next,
+        ),
+      ];
+      return;
+    }
     final detail = language == 'en' && activeMeal != null
         ? MealRequest.followUp(question)
         : null;

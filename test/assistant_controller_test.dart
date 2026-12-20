@@ -787,6 +787,64 @@ void main() {
   );
 
   test(
+    'a swap can offer a different complete recipe with its own method',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      for (final prompt in [
+        'Swap salmon for chicken',
+        'Can we replace the salmon with chicken breast?',
+        'Could I use chicken instead of the salmon please?',
+      ]) {
+        await ask('How can I make salmon rice bowl?');
+        await ask(prompt);
+        expect(last().text, contains('different recipe'), reason: prompt);
+        expect(last().text, contains('Chicken Avocado Rice Bowl'));
+        expect(last().text, isNot(contains('salmon')));
+        expect(last().text, contains('thermometer'));
+        await ask('Show me the instructions');
+        expect(last().text, contains('poultry'));
+        expect(last().meal?.shown.last, 'local-chicken-avocado-rice-bowl');
+      }
+      await ask('Recipe for chicken avocado rice bowl');
+      await ask('Use salmon instead of chicken');
+      expect(last().text, contains('Salmon Rice Bowl'));
+      expect(last().text, isNot(contains('poultry')));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'swaps never drop a requested ingredient, exclusion or change in diet',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      for (final prompt in [
+        'Recipe with salmon and spinach',
+        'A pescatarian meal with rice',
+        'A meal with salmon without avocado',
+        'Recipe for avocado egg toast',
+      ]) {
+        await ask(prompt);
+        expect(last().meal, isNotNull, reason: prompt);
+        await ask('Replace salmon with chicken');
+        expect(last().meal, isNull, reason: prompt);
+        expect(last().text, contains('can’t verify'), reason: prompt);
+      }
+      await ask('Salmon rice bowl');
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(excludedIngredients: ['chicken']));
+      await ask('Swap salmon for chicken');
+      expect(last().meal, isNull);
+      expect(last().text, isNot(contains('thermometer')));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'recipe checks distinguish missing, listed and checked-off ingredients',
     () async {
       await setup(online: false);

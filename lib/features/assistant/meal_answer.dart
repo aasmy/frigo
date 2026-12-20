@@ -4,6 +4,7 @@ import '../../core/services/ai/recipe_templates.dart';
 import '../../core/services/recipes/ingredients.dart';
 import 'meal_filters.dart';
 import 'qualitative_reply.dart';
+import 'recipe_swap.dart';
 import 'specialist_preview.dart';
 
 enum _Detail { missing, listed, method, ingredients, ingredient }
@@ -255,6 +256,48 @@ class MealRequest {
       return null;
     }
     return MealRequest._(foods, dinner, {}, filters: filters);
+  }
+
+  ({String text, MealRequest? next}) alternative(
+    RecipeSwap swap,
+    List<Recipe> meals,
+    UserPreferences prefs,
+  ) {
+    final currentDish = current(meals, prefs);
+    final original = kRecipeTemplates
+        .where((r) => r.id == currentDish?.id)
+        .firstOrNull;
+    if (original != null) {
+      final candidates = kRecipeTemplates
+          .where((other) => swap.related(original, other))
+          .map((other) => other.id)
+          .toSet();
+      final requested = [
+        for (final food in foods)
+          if (shoppingKey(food) != swap.remove) food,
+        swap.add,
+      ];
+      for (final meal in meals.where((r) => candidates.contains(r.id))) {
+        final result = MealRequest._(
+          requested,
+          dinner,
+          shown,
+          dishId: meal.id,
+          filters: filters,
+        ).answer([meal], prefs);
+        if (result.next == null) continue;
+        return (
+          text:
+              'I can’t verify a direct swap. Here’s a different recipe with its own cooking steps.\n\n${result.text}',
+          next: result.next,
+        );
+      }
+    }
+    return (
+      text:
+          'I can’t verify that swap or find a matching alternative. Look for a recipe written for the new ingredient.',
+      next: null,
+    );
   }
 
   ({String text, MealRequest? next}) answer(
