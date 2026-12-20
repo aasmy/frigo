@@ -18,6 +18,7 @@ import 'package:pantry_ai/core/repositories/inventory_repository.dart';
 import 'package:pantry_ai/core/models/enums.dart';
 import 'package:pantry_ai/core/models/inventory_item.dart';
 import 'package:pantry_ai/features/home/home_screen.dart';
+import 'package:pantry_ai/features/paywall/paywall_screen.dart';
 import 'package:pantry_ai/features/recipes/recipes_screen.dart';
 import 'package:pantry_ai/core/models/user_preferences.dart';
 import 'package:pantry_ai/core/repositories/preferences_repository.dart';
@@ -50,6 +51,25 @@ Future<Widget> _host(Widget child, {List<InventoryItem>? stock}) async {
 }
 
 void main() {
+  testWidgets('local membership does not advertise unavailable limits or ads', (
+    tester,
+  ) async {
+    await tester.pumpWidget(await _host(const Scaffold(body: PaywallScreen())));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Ask Frigo can check groceries'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Subscriptions are not available'),
+      findsOneWidget,
+    );
+    expect(find.text('Banner ads'), findsNothing);
+    expect(find.text('Online replies'), findsNothing);
+    expect(find.text('Unlimited'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('add and undo a date on an undated can without losing edits', (
     tester,
   ) async {

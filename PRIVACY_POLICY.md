@@ -1,6 +1,6 @@
 # Frigo — Privacy Policy
 
-**Last updated: 19 December 2026**
+**Last updated: 20 December 2026**
 
 Frigo helps you track what is in your kitchen and cook it before it goes to
 waste. This policy explains exactly what happens to your data.
@@ -19,8 +19,8 @@ waste. This policy explains exactly what happens to your data.
 - There is **no account**, so there is nothing to sign in to and nothing tied
   to your name or email.
 - If you use hosted features, Frigo sends the information needed for those
-  requests through our service. The app also makes requests for pictures,
-  recipes and advertising.
+  requests through our service. The app may also make requests for pictures,
+  recipes and, in versions with advertising enabled, ads.
 - You can manage local records under **Profile → Manage local data**.
 
 ---
@@ -75,9 +75,14 @@ that code locally.
 
 ### 2. The AI assistant (only when you use it)
 
-Messages you type in **Ask Frigo**, together with a summary of your current
-inventory, shopping list, recent meals and preferences, are sent to the
-selected provider to produce a reply. We do not store conversations on our
+**Ask Frigo** can check your saved groceries, calculate nutrition and suggest
+meals on your device. Those questions and answers are excluded from online
+chat history. Picture and recipe lookups are described below.
+
+When online chat is enabled, questions handled online go to the selected
+provider with earlier online messages and a summary of your current inventory,
+shopping list, recent meals and preferences. This summary may include items
+you previously asked about locally. We do not store conversations on our
 service. Hosted food naming, freshness and recipe suggestions may also send
 item details and relevant dietary preferences to the selected provider.
 
@@ -88,7 +93,7 @@ requests that can include food or recipe names.
 
 ### 4. Advertising
 
-Frigo is free and supported by ads served through **Google AdMob**. AdMob may
+In versions that request ads, Frigo uses **Google AdMob**. AdMob may
 collect a device advertising identifier, coarse location and general device
 information to select and measure ads. See
 [how Google uses data from apps that use its services](https://policies.google.com/technologies/partner-sites).
@@ -96,8 +101,8 @@ information to select and measure ads. See
 - **In the EEA, UK and Switzerland** you are shown a consent form before any
   personalised ad is requested. You can change your answer at any time in
   **Profile → Privacy & data → Ad privacy choices**.
-- **On iOS**, Frigo asks for App Tracking Transparency permission after
-  onboarding. Declining is fine — you will simply see less relevant ads.
+- **On iOS**, versions with advertising enabled may request tracking
+  permission after onboarding. You can decline and keep using Frigo.
 
 ### 5. Subscriptions
 

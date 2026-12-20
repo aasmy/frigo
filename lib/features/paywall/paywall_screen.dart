@@ -6,6 +6,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import '../../core/config/app_config.dart';
 import '../../core/repositories/entitlement_repository.dart';
 import '../../core/providers/service_providers.dart';
+import '../../core/services/ads/ads_config.dart';
 import '../../core/services/ads/ads_service.dart';
 import '../../core/services/ads/rewarded_ad_service.dart';
 import '../../core/theme/app_colors.dart';
@@ -108,6 +109,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     });
 
     final online = ref.watch(assistantAvailableProvider);
+    final hosted = online || hasHostedProvider;
     final notice = billing.message?.label(context.strings);
     final offers = [?billing.monthly, ?billing.yearly];
     final busy = billing.busy || _rewardPending;
@@ -152,9 +154,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                           ),
                         ),
                       ],
-                      if (!ent.isPro) ...[
+                      if (!ent.isPro && (hosted || AdsConfig.enabled)) ...[
                         const SizedBox(height: 14),
-                        const _Comparison(),
+                        _Comparison(hosted: hosted),
                       ],
                       if (canEarn) ...[
                         const SizedBox(height: 16),
@@ -341,7 +343,8 @@ class _Header extends StatelessWidget {
 }
 
 class _Comparison extends StatelessWidget {
-  const _Comparison();
+  const _Comparison({required this.hosted});
+  final bool hosted;
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -358,23 +361,26 @@ class _Comparison extends StatelessWidget {
       children: [
         for (final (label, free, pro) in [
           ('', context.strings.tierFree.toUpperCase(), 'PRO'),
-          (
-            context.strings.smartScans,
-            context.strings.monthlyAllowance(AppConfig.freeAiScansPerMonth),
-            context.strings.unlimited,
-          ),
-          (
-            context.strings.chatReplies,
-            context.strings.dailyAllowance(
-              AppConfig.freeAssistantRepliesPerDay,
+          if (hosted)
+            (
+              context.strings.smartScans,
+              context.strings.monthlyAllowance(AppConfig.freeAiScansPerMonth),
+              context.strings.unlimited,
             ),
-            context.strings.unlimited,
-          ),
-          (
-            context.strings.bannerAds,
-            context.strings.adsYes,
-            context.strings.noAds,
-          ),
+          if (hosted)
+            (
+              context.strings.chatReplies,
+              context.strings.dailyAllowance(
+                AppConfig.freeAssistantRepliesPerDay,
+              ),
+              context.strings.unlimited,
+            ),
+          if (AdsConfig.enabled)
+            (
+              context.strings.bannerAds,
+              context.strings.adsYes,
+              context.strings.noAds,
+            ),
         ])
           TableRow(
             children: [
