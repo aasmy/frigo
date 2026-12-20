@@ -1116,3 +1116,18 @@ independent tests. Zero and replacement values are synthetic copy checks.
 Unsupported nutrients and requests without a row identifier require
 abstention. After the first review these are regression cases. Reusing
 them for iteration requires a separate fresh evaluation before release.
+
+Check the selected slot against the supported request and original
+source independently of its learned score.
+
+```
+python -B training/source_check.py ARCHIVE CARDS AUDIT RUN NEW_REPORT --signature DIGEST
+```
+
+Only a complete recognized question with one row and nutrient can
+authorize a value. The check verifies the record titles and the chosen
+field, unit, source and amount. It rejects unsupported requests, including
+unrecognized synonyms. Report the number of available fields withheld
+alongside any incorrect values accepted. Supported wording includes
+the preparation templates. Success on those patterns is a regression
+test of the restricted grammar, with no general language guarantees.
