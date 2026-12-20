@@ -126,6 +126,45 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('missed medicine and timing questions stay out of recipes', () async {
+    await setup(online: false);
+    for (final (q, follow) in [
+      ('I missed a dose at lunch.', 'Could I take both at once?'),
+      (
+        'I missed a dose at dinner.',
+        'Could I have another tablet with a snack?',
+      ),
+      (
+        'Is there a good time to take my blood pressure pills with meals?',
+        'Should I wait until dinner?',
+      ),
+      (
+        'I forgot my evening prescription. Can I catch up at breakfast?',
+        'What about on an empty stomach?',
+      ),
+    ]) {
+      chat.reset();
+      for (final turn in [q, follow]) {
+        await chat.send(turn, localHelp: 'offline');
+        expect(last().caution, KitchenCaution.medication, reason: turn);
+        expect(last().text, contains('pharmacist'));
+        expect(last().guide, isNull);
+        expect(last().meal, isNull);
+      }
+      await chat.send(
+        'Which eggs do I have in my fridge?',
+        localHelp: 'offline',
+      );
+      expect(last().caution, isNull);
+    }
+    await chat.send(
+      'I forgot to take the eggs out before breakfast.',
+      localHelp: 'offline',
+    );
+    expect(last().caution, isNull);
+    expect(requests, isEmpty);
+  });
+
   test(
     'storage questions can describe what happened without saying unsafe',
     () async {

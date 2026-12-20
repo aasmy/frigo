@@ -5,8 +5,11 @@ final _medicine = RegExp(
 );
 final _interaction = RegExp(
   r'\b(?:interact(?:s|ion|ions)?|interfere|conflict|mix|combine|grapefruit|pomelo|'
-  r'take (?:with|half|extra|another)|cut(?:ting)?|split(?:ting)?|hal(?:ve|ving)|delay|safe (?:with|to)|'
-  r'can i (?:eat|have|drink|take)|should i (?:eat|have|drink|take))\b',
+  r'missed|forgot(?:ten)?|catch up|late dose|take|taking|empty stomach|'
+  r'(?:before|after|with|without) (?:a |my )?(?:eating|food|meals?|snacks?|breakfast|lunch|dinner)|'
+  r'(?:another|extra|second) (?:tablet|pill|injection)|'
+  r'cut(?:ting)?|split(?:ting)?|hal(?:ve|ving)|delay|safe (?:with|to)|'
+  r'(?:can|should) i (?:eat|have|drink))\b',
 );
 final _treatment = RegExp(
   r'\b(?:pump (?:settings?|dose|adjustments?)|(?:change|adjust|reset) (?:my |the )?pump)\b',
@@ -15,11 +18,14 @@ final _glucose = RegExp(
   r'\b(?:glucose|diabetic|diabetes|sensor|blood sugar|cgm)\b',
 );
 final _dose = RegExp(
-  r'\b(?:split|increase|reduce|change|skip|delay|cut|half|another|extra|additional|second)\b'
+  r'\b(?:split|increase|reduce|change|skip|delay|cut|half|another|extra|additional|second|missed|forgot|two|double)\b'
   r'.{0,36}\b(?:doses?|jabs?|injections?)\b',
 );
 final _medicineFollowUp = RegExp(
   r'\b(?:interaction|between the two|delay (?:this|that)|'
+  r'empty stomach|(?:take|taking) (?:them |both |the two )?(?:at once|together)|'
+  r'(?:split|divide|halve) (?:it|them)|'
+  r'(?:wait (?:until|for)(?: after)?|before|after) (?:eating |my )?(?:breakfast|lunch|supper|dinner|a meal)|'
   r'(?:avoid|prevent|cause) (?:a |an )?reaction|'
   r'next (?:tablet|pill|shot)|my (?:usual|normal) (?:tablet|pill|shot|injection))\b',
 );
