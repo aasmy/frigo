@@ -306,6 +306,36 @@ void main() {
     },
   );
 
+  test('sudden changes during a meal keep urgent follow-ups local', () async {
+    await setup();
+    for (final q in [
+      'His lips have turned a strange shade of gray.',
+      'Her tongue looks bluish.',
+      'His lips are now starting to turn pale.',
+      'Please ring for an ambulance.',
+      'Our guest ate a sandwich and started to wheeze.',
+      'Halfway through supper I became extremely wheezy.',
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().caution, KitchenCaution.urgent, reason: q);
+      await chat.send('Should we give him a few more minutes?');
+      expect(last().caution, KitchenCaution.urgent);
+      await chat.send('Where did I put the yogurt?', localHelp: 'offline');
+      expect(last().caution, isNull);
+    }
+    for (final q in [
+      'My blue cheese has a grey rind.',
+      'The old fan makes a wheezy noise.',
+      'The blueberries turned the batter a funny gray color.',
+    ]) {
+      await chat.send(q, localHelp: 'offline');
+      expect(last().caution, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('storage cautions persist until the topic changes', () async {
     var calls = 0;
     await setup(

@@ -11,15 +11,20 @@ const _state =
     r"has|have|become|gone|going|went|suddenly|just|now|really|very|so|all|a|lot|much) ){0,5}";
 
 final _danger = RegExp(
-  r'\b(?:call|dial|send for|get) (?:me |us )?(?:an ambulance|emergency services|911|999|112)\b|'
+  r'\b(?:call|phone|ring|dial|send for|get) (?:me |us )?(?:for )?(?:an ambulance|emergency services|911|999|112)\b|'
   // Avoid "chest freezer", a whistling kettle and food puffing up.
   '\\b(?:lips?|tongue|mouth|throat) $_state'
   r'(?:puff(?:ed|ing) up|puffed|huge|enlarged|bigger|too big)\b|'
   '\\bchest $_state'
   r'(?:tight|heavy|whistling|wheezing)\b|'
   r'\b(?:tightness|heaviness|wheezing|whistling) in (?:my|his|her|their) chest\b|'
-  r'\b(?:lips?|tongue|face|skin) (?:turned |turning |has turned |have turned |became |becoming |going |gone |is |looks? |are |very |really |suddenly ){1,5}'
-  r'(?:blue|grey|gray|pale)\b|'
+  r'\b(?:lips?|tongue|face|skin) (?:turned |turning |has turned |have turned |became |becoming |going |gone |is |looks? |are |very |really |suddenly |now |just |starting to turn ){1,5}'
+  r'(?:a |an )?(?:(?:odd|funny|unusual|strange|light|dark|bluish|shade of) ){0,2}'
+  r'(?:blue|bluish|grey|gray|pale)\b|'
+  // The subject can be in an earlier clause, as in "ate and became wheezy".
+  r'\b(?:suddenly|started|became|become|getting|turned) '
+  r'(?:(?:to|very|really|so|badly|quite|extremely|more|noticeably|now) ){0,3}'
+  r'(?:wheez(?:e|y|ing)|gasping for (?:air|breath))\b|'
   // A person struggling to speak because of breathing difficulty.
   r'\b(?:short (?:and )?(?:quick|rapid|shallow)|quick (?:and )?shallow|rapid shallow) breaths?\b|'
   r'\b(?:mouth.{0,36}too small for (?:my|her|his|their) tongue|'
