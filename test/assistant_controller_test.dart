@@ -5005,6 +5005,38 @@ void main() {
     expect(used(), 0);
   });
 
+  test('learning requests keep products, methods and extra tasks', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final dish in conversationRecipes) {
+      chat.reset();
+      await ask("I'm hoping to learn how to make ${dish.title} at home.");
+      expect(last().meal?.shown.single, dish.id, reason: dish.title);
+      chat.reset();
+      await ask(
+        "I'm hoping to learn how to make ${dish.title} with truffle oil.",
+      );
+      expect(last().meal, isNull, reason: dish.title);
+    }
+    await ask(
+      "I've got canned black beans and tortillas. How do I turn them into tacos?",
+    );
+    expect(last().meal?.shown.single, 'chat-black-bean-tacos');
+    for (final q in [
+      "I've got black bean sauce and tortillas. How do I turn them into tacos?",
+      "Can we use banana flavoring when we make banana pancakes today?",
+      "How would you go about putting together overnight oats with steel-cut oats?",
+      "What steps would you take to make chicken curry and order the ingredients?",
+      "Do you know a recipe for mushroom risotto without rice?",
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().meal, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('share a recipe here keeps recipients and channels separate', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
