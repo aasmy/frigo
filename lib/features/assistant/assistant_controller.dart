@@ -82,17 +82,14 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         ? null
         : ref.read(nutritionProvider).asData?.value;
     final pendingWeight = state.isEmpty ? null : state.last.weightRequest;
-    final portion =
-        (state.isEmpty
-            ? null
-            : state.last.fruitChoice?.chooseFruit(question)) ??
-        pendingWeight?.complete(question) ??
-        PortionQuestion.parse(
-          question,
-          previous,
-          language,
-          reference: reference,
-        );
+    final edit = PortionQuestion.editWeight(question, previous, pendingWeight);
+    final portion = edit != null
+        ? edit.value
+        : (state.isEmpty
+                  ? null
+                  : state.last.fruitChoice?.chooseFruit(question)) ??
+              pendingWeight?.complete(question) ??
+              PortionQuestion.parse(question, previous, language);
     final caution = KitchenCaution.detect(
       question,
       state.isEmpty || portion != null ? null : state.last.caution,
@@ -176,7 +173,8 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     }
 
     final weightRequest =
-        previous?.countedFood(question, reference) ??
+        edit?.request ??
+        previous?.changedFood(question, reference) ??
         (pendingWeight?.needsCorrection(question) == true
             ? pendingWeight
             : null);

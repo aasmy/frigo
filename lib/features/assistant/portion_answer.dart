@@ -156,7 +156,10 @@ class PortionQuestion {
   static final _count = RegExp(
     r'^(?:an?|one|two|un[ao]?|dos|[1-9][0-9]*|حبة) (.+)$|^(.+?) (?:واحدة|وحدة|واحد)$|^(موزة|تفاحة)$',
   );
-  static final _raw = RegExp(r'^raw | (?:raw|crud[oa]s?|ني|نيء|نية|نيئة)$');
+  static final _raw = RegExp(
+    r'^raw | (?:raw|crud[oa]s?|ني|نيء|نية|نيئة)$',
+    caseSensitive: false,
+  );
 
   static String _clean(String input) => input
       .trim()
@@ -218,28 +221,92 @@ class PortionQuestion {
     final words = cleaned.split(' ');
     final start = words.length - subject.split(' ').length;
     if (start < 0) return null;
-    final raw = counted == null ? _raw.firstMatch(subject) : null;
-    final first = start + (raw?.start == 0 ? 1 : 0);
-    final end = words.length - (raw != null && raw.start > 0 ? 1 : 0);
-    final original = words.sublist(first, end).join(' ');
+    final original = words.sublist(start).join(' ');
+    final food = counted == null ? original : _countedName(original) ?? counted;
     return WeightRequest._(
-      counted == null ? original : _countedName(original) ?? counted,
+      food.replaceFirst(_raw, ''),
       List.unmodifiable(names.map((name) => _byName[name]!).toSet()),
       _language(text, null, locale),
       counted: counted != null,
     );
   }
 
-  WeightRequest? countedFood(String input, Nutrition? reference) {
+  // A correction is valid only when the entire message unambiguously
+  // replaces the previous measurement. A rejected number is never a value.
+  static final _replace = RegExp(
+    r'^(?:(?:no|لا)[,،]?\s+)?(?:actually|correction|i meant|make that|قصدي|اقصد|تصحيح|الصحيح|الصح|'
+    r'quise decir|correccion|en realidad)[,:،]?\s+',
+  );
+  static final _remove = RegExp(
+    r'^(?:ignore|discard|forget|scratch|withdraw|remove) (?:that|the|my|previous) (?:weight|reading|measurement|estimate)\b|'
+    r'^(?:that|this|it|the weight) (?:includes?|included|was with) (?:the )?(?:packaging|box|bag|container)\b|'
+    r'^(?:that|this|it|the weight) was (?:only |just )?(?:a guess|an estimate)\b|'
+    r'^(?:شيل|الغي|تجاهل|انس[ىا]|احذف|اشطب) (?:هالوزن|الوزن|هالرقم|الرقم)|'
+    r'^(?:(?:هالوزن|الوزن|هالرقم|الرقم) )?(?:كان )?(?:تخمين|تقدير|مع (?:التغليف|العلبة|الكيس))|'
+    r'^(?:olvida (?:el|ese) peso|era una estimacion|incluye el envase)',
+  );
+  static final _deny = RegExp(r'^(?:not|مو|مش|ليس|no) ');
+  static final _contrast = RegExp(r'\s*[,،]\s*|\s+(?=(?:not|مو|مش|ليس|no) )');
+
+  static ({WeightRequest request, PortionQuestion? value})? editWeight(
+    String input,
+    PortionQuestion? previous,
+    WeightRequest? pending,
+  ) {
+    if (previous == null && pending == null) return null;
+    final text = _fold(_clean(input));
+    final request =
+        pending ??
+        WeightRequest._(
+          previous!.food,
+          previous.nutrients,
+          _language(text, previous, previous.language),
+        );
+    final ({WeightRequest request, PortionQuestion? value}) ask = (
+      request: request,
+      value: null,
+    );
+    if (_remove.hasMatch(text)) return ask;
+    final replacing = _replace.hasMatch(text);
+    final value = text.replaceFirst(_replace, '');
+    final hasRejectedAmount = RegExp(
+      r'^[0-9].* (?:not|مو|مش|ليس|no) ',
+    ).hasMatch(value);
+    if (!replacing && !_deny.hasMatch(value) && !hasRejectedAmount) {
+      return null;
+    }
+    if (!RegExp(r'[0-9]').hasMatch(value)) return null;
+    final parts = value.split(_contrast);
+    if (parts.length == 1) {
+      return (request: request, value: request.complete(value));
+    }
+    if (parts.length != 2 || previous == null) return ask;
+    final firstDenied = _deny.hasMatch(parts.first);
+    if (firstDenied == _deny.hasMatch(parts.last)) return ask;
+    final old = request.complete(
+      (firstDenied ? parts.first : parts.last).replaceFirst(_deny, ''),
+    );
+    if (old?.grams != previous.grams) return ask;
+    final next = (firstDenied ? parts.last : parts.first).replaceFirst(
+      _replace,
+      '',
+    );
+    return (request: request, value: request.complete(next));
+  }
+
+  WeightRequest? changedFood(String input, Nutrition? reference) {
     final text = _fold(_clean(input));
     final change = _change.firstMatch(text)?[1];
-    final counted = change == null ? null : _countedName(change);
-    if (counted == null || reference?.lookup(counted)?.raw != true) return null;
-    final original = _clean(input);
-    final food =
-        _countedName(_change.firstMatch(original.toLowerCase())?[1] ?? '') ??
-        counted;
-    return WeightRequest._(food, nutrients, _language(text, this, language));
+    if (change == null) return null;
+    final name = (_countedName(change) ?? change).replaceFirst(_raw, '');
+    if (reference?.lookup(name)?.raw != true) return null;
+    final original = _change.firstMatch(_clean(input).toLowerCase())?[1];
+    final food = original == null ? name : _countedName(original) ?? original;
+    return WeightRequest._(
+      food.replaceFirst(_raw, ''),
+      nutrients,
+      _language(text, this, language),
+    );
   }
 
   // Keep a malformed weighed lookup out of chat, even with a previous portion.
@@ -290,9 +357,8 @@ class PortionQuestion {
   static PortionQuestion? parse(
     String input,
     PortionQuestion? previous,
-    String locale, {
-    Nutrition? reference,
-  }) {
+    String locale,
+  ) {
     final cleaned = _clean(input);
     final text = _fold(cleaned);
     final query = _request.firstMatch(text);
@@ -323,19 +389,8 @@ class PortionQuestion {
     final trailing = leading == null && query != null
         ? _trailingWeight.firstMatch(remainder)
         : null;
-    if (leading == null && trailing == null) {
-      // Carry over weight only for an explicit switch to a known food.
-      // Never assign the previous weight to a count such as "one banana".
-      if (previous == null || query != null || reference == null) return null;
-      final change = _change.firstMatch(cleaned);
-      final other = change?[1];
-      if (other == null ||
-          _count.hasMatch(kitchenSearchKey(other)) ||
-          reference.lookup(other) == null) {
-        return null;
-      }
-      return PortionQuestion._(other, previous.grams, nutrients, language);
-    }
+    // A different ingredient needs an explicit weight of its own.
+    if (leading == null && trailing == null) return null;
     final grams = int.parse(leading != null ? leading[1]! : trailing![3]!);
     if (grams < 1 || grams > 5000) return null;
     final name = leading != null ? leading[2] : trailing![1];

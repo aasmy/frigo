@@ -582,6 +582,7 @@ void main() {
     (
       'ar',
       [
+        ('كم بروتين في حبة خيار ني؟', 'خيار', '168409'),
         ('كم بروتين بالخيار؟', 'الخيار', '168409'),
         ('قديش ألياف بالفراولة؟', 'الفراولة', '167762'),
         ('كم سعرة بالبرتقال؟', 'البرتقال', '169097'),
@@ -593,7 +594,7 @@ void main() {
     (
       'en',
       [
-        ('How much protein does a cucumber have?', 'cucumber', '168409'),
+        ('How much protein does a raw cucumber have?', 'cucumber', '168409'),
         ('How much fiber do strawberries have?', 'strawberries', '167762'),
         ('How many calories does an orange have?', 'orange', '169097'),
         ('How many calories does cabbage have?', 'cabbage', '169975'),
@@ -633,6 +634,74 @@ void main() {
     }
     expect(requests, isEmpty);
   });
+
+  for (final (language, initial, corrections, uncertain, measured) in [
+    (
+      'ar',
+      'كم بروتين في ١٧٨ غ خيار؟',
+      [
+        'قصدي ٨٠ غ',
+        'تصحيح: ٨٠ غ، مو ١٧٨ غ',
+        'مو ١٧٨ غ، قصدي ٨٠ غ',
+        'الصح ٠٫٠٨ كيلو',
+        'لا، قصدي ٨٠ غ',
+      ],
+      [
+        'شيل هالوزن، كان تخمين',
+        'هالوزن كان مع التغليف',
+        'قصدي ٨٠',
+        'تصحيح: ٨٠ غ، مو ١٥٠ غ',
+        'قصدي ٨٠ غ أو ٦٠ غ',
+        'مو ١٧٨ غ',
+        'الصح ٠ غ',
+      ],
+      '٨٠ غ',
+    ),
+    (
+      'en',
+      'Protein in 178 g cucumber?',
+      [
+        'I meant 80 g',
+        'Correction: 80 g, not 178 g',
+        'Not 178 g, I meant 80 g',
+        'Actually, 0.08 kg.',
+        'No, I meant 80 g',
+      ],
+      [
+        'Ignore that weight. It was a guess.',
+        'It included the packaging.',
+        'I meant 80',
+        'Correction: 80 g, not 150 g',
+        'I meant 80 g or 60 g',
+        'Not 178 g',
+        'I meant 0 g',
+      ],
+      '80 g',
+    ),
+  ]) {
+    test(
+      '$language only explicit corrections replace the recorded amount',
+      () async {
+        await setup();
+        for (final input in [...corrections, ...uncertain]) {
+          chat.reset();
+          await chat.send(initial, language: language);
+          await chat.send(input, language: language);
+          if (uncertain.contains(input)) {
+            expect(last().portion, isNull, reason: input);
+            expect(last().weightRequest, isNotNull, reason: input);
+            expect(last().text, isNot(contains('USDA')));
+            await chat.send(measured, language: language);
+          }
+          expect(last().portion?.grams, 80, reason: input);
+          expect(last().text, contains('0.52'));
+          expect(last().text, contains('USDA FDC 168409'));
+        }
+        expect(used(), 0);
+        expect(requests, isEmpty);
+      },
+    );
+  }
 
   test('a looping answer can be retried without losing a reply', () async {
     await setup();
@@ -1080,19 +1149,28 @@ void main() {
   );
 
   test(
-    'a named food change keeps the last exact weight and nutrient list',
+    'a new food keeps the nutrient list and asks for its own weight',
     () async {
       await setup();
       await chat.send('كم سعرة وألياف في ١٥٠ غ تفاح؟');
       await chat.send('والموز؟');
+      expect(last().weightRequest?.food, 'الموز');
+      expect(last().portion, isNull);
+      await chat.send('١٥٠ غ');
       expect(last().text, contains('الموز · 150 غ'));
       expect(last().text, contains('133.5 سعرة'));
       expect(last().text, contains('3.9 غ'));
       expect(last().text, contains('173944'));
       await chat.send('What about spinach?');
+      expect(last().weightRequest?.food, 'spinach');
+      expect(last().portion, isNull);
+      await chat.send('150 g');
       expect(last().text, contains('spinach · 150 g'));
       expect(last().text, contains('34.5 kcal'));
       await chat.send('¿Y plátano?');
+      expect(last().weightRequest?.food, 'plátano');
+      expect(last().portion, isNull);
+      await chat.send('150 g');
       expect(last().text, contains('plátano · 150 g'));
       expect(last().text, contains('Fibra ≈ 3.9 g'));
       await chat.send('How about 50 g of apple?');
