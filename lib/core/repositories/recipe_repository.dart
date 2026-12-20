@@ -26,24 +26,28 @@ List<Recipe> _filterDiet(
       .toList();
 }
 
-List<RecipeRequestItem> _toRequest(List<InventoryItem> items) => items
-    .where(
+/// Recipe cards and answers about their ingredients use the same lots.
+Iterable<InventoryItem> recipeInventory(Iterable<InventoryItem> items) =>
+    items.where(
       (i) =>
           i.status != FreshnessStatus.expired &&
           i.quantity.isFinite &&
           i.quantity > 0,
-    )
-    .map(
-      (i) => RecipeRequestItem(
-        name: i.displayName,
-        quantity: i.quantityKnown ? i.quantity : null,
-        unit: i.unit,
-        expiresInDays: i.status == FreshnessStatus.frozen
-            ? null
-            : i.daysUntilExpiration,
-      ),
-    )
-    .toList();
+    );
+
+List<RecipeRequestItem> _toRequest(List<InventoryItem> items) =>
+    recipeInventory(items)
+        .map(
+          (i) => RecipeRequestItem(
+            name: i.displayName,
+            quantity: i.quantityKnown ? i.quantity : null,
+            unit: i.unit,
+            expiresInDays: i.status == FreshnessStatus.frozen
+                ? null
+                : i.daysUntilExpiration,
+          ),
+        )
+        .toList();
 
 List<Recipe> _allowed(List<Recipe> recipes, UserPreferences prefs) {
   final limit = prefs.maxCookingTime.minutes;

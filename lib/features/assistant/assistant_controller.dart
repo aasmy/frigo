@@ -201,6 +201,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         ref.read(kitchenChatMealsProvider(true)),
         ref.read(preferencesProvider),
         listedIngredients(ref.read(openShoppingItemsProvider)),
+        recipeInventory(ref.read(inventoryProvider)),
       );
       state = [
         ...state,

@@ -1166,6 +1166,57 @@ void main() {
   );
 
   test(
+    'meal stock shows current separate lots, unknown amounts and the chosen shelf',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      final rice = InventoryItem(
+        id: 'a',
+        name: 'Rice',
+        quantity: 325,
+        unit: 'g',
+        category: FoodCategory.values.first,
+        storageLocation: StorageLocation.pantry,
+        purchaseDate: DateTime.now(),
+        imageUrl: 'local',
+      );
+      kitchen.addItem(rice);
+      kitchen.addItem(
+        InventoryItem(
+          id: 'b',
+          name: 'Rice',
+          quantity: 1,
+          unit: 'bag',
+          quantityKnown: false,
+          category: FoodCategory.values.first,
+          storageLocation: StorageLocation.fridge,
+          purchaseDate: DateTime.now(),
+          imageUrl: 'local',
+        ),
+      );
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Salmon rice bowl');
+      await ask('How much of each ingredient do I have?');
+      expect(last().text, contains('Rice · 325 g · Pantry'));
+      expect(last().text, contains('Rice · Amount unknown · Fridge'));
+      expect(last().text, isNot(contains('1 bag')));
+      await ask('Which ingredients are missing from my fridge?');
+      expect(last().text, contains('salmon'));
+      expect(last().text, isNot(contains('rice')));
+      kitchen.updateItem(rice.copyWith(manualStatus: FreshnessStatus.expired));
+      await ask('How much of that stuff do I have in the pantry?');
+      expect(last().text, contains('none'));
+      kitchen.removeItem('b');
+      await ask('Show me the saved quantities for this recipe');
+      expect(last().text, contains('none'));
+      await ask('Show me the steps');
+      expect(last().text, contains('salmon'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'sections refer to the current meal and recheck the open list',
     () async {
       await setup(online: false);

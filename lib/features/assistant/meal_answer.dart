@@ -1,14 +1,17 @@
+import '../../core/models/inventory_item.dart';
 import '../../core/models/recipe.dart';
 import '../../core/models/user_preferences.dart';
 import '../../core/services/ai/recipe_templates.dart';
 import '../../core/services/recipes/ingredients.dart';
 import 'english_request.dart';
 import 'meal_filters.dart';
+import 'meal_stock.dart';
 import 'qualitative_reply.dart';
 import 'recipe_swap.dart';
 import 'specialist_preview.dart';
 
 enum _Detail {
+  stock,
   missing,
   available,
   listed,
@@ -19,7 +22,8 @@ enum _Detail {
 }
 
 class MealDetail {
-  const MealDetail._(this._kind, [this.food]);
+  const MealDetail._(this._kind, [this.food, this.stock]);
+  final MealStock? stock;
   final _Detail _kind;
   final String? food;
 }
@@ -169,6 +173,8 @@ class MealRequest {
           RegExp(r'^which of the ingredients '),
           'which ingredients ',
         );
+    final stock = MealStock.parse(text);
+    if (stock != null) return MealDetail._(_Detail.stock, null, stock);
     if (_check.hasMatch(text) ||
         _shoppingForMeal.hasMatch(text) ||
         _toBuy.hasMatch(text)) {
@@ -230,6 +236,7 @@ class MealRequest {
     List<Recipe> meals,
     UserPreferences prefs,
     Set<String> onList,
+    Iterable<InventoryItem> inventory,
   ) {
     final recipe = current(meals, prefs);
     if (recipe == null) {
@@ -245,6 +252,8 @@ class MealRequest {
       return 'I don’t see that in the selected recipe. Which dish do you mean?';
     }
     switch (request._kind) {
+      case _Detail.stock:
+        return request.stock!.answer(recipe, inventory);
       case _Detail.method:
         return englishDish(recipe.id, prefs)!.split('\n\n').last;
       case _Detail.cooking:
