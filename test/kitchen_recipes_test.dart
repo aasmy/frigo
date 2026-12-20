@@ -36,6 +36,58 @@ Recipe _idea(String title, {int minutes = 12}) => Recipe(
 
 void main() {
   test(
+    'manual date priorities never create a date or include stale lots',
+    () async {
+      final now = DateTime.now();
+      for (final (manual, days, expected) in [
+        (FreshnessStatus.useSoon, null, true),
+        (FreshnessStatus.useSoon, 10, true),
+        (FreshnessStatus.fresh, 1, false),
+        (FreshnessStatus.frozen, 0, false),
+        (null, 2, true),
+        (null, 3, false),
+        (null, null, false),
+      ]) {
+        final item = DemoData.inventory().first.copyWith(
+          normalizedName: 'Greek yogurt',
+          manualStatus: manual,
+          storageLocation: StorageLocation.fridge,
+          estimatedExpirationDate: null,
+          packageDate: days == null ? null : now.add(Duration(days: days)),
+        );
+        final recipes = await kitchenRecipes(
+          inventory: [item],
+          prefs: const UserPreferences(),
+          service: _Delayed()..result.complete([]),
+        ).first;
+        final bowl = recipes.singleWhere(
+          (r) => r.id == 'local-greek-yogurt-breakfast-bowl',
+        );
+        expect(
+          bowl.useSoonIngredients.isNotEmpty,
+          expected,
+          reason: '$manual $days',
+        );
+      }
+      const manual = RecipeRequestItem(
+        name: 'Rice',
+        quantity: null,
+        unit: 'g',
+        useSoonOverride: true,
+      );
+      expect(manual.useSoon, isTrue);
+      expect(manual.toJson(), {'name': 'Rice'});
+      const past = RecipeRequestItem(
+        name: 'Rice',
+        quantity: null,
+        unit: 'g',
+        expiresInDays: -1,
+      );
+      expect(past.useSoon, isFalse);
+    },
+  );
+
+  test(
     'Spanish and Arabic groceries count for the same local meal and Rescue',
     () async {
       final items = [

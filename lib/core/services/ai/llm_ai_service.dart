@@ -390,7 +390,7 @@ Return JSON ONLY:
       final soon = recipeStock([
         ...prioritiseNames,
         ...inventory
-            .where((i) => (i.expiresInDays ?? 999) <= 2)
+            .where((i) => i.useSoon)
             .map((i) => i.name),
       ]);
 

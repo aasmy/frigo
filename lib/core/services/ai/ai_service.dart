@@ -43,12 +43,20 @@ class RecipeRequestItem {
     required this.quantity,
     required this.unit,
     this.expiresInDays,
+    this.useSoonOverride,
   });
 
   final String name;
   final double? quantity;
   final String unit;
   final int? expiresInDays;
+  final bool? useSoonOverride;
+
+  // A manual kitchen status is local. Never invent or alter a date for it.
+  bool get useSoon {
+    final days = expiresInDays;
+    return useSoonOverride ?? (days != null && days >= 0 && days <= 2);
+  }
 
   Map<String, dynamic> toJson() => {
     'name': name,

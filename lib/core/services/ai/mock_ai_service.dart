@@ -249,7 +249,7 @@ class MockAiService implements AiService {
     final soon = recipeStock([
       ...prioritiseNames,
       ...inventory
-          .where((i) => (i.expiresInDays ?? 999) <= 2)
+          .where((i) => i.useSoon)
           .map((i) => i.name),
     ]);
     final avoid = avoidTitles.map((e) => e.toLowerCase()).toSet();

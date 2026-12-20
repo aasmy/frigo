@@ -42,6 +42,7 @@ List<RecipeRequestItem> _toRequest(List<InventoryItem> items) =>
             name: i.displayName,
             quantity: i.quantityKnown ? i.quantity : null,
             unit: i.unit,
+            useSoonOverride: i.status == FreshnessStatus.useSoon,
             expiresInDays: i.status == FreshnessStatus.frozen
                 ? null
                 : i.daysUntilExpiration,
