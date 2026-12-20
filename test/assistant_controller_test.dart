@@ -4512,11 +4512,50 @@ void main() {
       );
       expect(
         englishDish(t.id, const UserPreferences(diet: DietPreference.vegan)),
-        const {'chat-cheese-quesadilla', 'chat-tuna-sandwich'}.contains(t.id)
+        const {
+              'chat-cheese-quesadilla',
+              'chat-tuna-sandwich',
+              'chat-overnight-oats',
+              'chat-spinach-banana-smoothie',
+              'chat-banana-pancakes',
+            }.contains(t.id)
             ? isNull
             : isNotNull,
         reason: t.id,
       );
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
+  test('breakfast methods preserve cooking and product constraints', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Recipe for overnight oats');
+    expect(last().text, contains('refrigerate immediately'));
+    await ask('Does this require cooking?');
+    expect(last().text, startsWith('No cooking needed'));
+    expect(last().text, contains('rolled oats'));
+    await ask('Recipe for spinach and banana smoothie');
+    expect(last().text, contains('cold pasteurized milk'));
+    await ask('What goes into that smoothie?');
+    expect(last().text, contains('spinach, bananas, milk'));
+    await ask('Recipe for banana pancakes');
+    expect(last().text, contains('Do not taste raw batter'));
+    await ask('Does this require cooking?');
+    expect(last().text, startsWith('Yes'));
+    expect(last().text, contains('thermometer'));
+    for (final q in [
+      'I want banana pancakes without eggs',
+      'A no cook banana pancakes recipe',
+      'Vegan spinach and banana smoothie recipe',
+      'I want overnight oats with steel cut oats',
+      'I need overnight oats without milk',
+      'Recipe for overnight oats without refrigeration',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().meal, isNull, reason: q);
     }
     expect(requests, isEmpty);
     expect(used(), 0);
@@ -4977,6 +5016,14 @@ void main() {
       await ask('Can you recommend a no-cook breakfast featuring fruit?');
       expect(last().meal?.shown.last, 'local-greek-yogurt-breakfast-bowl');
       expect(last().meal?.filters.noCook, isTrue);
+      for (final id in [
+        'chat-overnight-oats',
+        'chat-spinach-banana-smoothie',
+      ]) {
+        await ask('Another one');
+        expect(last().meal?.shown.last, id);
+        expect(last().meal?.filters.noCook, isTrue);
+      }
       await ask('Another one');
       expect(last().meal, isNull);
       await ask("We'd love an omelet with greens. Any ideas?");
@@ -5249,14 +5296,18 @@ void main() {
       expect(last().meal?.shown.last, 'local-greek-yogurt-breakfast-bowl');
       await ask('A meal with rice without fish');
       expect(last().meal?.shown.last, 'local-chicken-avocado-rice-bowl');
+      await ask('Breakfast ideas without eggs or bananas');
+      expect(last().meal?.shown.last, 'chat-overnight-oats');
+      await ask('A recipe with spinach without any cheese or garlic');
+      expect(last().meal?.shown.last, 'chat-spinach-banana-smoothie');
       for (final q in [
         'A vegan meal with chicken',
         'A vegetarian recipe with salmon',
         'A pasta recipe without garlic or unknownstuff',
         'What can I cook with salmon but no rice?',
         'Recipe for vegetable omelette with no eggs',
-        'Breakfast ideas without eggs or bananas',
-        'A recipe with spinach without any cheese or garlic',
+        'Breakfast ideas without eggs or bananas or oats',
+        'A recipe with spinach without any cheese or garlic or bananas',
       ]) {
         await ask(q);
         expect(last().meal, isNull, reason: q);
@@ -5962,6 +6013,9 @@ void main() {
       expect(last().text, isNot(first));
       expect(last().text, isNot(contains('In your kitchen')));
       expect(last().text, contains('eggs'));
+      await chat.send('What else?');
+      expect(last().meal?.shown.last, 'chat-banana-pancakes');
+      expect(last().text, isNot(contains('In your kitchen')));
       await chat.send('What else?');
       expect(last().text, contains('out of matching ideas'));
       await chat.send('What can I cook tonight?');

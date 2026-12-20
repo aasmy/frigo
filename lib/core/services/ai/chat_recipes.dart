@@ -12,6 +12,13 @@ const _plant = {
 };
 
 const _cold = ['No cook', 'Vegan', 'Vegetarian'];
+const _vegetarian = {
+  DietPreference.none,
+  DietPreference.vegetarian,
+  DietPreference.pescatarian,
+  DietPreference.halal,
+};
+const _coldBreakfast = ['Breakfast', 'Vegetarian', 'No cook'];
 const _rinse = 'Rinse the produce under running water before cutting.';
 
 const chatMethods = [
@@ -138,12 +145,7 @@ const chatMethods = [
     minutes: 0,
     coreIngredients: ['tortillas', 'cheese'],
     pantryIngredients: ['olive oil'],
-    diets: {
-      DietPreference.none,
-      DietPreference.vegetarian,
-      DietPreference.pescatarian,
-      DietPreference.halal,
-    },
+    diets: _vegetarian,
     tags: ['Vegetarian'],
     steps: [
       'Grate the cheese. Start with cooked tortillas and follow their package instructions for heating.',
@@ -204,6 +206,55 @@ const chatMethods = [
       'Keep the vegetable broth hot in a saucepan. Brown the mushrooms in olive oil in a wide pan and transfer to a clean plate.',
       'Soften the onion in the pan, then stir in the dry Arborio rice to coat the grains. Gradually stir in hot broth, letting the rice absorb it between additions.',
       'Follow the rice package directions and cook until tender and creamy. Fold in the mushrooms, heat through and serve immediately with parsley and pepper.',
+    ],
+  ),
+  RecipeTemplate(
+    id: 'chat-overnight-oats',
+    title: 'Overnight Oats',
+    emoji: '🥣',
+    description: 'Chilled oats with apple and cinnamon.',
+    minutes: 0,
+    coreIngredients: ['rolled oats', 'milk'],
+    pantryIngredients: ['apples', 'cinnamon'],
+    diets: _vegetarian,
+    tags: _coldBreakfast,
+    steps: [
+      'Choose rolled oats labelled for overnight soaking without cooking. Follow the package directions and use cold pasteurized milk.',
+      'Stir the oats, milk and cinnamon together in a clean container. Cover and refrigerate immediately. Leave to soften overnight in the refrigerator, never on the counter.',
+      'In the morning, rinse the apples under running water, core and chop them. Stir the chilled oats, top with the apples and serve cold.',
+    ],
+  ),
+  RecipeTemplate(
+    id: 'chat-spinach-banana-smoothie',
+    title: 'Spinach & Banana Smoothie',
+    emoji: '🥤',
+    description: 'A creamy green smoothie with banana and cold milk.',
+    minutes: 0,
+    coreIngredients: ['spinach', 'bananas', 'milk'],
+    pantryIngredients: [],
+    diets: _vegetarian,
+    tags: _coldBreakfast,
+    steps: [
+      'Start with fresh spinach suitable for eating raw. Rinse it under running water unless labelled ready to eat. Rinse and peel the bananas.',
+      'Blend the spinach with cold pasteurized milk in a clean blender until the leaves are finely blended.',
+      'Add the bananas and blend until creamy, adding more milk if needed to help it pour. Serve immediately.',
+    ],
+  ),
+  RecipeTemplate(
+    id: 'chat-banana-pancakes',
+    title: 'Banana Pancakes',
+    emoji: '🥞',
+    description: 'Soft banana oat pancakes with cinnamon.',
+    minutes: 0,
+    coreIngredients: ['bananas', 'rolled oats', 'eggs'],
+    pantryIngredients: ['cinnamon', 'olive oil'],
+    diets: _vegetarian,
+    tags: ['Breakfast', 'Vegetarian'],
+    steps: [
+      'Choose rolled oats suitable for eating without cooking. Rinse and peel ripe bananas. Blend the oats, bananas, eggs and cinnamon into a pourable batter. Do not taste raw batter.',
+      'Wash hands and clean equipment after handling raw eggs. Brush a skillet with olive oil over medium heat.',
+      'Pour small rounds of batter into the pan. Turn when the edges hold together and cook until set throughout. Check the center with a food thermometer against the safe temperature for egg dishes.',
+      'Use a clean spatula to transfer the pancakes to a clean plate. Serve warm.',
     ],
   ),
 ];

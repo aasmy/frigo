@@ -221,6 +221,8 @@ const _plainNames = <String, List<String>>{
   'celery': ['celery stalk', 'celery stalks'],
   'vegetable broth': ['veggie broth'],
   'vegetable stock': ['veggie stock'],
+  'rolled oats': ['old fashioned oats', 'old-fashioned oats', 'rolled oat'],
+  'oats': ['oat'],
   'canned chickpeas': [
     'tinned chickpeas',
     'canned garbanzo beans',
@@ -594,6 +596,7 @@ const _supplies = <String, String>{
   'canned chickpeas': 'chickpeas',
   'canned black beans': 'black beans',
   'vegetable stock': 'vegetable broth',
+  'rolled oats': 'oats',
   'red lentils': 'lentils',
   'fish fillet': 'fish',
   'tuna steak': 'tuna',

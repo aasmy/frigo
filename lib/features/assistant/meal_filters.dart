@@ -62,6 +62,8 @@ class MealFilters {
     'sesame seeds': ['sesame'],
     'chickpeas': ['chickpeas'],
     'lentils': ['lentils'],
+    'oats': ['oats'],
+    'oat': ['oats'],
     'chicken': ['chicken'],
     'meat': [
       'chicken',

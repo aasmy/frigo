@@ -65,6 +65,9 @@ const _alternatives = <String, List<Set<String>>>{
   'chat-mushroom-risotto': [
     {'mushroom', 'arborio'},
   ],
+  'chat-spinach-banana-smoothie': [
+    {'spinach', 'banana', 'blend'},
+  ],
   'chat-guacamole': [
     {'avocado', 'dip'},
     {'avocado', 'cilantro'},
@@ -74,6 +77,9 @@ const _alternatives = <String, List<Set<String>>>{
 const _forms = {
   'tacos': 'taco',
   'mushrooms': 'mushroom',
+  'pancakes': 'pancake',
+  'smoothies': 'smoothie',
+  'oat': 'oats',
   'beans': 'bean',
   'tortillas': 'tortilla',
   'sandwiches': 'sandwich',
@@ -123,6 +129,12 @@ final _allowed = {
       if (recipe.id == 'chat-cheese-quesadilla') 'folded',
       if (recipe.id == 'chat-garlic-spaghetti') ...{'pasta', 'sauce'},
       if (recipe.id == 'chat-mushroom-risotto') ...{'creamy', 'browned'},
+      if (recipe.id == 'chat-spinach-banana-smoothie') ...{
+        'green',
+        'creamy',
+        'blend',
+      },
+      if (recipe.id == 'chat-overnight-oats') ...{'chilled', 'cold'},
       if (recipe.id == 'local-vegetable-omelette') ...{'folded', 'wilted'},
       if (recipe.id == 'local-avocado-egg-toast') 'fried',
       if (recipe.id == 'local-one-pan-chicken-vegetables') ...{
@@ -229,6 +241,7 @@ String? describedDish(String input) {
       .replaceAll(RegExp(r'\bgarbanzo beans?\b'), 'chickpea')
       .replaceAll(RegExp(r'\bsesame paste\b'), 'tahini')
       .replaceAll(RegExp(r'\bblack pepper\b'), 'pepper')
+      .replaceAll(RegExp(r'\bold[ -]fashioned oats\b'), 'rolled oats')
       .replaceAll(RegExp(r'\bvegetable stock\b'), 'vegetable broth')
       .replaceAll(
         RegExp(r'\b(?:spaghetti )?aglio e olio\b'),
