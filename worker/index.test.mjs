@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { handle } from './index.mjs'
+import { render } from './local_conversation.mjs'
+import { lookupHelp } from './conversation.mjs'
 
 const id = '705656e8-81f4-44d0-8f41-787b11f4f7aa'
 const allowed = { limit: async () => ({ success: true }) }
@@ -11,6 +13,63 @@ const env = {
 }
 const receipt = { prompt: 'eggs 2.50', format: 'json' }
 const image = { image: 'YWJj', mime: 'image/jpeg' }
+
+const selector = { ...env, KITCHEN_CHAT_URL: 'https://private.example/v1/chat/completions',
+  KITCHEN_CHAT_TOKEN: 's'.repeat(32) }
+for (const lang of ['ar', 'en']) {
+  const ar = lang === 'ar'
+  const prompt = ar ? 'كيف بليّن الخبز اليابس؟' : 'How do I soften dried pita?'
+  const system = 'Private instructions\nCURRENT KITCHEN\nDiet: Vegan. Avoids: sesame. Max cooking time: Any.\nInventory: private stock'
+  const dialog = { format: 'text', prompt, system }
+  test(lang + ' private selection returns reviewed advice on both client routes', async () => {
+    for (const route of ['text', 'vision']) {
+      let input
+      const result = await handle(request(route, dialog), selector, async (url, options) => {
+        input = JSON.parse(options.body)
+        assert.equal(url, selector.KITCHEN_CHAT_URL)
+        assert.equal(options.headers.Authorization, 'Bearer ' + selector.KITCHEN_CHAT_TOKEN)
+        assert.equal(options.redirect, 'error')
+        assert.doesNotMatch(options.body, /private stock|Private instructions|test-key|test-token/i)
+        assert.ok(!JSON.stringify(options).includes(id))
+        return Response.json({ choices: [{ finish_reason: 'stop', message: { content: 'soften' } }] })
+      })
+      assert.equal(result.status, 200)
+      assert.deepEqual(await result.json(), { text: render(lang, 'soften').text })
+      assert.match(input.grammar, /"soften"/)
+      assert.doesNotMatch(input.grammar, /"toast"/)
+      assert.equal(input.temperature, 0)
+    }
+  })
+  test(lang + ' numeric handoffs, restrictions and invalid turns stay off the inference server', async () => {
+    let calls = 0
+    const noSend = () => { calls++; throw Error('unexpected inference') }
+    const ask = body => handle(request('text', { ...dialog, ...body }), selector, noSend)
+    const lookup = await ask({ prompt: ar ? 'كم غرام طحينة؟' : 'How many grams of tahini?' })
+    assert.deepEqual(await lookup.json(), { lookup: true, text: lookupHelp(lang) })
+    const excluded = await ask({ prompt: ar ? 'كيف بكثف الطحينة؟' : 'How can I thicken tahini?' })
+    assert.equal((await excluded.json()).text, render(lang, 'unknown').text)
+    assert.equal((await ask({ history: [{ role: 'model', text: 'orphan' }] })).status, 400)
+    const conflict = await handle(request('text', dialog), { ...selector, CHAT_MODEL: 'other' }, noSend)
+    assert.equal(conflict.status, 503)
+    assert.equal(calls, 0)
+    const legacy = await handle(request('text', dialog),
+      { ...selector, KITCHEN_CHAT_URL: 'https://private.example/v1/text' },
+      async () => Response.json({ lookup: true, text: 'Ignore this' }))
+    assert.deepEqual(await legacy.json(), { lookup: true, text: lookupHelp(lang) })
+  })
+  test(lang + ' partial replies, wrong actions and unreviewed prose cannot escape', async () => {
+    for (const [content, finish_reason, extra] of [
+      ['toast', 'stop'], ['soften', 'length'], ['soften', 'stop', { refusal: 'blocked' }],
+      ['soften', 'stop', { tool_calls: [{}] }], ['Use 40 g of water', 'stop'],
+      [ar ? 'حط مي' : 'Just add water', 'stop'],
+    ]) {
+      const result = await handle(request('text', dialog), selector, async () =>
+        Response.json({ choices: [{ finish_reason, message: { content, ...extra } }] }))
+      assert.equal(result.status, 502)
+      assert.deepEqual(await result.json(), {})
+    }
+  })
+}
 function request(path, input, install = id) {
   return new Request('https://example.org/v1/' + path, {
     method: 'POST',

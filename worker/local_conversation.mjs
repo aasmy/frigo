@@ -1,7 +1,7 @@
 import { matchAdvice, equipmentFollowUp } from './advice_topics.mjs'
 import { advice, followUps } from './kitchen_advice.mjs'
 import { hasQuantity } from './conversation.mjs'
-import { hasReplyLoop } from './index.mjs'
+import { hasReplyLoop } from './reply_loop.mjs'
 
 const rules = [
   'Select the matching kitchen technique for the latest question in Arabic or English.',
@@ -45,16 +45,23 @@ export function prepare({ prompt, history = [], system = '', format }) {
     ? history.at(-2).text + '\n' + prompt
     : prompt
   const data = { preferences, history: history.slice(-4), question }
-  const content = JSON.stringify(data)
-  if (Buffer.byteLength(content) > 2400) throw Error('Context too large')
+  const encoder = new TextEncoder()
+  let content = JSON.stringify(data)
+  // All turns have already been screened for exclusions. Omit older pairs
+  // before rejecting a valid question, keeping the immediately preceding pair.
+  while (encoder.encode(content).length > 2400 && data.history.length > 2) {
+    data.history.splice(0, 2)
+    content = JSON.stringify(data)
+  }
+  if (encoder.encode(content).length > 2400) throw Error('Context too large')
   const instruction = lang === 'ar'
     ? rules + '\nCompare the requested action to the proposed answer. A shared ingredient is not enough.'
     : rules
-  const budget = 3700 - Buffer.byteLength(content)
+  const budget = 3700 - encoder.encode(content).length
   let systemMessage = instruction + '\n' + menu(lang === 'ar')
   // Drop optional examples before sacrificing a user restriction.
-  if (Buffer.byteLength(systemMessage) > budget) systemMessage = rules + '\n' + menu(false)
-  if (Buffer.byteLength(systemMessage) > budget) throw Error('Context too large')
+  if (encoder.encode(systemMessage).length > budget) systemMessage = rules + '\n' + menu(false)
+  if (encoder.encode(systemMessage).length > budget) throw Error('Context too large')
   const messages = [{ role: 'system', content: systemMessage }, { role: 'user', content }]
   return { lang, allowed, body: { messages, grammar, stream: false, max_tokens: 12, temperature: 0, seed: 45 } }
 }
@@ -64,7 +71,8 @@ export function validate({ lang, allowed }, result) {
   const choice = result?.choices?.[0]
   const key = choice?.message?.content
   if (result?.choices?.length !== 1 || choice?.finish_reason !== 'stop' ||
-      choice.message?.tool_calls || typeof key !== 'string' || !allowed?.includes(key)) {
+      choice.message?.tool_calls || choice.message?.refusal ||
+      typeof key !== 'string' || !allowed?.includes(key)) {
     throw Error('Invalid selection')
   }
   return render(lang, key)

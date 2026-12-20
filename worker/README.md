@@ -157,13 +157,22 @@ Leave KITCHEN_CHAT_URL and KITCHEN_CHAT_TOKEN unset in release environments.
 The current research adapters failed safety review. The loopback evaluator
 has no public endpoint. Never expose the preview server or tunnel it online.
 
-For a future independently approved service, configure both values server
-side. The URL must be HTTPS with path /v1/text and no query or embedded
-credentials. Use a dedicated bearer secret of at least 32 characters.
+For a private staging service, configure both values server side. Use HTTPS
+with no query or embedded credentials and a dedicated bearer secret of at
+least 32 characters. Do not combine this route with the hosted chat settings.
 Only plain conversation requests on either inference route are eligible.
 Structured receipts, images and recipe generation stay on their existing
-providers. A chat request forwards the question, kitchen context and recent
-turns, without the install ID or original provider keys. Confirm consent,
+providers. Neither chat path forwards the install ID or other provider keys.
+
+Use /v1/chat/completions for reviewed Arabic and English cooking advice.
+The private inference server must support a grammar and a single normal
+completion. It receives the question, preferences and up to two recent
+exchanges. The gateway filters the choices and renders the selected tip
+itself. An unrecognized or incomplete selection fails closed. Reference
+requests and direct clarifications do not require inference.
+
+The older /v1/text research endpoint receives the full kitchen context and
+recent turns and accepts plain replies. Keep it disabled. Confirm consent,
 retention, logging policy and service capacity before enabling this path.
 Missing or invalid private configuration after partial activation fails
 closed. Removing both settings restores existing routing.

@@ -1,8 +1,12 @@
 import { conversationRequest, hasQuantity, lookupHelp } from './conversation.mjs'
+import { language, prepare, render, validate } from './local_conversation.mjs'
+import { hasReplyLoop } from './reply_loop.mjs'
 import { recipes } from './recipes.mjs'
 import { scanMetrics } from './scan_metrics.mjs'
 import { diagnostics } from './diagnostics.mjs'
 import { subscription } from './subscriptions.mjs'
+
+export { hasReplyLoop }
 
 const maxImage = 8 * 1024 * 1024 // 6 MiB after base64 decoding
 const maxText = 64 * 1024
@@ -94,35 +98,31 @@ function textRequest({ prompt, system, history, json }, env) {
 
 function kitchenRequest({ prompt, history, system }, env) {
   const token = env.KITCHEN_CHAT_TOKEN
-  if (!token || token.length < 32) return
+  if (typeof token !== 'string' || token.trim().length < 32) return
   let url
   try {
     url = new URL(env.KITCHEN_CHAT_URL)
   } catch {
     return
   }
-  if (url.protocol !== 'https:' || url.username || url.password ||
-      url.search || url.hash || url.pathname !== '/v1/text') return
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) return
+  const headers = { Authorization: 'Bearer ' + token }
+  const turns = history.map(({ role, text }) => ({ role, text }))
+  if (url.pathname === '/v1/chat/completions') {
+    const plan = prepare({ format: 'text', prompt, system, history: turns })
+    if (plan.lookup) return { local: { lookup: true, text: lookupHelp(plan.lang) } }
+    if (!plan.body) return { local: { text: render(plan.lang, plan.tip ?? 'unknown').text } }
+    return { url: url.href, headers, body: plan.body, extract: data => validate(plan, data).text }
+  }
+  if (url.pathname !== '/v1/text') return
   return {
     url: url.href,
-    headers: { Authorization: 'Bearer ' + token },
-    body: { format: 'text', prompt, system, history: history.map(({ role, text }) => ({ role, text })) },
-    extract: data => data.complete === false ? undefined : data.text,
+    headers,
+    body: { format: 'text', prompt, system, history: turns },
+    extract: data => data.complete === false ? undefined
+      : data.lookup === true ? { lookup: language(prompt, system.includes('use Arabic') ? 'ar' : 'en') }
+        : typeof data.text === 'string' ? data.text : undefined,
   }
-}
-
-// Catch adjacent copies even when the upstream reports a normal stop.
-// Different ingredients with the same measurement should still pass.
-export function hasReplyLoop(text) {
-  const words = text.toLowerCase().replace(/[\p{M}\p{Cf}ـ]/gu, '').match(/[\p{L}\p{N}_]+/gu) ?? []
-  for (let width = 1; width <= 16 && width * 3 <= words.length; width++) {
-    let matched = 0
-    for (let i = width; i < words.length; i++) {
-      matched = words[i] === words[i - width] ? matched + 1 : 0
-      if (matched + width >= Math.max(6, width * 3)) return true
-    }
-  }
-  return false
 }
 
 export async function handle(request, env, send = fetch) {
@@ -169,9 +169,16 @@ export async function handle(request, env, send = fetch) {
   if (!input) return reply(400)
   const chat = (hosted || kitchen) && !input.json
   if (!chat && !providerReady) return reply(503)
-  const upstream = chat ? (hosted ? conversationRequest(input, env) : kitchenRequest(input, env))
-    : vision ? visionRequest(input, env) : textRequest(input, env)
+  if (chat && hosted && kitchen) return reply(503)
+  let upstream
+  try {
+    upstream = chat ? (hosted ? conversationRequest(input, env) : kitchenRequest(input, env))
+      : vision ? visionRequest(input, env) : textRequest(input, env)
+  } catch {
+    return reply(400)
+  }
   if (!upstream) return reply(503)
+  if (upstream.local) return reply(200, upstream.local)
   try {
     const response = await send(upstream.url, {
       method: 'POST',
@@ -182,7 +189,7 @@ export async function handle(request, env, send = fetch) {
     })
     if (!response.ok) return reply(response.status === 429 ? 429 : 502)
     const text = upstream.extract(await response.json())
-    if (chat && hosted && text?.lookup) {
+    if (chat && text?.lookup) {
       return reply(200, { text: lookupHelp(text.lookup), lookup: true })
     }
     if (typeof text !== 'string' || !text.trim()) return reply(502)
