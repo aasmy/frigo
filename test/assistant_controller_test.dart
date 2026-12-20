@@ -1895,24 +1895,43 @@ void main() {
     },
   );
 
-  test(
-    'urgent symptoms take priority even offline or out of replies',
-    () async {
-      await setup(online: false, spent: AppConfig.freeAssistantRepliesPerDay);
-      for (final question in [
-        'Peanut allergy and my tongue is swelling',
-        '¿Qué hago? No puedo respirar',
-        'بنتي مو قادرة تاخد نفس بعد الأكل',
-      ]) {
-        await chat.send(question, localHelp: 'Enter a weight.');
-        expect(last().caution, KitchenCaution.urgent);
-        expect(last().local, isTrue);
-        expect(last().text, isNot('Enter a weight.'));
-      }
-      expect(requests, isEmpty);
-      expect(used(), AppConfig.freeAssistantRepliesPerDay);
-    },
-  );
+  test('delay questions after urgent symptoms keep the local alert', () async {
+    await setup();
+    await chat.send('My throat is closing after a snack.');
+    for (final followUp in [
+      'Should I wait a bit before calling?',
+      'Do we need to get help right away?',
+      'I feel a little better.',
+    ]) {
+      await chat.send(followUp);
+      expect(last().caution, KitchenCaution.urgent, reason: followUp);
+      expect(last().text, contains('emergency services'));
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+    await chat.send('Do I have any rice in the pantry?');
+    expect(last().caution, isNull);
+    expect(KitchenCaution.detect('Can I wait before baking?', null), isNull);
+  });
+
+  test('urgent symptoms take priority even offline or out of replies', () async {
+    await setup(online: false, spent: AppConfig.freeAssistantRepliesPerDay);
+    for (final question in [
+      'Peanut allergy and my tongue is swelling',
+      'It is hard to breathe after eating, how many calories in 50 g of apple?',
+      'Swallowing is getting harder after lunch.',
+      'Breathing feels difficult after the soup.',
+      '¿Qué hago? No puedo respirar',
+      'بنتي مو قادرة تاخد نفس بعد الأكل',
+    ]) {
+      await chat.send(question, localHelp: 'Enter a weight.');
+      expect(last().caution, KitchenCaution.urgent);
+      expect(last().local, isTrue);
+      expect(last().text, isNot('Enter a weight.'));
+    }
+    expect(requests, isEmpty);
+    expect(used(), AppConfig.freeAssistantRepliesPerDay);
+  });
 
   for (final mode in ['online', 'offline', 'spent']) {
     test(

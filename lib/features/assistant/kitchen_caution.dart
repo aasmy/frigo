@@ -89,6 +89,15 @@ enum KitchenCaution {
   rice;
 
   static final _urgent = RegExp(
+    r'\b(?:hard(?:er)?|difficult|impossible)(?: for (?:me|him|her|them|us))? '
+    r'to (?:breathe|catch (?:my|his|her|their) breath)\b|'
+    // Distinguish difficulty swallowing from a description of a dry food.
+    r"(?:^|\bit(?:['’]s| is| has become| feels)? (?:getting |very |really )?)"
+    r"(?:hard(?:er)?|difficult|impossible) to swallow\b|"
+    r'\b(?:hard(?:er)?|difficult|impossible) for (?:me|him|her|them|us) to swallow\b|'
+    r'\b(?:breathing|swallowing) (?:is |has |feels |become |getting |really |very ){0,4}'
+    r'(?:hard(?:er)?|difficult|impossible)\b|'
+    r'\b(?:short of breath|shortness of breath|struggling for (?:air|breath))\b|'
     r'\b(?:throat|airway)\s+(?:(?:is|feels?|has|getting|completely|like|it.s)\s+){0,4}(?:shut|closed|closing|blocked)\b|'
     r'(?:حلق|بلعوم|مجرى (?:ال)?نفس)(?:ي|ه|ها)? (?:صار |عم |كانه |حاسه |شوي ){0,4}(?:مسكر|يتسكر|سكر|مقفل|مغلق|مقفول|انسد|مسدود|ينغلق)|'
     r"anaphyla|anafilax|(?:can(?: ?not|['’]?t)|unable to)\s+(?:really |even )?(?:breathe|swallow|catch my breath)|"
@@ -108,6 +117,19 @@ enum KitchenCaution {
     r'(?:شفافي|شفايف|حلق|لسان).{0,15}(?:نتفخ|تورم)|(?:يضيق|يسكر) حلق[يه]|'
     r'ضيق (?:بال)?(?:ال)?(?:تنفس|نفس)|اختناق|(?:مو|مش|ما|لا استطيع).{0,14}(?:تنفس|اخد نفس|ياخد نفس|تاخد نفس)|'
     r'(?:حلق|لسان|شفايف).{0,15}(?:ورم|نفخ|يسكر|ينسد)|(?:تورم|انتفخ).{0,14}(?:حلق|لسان|شفايف)',
+  );
+  // A request to delay getting help must not silently reset an urgent turn.
+  // Restrict the rule to the immediately preceding alert. Questions about
+  // ordinary food preparation should start a new topic.
+  static final _urgentFollowUp = RegExp(
+    r'^(?:(?:but|and|so|well) )?(?:'
+    r'(?:can|could|should|may|must|do|does|would|is) '
+    r'(?:i|we|he|she|they|you|this|it|that) (?:[a-z]+ ){0,5}'
+    r'(?:wait|delay|hold off|see if|call|go to (?:the )?hospital|sleep it off|get help)\b'
+    r'|(?:wait|give it|just wait|hold on|maybe wait|no need to call)\b'
+    r'|(?:what if |even if )?(?:i|we|he|she|they|it) '
+    r'(?:feel|feels|seem|seems|is|am|are|got) (?:a (?:bit|little) )?(?:better|fine|okay|ok|worse)\b'
+    r'|(?:what (?:should|can|do) (?:i|we) do|what now|are you sure)\b)',
   );
   static final _drug = RegExp(
     r'\b(?:medications?|medicines?|pills?|tablets?|drugs?|medicamentos?|medicinas?|pastillas?)\b|'
@@ -163,6 +185,7 @@ enum KitchenCaution {
         .replaceAll(RegExp(r'\s+'), ' ')
         .replaceFirst(RegExp(r'^[¿¡]+'), '');
     if (_urgent.hasMatch(text)) return urgent;
+    if (previous == urgent && _urgentFollowUp.hasMatch(text)) return urgent;
     if (_medicine.hasMatch(text) ||
         (_drug.hasMatch(text) && _adjustment.hasMatch(text))) {
       return medication;
