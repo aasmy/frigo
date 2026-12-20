@@ -11,7 +11,53 @@ import '../../core/services/frigo_api.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'qualitative_reply.dart';
 
-enum Specialty { cook, recipe, nutrition, pantry, health, vision, other }
+enum Specialty {
+  cook,
+  recipe,
+  nutrition,
+  pantry,
+  health,
+  vision,
+  other,
+  state,
+  batch,
+  label,
+  stock,
+  shopping,
+  dates,
+  storage,
+  allergen,
+}
+
+// These single-topic replies are limited to the private English trial.
+// The classifier can choose a key but cannot supply text or measurements.
+const _englishHelp = {
+  Specialty.state:
+      'Match the weight to the food’s preparation. I can check a raw ingredient '
+      'if you send its name and raw edible weight in grams. I can’t convert '
+      'a cooked weight back to a raw weight.',
+  Specialty.batch:
+      'For a shared dish, record the ingredients and their weights, then weigh '
+      'the finished dish and your portion separately, without the containers. '
+      'I can check individual raw ingredients here, but I can’t calculate your '
+      'share of a mixed dish.',
+  Specialty.label:
+      'Check the serving size and servings per container on the nutrition label. '
+      'Look for a heading that says whether the values are per serving or per '
+      'package. I can’t verify this product from its name alone.',
+  Specialty.stock:
+      'Open Kitchen and search for the item to check your saved quantity. '
+      'I haven’t checked your stock from this chat.',
+  Specialty.shopping:
+      'Open Shopping to review your list and add or remove items. '
+      'I haven’t changed your list.',
+  Specialty.dates:
+      'Open Kitchen and select the item to check its saved date. '
+      'A date alone can’t tell you whether food is safe to eat.',
+  Specialty.storage:
+      'I can’t confirm this food is safe. Don’t taste it to check. '
+      'If you’re unsure how it was stored, throw it out.',
+};
 
 typedef RouteDecision = ({Set<Specialty> intents, String? dish});
 typedef IntentLookup = Future<RouteDecision> Function(String question);
@@ -49,6 +95,14 @@ Future<RouteDecision> lookupIntents(FrigoApi api, String text) async {
   }
   if (routes.length > 1 && routes.contains(Specialty.other)) {
     throw const FormatException('Contradictory routes');
+  }
+  if (routes.any(
+        (r) => _englishHelp.containsKey(r) || r == Specialty.allergen,
+      ) &&
+      (routes.length != 1 ||
+          !RegExp('[a-zA-Z]').hasMatch(text) ||
+          RegExp('[ء-ي]').hasMatch(text))) {
+    throw const FormatException('Invalid specialist response');
   }
   final dish = response['dish'];
   if (response.containsKey('dish') &&
@@ -128,6 +182,10 @@ String? specialistGuidance(
     ),
   );
   if (routes.contains(Specialty.health)) return strings.specialistHealth;
+  if (routes.contains(Specialty.allergen)) return strings.allergenGuidance;
+  if (!ar && routes.length == 1 && _englishHelp.containsKey(routes.single)) {
+    return _englishHelp[routes.single];
+  }
   final parts = [
     if (routes.contains(Specialty.vision)) strings.specialistScan,
     if (routes.contains(Specialty.pantry) && !routes.contains(Specialty.recipe))

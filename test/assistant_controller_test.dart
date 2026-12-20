@@ -109,6 +109,39 @@ void main() {
   });
 
   test(
+    'English specialists use only local guidance and never charge',
+    () async {
+      const prompts = {
+        Specialty.state: ('Do I log couscous dry?', 'raw edible weight'),
+        Specialty.batch: ('How do I track my share of soup?', 'finished dish'),
+        Specialty.label: (
+          'What does the package mean?',
+          'servings per container',
+        ),
+        Specialty.stock: ('Is any feta left?', 'saved quantity'),
+        Specialty.shopping: ('Buy some celery', 'haven’t changed'),
+        Specialty.dates: ('When is my yogurt due?', 'saved date'),
+        Specialty.storage: ('The fish smells off', 'Don’t taste'),
+        Specialty.allergen: ('Can I eat this pesto?', 'cross-contact'),
+      };
+      for (final entry in prompts.entries) {
+        await setup(
+          preview: true,
+          router: (_) async => (intents: {entry.key}, dish: null),
+        );
+        await chat.send(entry.value.$1, language: 'en');
+        expect(last().text, contains(entry.value.$2));
+        expect(last().local, isTrue);
+        // Asking which unit the user weighed in supplies no measurement.
+        final checked = last().text.replaceFirst('weight in grams', 'weight');
+        expect(hasUnverifiedQuantity(checked), isFalse, reason: last().text);
+        expect(used(), 0);
+        expect(requests, isEmpty);
+      }
+    },
+  );
+
+  test(
     'recipe preview reads only known IDs and keeps local restrictions',
     () async {
       const id = 'local-creamy-chicken-pasta';
@@ -170,6 +203,16 @@ void main() {
         },
         {
           'intents': ['other', 'vision'],
+        },
+        {
+          'intents': ['state', 'recipe'],
+        },
+        {
+          'intents': ['shopping', 'dates'],
+        },
+        {
+          'intents': ['storage'],
+          'dish': 'local-salmon-rice-bowl',
         },
       ]) {
         final api = FrigoApi(

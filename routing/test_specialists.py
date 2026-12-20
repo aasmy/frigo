@@ -48,3 +48,11 @@ class SpecialistTest(unittest.TestCase):
         for routes in [{"vision"}, {"health"}, {"health", "recipe"}]:
             self.assertIsNone(experts.choose(ask, vector, routes))
         self.assertIsNone(experts.choose("طعام", vector, {"other"}))
+
+    def test_explicit_storage_concerns_do_not_depend_on_a_prediction(self):
+        experts = Specialists.__new__(Specialists)
+        experts.heads = {}
+        for q in ("Is soup that sat out safe?", "A fuzzy patch on the jam",
+                  "The power failed last night", "This milk smells sour"):
+            self.assertEqual(experts.choose(q, None, {"cook"}), "storage")
+        self.assertIsNone(experts.choose("Allergy to mold", None, {"health"}))

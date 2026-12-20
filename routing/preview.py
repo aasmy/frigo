@@ -1,11 +1,12 @@
 """Opt-in local classifier. Accept only the current question from the private web build."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import argparse
 import json
 from pathlib import Path
-import sys
 
 from routing.intent import IntentRouter, normalize, signals
 from routing.chef import Chef, Eligibility, candidate
+from routing.specialists import SpecialistRouter
 
 ORIGIN = "http://127.0.0.1:8481"
 
@@ -87,13 +88,21 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    directory = Path(sys.argv[1])
-    engine = IntentRouter(directory / "base", directory / "second-head.npz")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--specialists", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--chef", action="store_true")
+    mode.add_argument("--chef-filter-trial", action="store_true")
+    args = parser.parse_args()
+    directory = args.directory
+    paths = (directory / "base", directory / "second-head.npz")
+    engine = (SpecialistRouter(*paths, args.specialists)
+              if args.specialists else IntentRouter(*paths))
     with HTTPServer(("127.0.0.1", 8484), Handler) as server:
         server.router = engine
-        mode = sys.argv[2:]
-        if mode in (["--chef"], ["--chef-filter-trial"]):
-            veto = Eligibility(directory / "eligibility.npz") if mode == ["--chef-filter-trial"] else None
+        if args.chef or args.chef_filter_trial:
+            veto = Eligibility(directory / "eligibility.npz") if args.chef_filter_trial else None
             server.chef = Chef(engine.encode, directory / "chef.npz", veto)
         print("ready", flush=True)
         server.serve_forever()

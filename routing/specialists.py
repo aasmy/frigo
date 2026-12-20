@@ -4,12 +4,21 @@ import re
 
 import numpy as np
 
+from routing.intent import IntentRouter, combine, normalize, signals
+from routing.selector import classify
+
 
 TOPICS = {
     "nutrition": ("state", "batch", "label"),
     "pantry": ("stock", "shopping", "dates"),
     "safety": ("storage", "personal", "allergen"),
 }
+
+_STORAGE = re.compile(
+    r"\b(?:left out|sat out|sitting out|power (?:failed|outage|went out)|"
+    r"(?:mold|mould)(?:y)?|fuzzy (?:spot|patch)|sour smelling|smells? (?:off|sour|bad)|"
+    r"gone bad|spoiled|unrefrigerated|room temperature overnight|out all night)\b"
+)
 
 
 def fit(features, targets, topic):
@@ -66,8 +75,15 @@ class Specialists:
     def choose(self, question, vector, routes):
         # Never divert an existing caution or a photo scan. Only the app can
         # answer a weighed portion or actually change a shopping list.
-        if (not re.search("[a-zA-Z]", question) or re.search("[^a-zA-Z0-9\\W]", question)
-                or routes & {"health", "vision"}):
+        if (not re.search("[a-zA-Z]", question)
+                or any(c.isalpha() and not c.isascii() for c in question)):
+            return None
+        text = normalize(question)
+        if "health" in routes and signals["health"].search(text):
+            return None
+        if _STORAGE.search(text):
+            return "storage"
+        if routes & {"health", "vision"}:
             return None
         risk = self.heads["safety"].predict(vector)
         if risk:
@@ -83,3 +99,23 @@ class Specialists:
             if found.count(None) == 1:
                 return found[0] or found[1]
         return None
+
+
+class SpecialistRouter(IntentRouter):
+    """Run the main router and the local classifiers on the same embedding."""
+    def __init__(self, encoder_path, classifier_path, specialist_dir):
+        super().__init__(encoder_path, classifier_path)
+        self.specialists = Specialists(specialist_dir)
+
+    def route(self, question):
+        if not isinstance(question, str) or not question.strip() or len(question) > 1500:
+            return {"other"}
+        try:
+            vector = self.encode([question.strip()])[0]
+        except ValueError:
+            return {"other"}
+        routes = combine(question, classify(vector @ self.weights + self.bias))
+        kind = self.specialists.choose(question, vector, routes)
+        if kind == "personal":
+            return {"health"}
+        return {kind} if kind else routes
