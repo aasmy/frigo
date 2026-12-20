@@ -198,11 +198,20 @@ class PortionQuestion {
     caseSensitive: false,
   );
 
+  // Only treat "fresh" as a modifier of exact produce names. Preserve
+  // preparation words such as juice, pie or sauce so lookup fails closed.
+  static final _fresh = RegExp(
+    r'^fresh (strawberries|apples?|bananas?|oranges?|spinach|tomatoes|cucumbers?|grapes|cabbage)$|'
+    r'^((?:ال)?(?:فراولة|فريز|تفاح|موز|برتقال|سبانخ|بندورة|طماطم|خيار|عنب|ملفوف)) (?:ال)?طازج[هة]?$',
+  );
+
   // Match the folded modifier without changing how the food itself is shown.
   static String _foodName(String original) {
-    final raw = _raw.firstMatch(kitchenSearchKey(original));
-    if (raw == null) return original;
-    return raw.start == 0
+    final key = kitchenSearchKey(original);
+    final raw = _raw.firstMatch(key);
+    final fresh = _fresh.firstMatch(key);
+    if (raw == null && fresh == null) return original;
+    return raw?.start == 0 || fresh?[1] != null
         ? original.substring(original.indexOf(' ') + 1)
         : original.substring(0, original.lastIndexOf(' '));
   }
@@ -474,10 +483,7 @@ class PortionQuestion {
         );
       }
       final start = words.length - name.split(' ').length;
-      final raw = _raw.firstMatch(name);
-      final first = start + (raw?.start == 0 ? 1 : 0);
-      final end = words.length - (raw != null && raw.start > 0 ? 1 : 0);
-      food = words.sublist(first, end).join(' ');
+      food = _foodName(words.sublist(start).join(' '));
     }
     if (food.isEmpty || RegExp(r'[0-9]').hasMatch(food)) return null;
     return PortionQuestion._(food, grams, nutrients, language);

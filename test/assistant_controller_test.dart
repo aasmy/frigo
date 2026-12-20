@@ -752,6 +752,7 @@ void main() {
         ('سعرات الموز النيء لو سمحت', 'الموز'),
         ('من فضلك، كم بروتين في الخيار النيّئ؟', 'الخيار'),
         ('لو سمحت، قديش في سعرات في التفاح النيّ؟', 'التفاح'),
+        ('كم بروتين في الفراولة الطازجة؟', 'الفراولة'),
       ],
       '١٤٢ غ',
     ),
@@ -763,6 +764,7 @@ void main() {
         ('Could you tell me how much protein a raw cucumber has?', 'cucumber'),
         ('Please tell me how many calories there are in raw apples', 'apples'),
         ('Tell me how much protein there is in raw spinach', 'spinach'),
+        ('How many calories are in fresh strawberries?', 'strawberries'),
       ],
       '142 g',
     ),
@@ -840,6 +842,30 @@ void main() {
       expect(last().weightRequest, isNull);
       expect(requests, isEmpty);
       expect(used(), 0);
+    });
+  }
+
+  for (final (lang, fruit, juice) in [
+    (
+      'en',
+      'Calories in 113 g fresh apples',
+      'Calories in 113 g fresh apple juice',
+    ),
+    (
+      'ar',
+      'كم سعرة في ١١٣ غ التفاح الطازج؟',
+      'كم سعرة في ١١٣ غ عصير التفاح الطازج؟',
+    ),
+  ]) {
+    test('$lang fresh produce stays distinct from a prepared drink', () async {
+      await setup();
+      await chat.send(fruit, language: lang);
+      expect(last().text, contains('USDA FDC'));
+      expect(last().portion?.grams, 113);
+      await chat.send(juice, language: lang);
+      expect(last().portion, isNull);
+      expect(last().text, isNot(contains('USDA')));
+      expect(requests, isEmpty);
     });
   }
 

@@ -16,6 +16,25 @@ for (const lang of ['ar', 'en']) {
   const prompt = ar ? 'كيف بقرمش الخبز؟' : 'How can I toast bread?'
   const input = { format: 'text', prompt }
   const request = { lang, allowed: ['unknown', ...Object.keys(advice)] }
+  test('missing equipment and ingredients cannot reverse a technique in ' + lang, () => {
+    const ask = prompt => prepare({ ...input, prompt })
+    const thin = ar ? 'بدي خفف سماكة الطحينة لو ما في مي' :
+      'I want to reduce the thickness of my tahini without water'
+    const salty = ar ? 'شوربة باهتة بدي خليها منعشة من دون ملح زيادة او ليمون' :
+      'How can I brighten a bland soup without more salt or lemon?'
+    assert.ok(ask(thin).unknown)
+    assert.ok(ask(salty).unknown)
+    const stir = ar ? 'عم بشوح خضار بس بتستوي بالبخار بدل ما تتحمر' :
+      'My stir-fry vegetables steam instead of browning'
+    assert.equal(ask(stir).tip, 'stirfry')
+    const pan = ar ? 'الفرن خربان ومعي مقلاية كيف بسخن البيتزا؟' :
+      'My oven is broken but I have a pan. How do I reheat pizza?'
+    assert.ok(ask(pan).allowed.includes('pizza'))
+    const watery = ar ? 'طلعت صلصة البندورة مائية' : 'Tomato sauce came out watery'
+    assert.ok(ask(watery).allowed.includes('reduce'))
+    const popcorn = ar ? 'بحترق الفشار عندي' : 'My popcorn scorches'
+    assert.ok(ask(popcorn).allowed.includes('popcorn'))
+  })
   test('only offer techniques for the requested action in ' + lang, () => {
     const ask = (prompt, avoid = 'nothing') => prepare({ ...input, prompt,
       system: '\nCURRENT KITCHEN\nDiet: No preference. Avoids: ' + avoid + '. Max cooking time: Any.' })

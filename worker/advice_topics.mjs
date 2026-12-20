@@ -110,7 +110,7 @@ function exclusions(line) {
     if (/^\s*(?:peel(?:ing)?\b|ما (?:ا|ن)?قشر|تقشير)/.test(tail)) continue
     result.push(tail.split(boundary, 1)[0].split(/[,،]\s*(?=شو|كيف|ممكن|فيك|بينفع|فيني|(?:can|could|would|will|how|what) )/i, 1)[0])
   }
-  for (const clause of line.split(/[.!?؟؛;،,]|\s+(?:while|because|since|if|when|but|بس|لان|اذا|بما ان|لو)\s+|\s+(?=والفرن عندي|والمقلاية عندي|and my (?:oven|pan))/)) {
+  for (const clause of line.split(/[.!?؟؛;،,]|\s+(?:while|because|since|if|when|but|بس|لان|اذا|بما ان|لو)\s+|\s+(?=وعندي |ومعي |والفرن عندي|والمقلاية عندي|and my (?:oven|pan))/)) {
     if (broken.test(clause)) {
       if (oven.test(clause)) result.push('oven')
       if (pan.test(clause)) result.push('pan')
@@ -171,14 +171,15 @@ function conflicts(target) {
     if (/^(?:(?:it's |it is )?(?:watery|runny|like water)|م(?:ت|ث)ل (?:ال)?(?:مي|ماء))$/.test(clause.trim())) blocked.add('sesame')
     if (/\b(?:too stiff to pour|won't pour|won't flow)\b|عكس التكثيف|اكشطها|ما عم تنصب/.test(clause)) blocked.add('thicken')
     if (/بخفف|كيف (?:ارقق|اخفف)|سميك[ةه] (?:كتير|زيادة)/.test(clause)) blocked.add('thicken')
+    if (/(?:خفف|تخفيف|قلل|تقليل) (?:ال)?سماك|(?:reduce|decrease) (?:the )?thickness/.test(clause)) blocked.add('thicken')
   }
   return blocked
 }
 
 // Shared ingredients can lead to unrelated advice. Require evidence of the
 // problem as well as the food before offering a technique to the selector.
-const burn = /burn|scorch|char|blacken|smok|حرق|احتر|يحتر|شياط|شيط|يسود|مسود|يلسع/
-const thin = /\bthin\b|thicken|thicker|watery|runny|soupy|too loose|more body|كثف|اتقل|تقل|سميك|اسمك|سمكها|سايل|سائل|خفيف|مائي|مثل المي|متل المي/
+const burn = /burn|scorch|char|blacken|smok|حرق|احتر|يحتر|حترق|شياط|شيط|يسود|مسود|يلسع/
+const thin = /\bthin\b|thicken|thicker|watery|runny|soupy|too loose|more body|كثف|اتقل|تقل|سميك|اسمك|سمكها|سايل|سائل|خفيف|ما[ئي]ي|مثل المي|متل المي/
 const crispy = /crisp|crunch|قرمش/
 const sauces = /sauce|(?<!خ)صوص|صلص/
 const action = {
@@ -211,7 +212,7 @@ function matchesAction(key, text) {
     case 'mash': return /mash|puree|مهروس|هرس|هريس/.test(text)
     case 'milk': return burn.test(text) || sticks.test(text) || /catch|residue|coat|قاع|قعر|يشيط/.test(text)
     case 'oats': return /savo[u]?ry|greens|chard|spinach|kale|not sweet|مالح|خضرة|خضار|ورق|سلق|سبانخ/.test(text)
-    case 'dressing': return /roast|charred|grilled|مشوي|شوي/.test(text)
+    case 'dressing': return /roast|charred|grilled|مشوي|شوي|بالفرن/.test(text)
     case 'beans': return /beans?|creamy|dairy[- ]free|فاصول|كريمي|بلا البان/.test(text)
     case 'sieve': return /strain|smooth|peel|skin|seed|sieve|قشر|بذر|بذور|بزر|صفي|ناعم/.test(text)
     case 'pepper': return /peel|skin|papery|قشر|تقشير/.test(text)
@@ -273,10 +274,14 @@ function specificProblem(text) {
       /out of (?:green onions?|scallions?)|chives (?:instead of|in place of) (?:green onions?|scallions?)|معمر بدل (?:ال)?بصل (?:ال)?اخضر/.test(text)) return 'chives'
   if (/basil|حبق|ريحان/.test(text) && /chop|cut|slice|قطي?ع|فرم/.test(text) &&
       /bruis|crush|رض|هرس|سود/.test(text)) return 'herbs'
-  if (topics.acid.test(text) && /bright|bland|flat|more flavo[u]?r|انتعاش|نكهة|ناقص.{0,8}طعم/.test(text) &&
+  if (topics.stirfry.test(text) && /stir[- ]?fr|wok|بشوح|تشويح/.test(text) &&
+      /steam|بخار/.test(text) && /instead of brown|rather than brown|بدل ما تتحمر/.test(text)) return 'stirfry'
+  if (topics.dressing.test(text) && action.dressing.test(text) && /roast|مشوي|بالفرن/.test(text) &&
+      garlic.test(text) && vinegar.test(text)) return 'dressing'
+  if (topics.acid.test(text) && /bright|bland|flat|more flavo[u]?r|انتعاش|منعش|باهت|نكهة|ناقص.{0,8}طعم/.test(text) &&
       /(?:without|no) (?:any )?(?:adding )?(?:extra |more )?salt|(?:بلا|بدون|من دون|من غير) (?:اضافة )?ملح/.test(text)) return 'acid'
   if ((salty.test(text) || /(?:شورب|يخن|سلط)\S* .{0,15}مالح/.test(text)) &&
-      !/not too salty|(?:مش|مو|فطور|تارت|سناك|بدي شي) مالح|avoid|اتجنب|حتى ما/.test(text)) {
+      !/not too salty|(?:مش|مو|فطور|تارت|سناك|بدي شي) مالح|avoid|اتجنب|حتى ما|(?:بلا|بدون|من دون|من غير) (?:اضافة )?ملح/.test(text)) {
     return 'dilute'
   }
   if (topics.pastry.test(text) && /soggy|wet base|بتعجن|معجن|مبلل/.test(text) &&
