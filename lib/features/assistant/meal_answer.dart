@@ -72,12 +72,19 @@ class MealRequest {
   // every word after the relation for matching, including extra constraints.
   // Meal type and exclusions are recorded before reducing the opening.
   static final _mealWith = RegExp(
-    r"^(?:(?:what(?:'s| is) for|(?:is|are) there|give (?:me|us)|"
+    r"^(?:(?:what(?:'s| is) for|(?:is|are) there|give (?:me|us)|got|"
     r"suggest|recommend|(?:i|we)(?: need| want|'d (?:like|love)| would like)) )?"
-    r"(?:(?:a|an|any|some) )?(?:meal|dish|recipe|breakfast|dinner)(?: ideas?)? "
-    r"(?:(?:that|which) (?:uses?|includes?|contains?|calls? for)|"
+    r"(?:(?:a|an|any|some) )?(?:meal|dish|recipes?|breakfast|dinner)(?: ideas?| recipes?)? "
+    r"(?:featuring|(?:that|which) (?:uses?|includes?|contains?|calls? for)|"
     r"(?:(?:that )?(?:i|we) (?:can|could) (?:make|cook|prepare) )?"
     r"(?:with|using|from)) (.+)$",
+  );
+
+  // Keep a requested dish type as a constraint alongside the ingredients.
+  static final _kind = RegExp(
+    r"^(?:(?:got|suggest|recommend|(?:is|are) there|(?:i|we)(?: need| want|'d (?:like|love)| would like)) )?"
+    r"(?:(?:a|an|any|some) )?(omelet(?:te)?|breakfast bowls?|(?:fish|pasta|chicken) recipes?) "
+    r"(?:(?:made )?with|using|featuring|(?:that|which) (?:uses?|includes?|contains?)) (.+)$",
   );
 
   static final _suggest = RegExp(
@@ -341,6 +348,18 @@ class MealRequest {
     );
     if (_next.hasMatch(text)) return last;
     text = text
+        .replaceFirst(RegExp(r'^forget that[,!.] '), '')
+        .replaceFirst(
+          RegExp(
+            r"^(?:(?:i'm|we're) hungry and )?(?:i |we )?fancy (?=something )",
+          ),
+          'i want ',
+        )
+        .replaceFirst(RegExp(r'[.?] any (?:ideas|suggestions)$'), '')
+        .replaceFirst(
+          RegExp(r"^what(?:'s| is) a (?:good |great )?way to use up "),
+          'how can i use up ',
+        )
         .replaceFirst(RegExp(r'^(?:what|how) about (?=an? |some |any )'), '')
         .replaceFirst(
           RegExp(
@@ -400,6 +419,10 @@ class MealRequest {
     text = text
         .replaceFirst(RegExp(r' for (?:tonight|today)$'), '')
         .replaceFirst(RegExp(r' (?:tonight|today|for dinner)$'), '')
+        .replaceFirstMapped(_kind, (m) {
+          final kind = m[1]!.replaceFirst(RegExp(r' recipes?$|s$'), '');
+          return 'recipe with $kind and ${m[2]}';
+        })
         .replaceFirstMapped(_mealWith, (m) => 'recipe with ${m[1]}')
         .replaceFirst(
           RegExp(
@@ -426,7 +449,7 @@ class MealRequest {
     final foods = subject == null
         ? <String>[]
         : subject
-              .split(RegExp(r',\s*(?:and )?| (?:and|plus|&|[+]) '))
+              .split(RegExp(r',\s*(?:and )?| (?:and|plus|with|&|[+]) '))
               .map((food) => food.replaceFirst(_prefix, ''))
               .toList();
     if (foods.length > 4 ||
@@ -511,7 +534,7 @@ class MealRequest {
       final ingredients = recipeStock(
         meal.ingredients.map((item) => item.name),
       );
-      if (!foods.every((food) => _satisfies(food, ingredients))) {
+      if (!foods.every((food) => _satisfies(food, ingredients, meal.id))) {
         continue;
       }
       final dish = englishDish(meal.id, prefs);
@@ -552,7 +575,18 @@ class MealRequest {
     );
   }
 
-  static bool _satisfies(String food, Set<String> ingredients) {
+  static bool _satisfies(String food, Set<String> ingredients, [String? dish]) {
+    // Category matches narrow the reviewed recipe list only. A general fish
+    // entry in Kitchen still cannot count as a specific piece of salmon.
+    if (food == 'fish') return ingredients.contains('salmon');
+    if (food == 'greens') return ingredients.contains('spinach');
+    if (food == 'toast') return dish == 'local-avocado-egg-toast';
+    if (food == 'breakfast bowl') {
+      return dish == 'local-greek-yogurt-breakfast-bowl';
+    }
+    if (food == 'omelet' || food == 'omelette') {
+      return dish == 'local-vegetable-omelette';
+    }
     if (food == 'fruit') {
       return ingredients.any(
         const {'apples', 'bananas', 'berries', 'oranges'}.contains,

@@ -12,19 +12,26 @@ class MealFilters {
     this.excluded = const [],
     this.breakfast = false,
     this.quick = false,
+    this.noCook = false,
   });
 
   final DietPreference diet;
   final List<String> excluded;
   final bool breakfast;
   final bool quick;
+  final bool noCook;
 
   bool get specific =>
-      quick || breakfast || diet != DietPreference.none || excluded.isNotEmpty;
+      quick ||
+      noCook ||
+      breakfast ||
+      diet != DietPreference.none ||
+      excluded.isNotEmpty;
 
   bool permits(Recipe recipe) {
     if (!specific) return true;
     if (quick && recipe.cookingMinutes > 15) return false;
+    if (noCook && !recipe.tags.contains('No cook')) return false;
     if (breakfast && !recipe.tags.contains('Breakfast')) return false;
     final template = kRecipeTemplates
         .where((t) => t.id == recipe.id)
@@ -47,16 +54,21 @@ class MealFilters {
   static bool recognizes(String name) =>
       _groups.containsKey(name) || _known.contains(ingredientKey(name));
   static final _diet = RegExp(
-    r'\b(vegetarian|vegan|pescatarian|halal) (?=(?:[a-z]+ )?(?:meal|dish|recipe|dinner|breakfast|ideas?)\b)',
+    r'\b(vegetarian|vegan|pescatarian|halal) (?=(?:[a-z]+ )?(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?)\b)',
   );
   static final _without = RegExp(
-    r',? (?:(?:and |but )?(?:without|no)|with no) (.+)$',
+    r',? (?:(?:and |but )?(?:without|no|hold)|with no) (.+)$',
+  );
+  static final _noCook = RegExp(
+    r'\bno[ -]cook (?=(?:[a-z]+ )?(?:breakfast|meal|dish|recipes?|dinner|ideas?)\b)',
   );
   static final _breakfast = RegExp(
     r' (?:tonight |today |tomorrow )?for breakfast$',
   );
 
   static ({String text, MealFilters filters})? extract(String text) {
+    final noCook = _noCook.hasMatch(text);
+    text = text.replaceFirst(_noCook, '');
     // Keep the time constraint when asking for another option or a swap.
     final speed = RegExp(
       r'\b(?:quick|fast) (?=(?:[a-z]+ )?(?:meal|dish|recipe|dinner|breakfast|ideas?|to make|i can|we can)\b)',
@@ -64,7 +76,7 @@ class MealFilters {
     final quick = speed.hasMatch(text);
     text = text
         .replaceFirst(speed, '')
-        .replaceFirst(RegExp(r'\bmeatless\b'), 'vegetarian');
+        .replaceFirst(RegExp(r'\b(?:meatless|veggie)\b'), 'vegetarian');
     final breakfast =
         _breakfast.hasMatch(text) || RegExp(r'\bbreakfast\b').hasMatch(text);
     text = text.replaceFirst(_breakfast, '');
@@ -94,6 +106,7 @@ class MealFilters {
         excluded: excluded,
         breakfast: breakfast,
         quick: quick,
+        noCook: noCook,
       ),
     );
   }
