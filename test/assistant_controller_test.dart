@@ -83,6 +83,41 @@ void main() {
   }
 
   for (final lang in ['ar', 'en']) {
+    testWidgets('preview offers cooking techniques in $lang', (tester) async {
+      await setup(preview: true, spent: AppConfig.freeAssistantRepliesPerDay);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            locale: Locale(lang),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const AssistantScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final strings = AppLocalizations.of(
+        tester.element(find.byType(AssistantScreen)),
+      );
+      expect(find.text(strings.tipsContext), findsOneWidget);
+      expect(find.text(strings.chatContext), findsNothing);
+      for (final tip in [
+        strings.tipsMilk,
+        strings.tipsOnion,
+        strings.tipsToast,
+        strings.tipsPepper,
+      ]) {
+        expect(find.text(tip), findsOneWidget);
+      }
+      await tester.ensureVisible(find.text(strings.tipsToast));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(strings.tipsToast));
+      await tester.pumpAndSettle();
+      expect(requests.single['prompt'], strings.tipsToast);
+      expect(used(), AppConfig.freeAssistantRepliesPerDay);
+    });
+
     test(
       'local chat preview retains context without spending replies $lang',
       () async {

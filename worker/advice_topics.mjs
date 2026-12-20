@@ -68,6 +68,8 @@ export function candidates(prompt, history, preferences) {
     if (needs[key] && restrictions.some(r => needs[key].test(r))) return false
     if ((key === 'tang' || key === 'sumac') &&
         !/tang|bright|acid|lemon|citrus|vinegar|حموض|حمض|ليمون|حامض|خل /.test(context)) return false
+    if (key === 'crunch' &&
+        !/topping|garnish|nut|soup|porridge|oat|crouton|وجه|اضاف|مكسرات|شورب|حساء|شوفان/.test(context)) return false
     if (key === 'rice' && !/hand|shap|ايد|يد|شكل/.test(context)) return false
     if (key === 'stalks' && !/stem|stalk|عيدان|سيقان/.test(context)) return false
     if (key === 'mint' && !/tomato|بندور|طماطم/.test(context)) return false

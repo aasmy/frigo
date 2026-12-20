@@ -51,6 +51,9 @@ for (const lang of ['ar', 'en']) {
       'Garlic overwhelms my salad dressing').includes('onion'))
     assert.ok(!ask(ar ? 'ما بدي سمسم، شو بعمل غموس؟' :
       'No sesame. Can I make a dip?').includes('sesame'))
+    const toast = ask(ar ? 'كيف بقرمش الخبز البايت بالمقلاية؟' : 'Can I crisp stale bread in a pan?')
+    assert.ok(toast.includes('toast'))
+    assert.ok(!toast.includes('crunch'))
     const history = [
       { role: 'user', text: ar ? 'بدي حموضة للفتوش بلا ليمون' : 'Salad needs tang without citrus' },
       { role: 'model', text: ar ? 'جرب الخل' : 'Try vinegar' },

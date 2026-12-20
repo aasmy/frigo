@@ -108,7 +108,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final available = ref.watch(assistantAvailableProvider);
+    final preview = ref.watch(localChatPreviewProvider);
+    final available =
+        ref.watch(assistantAvailableProvider) &&
+        (!preview || const {'ar', 'en'}.contains(context.strings.localeName));
     final messages = ref.watch(assistantProvider);
     ref.listen(assistantProvider, (_, _) => _follow());
     final ent = ref.watch(entitlementProvider).rolled();
@@ -116,7 +119,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final text = Theme.of(context).textTheme;
     final first = messages.isEmpty;
     final busy = messages.isNotEmpty && messages.last.pending;
-    final preview = ref.watch(localChatPreviewProvider);
     final blocked = !preview && !ent.canAskAssistant;
     final canChat = available && !blocked;
     final localOnly = !canChat || _nutrition;
@@ -200,7 +202,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
                 children: [
                   if (first && !localOnly) ...[
-                    _Welcome(onSend: (q) => _send(preset: q)),
+                    _Welcome(
+                      onSend: (q) => _send(preset: q),
+                      preview: preview,
+                    ),
                     const SizedBox(height: 8),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
@@ -292,6 +297,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           floatingLabelBehavior: FloatingLabelBehavior.always,
                           hintText: localOnly
                               ? context.strings.localFoodExample
+                              : preview
+                              ? context.strings.tipsHint
                               : context.strings.chatHint,
                         ),
                       ),
@@ -323,13 +330,28 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 }
 
 class _Welcome extends StatelessWidget {
-  const _Welcome({this.onSend, this.onPick, this.showIntro = true});
+  const _Welcome({
+    this.onSend,
+    this.onPick,
+    this.showIntro = true,
+    this.preview = false,
+  });
+  final bool preview;
   final ValueChanged<String>? onSend;
   final ValueChanged<KitchenQuestion>? onPick;
   final bool showIntro;
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final strings = context.strings;
+    final prompts = preview
+        ? [
+            strings.tipsMilk,
+            strings.tipsOnion,
+            strings.tipsToast,
+            strings.tipsPepper,
+          ]
+        : [for (final q in KitchenQuestion.values) q.prompt(strings)];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -342,7 +364,9 @@ class _Welcome extends StatelessWidget {
           Text(
             onSend == null
                 ? context.strings.quickHint
-                : context.strings.chatContext,
+                : preview
+                ? strings.tipsContext
+                : strings.chatContext,
             style: text.bodyLarge,
           ),
           const SizedBox(height: 32),
@@ -355,27 +379,22 @@ class _Welcome extends StatelessWidget {
           style: AppTypography.caption,
         ),
         const SizedBox(height: 6),
-        for (final question in KitchenQuestion.values) ...[
+        for (final (index, prompt) in prompts.indexed) ...[
           InkWell(
             onTap: () {
-              if (onPick != null) {
-                onPick!(question);
-              } else if (onSend == null) {
-                showKitchenAnswer(context, question);
+              if (onSend != null) {
+                onSend!(prompt);
+              } else if (onPick != null) {
+                onPick!(KitchenQuestion.values[index]);
               } else {
-                onSend!(question.prompt(context.strings));
+                showKitchenAnswer(context, KitchenQuestion.values[index]);
               }
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 18),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      question.prompt(context.strings),
-                      style: text.titleMedium,
-                    ),
-                  ),
+                  Expanded(child: Text(prompt, style: text.titleMedium)),
                   const Icon(
                     Icons.arrow_forward_rounded,
                     size: 20,
