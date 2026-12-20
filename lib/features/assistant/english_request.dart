@@ -9,7 +9,8 @@ final _opening = RegExp(
 );
 
 final _topicChange = RegExp(
-  r'^(?:(?:unrelated|different|new|separate|another) question|switching (?:gears|topics)|changing the subject)[:,.!] +',
+  r'^(?:(?:unrelated|different|new|separate|another) question|switching (?:gears|topics)|changing the subject|'
+  r'(?:what|how) about (?:a different|another) food)[:,.!] +',
   caseSensitive: false,
 );
 

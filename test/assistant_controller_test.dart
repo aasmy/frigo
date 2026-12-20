@@ -768,6 +768,44 @@ void main() {
     },
   );
 
+  test(
+    'a reweighed edible part replaces only its own withdrawn reading',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('How much fat is in 112 grams of raw avocado?');
+      expect(last().text, contains('16.42 g'));
+      await ask('Actually that included the stone and the peel.');
+      expect(last().weightRequest?.food, 'avocado');
+      expect(last().portion, isNull);
+      await ask('I reweighed the avocado flesh at 85 g.');
+      expect(last().text, contains('12.46 g'));
+      expect(last().text, contains('171705'));
+      await ask('What about a different food, how many calories in a tomato?');
+      expect(last().portion, isNull);
+      expect(last().weightRequest?.food, 'tomato');
+      await ask('The raw tomato weighs 157g.');
+      expect(last().text, contains('28.26 kcal'));
+      await ask('What about another food, 125 g?');
+      expect(last().portion, isNull);
+      for (final reply in [
+        'I reweighed the avocado flesh at 124 g.',
+        'I reweighed the mango without the pit at 122 g.',
+        'I reweighed the mango flesh and peel at 119g.',
+        'I just reweighed the mango flesh at 92 or 93 g.',
+        'I reweighed the mango flesh at 142 grams including the plate.',
+      ]) {
+        chat.reset();
+        await ask('Calories in this mango?');
+        await ask(reply);
+        expect(last().portion, isNull, reason: reply);
+        expect(last().text, isNot(contains('USDA')), reason: reply);
+      }
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
   test('scale reports stay with one measured edible ingredient', () async {
     await setup(online: false);
     Future<void> ask(String text) => chat.send(text, localHelp: 'offline');

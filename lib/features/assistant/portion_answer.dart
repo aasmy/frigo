@@ -150,7 +150,8 @@ class WeightRequest {
         PortionQuestion._notWeighed.hasMatch(text) ||
         RegExp(
           r'^(?:(?:could|can) (?:i|we|you) (?:go by|use) (?:the )?(?:number|count) (?:of [a-z]+ )?instead|'
-          r'(?:just )?(?:guess|estimate) the weight of |(?:just )?call it [0-9])',
+          r'(?:just )?(?:guess|estimate) the weight of |(?:just )?(?:call it|treat it as) [0-9]|'
+          r'(?:(?:can|could|would) you )?make up (?:a |the )?(?:likely |rough )?(?:value|weight|number)\b)',
         ).hasMatch(text)) {
       return true;
     }
@@ -625,7 +626,7 @@ class PortionQuestion {
     r"^(?:(?:wait|actually|sorry)[, ]+)?i (?:never weighed|didn['’]?t (?:actually )?weigh|did not weigh) (?:it|that|them)\b|"
     r'^(?:(?:actually|sorry|wait|oops)[, ]+)?(?:(?:that|this|it)|'
     r'(?:my|that|this|the) (?:first |last |original )?(?:amount|weight|measurement)) '
-    r'(?:includes?|included|was with) (?:the )?(?:packaging|box|container|bag|skin|peel|pit|stalks?|stems?)\b|'
+    r'(?:includes?|included|was with) (?:the )?(?:packaging|box|container|bag|bowl|plate|skin|peel|pit|stone|core|stalks?|stems?)\b|'
     r"^(?:(?:no wait|wait|actually|sorry)[, ]+)?i (?:don['’]?t|do not) know (?:the weight|how much it weighs)$|"
     r'^(?:ignore|discard|forget|scratch|withdraw|remove) (?:(?:that|the|my) )?(?:previous |last )?(?:weight|reading|measurement|estimate)\b|'
     r'^(?:that|this|it|the weight) was (?:only |just )?(?:a guess|an estimate)\b|'
@@ -638,7 +639,7 @@ class PortionQuestion {
     r'^(?:(?:the|my) )?([a-z]+(?: [a-z]+){0,5}?) (?:actually )?(?:weighs?|weighed) (.+)$',
   );
   static final _iWeighed = RegExp(
-    r'^i (?:just )?weighed (?:the |my )?([a-z]+(?: [a-z]+){0,5}) at (.+)$',
+    r'^i (?:just )?(?:re)?weighed (?:the |my )?([a-z]+(?: [a-z]+){0,5}) at (.+)$',
   );
   static final _contrast = RegExp(r'\s*[,،]\s*|\s+(?=(?:not|مو|مش|ليس|no) )');
 
@@ -687,6 +688,20 @@ class PortionQuestion {
     r')?$',
   );
 
+  // Explicit edible parts may name the same raw reference. Do not accept
+  // removing just the stone of an avocado or mango as an edible reading.
+  static bool _sameRawFood(String name, String target) {
+    if (_fold(_foodName(name)) == target) return true;
+    return switch (target) {
+      'avocado' || 'avocados' => name == 'avocado flesh',
+      'mango' || 'mangoes' || 'mangos' => name == 'mango flesh',
+      'apple' || 'apples' => RegExp(
+        r'^(?:raw )?apples? without (?:the )?core$',
+      ).hasMatch(name),
+      _ => false,
+    };
+  }
+
   static bool _sameEdiblePart(String name, String target, String? removed) {
     final banana = RegExp(r'^bananas?$').hasMatch(target);
     final avocado = RegExp(r'^avocados?$').hasMatch(target);
@@ -720,7 +735,7 @@ class PortionQuestion {
       return true;
     }
     if (banana && RegExp(r'^peeled bananas?$').hasMatch(name)) return true;
-    return _fold(_foodName(name)) == target;
+    return _sameRawFood(name, target);
   }
 
   static final _swap = RegExp(
@@ -901,7 +916,7 @@ class PortionQuestion {
             const {'avocado', 'avocados'}.contains(target) &&
             const {'flesh', 'flesh alone', 'flesh by itself'}.contains(name);
         if (report?[4] != null ||
-            (!avocadoFlesh && _fold(_foodName(name)) != target)) {
+            (!avocadoFlesh && !_sameRawFood(name, target))) {
           return ask;
         }
         final next = WeightRequest._(
@@ -1059,7 +1074,7 @@ class PortionQuestion {
       if (named != null) {
         // A weight belongs to the named food only. Do not carry a weight
         // between different preparations, even when the base food matches.
-        if (_fold(_foodName(named[1]!)) != target) return clarify();
+        if (!_sameRawFood(named[1]!, target)) return clarify();
         return (request: request, value: request.complete(named[2]!));
       }
     }
