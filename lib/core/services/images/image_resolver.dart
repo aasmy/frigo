@@ -26,6 +26,15 @@ class ImageResolver {
   final _http = http.Client();
   LocalStore? _store;
   bool _diskLoaded = false;
+  int _generation = 0;
+
+  /// A request started before a reset must never restore a removed food name.
+  Future<void> clearLookups() async {
+    _generation++;
+    _inFlight.clear();
+    _memory.clear();
+    await _store?.clearImageLookups();
+  }
 
   /// Called once from `main()` so resolutions survive restarts.
   void attachStore(LocalStore store) {
@@ -55,20 +64,23 @@ class ImageResolver {
     if (key.isEmpty) return Future.value(null);
     if (_memory.containsKey(key)) return Future.value(_memory[key]);
     // Collapse concurrent look-ups of the same name into one request.
+    final generation = _generation;
     return _inFlight.putIfAbsent(key, () async {
       try {
-        final url = await _resolveUncached(rawName);
+        final url = await _resolveUncached(rawName, generation);
+        if (generation != _generation) return null;
         _remember(key, url);
         return url;
       } finally {
-        _inFlight.remove(key);
+        if (generation == _generation) _inFlight.remove(key);
       }
     });
   }
 
-  Future<String?> _resolveUncached(String rawName) async {
+  Future<String?> _resolveUncached(String rawName, int generation) async {
     // 1. Curated catalog — deterministic, consistent style, always renders.
     await IngredientCatalog.instance.load();
+    if (generation != _generation) return null;
     final catalog = IngredientCatalog.instance.imageUrl(rawName);
     if (catalog != null) return catalog;
 
@@ -88,10 +100,10 @@ class ImageResolver {
     if (store == null) return;
     // Only persist positives — a miss may resolve later as the catalog grows.
     if (url == null) return;
-    store.writeMap(
-      LocalStore.kImageCache,
-      {for (final e in _memory.entries) if (e.value != null) e.key: e.value!},
-    );
+    store.writeMap(LocalStore.kImageCache, {
+      for (final e in _memory.entries)
+        if (e.value != null) e.key: e.value!,
+    });
   }
 
   /// Best-effort prefetch, used by the inventory image backfill.
@@ -131,7 +143,8 @@ class ImageResolver {
   /// contain the query's head noun.
   bool _namesTheFood(_Hit hit, List<String> words) {
     final hay = '${hit.title} ${hit.extract}'.toLowerCase();
-    return hay.contains(words.last) || words.any(hit.title.toLowerCase().contains);
+    return hay.contains(words.last) ||
+        words.any(hit.title.toLowerCase().contains);
   }
 
   Future<_Hit?> _wikipediaSummary(String name) async {
@@ -139,7 +152,9 @@ class ImageResolver {
     try {
       final res = await _http
           .get(
-            Uri.parse('https://en.wikipedia.org/api/rest_v1/page/summary/$title'),
+            Uri.parse(
+              'https://en.wikipedia.org/api/rest_v1/page/summary/$title',
+            ),
             headers: _wikiHeaders,
           )
           .timeout(const Duration(seconds: 5));

@@ -19,22 +19,28 @@ import '../services/recipes/ingredients.dart';
 class InventoryNotifier extends Notifier<List<InventoryItem>> {
   late final LocalStore _store;
   final _uuid = const Uuid();
+  int _imageBatch = 0;
 
   @override
   List<InventoryItem> build() {
     _store = ref.watch(localStoreProvider);
     final raw = _store.readList(LocalStore.kInventory);
-    Future.microtask(_backfillImages);
+    final batch = ++_imageBatch;
+    ref.onDispose(() => _imageBatch++);
+    Future.microtask(() => _backfillImages(batch));
     return List.unmodifiable(raw.map(InventoryItem.fromJson));
   }
 
   /// Make sure every item ends up with a photo: resolve one for anything that
   /// still has `imageUrl == null` and persist it.
-  Future<void> _backfillImages() async {
+  Future<void> _backfillImages(int batch) async {
+    if (batch != _imageBatch) return;
     final missing = state.where((i) => i.imageUrl == null).toList();
     if (missing.isEmpty) return;
     for (final item in missing) {
+      if (byId(item.id)?.displayName != item.displayName) continue;
       final url = await ImageResolver.instance.resolve(item.displayName);
+      if (batch != _imageBatch) return;
       if (url == null) continue;
       final idx = state.indexWhere((e) => e.id == item.id);
       if (idx == -1 ||
@@ -283,7 +289,11 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
     };
   }
 
-  void clear() => _write([]);
+  Future<void> clear() {
+    _imageBatch++;
+    _write([]);
+    return ImageResolver.instance.clearLookups();
+  }
 
   void resetToDemo() {
     final seeded = DemoData.inventory();

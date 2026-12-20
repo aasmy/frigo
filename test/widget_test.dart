@@ -7,9 +7,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pantry_ai/core/providers/service_providers.dart';
 import 'package:pantry_ai/core/repositories/inventory_repository.dart';
 import 'package:pantry_ai/core/services/local_store.dart';
+import 'package:pantry_ai/core/services/images/image_resolver.dart';
+import 'package:pantry_ai/core/services/images/ingredient_catalog.dart';
 import 'package:pantry_ai/core/repositories/shopping_repository.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
     AppConfig.networkImagesEnabled = false;
   });
@@ -40,10 +43,35 @@ void main() {
     final saved = open();
     addTearDown(saved.dispose);
     expect(saved.read(inventoryProvider), isNotEmpty);
-    saved.read(inventoryProvider.notifier).clear();
+    await saved.read(inventoryProvider.notifier).clear();
     final cleared = open();
     addTearDown(cleared.dispose);
     expect(cleared.read(inventoryProvider), isEmpty);
+  });
+
+  test('clearing a kitchen forgets old and pending picture lookups', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = LocalStore(await SharedPreferences.getInstance());
+    final kitchen = ProviderContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(kitchen.dispose);
+    await store.writeMap(LocalStore.kImageCache, {'old name': 'cached'});
+    await store.writeMap(LocalStore.kPreferences, {'keep': true});
+    await IngredientCatalog.instance.load();
+    final images = ImageResolver.instance..attachStore(store);
+    AppConfig.networkImagesEnabled = true;
+    addTearDown(() => AppConfig.networkImagesEnabled = false);
+    expect(images.quick('old name'), 'cached');
+    final pending = images.resolve('Chicken Breast');
+    final cleared = kitchen.read(inventoryProvider.notifier).clear();
+    expect(await pending, isNull);
+    await cleared;
+    expect(images.quick('old name'), isNull);
+    expect(store.readMap(LocalStore.kImageCache), isNull);
+    expect(store.readMap(LocalStore.kPreferences), {'keep': true});
+    expect(await images.resolve('Chicken Breast'), isNotNull);
+    expect(store.readMap(LocalStore.kImageCache)!.keys, ['chicken breast']);
   });
 
   testWidgets('MaterialApp builds', (tester) async {

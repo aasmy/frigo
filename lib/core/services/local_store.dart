@@ -59,7 +59,10 @@ class LocalStore {
   Future<void> writeMap(String key, Map<String, dynamic> value) =>
       _prefs.setString(key, jsonEncode(value));
 
+  Future<void> clearImageLookups() => _prefs.remove(kImageCache);
+
   Future<void> clearAll() async {
+    await clearImageLookups();
     await _prefs.remove(kInventory);
     await _prefs.remove(kReceipts);
     await _prefs.remove(kShopping);
