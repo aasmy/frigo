@@ -105,7 +105,8 @@ class MealFilters {
     text = text.replaceFirst(_noCook, '');
     // Keep the time constraint when asking for another option or a swap.
     final speed = RegExp(
-      r'\b(?:quick|fast) (?=(?:[a-z-]+ ){0,5}(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?|bowl|pasta|toast|'
+      r'\b(?:quick|fast) (?!(?:overview|rundown|summary|walkthrough)\b)'
+      r'(?=(?:[a-z-]+ ){0,5}(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?|bowl|pasta|toast|'
       '$chatDishNouns'
       r'|vegetables|to make|i can|we can)\b)',
     );

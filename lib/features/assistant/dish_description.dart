@@ -159,6 +159,20 @@ final _allowed = {
 final _lead = RegExp(
   r'^(?:tonight|today|for (?:dinner|lunch|breakfast|brunch|supper)),? ',
 );
+// Only remove a request to explain a preparation. Keep the complete dish,
+// including any extra product or restriction, for the normal recipe checks.
+final _learner = RegExp(
+  r"^(?:how (?:would|could|can|should|does) (?:a (?:beginner|novice|first[- ]time cook)|someone (?:who is )?new to cooking) (?:go about )?|"
+  r"(?:i'm|we're|i am|we are) (?:trying|hoping) to learn (?:how to |to |(?:your |the )?recipe for )|"
+  r"(?:i|we) (?:could (?:really )?use|need|would like) (?:a little |some |a bit of )?help (?:with )?|"
+  r"(?:teach|show|explain to) (?:us|me) (?:the )?steps (?:involved in|for|to) )"
+  r"(?=[a-z])",
+);
+final _overview = RegExp(
+  r"^(?:(?:give|show) (?:me|us) |(?:can|could|may) (?:i|we) (?:get|have) )?"
+  r"(?:(?:a|an|the) )?(?:(?:brief|quick|short|simple) )?"
+  r"(?:overview|summary|rundown|walkthrough) of (?:how (?:to|you|i|we) |(?=making |preparing |cooking ))",
+);
 final _opening = RegExp(
   r"^(?:what(?:'s| is) your approach to|(?:what|which) steps (?:do|would|should) (?:i|we|you) take (?:for|to)|"
   r"what should (?:i|we) do to|got a way to|is there a recipe you know for|"
@@ -262,6 +276,8 @@ String? describedDish(String input) {
   }
   final request = input
       .replaceFirst(_lead, '')
+      .replaceFirst(_learner, 'show me ')
+      .replaceFirst(_overview, 'show me ')
       .replaceFirst(
         RegExp(
           r'[.,] how (?:do|can|should) (?:i|we) (?:make|cook|prepare) (?:it|that|this|these|those|them)$',
@@ -301,7 +317,7 @@ String? describedDish(String input) {
   }
   final subject = text
       .replaceFirst(_methodIntro, '')
-      .replaceFirst(RegExp(r'^(?:how to )?put (?=.+ together$)'), '')
+      .replaceFirst(RegExp(r'^(?:how to )?put (?=.+ together(?: |$))'), '')
       .replaceFirst(_preparation, '')
       .replaceFirst(RegExp(r'^to (?=roast )'), '')
       .replaceFirst(

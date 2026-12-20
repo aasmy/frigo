@@ -5850,6 +5850,33 @@ void main() {
     },
   );
 
+  test('a quick explanation can describe a slow recipe', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final dish in conversationRecipes) {
+      chat.reset();
+      await ask('Give me a quick overview of how to make ${dish.title}.');
+      expect(last().meal?.shown.single, dish.id, reason: dish.id);
+      expect(last().meal?.filters.quick, isFalse);
+      chat.reset();
+      await ask('How can a beginner prepare ${dish.title}?');
+      expect(last().meal?.shown.single, dish.id, reason: dish.id);
+    }
+    for (final q in [
+      'I need a little help making hummus with sesame oil.',
+      'How should a novice go about cooking a tuna sandwich with fresh tuna?',
+      'Give me a brief overview of how to make chicken curry without chicken.',
+      'Give me a quick overview of how to store chicken curry.',
+      'I could use some help making a shopping list for guacamole.',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().meal, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a quick dish keeps its time and ingredient requirements', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
