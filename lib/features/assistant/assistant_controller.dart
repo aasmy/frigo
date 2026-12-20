@@ -276,6 +276,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         shoppingAnswer(
           question,
           () => ref.read(openShoppingItemsProvider),
+          readAll: () => ref.read(shoppingListProvider),
           continuing: last?.shopping ?? false,
           previous: last?.stock,
         );

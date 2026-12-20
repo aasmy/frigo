@@ -1264,6 +1264,61 @@ void main() {
     expect(used(), 0);
   });
 
+  test(
+    'shopping questions recheck open and checked entries without edits',
+    () async {
+      await setup(online: false);
+      final list = container.read(shoppingListProvider.notifier);
+      list.addNeed('Tomatoes', quantity: 5, unit: 'piece');
+      list.addNeed('Milk');
+      list.addSuggestion('Lettuce', 'Dinner');
+      final tomatoes = container
+          .read(openShoppingItemsProvider)
+          .firstWhere((r) => r.name == 'Tomatoes');
+      Future<String> ask(String q) async {
+        final before = container.read(shoppingListProvider);
+        await chat.send(q, localHelp: 'offline');
+        expect(container.read(shoppingListProvider), same(before));
+        return last().text;
+      }
+
+      expect(await ask('Did we tick off tomatoes?'), contains('Still on'));
+      expect(
+        await ask('How many tomatoes did I write down to get?'),
+        contains('5 pieces'),
+      );
+      final vegetables = await ask('Show me the vegetables I need to buy.');
+      expect(vegetables, contains('Tomatoes'));
+      expect(vegetables, isNot(contains('Milk')));
+      expect(vegetables, isNot(contains('Lettuce')));
+      expect(
+        await ask('I know we ran out of tomatoes. Are they on our list?'),
+        contains('5 pieces'),
+      );
+      expect(
+        await ask('Check my shopping list for a bag of tomatoes.'),
+        contains('5 pieces'),
+      );
+      list.toggleComplete(tomatoes.id);
+      expect(
+        await ask('Have we marked tomatoes as bought yet?'),
+        contains('Checked off'),
+      );
+      expect(await ask('Have I checked off lettuce?'), contains('can’t tell'));
+      expect(
+        await ask('Is tomato on my open shopping list?'),
+        contains('don’t see'),
+      );
+      expect(
+        await ask('I know we ran out of milk. Is it on my list?'),
+        contains('Milk'),
+      );
+      expect(await ask('Check off milk for me.'), contains('nothing changed'));
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
   test('a standalone request keeps the raw message but no old weight', () async {
     await setup(online: false);
     Future<void> ask(String q) =>

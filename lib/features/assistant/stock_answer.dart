@@ -4,6 +4,7 @@ import '../../core/models/shopping_list_item.dart';
 import '../../core/services/recipes/ingredients.dart';
 import '../../core/utils/formatting.dart';
 import 'english_request.dart';
+import 'shopping_question.dart';
 import 'stock_group.dart';
 
 enum _AmountCheck { grams, enough }
@@ -867,11 +868,12 @@ String? _shoppingPair(String food, List<ShoppingListItem> Function() readOpen) {
 String? shoppingAnswer(
   String question,
   List<ShoppingListItem> Function() readOpen, {
+  List<ShoppingListItem> Function()? readAll,
   bool continuing = false,
   StockQuestion? previous,
 }) {
   if (question.length > 160) return null;
-  final text = _clean(question)
+  final normalized = _clean(question)
       .replaceFirst(RegExp(r' (?:or not|at least)$'), '')
       .replaceFirst(
         RegExp(r"^show (?:me |us )?(?=what(?:'s| is) (?:still |left )?on )"),
@@ -923,6 +925,37 @@ String? shoppingAnswer(
         ),
         '',
       );
+  final query = readShoppingQuery(normalized);
+  final text = query.text;
+  final checked = StockQuestion._subject(query.checkedFood);
+  if (checked != null) {
+    if (readAll == null || !StockQuestion._validFood(checked)) return null;
+    final key = StockQuestion._key(checked);
+    final rows = readAll().where(
+      (item) =>
+          item.section == ShoppingSection.need &&
+          StockQuestion._matches(item.name, key),
+    );
+    if (rows.isEmpty) {
+      return 'I couldn’t find that item on your current list. I can’t tell if it was checked off earlier.';
+    }
+    return [
+      for (final row in rows.take(10))
+        '${row.completed ? "Checked off" : "Still on your shopping list"} · ${_shoppingLine(row)}',
+    ].join('\n');
+  }
+  if (query.group != null) {
+    final group = StockGroup.parse('list ${query.group}')!;
+    final rows = readOpen().where((row) => group.recognizes(row.name));
+    if (rows.isEmpty) {
+      return 'I couldn’t identify any ${group.label} on your open shopping list.';
+    }
+    return [
+      'Open shopping list · ${group.label} I recognize',
+      for (final row in rows.take(10)) _shoppingLine(row),
+      if (rows.length > 10) 'See Shopping for the remaining items.',
+    ].join('\n');
+  }
   final onThere = continuing
       ? RegExp(
           r"^(?:(?:is|are|was|were)(?:n't)?(?: there)?|i thought i had|"
@@ -974,10 +1007,23 @@ String? shoppingAnswer(
     return _shoppingPair(food, readOpen);
   }
   final open = readOpen();
-  final key = food == null ? null : StockQuestion._key(food);
-  final matches = key == null
-      ? open
-      : open.where((it) => StockQuestion._matches(it.name, key));
+  Iterable<ShoppingListItem> matches = open;
+  if (food != null) {
+    final key = StockQuestion._key(food);
+    matches = open.where((it) => StockQuestion._matches(it.name, key));
+    // A name on the list need not specify the package. Show the actual
+    // saved unit and never infer that a listed amount equals a pack.
+    if (matches.isEmpty) {
+      final unpacked = food.replaceFirst(
+        RegExp(r'^(?:a |one )?(?:bag|pack|box|carton|bunch|bottle|jar) of '),
+        '',
+      );
+      if (unpacked != food && StockQuestion._validFood(unpacked)) {
+        final name = StockQuestion._key(unpacked);
+        matches = open.where((it) => StockQuestion._matches(it.name, name));
+      }
+    }
+  }
   if (matches.isEmpty) {
     return food == null
         ? 'There’s nothing left to check off on your shopping list.'

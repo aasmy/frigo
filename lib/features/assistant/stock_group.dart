@@ -55,10 +55,12 @@ class StockGroup {
   }
 
   bool includes(InventoryItem item) {
-    final names = _names;
-    if (names == null) return item.category == _category;
-    return suppliedIngredients(item.displayName).any(names.contains);
+    if (_names == null) return item.category == _category;
+    return recognizes(item.displayName);
   }
+
+  bool recognizes(String name) =>
+      _names != null && suppliedIngredients(name).any(_names.contains);
 
   String get heading => _category == null
       ? 'Saved $label I recognize'
