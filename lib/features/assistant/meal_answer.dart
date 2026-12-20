@@ -37,10 +37,12 @@ class MealRequest {
     this.dinner,
     this.shown, {
     this.dishId,
+    this.fromScratch = false,
     this.filters = const MealFilters(),
   });
   final MealFilters filters;
   final String? dishId;
+  final bool fromScratch;
   bool get includeUnmatched =>
       dishId != null || foods.isNotEmpty || filters.specific;
   final List<String> foods;
@@ -64,7 +66,8 @@ class MealRequest {
     'avocado and egg toast': 'local-avocado-egg-toast',
   };
   static final _method = RegExp(
-    r"^(?:how (?:do|can|should) (?:you|i|we) |how to |"
+    r"^(?:how (?:do|can|should) (?:you|i|we) |how to |help (?:me|us) (?:to )?|"
+    r"(?:could|can|may) (?:i|we) |"
     r"(?:i'd like|i want|we want) to )?(?:make|cook|prepare) |"
     r"^(?:walk (?:me|us) through|(?:i want |give me |i need )?(?:a |the )?recipe for) ",
   );
@@ -108,7 +111,7 @@ class MealRequest {
   );
   static final _useUp = RegExp(
     r'^(?:(?:help (?:me|us)|i need to|we need to|how (?:can|do) (?:i|we)) use up|'
-    r'(?:any )?ideas (?:with|for|using)) (.+)$',
+    r'(?:any )?ideas (?:with|for using up|for|using)) (.+)$',
   );
   static final _prefix = RegExp(
     r'^(?:(?:a |an |some |my |our )?(?:bunch|bag|handful|pack|carton|head) of |some |my |our |a |an |those |these |the )',
@@ -381,6 +384,18 @@ class MealRequest {
     );
     if (_next.hasMatch(text)) return last;
     text = text
+        .replaceFirst(
+          RegExp(
+            r' (?:at home|in (?:my|our|the) (?:own )?kitchen)(?=$| (?:without|with no|for breakfast|for dinner)\b)',
+          ),
+          '',
+        )
+        .replaceFirst(
+          RegExp(
+            r'\bhome[- ]?made (?=(?:meal|dish|recipe|breakfast|dinner)\b)',
+          ),
+          '',
+        )
         .replaceFirst(RegExp(r'^forget that[,!.] '), '')
         .replaceFirst(
           RegExp(
@@ -427,6 +442,7 @@ class MealRequest {
       'breakfast ideas ',
     );
     final title = text
+        .replaceFirst(RegExp(r' (?:for dinner|tonight|today)$'), '')
         .replaceFirst(
           RegExp(
             r"^(?:i|we)(?:'d like| would like| want| need) (?=.+ recipe$)",
@@ -434,15 +450,24 @@ class MealRequest {
           '',
         )
         .replaceFirst(_method, '')
-        .replaceFirst(RegExp(r'^(?:a|an|the) '), '')
+        .replaceFirst(RegExp(r'^(?:a|an|the|my own|our own) '), '')
+        .replaceFirst(RegExp(r'^home[- ]?made '), '')
         .replaceFirst(RegExp(r' recipe$'), '');
-    final id = _titles[_titleKey(title)];
-    if (id != null) {
-      return MealRequest._([], false, {}, dishId: id, filters: filters);
-    }
+    final id =
+        _titles[_titleKey(title.replaceFirst(RegExp(r' from scratch$'), ''))];
     final dinner =
         text.contains('dinner') ||
         (!filters.breakfast && text.contains('tonight'));
+    if (id != null) {
+      return MealRequest._(
+        [],
+        dinner,
+        {},
+        dishId: id,
+        filters: filters,
+        fromScratch: title.endsWith(' from scratch'),
+      );
+    }
     if (const {
       "what's for dinner",
       'what can we have for dinner',
@@ -582,6 +607,10 @@ class MealRequest {
       final missing = meal.missingIngredients.map((e) => e.name.toLowerCase());
       final answer = [
         parts.first,
+        if (fromScratch && ingredients.contains('pasta'))
+          'This method starts with pasta. It doesn’t cover making the dough.',
+        if (fromScratch && ingredients.contains('bread'))
+          'This method starts with bread. It doesn’t cover baking bread.',
         if (available.isNotEmpty) 'In your kitchen · ${available.join(', ')}',
         if (missing.isNotEmpty)
           'Check before you start · ${missing.join(', ')}',

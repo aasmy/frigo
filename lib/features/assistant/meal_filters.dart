@@ -54,7 +54,7 @@ class MealFilters {
   static bool recognizes(String name) =>
       _groups.containsKey(name) || _known.contains(ingredientKey(name));
   static final _diet = RegExp(
-    r'\b(vegetarian|vegan|pescatarian|halal) (?=(?:[a-z]+ )?(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?)\b)',
+    r'\b(vegetarian|vegan|pescatarian|halal) (?=(?:[a-z]+ ){0,3}(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?|bowl|pasta|toast)\b)',
   );
   static final _without = RegExp(
     r',? (?:(?:and |but )?(?:without|no|hold)|with no) (.+)$',

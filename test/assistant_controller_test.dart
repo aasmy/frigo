@@ -1133,6 +1133,34 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('home cooking requests preserve names and recipe limits', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final dish in kRecipeTemplates) {
+      chat.reset();
+      await ask('How do I make ${dish.title} at home?');
+      expect(last().meal?.shown.single, dish.id, reason: dish.title);
+    }
+    await ask('Could we cook creamy chicken pasta from scratch?');
+    expect(last().text, contains('making the dough'));
+    await ask('How can I prepare avocado egg toast from scratch?');
+    expect(last().text, contains('baking bread'));
+    expect(hasUnverifiedQuantity(last().text), isFalse);
+    for (final q in [
+      'Can we make salmon rice bowl without fish at home?',
+      'Can I prepare a vegan vegetable omelette in my kitchen?',
+      'How do I make creamy chicken pasta at home without milk?',
+      'Could we make pasta dough from scratch?',
+      'Can I make a vegetable omelette at home without a stove?',
+      'How do I make creamy chicken pasta using only rice at home?',
+    ]) {
+      await ask(q);
+      expect(last().meal, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test(
     'every reviewed dish can be requested by its full title in an empty kitchen',
     () async {
