@@ -39,7 +39,11 @@ void main() {
   http.Response ok(String text) =>
       http.Response(jsonEncode({'text': text}), 200);
 
-  Future<void> setup({bool online = true, int spent = 0}) async {
+  Future<void> setup({
+    bool online = true,
+    int spent = 0,
+    bool preview = false,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     final store = LocalStore(await SharedPreferences.getInstance());
     await store.writeMap(
@@ -62,6 +66,12 @@ void main() {
     );
     container = ProviderContainer(
       overrides: [
+        if (preview) ...[
+          localChatPreviewProvider.overrideWithValue(true),
+          assistantClientProvider.overrideWithValue(
+            ProxyClient(api, AiProvider.huggingFace),
+          ),
+        ],
         localStoreProvider.overrideWithValue(store),
         llmClientProvider.overrideWithValue(
           online ? ProxyClient(api, AiProvider.gemini) : null,
@@ -70,6 +80,39 @@ void main() {
     );
     addTearDown(container.dispose);
     chat = container.read(assistantProvider.notifier);
+  }
+
+  for (final lang in ['ar', 'en']) {
+    test(
+      'local chat preview retains context without spending replies $lang',
+      () async {
+        const limit = AppConfig.freeAssistantRepliesPerDay;
+        await setup(preview: true, spent: limit);
+        final ar = lang == 'ar';
+        final question = ar ? 'كيف بقرمش الخبز؟' : 'How do I crisp bread?';
+        final answer = ar
+            ? 'جرّب التحميص بالفرن.'
+            : 'Try toasting it in the oven.';
+        reply = (_) async =>
+            http.Response.bytes(utf8.encode(jsonEncode({'text': answer})), 200);
+        await chat.send(question, language: lang);
+        expect(last().text, answer);
+        await chat.send(ar ? 'وبلا فرن؟' : 'Without an oven?', language: lang);
+        expect(requests.last['history'], [
+          {'role': 'user', 'text': question},
+          {'role': 'model', 'text': answer},
+        ]);
+        await chat.send(
+          ar ? 'قديش بروتين بموزتين؟' : 'Protein in two bananas?',
+          language: lang,
+        );
+        expect(last().weightRequest, isNotNull);
+        await chat.send(ar ? '١٨٧ غرام' : '187 grams', language: lang);
+        expect(last().portion, isNotNull);
+        expect(requests, hasLength(2));
+        expect(used(), limit);
+      },
+    );
   }
 
   test(

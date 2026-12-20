@@ -1,0 +1,179 @@
+// Only these reviewed texts can reach the preview. Keys describe techniques,
+// never ingredients supplied by the model. Keep both languages together.
+export const advice = {
+  separate: [
+    'Keep strong colors or moist toppings separate until serving',
+    'خلّي المكوّن اللي بينزّل لون أو مي لحاله لوقت التقديم، وحطّه عالوجه بدل ما تخلطه بالطبق كله.',
+    'Keep the juicy or strongly colored topping separate until serving. Lay it on top so its juices stay out of the rest of the dish.',
+  ],
+  herbs: [
+    'Avoid bruising delicate green leaves while chopping',
+    'نشّف الورق بلطف وقطّعه بسكّينة حادّة قبل التقديم مباشرة. كل ما قلّ الضغط على الورق، بيضلّ لونه أحلى.',
+    'Pat the leaves dry and use a sharp knife just before serving. Less crushing means less bruising.',
+  ],
+  toast: [
+    'Crisp stale bread or pita on the stovetop',
+    'حمّص الخبز بمقلاية ناشفة وقلّبه لحد ما يقرمش. خلّيه يبرد من دون غطا حتى ما يطرى من البخار.',
+    'Toast the bread in a dry pan, turning until crisp. Cool it uncovered so steam can escape.',
+  ],
+  sesame: [
+    'Loosen stiff tahini dressing',
+    'الطحينة ممكن تشدّ لما يلمسها المي بالأول. ضيف مي بالتدريج مع التحريك لحد ما ترجع ناعمة.',
+    'Tahini can thicken when water first touches it. Keep whisking in water gradually until the dressing loosens.',
+  ],
+  bitter: [
+    'Balance bitterness in cooked vegetables',
+    'جرّب تقدّم الخضرة مع بصل محمّر إذا متوفّر. حلاوة البصل بتخفف الإحساس بالمرارة.',
+    'If you have onions, brown them and serve them with the vegetables. Their sweetness can balance a bitter edge.',
+  ],
+  chives: [
+    'Swap green onions for chives in a dip',
+    'الثوم المعمّر بينفع بدل البصل الأخضر بالغموس. افرمه ناعم وضيفه بالآخر لأن طعمته أخفّ.',
+    'Chives work in place of green onions in a dip. Snip them in at the end to preserve their delicate flavor.',
+  ],
+  store: [
+    'Keep leafy herbs like parsley or cilantro fresh in the fridge',
+    'للبقدونس أو الكزبرة، قصّ أطراف العيدان وحطّها بالمي متل الورد. خلّي الورق فوق المي وغطّيه بخفّة بالبراد.',
+    'For parsley or cilantro, trim the stems and stand them in water like flowers. Keep the leaves above the water and cover loosely in the fridge.',
+  ],
+  pastry: [
+    'Protect a tart or pie base from soggy filling',
+    'اخبز عجينة التارت لحالها لحد ما ينشف القاع قبل ما تضيف الحشوة. وصفّي الحشوة إذا فيها سائل زايد.',
+    'Bake the empty tart shell until the base looks dry before adding the filling. Drain any excess liquid from the filling too.',
+  ],
+  acid: [
+    'Brighten a flat soup or stew without extra salt',
+    'إذا عندك ليمون، جرّب تعصر منه بصحنك قبل ما تغيّر طعمة الطنجرة كلها. الحموضة بتبرز النكهة من دون ملح زيادة.',
+    'If you have lemon, try it in your bowl before adjusting the whole pot. Acidity can bring out flavors without extra salt.',
+  ],
+  squash: [
+    'Make pasta sauce from mashed squash without cream',
+    'سخّن القرع المهروس مع مي سلق المعكرونة بالتدريج لحد ما يصير قوامه متل الصوص. قلّب المعكرونة فيه وهو سخن.',
+    'Warm the mashed squash and stir in pasta water gradually until it coats the pasta. Toss everything together while hot.',
+  ],
+  depth: [
+    'Build savory depth without meat',
+    'إذا عندك فطر، حمّره من دون ما تكدّسه بالطنجرة. فكّ النكهة اللي علقت بالقاع بمي الطبخ وحرّكها مع اليخنة.',
+    'If you have mushrooms, brown them without crowding the pan. Stir the browned bits into the stew with the cooking liquid.',
+  ],
+  drain: [
+    'Keep wet vegetables from soaking sandwich bread',
+    'نشّف الخضرة وصفّيها قبل الحشي. إذا كانت مطبوخة، خلّي البخار يطلع منها قبل ما تلامس الخبز.',
+    'Drain and pat the vegetables dry before assembling the sandwich. Let any steam escape before they touch the bread.',
+  ],
+  roast: [
+    'Make cooked chickpeas into a crunchy snack in the oven',
+    'صفّي الحمص المسلوق ونشّفه منيح. افرده بصينية من دون ما تكدّسه وحمّصه بالفرن لحد ما يقرمش.',
+    'Drain the cooked chickpeas and dry them thoroughly. Spread them on a tray without crowding and roast until crisp.',
+  ],
+  tang: [
+    'Add tang to salad without citrus',
+    'إذا عندك خلّ، ضيفه للتتبيلة بالتدريج وذوقها قبل ما تخلطها بالسلطة. بيعطي حموضة من دون حمضيات.',
+    'If you have vinegar, whisk it into the dressing gradually and taste before tossing the salad. It adds tang without citrus.',
+  ],
+  rice: [
+    'Stop cooked rice sticking to hands when shaping it',
+    'بلّل إيديك بمي نظيفة قبل ما تشكّل الرز، وجدّد الترطيب إذا رجع يلزق. هيك ما بتحتاج تزيد مي على الرز نفسه.',
+    'Dampen clean hands with water before shaping the rice. Wet them again if it starts sticking instead of adding water to the rice.',
+  ],
+  pepper: [
+    'Peel roasted peppers',
+    'غطّي الفليفلة بعد الشوي لحتى يفكّ البخار القشرة. لما تبرد وبتقدر تمسكها براحة، اسحب القشرة بإيدك.',
+    'Cover the roasted peppers to trap steam and loosen the skins. Peel by hand once cool enough to handle.',
+  ],
+  onion: [
+    'Soften the sharp bite of raw onion',
+    'انقع البصل المقطّع بمي باردة، بعدين صفّيه ونشّفه. هيك بتخفّ حدّته وبيضلّ مقرمش.',
+    'Soak the cut onion in cold water, then drain and pat dry. This mellows the bite while keeping the crunch.',
+  ],
+  greens: [
+    'Use fresh edible radish leaves in soup',
+    'إيه، اغسل ورق الفجل منيح وفرمه وضيفه للشوربة بآخر الطبخ. بيذبل بسرعة وبيعطي نكهة فيها حدّة خفيفة.',
+    'Wash the radish leaves well, chop them and stir them into the soup near the end. They wilt quickly and add a peppery note.',
+  ],
+  sieve: [
+    'Smooth tomato sauce without peeling the tomatoes',
+    'مرّر البندورة المطبوخة بمصفاية ناعمة واضغط اللبّ عليها. القشر والبزر بيضلّوا بالمصفاية والصوص بيطلع ناعم.',
+    'Press the cooked tomatoes through a fine sieve. It catches the skins and seeds while letting the smooth pulp through.',
+  ],
+  patties: [
+    'Keep bean or lentil patties together when flipping',
+    'اهرس قسم من الحبوب حتى يتماسك الخليط، وصفّي المي الزايدة. استنّى القاعدة تشدّ قبل ما تقلب القرص بأداة عريضة.',
+    'Drain excess liquid and mash some of the legumes to bind the mixture. Let the base firm up before turning with a wide spatula.',
+  ],
+  mushrooms: [
+    'Dry out a wet mushroom filling',
+    'افرد الفطر بمقلاية واسعة من دون غطا وكمّل طبخ لحد ما تتبخّر المي. برّده قبل ما تستعمله بالحشوة.',
+    'Spread the mushrooms out in a wide uncovered pan and cook until their liquid evaporates. Cool before filling.',
+  ],
+  butter: [
+    'Spread cold butter on soft bread without tearing',
+    'ابشر الزبدة الباردة فوق الخبز وخلّيها تطرى قبل ما تمدّها بلطف. البرش بيلين أسرع وبيحتاج ضغط أقل.',
+    'Grate the cold butter over the bread and let the shreds soften. They spread with less pressure on the bread.',
+  ],
+  whisk: [
+    'Smooth yogurt dressing by hand',
+    'اخفق اللبن لحاله بالمضرب اليدوي لحد ما تروح التكتلات، وبعدين دخّل باقي مكوّنات التتبيلة بالتدريج.',
+    'Whisk the yogurt on its own until smooth. Gradually whisk in the rest of the dressing ingredients to avoid lumps.',
+  ],
+  dilute: [
+    'Fix an overpowering flavor or excess salt by dilution',
+    'حضّر من نفس الخلطة من دون المكوّن اللي طعمته طاغية. ادمج الخليطين بالتدريج وذوق لتضبط التوازن.',
+    'Make more of the same mixture without the overpowering ingredient. Fold it in gradually and taste as you go.',
+  ],
+  stalks: [
+    'Make a topping with parsley stems',
+    'خد العيدان الطريّة من البقدونس وافرمها ناعم بالعرض. إذا عندك زيت زيتون اخلطها معه لتصير تتبيلة خضرا.',
+    'Slice tender parsley stems finely across the fibers. If you have olive oil, mix it in for a green topping.',
+  ],
+  oats: [
+    'Make savory oats with greens',
+    'اطبخ الشوفان بالمي وحرّك معه الخضرة الورقيّة المفرومة لتذبل. إذا عندك فلفل أسود بيعطيه نكهة طيبة.',
+    'Cook oats in water, then stir in chopped greens until wilted. Finish with black pepper if you have it.',
+  ],
+  popcorn: [
+    'Prevent popcorn burning on the stove',
+    'استعمل طنجرة قاعها سميك وحرّكها بلطف وهي مغطّاية. لما يخفّ صوت الفرقعة، ارفعها عن النار حتى ما يحترق الفشار.',
+    'Use a heavy pot and gently shake it with the lid on. Take it off the heat as the popping slows to keep the popcorn from scorching.',
+  ],
+  beans: [
+    'Creamy white bean dip or dairy-free dressing without sesame',
+    'إذا عندك فاصوليا بيضا مطبوخة، اهرسها مع زيت زيتون وعصير ليمون. خفّفها بالمي بالتدريج إذا بدك ياها تتبيلة بدل غموس.',
+    'If you have cooked white beans, blend them with olive oil and lemon juice. Thin with water gradually for a dressing instead of a dip.',
+  ],
+  crunch: [
+    'Keep crunchy garnishes dry on soup or porridge',
+    'خلّي الإضافات المقرمشة بوعاء ناشف لحالها. حطّها عالوجه وقت الأكل مباشرة قبل ما تمتص الرطوبة وتطرى.',
+    'Keep the crunchy topping in a dry dish on the side. Add it just as you eat so it has less time to soak up moisture.',
+  ],
+  fruit: [
+    'Reduce browning on cut apples and pears',
+    'إذا عندك ليمون، مرّر عصيره على الجزء المقطوع وخزّن الفاكهة بعلبة مسكّرة بالبراد. الحموضة بتبطّئ تغيّر اللون.',
+    'If you have lemon, brush the cut surfaces with its juice. Chill the fruit in a closed container. Acidity slows browning.',
+  ],
+  milk: [
+    'Reduce sticking or scorching while heating milk',
+    'سخّن الحليب ع نار هادية بطنجرة قاعها سميك. حرّك من القاع ومرّر أداة التحريك عالزوايا حتى ما يلزق.',
+    'Heat milk gently in a heavy pot. Stir along the bottom and into the corners to keep it from catching.',
+  ],
+  cucumber: [
+    'Savory yogurt and cucumber dip',
+    'ابشر الخيار واعصر المي الزايدة منه، بعدين اخلطه مع اللبن. إذا عندك نعنع، افرمه فوقه وقت التقديم.',
+    'Grate the cucumber and squeeze out excess moisture before stirring it into yogurt. Finish with chopped mint if you have it.',
+  ],
+  mint: [
+    'Pair mint with tomatoes in a salad',
+    'النعنع بيلبق مع البندورة والخيار. فرمه قبل التقديم واخلطه بالخضرة، وإذا عندك زيت زيتون ضيفه بالآخر.',
+    'Mint works well with tomato and cucumber. Chop it just before serving and toss with the vegetables and olive oil if available.',
+  ],
+  pizza: [
+    'Reheat pizza without an oven',
+    'سخّن البيتزا بمقلاية ناشفة ع نار هادية. غطّيها ليدفى الوجه، وبعدين ارفع الغطا لتضل القاعدة مقرمشة.',
+    'Warm the pizza gently in a dry skillet. Cover to heat the toppings, then uncover so the crust stays crisp.',
+  ],
+  sumac: [
+    'Brighten salad with sumac instead of citrus or vinegar',
+    'إذا عندك سمّاق، اخلطه بالتتبيلة وذوق قبل ما تضيفها للسلطة. بيعطي حموضة خفيفة من دون خلّ أو ليمون.',
+    'If you have sumac, stir it into the dressing and taste before tossing. It adds a tart note without vinegar or lemon.',
+  ],
+}

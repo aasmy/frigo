@@ -220,7 +220,9 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       return;
     }
 
-    if (!ref.read(entitlementProvider).rolled().canAskAssistant) {
+    final localPreview = ref.read(localChatPreviewProvider);
+    if (!localPreview &&
+        !ref.read(entitlementProvider).rolled().canAskAssistant) {
       state = [
         ...state,
         user,
@@ -273,7 +275,9 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     }
 
     if (conversation != _conversation) return;
-    ref.read(entitlementProvider.notifier).consumeAssistantReply();
+    if (!localPreview) {
+      ref.read(entitlementProvider.notifier).consumeAssistantReply();
+    }
     AiHealth.instance.recordSuccess(AiTask.assistant);
     state = [...turns, ChatMessage(fromUser: false, text: reply)];
   }

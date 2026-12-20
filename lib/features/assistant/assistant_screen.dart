@@ -116,7 +116,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final text = Theme.of(context).textTheme;
     final first = messages.isEmpty;
     final busy = messages.isNotEmpty && messages.last.pending;
-    final blocked = !ent.canAskAssistant;
+    final preview = ref.watch(localChatPreviewProvider);
+    final blocked = !preview && !ent.canAskAssistant;
     final canChat = available && !blocked;
     final localOnly = !canChat || _nutrition;
     final input = localOnly ? _food : _input;
@@ -136,7 +137,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           style: AppTypography.caption,
         ),
         actions: [
-          if (available && !ent.isPro && !blocked)
+          if (preview)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12),
+              child: Icon(Icons.computer_outlined, size: 20),
+            )
+          else if (available && !ent.isPro && !blocked)
             Tooltip(
               message: [
                 context.strings.repliesLeft(left),

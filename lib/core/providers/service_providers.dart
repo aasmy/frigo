@@ -87,15 +87,29 @@ final aiServiceProvider = Provider<AiService>((ref) {
   return LlmAiService(client: client, fallback: offline);
 });
 
+/// Only the dedicated loopback build can use unmetered local inference.
+final localChatPreviewProvider = Provider<bool>(
+  (ref) =>
+      kIsWeb &&
+      const bool.fromEnvironment('FRIGO_LOCAL_CHAT') &&
+      Uri.base.origin == 'http://127.0.0.1:8481',
+);
+
 /// Free-form chat needs a client. Quick answers run entirely on device.
 final assistantClientProvider = Provider<LlmClient?>((ref) {
   // Local, opt-in chat experiment. Structured calls keep their own client.
   const preview = bool.fromEnvironment('FRIGO_CHAT_PREVIEW');
-  if (kIsWeb && preview && Uri.base.origin == 'http://127.0.0.1:8461') {
+  final local = ref.watch(localChatPreviewProvider);
+  if (local ||
+      (kIsWeb && preview && Uri.base.origin == 'http://127.0.0.1:8461')) {
     final client = http.Client();
     ref.onDispose(client.close);
     return ProxyClient(
-      FrigoApi(Uri.parse('http://127.0.0.1:8462'), 'preview', client),
+      FrigoApi(
+        Uri.http(local ? '127.0.0.1:8482' : '127.0.0.1:8462', ''),
+        'preview',
+        client,
+      ),
       AiProvider.huggingFace,
     );
   }
