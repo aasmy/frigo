@@ -1219,3 +1219,18 @@ python -B training/request_review.py SR_LEGACY_ZIP CARDS AUDIT FORMS PANEL RUN N
 Read `right_value` relative to both `shown` and `available`. A high
 total can come from declining every request. Count wrong fields on visible
 rows separately from values emitted on requests requiring abstention.
+
+Reserve matched wording changes before further experiments. Supply a
+private list of alternating positive and declined rules. Each declined
+rule appends `_blocked` to its partner's name. Exclude the earlier
+panel and the complete question sets from each fit.
+
+```
+python -B training/contrast_panel.py CARDS AUDIT FORMS PRIOR_QUESTIONS WORDING REQUESTS NEW_DIR
+```
+
+The checker compares normalized words, preserves the source row and
+allows one to three word edits. Review meanings manually before sealing.
+Keep the resulting manifest and contrast report digests. The count of
+distinct requests is smaller than the number of cases because contexts
+repeat. Evaluate both sides of each pair with a visible positive target.
