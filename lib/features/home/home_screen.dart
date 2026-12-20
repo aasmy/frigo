@@ -160,7 +160,9 @@ class HomeScreen extends ConsumerWidget {
                           if (recipes.isEmpty) {
                             return const _MealHelp();
                           }
-                          return _MealIdea(homeMealChoices(recipes));
+                          return _MealIdea(
+                            homeMealChoices(recipes, hour: now.hour),
+                          );
                         },
                       ),
                 ),

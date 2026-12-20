@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pantry_ai/core/config/app_config.dart';
 import 'package:pantry_ai/core/config/demo_data.dart';
+import 'package:pantry_ai/core/models/recipe.dart';
 import 'package:pantry_ai/core/models/user_preferences.dart';
 import 'package:pantry_ai/core/providers/service_providers.dart';
 import 'package:pantry_ai/core/repositories/preferences_repository.dart';
@@ -22,6 +23,45 @@ import 'package:pantry_ai/core/services/frigo_api.dart';
 import 'package:pantry_ai/core/services/recipes/recipe_api_service.dart';
 
 void main() {
+  test('a matching main dish can lead after noon without hiding breakfast', () {
+    Recipe meal(
+      String id, {
+      bool breakfast = false,
+      bool soon = false,
+      int missing = 1,
+    }) => Recipe(
+      id: id,
+      title: id,
+      tags: breakfast ? const ['Breakfast'] : const [],
+      cookingMinutes: 10,
+      ingredients: [
+        RecipeIngredient(name: 'fruit', available: true, useSoon: soon),
+        for (var i = 0; i < missing; i++) RecipeIngredient(name: 'item $i'),
+      ],
+      steps: const [],
+    );
+    final bowl = meal('local-bowl', breakfast: true);
+    final pasta = meal('local-pasta');
+    final library = meal('meal-soup');
+    final options = [bowl, pasta, library];
+    expect(homeMealChoices(options, hour: 11), [bowl, library, pasta]);
+    expect(homeMealChoices(options, hour: 12), [pasta, library, bowl]);
+    expect(homeMealChoices(options, hour: 21), [pasta, library, bowl]);
+    expect(homeMealChoices([bowl], hour: 20), [bowl]);
+    expect(homeMealChoices([], hour: 20), isEmpty);
+    for (final breakfast in [
+      meal('local-urgent', breakfast: true, soon: true),
+      meal('local-ready', breakfast: true, missing: 0),
+    ]) {
+      expect(homeMealChoices([breakfast, pasta], hour: 18).first, breakfast);
+    }
+    expect(
+      homeMealChoices([bowl, meal('local-soup', missing: 2)], hour: 18).first,
+      bowl,
+    );
+    expect(options.first, bowl);
+  });
+
   test(
     'hosted meals reach Home with stable ids and only trusted photos',
     () async {
@@ -61,7 +101,7 @@ void main() {
         includeUnmatched: true,
       );
       expect(local.length, greaterThan(4));
-      final choices = homeMealChoices([...local, ...meals]);
+      final choices = homeMealChoices([...local, ...meals], hour: 9);
       expect(choices, [local.first, ...meals, ...local.skip(1)]);
       expect(RecipeApiService.hosted(null).available, isFalse);
     },

@@ -145,11 +145,34 @@ final recipeSuggestionsProvider = StreamProvider.autoDispose<List<Recipe>>(
 );
 
 /// Keep all current selections reachable when the library finishes loading.
-List<Recipe> homeMealChoices(List<Recipe> meals) => [
-  ...meals.take(1),
-  ...meals.skip(1).where((r) => r.id.startsWith('meal-')),
-  ...meals.skip(1).where((r) => !r.id.startsWith('meal-')),
-];
+List<Recipe> homeMealChoices(List<Recipe> meals, {required int hour}) {
+  if (meals.isEmpty) return const [];
+  final first = meals.first;
+  var lead = first;
+  // Never trade a ready breakfast or an expiring ingredient for a later
+  // meal. Only consider already filtered matches from the local kitchen.
+  if (hour >= 12 &&
+      first.tags.contains('Breakfast') &&
+      first.missingIngredients.isNotEmpty &&
+      first.useSoonIngredients.isEmpty) {
+    for (final meal in meals.skip(1)) {
+      if (!meal.id.startsWith('local-') || meal.tags.contains('Breakfast')) {
+        continue;
+      }
+      if (meal.availableIngredients.isNotEmpty &&
+          meal.availabilityRatio >= first.availabilityRatio) {
+        lead = meal;
+        break;
+      }
+    }
+  }
+  final others = meals.where((r) => r.id != lead.id);
+  return [
+    lead,
+    ...others.where((r) => r.id.startsWith('meal-')),
+    ...others.where((r) => !r.id.startsWith('meal-')),
+  ];
+}
 
 typedef RecipeBatch = ({List<Recipe> recipes, List<Recipe> added});
 
