@@ -234,6 +234,47 @@ void main() {
   );
 
   test(
+    'fruit size never implies a weight and corrections preserve the edible part',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String text) => chat.send(text, localHelp: 'offline');
+      await ask('I ate a large banana. How many calories was it?');
+      expect(last().weightRequest?.food, 'banana');
+      await ask('It weighed 210 g including the peel.');
+      expect(last().weightRequest?.food, 'banana');
+      await ask('Could you just estimate?');
+      expect(last().text, contains('measured weight'));
+      await ask('The peeled banana weighs 130 g.');
+      expect(last().text, contains('115.7 kcal'));
+      await ask('I never weighed it.');
+      expect(last().portion, isNull);
+      expect(last().weightRequest?.food, 'banana');
+      await ask('Calories in half an avocado?');
+      await ask('It was 80 grams without the pit.');
+      expect(last().weightRequest?.food, 'avocado');
+      await ask('Just the flesh weighed 61 g.');
+      expect(last().text, contains('97.6 kcal'));
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
+    'a changed food needs a new explicit weight and an exact raw reference',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String text) => chat.send(text, localHelp: 'offline');
+      await ask('I weighed 110 grams of raw pear. What is the calorie count?');
+      expect(last().text, contains('62.7 kcal'));
+      await ask('Actually it was 150 g of raw apple.');
+      expect(last().text, contains('78 kcal'));
+      await ask('Correction, that was 100 g of apple pie.');
+      expect(last().text, isNot(contains('USDA FDC')));
+      expect(last().portion, isNull);
+    },
+  );
+
+  test(
     'named weights and withdrawals keep the exact food and preparation',
     () async {
       await setup(online: false);
