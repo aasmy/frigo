@@ -34,8 +34,51 @@ final _listed = RegExp(
 );
 final _beforeCooking = RegExp(
   '^(?:i|we) (?:may|might|will) cook (?:my |the |our )?$_food later[, ]+but '
-  'how (?:many|much) $_field '
-  r"(?:is|are) (?:there )?(?:in it )?while it(?:'s| is) raw$",
+  '(?:how (?:many|much)|what (?:is|are) the) $_field '
+  r"(?:(?:is|are) (?:there )?)?(?:in it )?while it(?:'s| is) raw$",
+);
+
+// Keep the complete object of the request. No matching a shorter food
+// inside a sauce, recipe name, alternative, estimate or second ingredient.
+const _intent =
+    r'(?:(?:can|could|would) you |(?:can|could|may) (?:i|we) (?:see|get|check) )?'
+    r"(?:(?:look up|find|show me|tell me|check|calculate|give me|what about|what is|what are|what's|what|"
+    r"i (?:need|want)(?: to know)?|i'd (?:like|love) to know) )?"
+    r'(?:(?:how many|how much) )?(?:the |a )?';
+final _direct = RegExp(
+  '^$_intent$_field(?: content| count| figure)? '
+  '(?:(?:is|are) (?:there )?)?(?:from|in|of|for|on|i ate with|would i get from) '
+  '(?:(?:my|the) )?(?:$_weight (?:(?:portion |serving )?of )?)?$_food'
+  r'(?: by weight| for me| alone| before i cook it)?$',
+);
+final _byPortion = RegExp(
+  '^how (?:much|many) $_field (?:does|would) (?:an? |the |my )?$_food have if (?:my|the) (?:serving|portion) weighs $_weight'
+  r'$',
+);
+final _overview = RegExp(
+  '^$_intent(?:nutrient|nutrition)(?: breakdown| facts) (?:on|for|of|in) $_food'
+  r'(?: alone)?$',
+);
+final _eaten = RegExp(
+  r"^(?:i(?:'ve| have)? (?:set aside|weighed|had|eaten|ate)) "
+  '$_weight (?:of )?$_food(?: for myself)?[.,] '
+  r'(?:(?:can|could) (?:we|you) check|how (?:many|much)|what is) (?:the )?'
+  '$_field'
+  r'(?: is that)?$',
+);
+final _forWeight = RegExp(
+  '^for $_weight (?:of )?$_food,? '
+  r"(?:i'd like|i want|i need|can you show me) (?:the )?"
+  '$_field'
+  r'$',
+);
+final _aboutFood = RegExp(
+  r"^(?!i (?:just )?(?:ate|had|weighed) )(?:i'm thinking of eating (?:a |an )?|i haven't weighed (?:my |the )?|"
+  r'i have a (?:small |large )?(?:serving|portion) of |do you know what my bowl of )?'
+  '$_food(?: yet)?[,.]? '
+  r'(?:how (?:much|many)|how do i get its|would give me in|and want to check the) '
+  '$_field'
+  r'$',
 );
 
 String _name(String field) => switch (field) {
@@ -47,7 +90,10 @@ String _name(String field) => switch (field) {
 String? englishPortionRequest(String original) {
   if (original.length > 220) return null;
   final text = englishRequest(original);
-  final at = _weightFirst.firstMatch(text);
+  final at =
+      _weightFirst.firstMatch(text) ??
+      _eaten.firstMatch(text) ??
+      _forWeight.firstMatch(text);
   if (at != null) return '${_name(at[3]!)} in ${at[1]} of ${at[2]}';
   final weighed = _foodFirst.firstMatch(text);
   if (weighed != null) {
@@ -55,7 +101,19 @@ String? englishPortionRequest(String original) {
   }
   final portion = _portion.firstMatch(text);
   if (portion != null) return '${_name(portion[1]!)} in ${portion[2]}';
-  final linked = _listed.firstMatch(text) ?? _beforeCooking.firstMatch(text);
+  final linked =
+      _listed.firstMatch(text) ??
+      _beforeCooking.firstMatch(text) ??
+      _aboutFood.firstMatch(text);
   if (linked != null) return '${_name(linked[2]!)} in ${linked[1]}';
+  final per = _byPortion.firstMatch(text);
+  if (per != null) return '${_name(per[1]!)} in ${per[3]} of ${per[2]}';
+  final facts = _overview.firstMatch(text);
+  if (facts != null) return 'nutrition in ${facts[1]}';
+  final direct = _direct.firstMatch(text);
+  if (direct != null) {
+    final amount = direct[2] == null ? '' : '${direct[2]} of ';
+    return '${_name(direct[1]!)} in $amount${direct[3]}';
+  }
   return null;
 }

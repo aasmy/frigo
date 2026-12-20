@@ -971,11 +971,6 @@ class PortionQuestion {
           previous.nutrients,
           _language(text, previous, previous.language),
         );
-    // A new food and nutrient form an independent question, even when
-    // it opens with a weighing statement like a pending reply.
-    if (request.language == 'en' && englishPortionRequest(input) != null) {
-      return null;
-    }
     final ({WeightRequest request, PortionQuestion? value}) ask = (
       request: request,
       value: null,
@@ -1027,6 +1022,12 @@ class PortionQuestion {
           value: weight == null ? null : next.complete('${weight[1]}g'),
         );
       }
+    }
+    // A new food and nutrient form an independent question, even when
+    // it opens with a weighing statement like a pending reply. Check
+    // explicit references to the previous measurement first.
+    if (request.language == 'en' && englishPortionRequest(input) != null) {
+      return null;
     }
     // Two candidate readings cannot replace the weight. Preserve the
     // pending ingredient so the next turn can supply a single measurement.

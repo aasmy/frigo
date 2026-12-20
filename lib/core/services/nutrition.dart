@@ -152,7 +152,16 @@ class Nutrition {
   }
 
   FoodFacts? lookup(String name) {
-    final row = _records[_referenceName(name)] as List?;
+    var row = _records[_referenceName(name)] as List?;
+    // A fresh label may match a new raw entry without a second vocabulary
+    // in chat. Preserve the complete preparation and never shorten a drink.
+    if (row == null) {
+      final key = kitchenSearchKey(name);
+      if (key.startsWith('fresh ') && !key.endsWith(' juice')) {
+        final exact = _records[key.substring('fresh '.length)] as List?;
+        if (exact?[1] == true) row = exact;
+      }
+    }
     if (row == null) return null;
     return FoodFacts(
       id: row[0] as int,

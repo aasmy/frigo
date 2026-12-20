@@ -1355,6 +1355,41 @@ void main() {
     },
   );
 
+  test('a complete nutrition request preserves every food qualifier', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('How much energy does raw okra have if my portion weighs 113g?');
+    expect(last().text, contains('37.29 kcal'));
+    expect(last().text, contains('USDA FDC 169260'));
+    await ask('Can you look up protein for 165 g of broccoli florets?');
+    expect(last().text, contains('4.92 g'));
+    expect(last().text, contains('USDA FDC 169330'));
+    await ask('Find the sodium in fresh tomatillos for me.');
+    expect(last().weightRequest?.food, 'fresh tomatillos');
+    expect(last().portion, isNull);
+    await ask(
+      'I might cook the broccoli later but what are the calories while it is raw?',
+    );
+    expect(last().weightRequest?.food, 'broccoli');
+    expect(last().portion, isNull);
+    for (final q in [
+      'Could I get a calorie count on 69g of fresh apple juice?',
+      'Look up protein for 165 g of broccoli florets in cheese sauce.',
+      'How much energy does roasted okra have if my portion weighs 113g?',
+      'For 96 g of spinach and egg I want the protein.',
+      'I had about 145 g of raw carrot, could we check the sodium?',
+      'Can you show me how much protein is in 70 g or 90 g of fresh arugula?',
+      'What are the carbs from 81 g of fresh pineapple in syrup?',
+      'Look up the calories in 71g of fresh pear jam.',
+    ]) {
+      await ask(q);
+      expect(last().portion, isNull, reason: q);
+      expect(last().text, isNot(contains('USDA FDC')), reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test(
     'a reported edible weight must belong to one supported raw food',
     () async {

@@ -25,11 +25,13 @@ bool changesTopic(String input) =>
 // keeps the original turn for safety checks, display and provider history.
 const _task =
     r'(?:(?:my|the|our|a) )?(?:recipe|meal ideas?|(?:grocery|shopping) list|'
-    r'pantry|fridge|kitchen|inventory|receipt|calories|calorie count|'
+    r'pantry|fridge|kitchen|inventory|receipt|calories|calorie count|shelf life|'
+    r'directions for (?:dinner|lunch|breakfast)|what (?:i|we) saved in (?:the |my |our )?(?:fridge|pantry)|'
     r'nutrition (?:facts|numbers|table|label|panel)|'
     r'(?:expiration|expiry|use[- ]by|best[- ]before)(?: date| label)?)';
 final _aside = RegExp(
   '^(?:(?:skip|ignore|never mind|forget(?: about)?|set aside) $_task(?: for now)?|'
+  r'(?:i|we) can work out (?:which|what) groceries (?:i|we) need|'
   '$_task can wait|'
   "(?:don't|do not) (?:show me|give me|look up) $_task(?: yet)?|"
   "(?:i|we)(?:'ve| have)? (?:(?:already|just) )?(?:checked|seen|read|know) $_task(?: already)?|"
