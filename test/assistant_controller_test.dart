@@ -191,6 +191,33 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('a corrected scale reading must still be unambiguous', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Calories in one banana?');
+    await ask("Can you make a guess? I don't know its weight.");
+    expect(last().weightRequest?.food, 'banana');
+    await ask('The peeled banana now weighs 131 grams.');
+    expect(last().text, contains('116.59 kcal'));
+    await ask('Whoops, that measurement included the plate.');
+    expect(last().portion, isNull);
+    expect(last().weightRequest?.food, 'banana');
+    await ask('I checked and the banana weighs 110 grams.');
+    expect(last().portion?.grams, 110);
+    await ask(
+      'I forgot to take the container off the scale before weighing that.',
+    );
+    expect(last().portion, isNull);
+    await ask('Actually the scale reads 101g or 102g now.');
+    expect(last().portion, isNull);
+    await ask('Actually the scale reads 102g now.');
+    expect(last().portion?.grams, 102);
+    await ask('I checked and the pear weighs 145 grams.');
+    expect(last().portion, isNull);
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('a cored pear needs its own measured raw weight', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

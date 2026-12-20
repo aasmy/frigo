@@ -157,6 +157,8 @@ class WeightRequest {
       return true;
     }
     return RegExp(
+      r"^(?:(?:could|can|would) you )?(?:just )?(?:make (?:a |an )?)?(?:guess|estimate)"
+      r"(?: it)?(?:[?.,!] i (?:don['’]?t|do not) know (?:its|their|the) weight)?$|"
       r"^i (?:don['’]?t|do not) know (?:its|their|the) weight[.,] (?:can|could|would) you (?:just )?(?:guess|estimate)(?: it)?$|"
       r"^(?:(?:i )?(?:don['’]?t know|do not know|have no idea|haven['’]?t weighed it|didn['’]?t weigh it)"
       r"(?: the weight| how much it weighs)?|(?:(?:can|could|would) you )?(?:please |just )*(?:guess|estimate)(?: it| the weight| what the (?:skin|peel|pit) weighed)?(?: for me)?|"
@@ -670,10 +672,10 @@ class PortionQuestion {
   static final _remove = RegExp(
     r'^(?:(?:that|this|it) was (?:the weight )?|i weighed (?:it|them) )before (?:peeling|i (?:peeled|took (?:the|its) (?:peel|skin) off)|removing)\b|'
     r"^(?:(?:wait|actually|sorry)[, ]+)?i (?:never weighed|didn['’]?t (?:actually )?weigh|did not weigh) (?:it|that|them)\b|"
-    r'^(?:(?:actually|sorry|wait|oops)[, ]+)?(?:(?:that|this|it)|'
+    r'^(?:(?:actually|sorry|wait|oops|whoops)[, ]+)?(?:(?:that|this|it)|'
     r'(?:my|that|this|the) (?:first |last |original )?(?:amount|weight|measurement|reading)) '
     '(?:includes?|included|was with) (?:the )?$_excludedPart\\b|'
-    '^(?:(?:actually|sorry|wait|oops)[, ]+)?i forgot to (?:remove (?:the )?$_excludedPart|take (?:the )?$_excludedPart off) before weighing\\b|'
+    '^(?:(?:actually|sorry|wait|oops|whoops)[, ]+)?i forgot to (?:remove (?:the )?$_excludedPart|take (?:the )?$_excludedPart off)(?: (?:the |my )?(?:kitchen )?scale)? before weighing\\b|'
     '^(?:my|the|its|that) (?:weight|reading) (?:with|including) (?:the |its )?$_excludedPart (?:is|was) [0-9]|'
     r"^(?:(?:no wait|wait|actually|sorry)[, ]+)?i (?:don['’]?t|do not) know (?:the weight|how much it weighs)$|"
     r'^(?:ignore|discard|forget|scratch|withdraw|remove) (?:(?:that|the|my) )?(?:previous |last )?(?:weight|reading|measurement|estimate)\b|'
@@ -692,8 +694,8 @@ class PortionQuestion {
   static final _contrast = RegExp(r'\s*[,،]\s*|\s+(?=(?:not|مو|مش|ليس|no) )');
 
   static final _reportedAmount = RegExp(
-    r'^(?:(?:sorry|actually|correction|i got it working)[.,:]? )?(?:just )?(?:(?:the|my|their|that|this|these) )?'
-    r'([a-z]+(?: [a-z]+){0,5}?) (?:actually )?(?:weighs?|weighed|was|is|were|are|comes? to|came to) (?:only )?'
+    r'^(?:(?:sorry|actually|correction|i got it working|i checked and)[.,:]? )?(?:just )?(?:(?:the|my|their|that|this|these) )?'
+    r'([a-z]+(?: [a-z]+){0,5}?) (?:(?:actually|now) )?(?:weighs?|weighed|was|is|were|are|comes? to|came to) (?:only )?'
     '($_grams)'
     r'(?: now| after all| without (?:the )?(?:bowl|container|bag|packaging)| in total| altogether| after trimming| before cooking| on (?:its|their) own| on (?:my|the) (?:kitchen )?scale)?(?: without (?:the |its )?(peel|skin|pit|core|stone|shells?))?$',
   );
@@ -1176,7 +1178,7 @@ class PortionQuestion {
     }
     final value = text
         .substring(scale?.end ?? 0)
-        .replaceFirst(_replace, '')
+        .replaceFirst(scale == null ? _replace : RegExp(r' now$'), '')
         .replaceFirst(
           RegExp(r'^(?:(?:it|that|this) was|those were) (?=\d)'),
           '',
