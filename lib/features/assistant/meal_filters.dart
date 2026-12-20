@@ -65,6 +65,7 @@ class MealFilters {
     r',? (?:(?:and |but )?(?:without|no|hold)|with no) (.+)$',
   );
   static final _noCook = RegExp(
+    r" (?:that )?(?:i|we) (?:don't|do not) (?:have|need) to cook,?(?=$| (?:with|using|featuring|without) )|"
     r'\bno[ -]cook (?=(?:[a-z]+ )?(?:breakfast|meal|dish|recipes?|dinner|omelet(?:te)?|ideas?)\b)|'
     r" (?:that|which) (?:doesn't|does not) (?:need|require) cooking$|"
     r',? (?:(?:and |but )?no|without) (?:any )?cooking(?: (?:needed|required))?$',

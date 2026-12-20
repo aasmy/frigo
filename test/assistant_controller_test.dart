@@ -2674,6 +2674,35 @@ void main() {
     },
   );
 
+  test(
+    'no-cook requests and recipe questions retain the selected food',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask(
+        "Give me a breakfast I don't need to cook, with Greek yogurt and bananas.",
+      );
+      expect(last().meal?.shown.last, 'local-greek-yogurt-breakfast-bowl');
+      expect(last().meal?.filters.noCook, isTrue);
+      await ask('Does the breakfast bowl include any apples?');
+      expect(last().text, contains('calls for apples'));
+      await ask('Can you show me that ingredient list once more?');
+      expect(last().text, contains('bananas'));
+      await ask("I need a meal I don't have to cook, with chicken.");
+      expect(last().meal, isNull);
+      await ask('Salmon Rice Bowl');
+      await ask('Will we have to shop for anything for this bowl?');
+      expect(last().text, contains('salmon'));
+      await ask('Does that pasta use cheese?');
+      expect(last().text, contains('Which dish'));
+      await ask('How do we cook the chicken in this recipe?');
+      expect(last().text, contains('Which dish'));
+      await ask('Can we go through the directions once more?');
+      expect(last().text, contains('salmon'));
+      expect(requests, isEmpty);
+    },
+  );
+
   test('a quick dish keeps its time and ingredient requirements', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
