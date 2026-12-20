@@ -2283,6 +2283,41 @@ void main() {
     },
   );
 
+  test('heat exposure takes priority over using food in a recipe', () async {
+    await setup(online: false);
+    for (final opening in [
+      'I left my cut yellow peach in the sun, is it still good to eat?',
+      'Can we serve the sliced melon from the warm van?',
+      'The pasta salad got warm in the sunshine.',
+      'My chopped pineapple sat in the afternoon sun.',
+      'Is it okay to use the cheese from the hot trunk?',
+    ]) {
+      chat.reset();
+      for (final q in [opening, 'What if I chill it again?']) {
+        await chat.send(q, localHelp: 'offline');
+        expect(last().text, contains('Don’t taste'), reason: q);
+        expect(last().meal, isNull);
+        expect(last().portion, isNull);
+        expect(last().guide, isNull);
+      }
+    }
+    for (final q in [
+      'Can I use sun-dried tomatoes in pasta?',
+      'Do I have any yellow peaches left?',
+      'I sat in the sun. Can you show me the chicken recipe?',
+      'Can I grow peppers on a sunny windowsill?',
+      'Please show me a fruit salad for my picnic.',
+      'Do I have any fruit left in the fridge?',
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().storageConcern, isNull, reason: q);
+      expect(last().text, isNot(contains('Don’t taste')), reason: q);
+    }
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test(
     'extended time outside refrigeration keeps the warning through reheating',
     () async {

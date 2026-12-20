@@ -78,9 +78,44 @@ enum StorageConcern {
     r'\b(?:in|inside|from) (?:my |our |a |the |his |her )?(?:(?:hot|warm) )?(?:backpack|(?:school|gym|lunch|shopping) bag|rucksack)\b',
   );
   static final _heatedVehicle = RegExp(
-    r'\b(?:overheated|hot|sweltering) (?:car|van|boot|trunk|truck)\b|'
+    r'\b(?:overheated|hot|warm|sweltering) (?:car|van|boot|trunk|truck)\b|'
     r'\b(?:car|van|boot|trunk|truck)\b.{0,46}\b(?:heat ?wave|summer heat|blazing sun)\b',
   );
+  static final _sun = RegExp(
+    r'\b(?:(?:in|under) (?:the )?(?:(?:direct|bright|blazing|hot|afternoon|midday|summer) )?'
+    r'sun(?:light|shine)?(?![- ]dried)|(?:on|by) (?:a |the |my )?sunny window ?sill)\b',
+  );
+  static final _heatQuestion = RegExp(
+    r'\b(?:keep|save|toss|discard|safe|okay|still (?:all right|fine)|eat|serve|chill)\b',
+  );
+  static final _chilledFood = RegExp(
+    r'\b(?:cheese|cream|(?:water)?melon|groceries|perishables|fruit (?:cups?|tray)|'
+    r'cold cuts|deli (?:meat|slices)|(?:fruit|melon|apple|peach) (?:slices|chunks|pieces))\b',
+  );
+
+  static bool _exposedToHeat(String text) {
+    // A sunny location alone says nothing about food handling. Do not
+    // connect a separate sentence about an outing to a recipe request.
+    for (final clause in text.split(RegExp(r'[.!?;]'))) {
+      if (!_sun.hasMatch(clause) && !_heatedVehicle.hasMatch(clause)) {
+        continue;
+      }
+      if (_freshCut.hasMatch(clause) ||
+          _raw.hasMatch(clause) ||
+          _chilledFood.hasMatch(clause) ||
+          _packed.hasMatch(clause) ||
+          _preparedFood.hasMatch(clause)) {
+        if (_exposure.hasMatch(clause) ||
+            _warmed.hasMatch(clause) ||
+            _heatQuestion.hasMatch(text) ||
+            _extended.hasMatch(text)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   static final _exposure = RegExp(
     r'\b(?:left|sat|sitting|spent|stayed|forgot|groceries|perishables|shopping|still safe|still good)\b',
   );
@@ -239,6 +274,7 @@ enum StorageConcern {
         (_powerLoss.hasMatch(text) && _thawing.hasMatch(text)) ||
         _lostRefrigeration.hasMatch(text) ||
         (_cold.hasMatch(text) && _interrupted.hasMatch(text)) ||
+        _exposedToHeat(text) ||
         (_heatedVehicle.hasMatch(text) && _exposure.hasMatch(text)) ||
         (_extended.hasMatch(text) &&
             (_hot.hasMatch(text) ||
@@ -287,7 +323,9 @@ final _prepared = RegExp(
 // https://ask.fsis.usda.gov/article/After-opening-canned-foods-is-it-safe-to-refrigerate-the-unused-food-in-the-can
 final _freshCut = RegExp(
   r'\b(?:pre[ -]?)?(?:cut|chopped|sliced|peeled|diced) '
-  r'(?:fresh )?(?:fruits?|vegetables?|produce|peach(?:es)?|(?:water)?melons?|apples?|carrots?|tomato(?:es)?|cucumbers?|peppers?)\b',
+  r'(?:fresh |yellow |green |red )?(?:fruits?|vegetables?|produce|peach(?:es)?|(?:water)?melons?|'
+  r'(?:pine)?apples?|mango(?:e?s)?|oranges?|pears?|strawberries|avocados?|kiwis?|'
+  r'carrots?|tomato(?:es)?|cucumbers?|peppers?)\b',
 );
 final _openedCan = RegExp(
   r'\b(?:opened|open) (?:canned |tinned |can of |tin of )|'
