@@ -4,6 +4,7 @@ import '../../core/models/shopping_list_item.dart';
 import '../../core/services/recipes/ingredients.dart';
 import '../../core/utils/formatting.dart';
 import 'english_request.dart';
+import 'english_stock.dart';
 import 'shopping_question.dart';
 import 'stock_group.dart';
 
@@ -84,7 +85,7 @@ class StockQuestion {
   );
   static final _whereSaved = RegExp(
     r'^(?:(?:which|what) (?:shelf|location) did (?:i|we) (?:save|put|store) (?:it|them|those) (?:in|on)|'
-    r'where (?:in (?:my|our|the) kitchen )?(?:did|have) (?:i|we) (?:save|put|store|keep|kept) (?:it|them|those))$',
+    r'where (?:in (?:my|our|the) kitchen )?(?:did|have) (?:i|we) (?:saved?|put|stored?|keep|kept) (?:it|them|those))$',
   );
   static final _tryingToFind = RegExp(
     r"^(?:i|we)(?: can['’]?t find| cannot find|['’]m trying to find|['’]re trying to find|['’]m looking for|['’]re looking for) "
@@ -131,7 +132,7 @@ class StockQuestion {
       r"(?: left| remaining| in stock)?$",
     ),
     RegExp(
-      r"^how (?:much|many) (.+?) (?:(?:do )?(?:i|we) (?:(?:still|actually) )?have|have (?:i|we) (?:(?:still|actually) )?got|(?:i|we)'ve got|can you (?:see|find)|(?:is|are) (?:still )?(?:there|left|remaining))(?: left)?$",
+      r"^how (?:much|many) (.+?) (?:(?:do )?(?:i|we) (?:(?:already|still|actually) )?have|have (?:i|we) (?:(?:still|actually) )?got|(?:i|we)'ve got|can you (?:see|find)|(?:is|are) (?:still )?(?:there|left|remaining))(?: left)?$",
     ),
     RegExp(
       r'^(?:(?:what|how) about )?(?:(?:those|these|the) )?([a-z -]+), (?:have (?:i|we) got|do (?:i|we) have) (?:any|some)(?: left)?$',
@@ -183,7 +184,7 @@ class StockQuestion {
   static StockQuestion? parse(String question, {StockQuestion? previous}) {
     if (question.length > 160) return null;
     previous = previous?.followUp;
-    var text = _clean(question)
+    var text = savedStockRequest(_clean(question))
         .replaceFirst(_runOut, '')
         .replaceFirst(RegExp(r'^(?:i|we) just got home[.,] '), '')
         .replaceFirstMapped(

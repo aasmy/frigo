@@ -2448,6 +2448,62 @@ void main() {
   });
 
   test(
+    'stock checks use the named shelf and reread saved units after a change',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      final item = DemoData.inventory().first.copyWith(
+        normalizedName: 'Scallions',
+        quantity: 41,
+        unit: 'g',
+        storageLocation: StorageLocation.fridge,
+      );
+      kitchen.addItem(item);
+      Future<String> ask(String q) async {
+        final before = container.read(inventoryProvider);
+        final list = container.read(shoppingListProvider);
+        await chat.send(q, localHelp: 'offline');
+        expect(container.read(inventoryProvider), same(before));
+        expect(container.read(shoppingListProvider), same(list));
+        return last().text;
+      }
+
+      for (final q in [
+        'Can you see how many scallions are recorded in our fridge?',
+        'I know green onions are on my list. How many have I still got here?',
+        'The recipe calls for scallions, are there any in our refrigerator?',
+        'Where exactly did we save that bag of scallions?',
+        'How many green onions do I already have at home?',
+        'Which shelf should I look on for the remaining scallions?',
+      ]) {
+        expect(await ask(q), contains('Scallions · 41 g · Fridge'), reason: q);
+      }
+      expect(await ask('Where did I put them?'), contains('41 g'));
+      expect(
+        await ask('Check if my freezer inventory has a bag of scallions.'),
+        contains('couldn’t find'),
+      );
+      kitchen.updateItem(item.copyWith(quantity: 23));
+      expect(await ask('What about the fridge?'), contains('23 g'));
+      expect(await ask('Where have we stored them?'), contains('23 g'));
+      expect(
+        await ask('How much frozen scallion did I put in the fridge?'),
+        isNot(contains('23 g')),
+      );
+      expect(
+        await ask('Has my last carton of oat milk run out?'),
+        contains('couldn’t find'),
+      );
+      expect(
+        await ask('Where should I store my scallions?'),
+        isNot(contains('23 g')),
+      );
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
     'a shelf search can switch locations without guessing the product',
     () async {
       await setup(online: false);
