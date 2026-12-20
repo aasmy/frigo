@@ -15,6 +15,10 @@ const _question =
 final _weightFirst = RegExp(
   '^at $_weight (?:of )?(?:edible )?$_food[,.] $_question',
 );
+final _reportedWeight = RegExp(
+  '^i (?:just )?(?:re)?weighed (?:(?:the|my|an?) )?$_food'
+  '(?:[,:]| and got) $_weight[,.] $_question',
+);
 final _foodFirst = RegExp(
   r'^(?:i (?:just )?weighed (?:(?:the|my) )?|(?:the|my) )'
   r'(?:edible )?(?:(?:portion|serving) of (?:my |the )?)?'
@@ -95,7 +99,8 @@ String? englishPortionRequest(String original) {
       _eaten.firstMatch(text) ??
       _forWeight.firstMatch(text);
   if (at != null) return '${_name(at[3]!)} in ${at[1]} of ${at[2]}';
-  final weighed = _foodFirst.firstMatch(text);
+  final weighed =
+      _foodFirst.firstMatch(text) ?? _reportedWeight.firstMatch(text);
   if (weighed != null) {
     return '${_name(weighed[3]!)} in ${weighed[2]} of ${weighed[1]}';
   }

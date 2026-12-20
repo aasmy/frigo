@@ -689,11 +689,13 @@ class PortionQuestion {
   // replaces the previous measurement. A rejected number is never a value.
   static final _scaleReading = RegExp(
     r'^(?:(?:sorry|actually|oops|correction)[,:]? )?(?:(?:my|the) (?:kitchen )?scale (?:now )?(?:said|showed|read|says|shows|reads)|'
+    r'i (?:just )?(?:re)?weighed (?:it|them) and got|'
     r'i (?:got|read) (?:the |its |my )?(?:weight|measurement) wrong[.,] (?:it|that) (?:should be|was|is)|'
     r'i found (?:one|(?:a|my|the) (?:kitchen )?scale)[.,] it (?:reads|shows|says)|'
     r'i checked (?:that |it )?again(?:,| and)? it was|now i know the edible weight is)[,:]? (?=[0-9]|(?:either|around|about|roughly|approximately) [0-9])',
   );
   static final _replace = RegExp(
+    r'^(?:sorry|oops)[,:]? (?=[0-9])|'
     r'^(?:(?:can|could|would) you )?change (?:the |my )?weight to |'
     r"^i(?:['’]ve| have) (?:just )?weighed (?:it|them)(?: now)?[,:]? (?=[0-9])|"
     r'^(?:(?:oops|sorry)[, ]+)?i misread (?:my|the) (?:kitchen )?scale[.,:] (?:it was )?|'

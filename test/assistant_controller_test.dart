@@ -8803,6 +8803,40 @@ void main() {
     },
   );
 
+  test(
+    'a scale report and a short correction each need an exact weight',
+    () async {
+      await setup();
+      await chat.send('I weighed my raw pear, 207g. How much potassium?');
+      expect(last().text, contains('Potassium ≈ 240.12 mg'));
+      await chat.send(
+        'I weighed the broccoli florets and got 151 g. How much potassium?',
+      );
+      expect(last().text, contains('USDA FDC 169330'));
+      expect(last().text, contains('Potassium ≈ 490.75 mg'));
+      await chat.send('How much potassium is in my raw banana?');
+      expect(last().weightRequest?.food, 'banana');
+      await chat.send('I weighed it and got 135g.');
+      expect(last().text, contains('Potassium ≈ 483.3 mg'));
+      await chat.send('Sorry, 125g.');
+      expect(last().text, contains('Potassium ≈ 447.5 mg'));
+      for (final message in [
+        'I weighed it and got 153g with the bowl.',
+        'Sorry, 120 g or maybe 130 g.',
+        'I weighed it and got about 121 grams.',
+        'I weighed my pear and apple, 207g. How much potassium?',
+        'I weighed my banana and got 149g with the peel. How much potassium?',
+        'I weighed the cooked spinach, 120g. How much potassium?',
+      ]) {
+        await chat.send(message);
+        expect(last().portion, isNull, reason: message);
+        expect(last().text, isNot(contains('USDA FDC')), reason: message);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('sodium keeps milligrams across weight and language changes', () async {
     await setup();
     await chat.send('Sodium in 150 g spinach?');
