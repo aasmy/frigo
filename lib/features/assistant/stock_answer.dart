@@ -124,7 +124,7 @@ class StockQuestion {
       r'(?:do (?:we|i) (?:still )?have|have (?:we|i) (?:still )?got) (?:any|some)(?: left)?$',
     ),
     RegExp(
-      r"^(?:do (?:i|we) (?:(?:actually|still|also) )?have|have (?:i|we) (?:(?:also|still) )?got|"
+      r"^(?:do (?:i|we) (?:(?:actually|still|already|also) )?have|have (?:i|we) (?:(?:also|still|already) )?got|"
       r"(?:i've|we've) got|(?:is|are) there) (?:still )?(?:any |some )?(.+?)"
       r"(?: left| remaining| in stock)?$",
     ),
@@ -233,7 +233,7 @@ class StockQuestion {
           (m) => ' ${m[1]} the ${m[2]}',
         )
         .replaceFirst(
-          RegExp(r' (?:at home|at (?:my|our) place|at all|on hand)$'),
+          RegExp(r' (?:(?:here )?at home|at (?:my|our) place|at all|on hand)$'),
           '',
         );
     if (_enough.hasMatch(text)) {
@@ -325,6 +325,10 @@ class StockQuestion {
         return StockQuestion._others(previous!.food, location);
       }
       if (_contents.hasMatch(text)) return StockQuestion._(null, location);
+      if (previous != null && place != null) {
+        final item = RegExp(r'^(?:what|how) about (.+)$').firstMatch(text);
+        if (item != null) return _search(item[1]!, location);
+      }
       final stored = _stored.firstMatch(text);
       if (stored != null) return _search(stored[1]!, location);
       if (RegExp(r'^how (?:much|many) .+ (?:is|are)$').hasMatch(text)) {
@@ -640,7 +644,7 @@ final _dates = [
     r'^what (?:is|was) printed on (?:the |that |my |our )?(carton|pack|package|bottle|box|bag|jar)$',
   ),
   RegExp(
-    '^have (?:i|we) (?:ever |already )?(?:saved|entered|logged) (?:an? |the |any )?(?:$_dateType )?dates? (?:for|on) (?:my |our |the )?(.+)\$',
+    '^have (?:i|we) (?:ever |already )?(?:saved|entered|logged|recorded) (?:an? |the |any )?(?:$_dateType )?dates? (?:for|on) (?:my |our |the )?(.+)\$',
   ),
   RegExp(r'^did (?:we|i) put (?:a|the) date on (?:the |my |our )?(.+)$'),
   RegExp(
@@ -666,7 +670,7 @@ final _dates = [
     r'^when (?:(?:does|do|will) )?(?:my |our |the )?(.+?) (?:expires?|go(?:es)? (?:off|bad))$',
   ),
   RegExp(
-    '^(?:do (?:i|we) have|is there) (?:an? )?(?:saved )?(?:$_dateType )?date (?:(?:saved|marked|printed) )?(?:on|for) (?:my |our |the )?(.+)\$',
+    '^(?:do (?:i|we) have|is there) (?:an? )?(?:saved |printed )?(?:$_dateType )?date (?:(?:saved|marked|printed|recorded) )?(?:on|for) (?:my |our |the )?(.+)\$',
   ),
   RegExp(r'^when (?:is|are) (?:my |our |the )?(.+?) (?:due|going) to expire$'),
   RegExp(

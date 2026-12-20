@@ -2251,6 +2251,14 @@ void main() {
       }
       Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
       await ask('Have I got any eggs in the refrigerator?');
+      await ask('Do I have a printed date saved for those eggs?');
+      expect(last().text, contains('Mar 12, 2027'));
+      expect(last().text, isNot(contains('Mar 17, 2027')));
+      await ask('What about eggs on the counter instead?');
+      await ask('Have we recorded a best-before date for those eggs?');
+      expect(last().text, contains('Mar 17, 2027'));
+      expect(last().text, isNot(contains('Mar 12, 2027')));
+      await ask('How about eggs in our refrigerator?');
       await ask('Do these eggs have a package date recorded?');
       expect(last().text, contains('Mar 12, 2027'));
       expect(last().text, isNot(contains('Mar 17, 2027')));
@@ -4563,6 +4571,7 @@ void main() {
       container.read(shoppingListProvider.notifier).addNeed('Limes');
       for (final (question, expected) in [
         ('How much fresh ginger is in my fridge?', '31 g'),
+        ('Do we already have any ginger here at home?', '31 g'),
         ('Where do we currently keep the ginger root?', '31 g'),
         ('What do we still have left to buy at the store?', 'Limes'),
         (
