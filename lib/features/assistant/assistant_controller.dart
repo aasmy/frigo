@@ -368,7 +368,11 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         cookingMeasurementHelp(question, language) ??
         localHelp;
     if (guidance != null) {
-      final guide = language == 'en' && guidance == localHelp
+      final unmatched = language == 'en' && guidance == localHelp;
+      final action = unmatched
+          ? LocalQuestionGuide.unsupportedAction(question)
+          : null;
+      final guide = unmatched && action == null
           ? LocalQuestionGuide.forQuestion(question)
           : null;
       state = [
@@ -377,7 +381,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         ChatMessage(
           fromUser: false,
           text: guide == null
-              ? guidance
+              ? action ?? guidance
               : 'I couldn’t answer that. ${guide.hint}',
           example: guide?.example,
           local: true,

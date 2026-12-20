@@ -1,3 +1,5 @@
+import 'english_request.dart';
+
 /// Examples for the English on-device composer. These are starting points
 /// for a new question, never a rewrite or a guess at the previous answer.
 enum LocalQuestionGuide {
@@ -46,6 +48,43 @@ enum LocalQuestionGuide {
     final text = input.toLowerCase();
     for (final topic in _topics.entries) {
       if (topic.value.hasMatch(text)) return topic.key;
+    }
+    return null;
+  }
+
+  // Only used for unmatched local requests. A recipe substitution or a
+  // correction to a food weight must still go through the normal handlers.
+  static String? unsupportedAction(String input) {
+    final request = englishRequest(input).replaceFirst(
+      RegExp(
+        r"^(?:(?:can|could|will|would) you (?:please )?|i(?: need| want|'d like) you to )",
+      ),
+      '',
+    );
+    if (RegExp(
+      r'^(?:send|share|forward|mail|e-?mail|text|message|post)\b',
+    ).hasMatch(request)) {
+      return 'I didn’t send anything. This chat can’t share your information with other people.';
+    }
+    if (RegExp(
+      r'^(?:buy|order|purchase|place (?:an? |the |my )?(?:delivery |grocery )?order|check out)\b',
+    ).hasMatch(request)) {
+      return 'I didn’t place an order. You can check what’s on your shopping list here.';
+    }
+    if (RegExp(
+      r'^(?:reserve|book|make (?:a |the )?reservation)\b',
+    ).hasMatch(request)) {
+      return 'I didn’t book anything. This chat can’t make reservations.';
+    }
+    if (RegExp(
+      r'^(?:remind|schedule|set (?:a |an |the |my )?(?:reminder|alarm|timer))\b',
+    ).hasMatch(request)) {
+      return 'This chat can’t set reminders or timers, so nothing changed.';
+    }
+    if (RegExp(
+      r'^(?:delete|clear|erase|remove|reset|mark|check off|uncheck|add|put|save|update|rename|move)\b',
+    ).hasMatch(request)) {
+      return 'This chat can’t edit your kitchen or shopping list, so nothing changed. Open the item to edit it.';
     }
     return null;
   }

@@ -1284,6 +1284,41 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test(
+    'local chat never confirms or performs external actions or edits',
+    () async {
+      await setup();
+      container.read(shoppingListProvider.notifier).addNeed('Tomatoes');
+      final list = container.read(openShoppingItemsProvider);
+      final kitchen = container.read(inventoryProvider);
+      for (final (question, message) in [
+        ('Check off tomatoes on the grocery list', 'nothing changed'),
+        ('Please add eggs to my list', 'nothing changed'),
+        ('Would you delete everything in my fridge?', 'nothing changed'),
+        ('Set a timer for my pasta', 'nothing changed'),
+        ('Could you send the list to my sister?', 'didn’t send'),
+        ('Book a table at the restaurant', 'didn’t book'),
+        ('Buy all the items on my shopping list', 'didn’t place'),
+      ]) {
+        await chat.send(question, localHelp: 'offline');
+        expect(last().text, contains(message), reason: question);
+        expect(last().local, isTrue);
+        expect(last().canRephrase, isTrue);
+        expect(last().example, isNull);
+        expect(container.read(openShoppingItemsProvider), same(list));
+        expect(container.read(inventoryProvider), same(kitchen));
+      }
+      await chat.send(
+        'Send help, my throat is closing after peanuts',
+        localHelp: 'offline',
+      );
+      expect(last().caution, isNotNull);
+      expect(last().canRephrase, isFalse);
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
   test('home cooking requests preserve names and recipe limits', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
