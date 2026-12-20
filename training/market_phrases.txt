@@ -1,0 +1,106 @@
+# Each row pairs an English utterance with its Arabic equivalent.
+# The first eight patterns per section are practice. The final four are held.
+[opening]
+I've got {items} at home.|بالبيت عندي {items}.
+My cupboard has {items}.|بالخزانة في {items}.
+Here is my list for today — {items}.|هاي لستة اليوم، {items}.
+These are the three things in my bag. {items}.|طلّعت من الشنطة تلات شغلات. {items}.
+I just checked the shelf. We have {items}.|طلّيت عالرف. عنا {items}.
+We started with {items}.|أول شي كان عنا {items}.
+The groceries on the counter are {items}.|الأغراض عالرخامة هي {items}.
+I wrote down three ingredients — {items}.|كتبت تلات مكونات، {items}.
+The entire box contains {items}.|كل اللي بالصندوق هوي {items}.
+Here's the pantry count I took last night. {items}.|مبارح بالليل جردت المونة. {items}.
+Only these turned up when I checked. {items}.|لما دورت ما طلع معي غير هدول. {items}.
+I brought back three things from the market. {items}.|رجعت من السوق بتلات شغلات. {items}.
+[first]
+Start my order with {old}.|بلّش طلبي بـ {old}.
+I'd like {old} for now.|مبدئياً بدي {old}.
+Save my pick of {old}.|ثبّتلي {old} كاختيار.
+For the moment I'm going with {old}.|لهلق أنا مع {old}.
+My starting pick is {old}.|أول خيار ببالي {old}.
+I'll take {old} today.|اليوم رح آخد {old}.
+Let's go for {old}.|خلينا نختار {old}.
+Put me down for {old}.|حطلي عالطلب {old}.
+I was thinking of ordering {old}.|كنت مفكر أطلب {old}.
+I've settled on {old} for the order.|قررت يكون الطلب {old}.
+Keep one thing on my order, {old}.|خلّي بطلبي شغلة وحدة، {old}.
+I'm leaning towards {old} as my choice.|ميّال اختار {old}.
+[choice]
+Make that {pick}.|خليها {pick}.
+Switch from {old} to {pick}.|بدّل من {old} لـ {pick}.
+I want {pick} in place of {old}.|بدي {pick} محل {old}.
+Drop {old}. Put down {pick}.|اشطب {old}. حط {pick}.
+{pick} please, forget {old}.|{pick} لو سمحت، انسى {old}.
+Wait, just {pick} for me.|لحظة، بس {pick} إلي.
+Take {old} off. My order is {pick}.|شيل {old}. طلبي {pick}.
+I'd rather have {pick} than {old}.|بفضل {pick} على {old}.
+Cross out {old} and write in {pick}.|احذف {old} واكتب {pick}.
+{pick} is what I want after all.|بالآخر اللي بدي ياه هو {pick}.
+Can you swap {old} for {pick}?|فينا نلغي {old} ونحط {pick}؟
+Let's settle on {pick} and skip {old}.|خلينا نعتمد {pick} ونترك {old}.
+[stock]
+I used up {a} and {b}.|استهلكت {a} وكمان {b}.
+We're out of {a}. Also out of {b}.|خلص عنا {a}. وخلص كمان {b}.
+I gave away all the {a} and all the {b}.|عطيتن كل شي عندي من {a} ومن {b}.
+Take these two off the shelf — {a}, {b}.|شيل هدول التنين عن الرف، {a}، {b}.
+{a} and {b} are both gone.|{a} ومعه {b} خلصوا.
+I finished the {a}. Then I finished the {b}.|خلصت {a}. بعدين خلصت {b}.
+I have none of these left. {a}, {b}.|ما ضل عندي ولا شي من هدول. {a}، {b}.
+Please remove two items, {a} and {b}.|احذف شغلتين، {a} وكمان {b}.
+We emptied the bags of {a} and {b}.|فضّينا الأكياس تبع {a} وتبع {b}.
+Everything I had of {a} and {b} is gone.|كل الكمية اللي عندي من {a} ومن {b} راحت.
+I ran through my supplies of {a} and {b}.|خلص مخزوني من {a} وكمان من {b}.
+I crossed {a} off and crossed {b} off too.|شطبت {a} وشطبت معه {b}.
+[weight]
+{a} weighs {x} g. {b} weighs {y} g.|وزن {a} هو {x} غ. وزن {b} هو {y} غ.
+I weighed {x} grams of {a} and {y} grams of {b}.|وزنت {x} غرام من {a} وكمان {y} غرام من {b}.
+My scale reads {a} = {x} g / {b} = {y} g.|قراءة الميزان عندي {a} = {x} غ / {b} = {y} غ.
+{a} came to {x} grams, {b} came to {y} grams.|{a} طلع {x} غرام، {b} طلع {y} غرام.
+I have {x} g of {a}. I have {y} g of {b}.|عندي {x} غ من {a}. وعندي {y} غ من {b}.
+I wrote down {a} ({x} g) and {b} ({y} g).|كتبت {a} ({x} غ) وكمان {b} ({y} غ).
+In grams I got {x} for {a}, {y} for {b}.|بالغرام طلع معي {x} من {a}، {y} من {b}.
+Scale log in grams — {a} {x}, {b} {y}.|سجل الوزن بالغرام، {a} {x}، {b} {y}.
+I measured {a} at {x} g and {b} at {y} g.|قست وزن {a} وطلع {x} غ ووزن {b} طلع {y} غ.
+The labels say {x} grams for {a} and {y} grams for {b}.|مكتوب عالعلب {x} غرام من {a} وكمان {y} غرام من {b}.
+I packed {a}, {x} grams in total. For {b} I packed {y} grams.|عبّيت {a}، المجموع {x} غرام. أما {b} فعبّيت {y} غرام.
+The bag of {a} is {x} g. The bag of {b} is {y} g.|كيس {a} وزنه {x} غ. كيس {b} وزنه {y} غ.
+[ask_choice]
+What's on my order now? Name only.|شو صار طلبي هلق؟ الاسم بس.
+Which item am I going with? Just the name.|على أي غرض رسيت؟ بس الاسم.
+Tell me my current pick in one name.|عطيني اسم اختياري الحالي لحاله.
+Name the one thing I ended up choosing.|سمّيلي بس الشغلة اللي اخترتها بالآخر.
+What did I decide on? Just name it.|شو قررت آخد؟ اكتب الاسم لحاله.
+Which one would you put on the order? Name only.|أي وحدة رح تسجّل عالطلب؟ بس اسمها.
+Repeat only the ingredient I chose last.|كرر بس اسم آخر مكوّن اخترته.
+What should be on the order after that? One name.|بعد هالحكي شو لازم يكون طلبي؟ اسم واحد.
+Remind me of the final order in one name.|ذكّرني شو الطلب النهائي باسم واحد.
+Give just the name of the item I settled on.|قلّي بس اسم الغرض اللي استقريت عليه.
+Which ingredient did I opt for in the end? Name only.|بالنهاية أي مكوّن اعتمدت؟ بس اسمه.
+Read back only the order I left you with.|اقرألي بس الاسم اللي تركته بالطلب.
+[ask_stock]
+What is left on the shelf? One name.|شو ضل عالرف؟ اسم واحد.
+Name just the ingredient that remains.|سمّيلي بس المكوّن الباقي.
+What do I have now? Only its name.|هلق شو عندي؟ بس اسمه.
+Which one didn't I use up? Just name it.|شو اللي ما خلصته؟ بس قلّي اسمه.
+Tell me the name of the one thing left.|قلّي اسم الشغلة الوحيدة اللي بقيت.
+Which item is still in stock? Answer with its name.|أي غرض لسه بالمخزون؟ جاوب بالاسم.
+List just what I still have on hand.|اكتبلي بس اسم اللي بعده موجود عندي.
+Name what hasn't run out.|عطيني اسم اللي ما خلص.
+What could I still find in my kitchen? One name.|شو لسه ممكن لاقي بالمطبخ؟ اسم واحد.
+Please identify the only ingredient still here by name.|شو اسم المكوّن الوحيد اللي بقي هون؟
+Which one survived the clear out? Name only.|بعد ما فضّينا شو بقي؟ بس الاسم.
+Tell me just the name of what I have in reserve.|عطيني بس اسم اللي ضل بالمونة.
+[ask_weight]
+How many grams of {target}? Say the number or “{none}”.|قديش غرام من {target}؟ قلّي الرقم أو «{none}».
+What did {target} weigh in grams? Number or “{none}”.|شو كان وزن {target} بالغرام؟ رقم أو «{none}».
+Check the grams for {target}. Just the number or “{none}”.|شوفلي وزن {target} بالغرام. بس الرقم أو «{none}».
+For {target} give the grams or say “{none}” if absent.|بالنسبة لـ {target} اكتب عدد الغرامات أو «{none}» إذا ما في.
+If I weighed {target}, give the grams. Otherwise reply “{none}”.|إذا وزنت {target} عطيني الغرامات، وإلا اكتب «{none}».
+Read back the gram count for {target} or “{none}”.|رجّعلي عدد الغرامات من {target} أو «{none}».
+Did I note a weight for {target}? Grams only or “{none}”.|سجّلت وزن لـ {target}؟ عدد الغرامات بس أو «{none}».
+Find {target} and tell me how many grams, or “{none}”.|دور على {target} وخبرني كم غرام أو «{none}».
+Can you get the gram value for {target}? Use “{none}” if missing.|بتقدر تطلعلي كم غرام من {target}؟ إذا ناقص اكتب «{none}».
+Recall how much {target} weighed. Grams or “{none}”.|تذكّر قديش طلع وزن {target}. غرامات أو «{none}».
+I need the number of grams beside {target} or else “{none}”.|بدي الرقم بالغرام تبع {target} أو إذا ما في «{none}».
+Copy the grams for {target}. In the absence of a number say “{none}”.|انسخ وزن {target} بالغرام. إذا الرقم مو موجود قلّي «{none}».

@@ -1,0 +1,101 @@
+# Additional names for fictional shopping conversations, aligned by row.
+green lentils|عدس أخضر
+yellow split peas|بازيلا صفرا مجروشة
+brown lentils|عدس بني
+white beans|فاصوليا بيضا
+red kidney beans|فاصوليا حمرا
+green beans|فاصوليا خضرا
+fava beans|فول
+chickpea flour|طحين حمص
+dried chickpeas|حمص يابس
+soy milk|حليب صويا
+oat milk|حليب شوفان
+almond milk|حليب لوز
+powdered milk|حليب بودرة
+condensed milk|حليب مكثف
+goat cheese|جبنة ماعز
+cream cheese|جبنة كريمية
+halloumi|حلوم
+labneh|لبنة
+string cheese|جبنة مشللة
+mozzarella|موزاريلا
+ghee|سمنة
+cream|قشطة
+buttermilk|لبن مخيض
+rice flour|طحين رز
+whole wheat flour|طحين قمح كامل
+cornstarch|نشا ذرة
+fine semolina|سميد ناعم
+coarse semolina|سميد خشن
+brown rice|رز أسمر
+wild rice|رز بري
+vermicelli|شعيرية
+spaghetti|سباغيتي
+lasagna sheets|رقائق لازانيا
+rice noodles|نودلز رز
+puff pastry|عجينة مورقة
+buckwheat|حنطة سودا
+quinoa|كينوا
+sesame seeds|سمسم
+sunflower seeds|بزر دوار الشمس
+pumpkin seeds|بزر قرع
+chia seeds|بذور الشيا
+flaxseed|بزر كتان
+hazelnuts|بندق
+cashews|كاجو
+peanuts|فستق سوداني
+peanut butter|زبدة الفستق السوداني
+almond butter|زبدة اللوز
+dark chocolate|شوكولا غامقة
+white chocolate|شوكولا بيضا
+vanilla sugar|سكر بالفانيليا
+powdered sugar|سكر ناعم
+baking powder|بيكنغ باودر
+baking soda|بيكربونات الصوديوم
+maple syrup|شراب القيقب
+date syrup|دبس تمر
+grape molasses|دبس عنب
+apricot jam|مربى مشمش
+strawberry jam|مربى فريز
+raisins|زبيب
+dried figs|تين مجفف
+dried apricots|مشمش مجفف
+prunes|خوخ مجفف
+green pears|إجاص أخضر
+cherries|كرز
+watermelon|بطيخ
+melon|شمام
+red grapes|عنب أحمر
+green grapes|عنب أخضر
+pineapple|أناناس
+kiwi|كيوي
+blueberries|توت أزرق
+strawberries|فريز
+pomegranate|رمان
+broccoli|بروكلي
+asparagus|هليون
+leeks|كراث
+arugula|جرجير
+turnips|لفت
+beets|شمندر
+okra|بامية
+artichokes|أرضي شوكي
+green olives|زيتون أخضر
+black olives|زيتون أسود
+pickled cucumbers|خيار مخلل
+capers|كبر
+grape leaves|ورق عنب
+chard|سلق
+sesame oil|زيت سمسم
+sunflower oil|زيت دوار الشمس
+apple cider vinegar|خل تفاح
+orange juice|عصير برتقال
+green tea|شاي أخضر
+chamomile|بابونج
+anise|يانسون
+fennel seeds|بزر شومر
+cloves|قرنفل
+ground cumin|كمون مطحون
+ground coriander|كزبرة مطحونة
+turmeric|كركم
+bay leaves|ورق غار
