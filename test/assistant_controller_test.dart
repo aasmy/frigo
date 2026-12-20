@@ -306,6 +306,41 @@ void main() {
     },
   );
 
+  test('requests to wait stay urgent only after an alert', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final delay in [
+      'He wants to sit down and wait for it to pass. Is that okay?',
+      'They prefer to wait.',
+      'I was thinking of holding off a few more minutes.',
+      'What about waiting it out?',
+    ]) {
+      expect(KitchenCaution.detect(delay, null), isNull);
+      await ask('My child is struggling to breathe after dinner.');
+      expect(last().caution, KitchenCaution.urgent);
+      await ask(delay);
+      expect(last().caution, KitchenCaution.urgent, reason: delay);
+      expect(last().text, contains('can’t make the call'));
+      await ask('New question, where did I put the rice?');
+      expect(last().caution, isNull);
+    }
+    for (final q in [
+      'What if the middle of the fish still seems raw?',
+      'The centre of my roast chicken is a little pink.',
+      'Can I tell if it is done just by the color?',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().doneness, isTrue, reason: q);
+      expect(last().text, contains('thermometer'));
+    }
+    chat.reset();
+    await ask('The middle of this grapefruit is pink.');
+    expect(last().doneness, isFalse);
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('sudden changes during a meal keep urgent follow-ups local', () async {
     await setup();
     for (final q in [

@@ -142,7 +142,10 @@ bool englishStorageConcern(String question) {
 
 final _doneness = RegExp(
   r'\b(?:pink (?:around|near|by|at|next to) (?:the )?bone|'
-  r'(?:cent(?:er|re)|middle|inside) (?:(?:is|seems|looks|still|a little|very|too) ){0,4}(?:runny|raw|pink)|'
+  r'(?:cent(?:er|re)|middle|inside) '
+  r'(?:of (?:the |our |my |this |that )?(?:[a-z]+ ){0,2}(?:fish|salmon|meat|chicken|poultry|turkey|pork|beef|burger|steak|fillet|breast|thigh|sausage|omelet(?:te)?|eggs?) )?'
+  r'(?:(?:is|seems|looks|still|a little|very|too) ){0,4}(?:runny|raw|pink)|'
+  r"(?:tell|check|judge|see) (?:if |whether )?(?:it(?:['’]s| is) |(?:the )?[a-z]+ is )?(?:done |cooked (?:through )?)(?:just )?by (?:the )?colou?r|"
   r'(?:pink|runny) (?:inside|in (?:the )?(?:middle|cent(?:er|re))))\b|'
   r'\b(?:undercook(?:ed|ing)?|under[- ]?(?:cooked|done)|not (?:fully )?cooked through|'
   r'(?:still )?(?:raw|uncooked) (?:inside|in (?:the )?(?:middle|cent(?:er|re)))|'

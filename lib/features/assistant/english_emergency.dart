@@ -42,6 +42,9 @@ final _danger = RegExp(
 
 final _delay = RegExp(
   r'\b(?:worth waiting|wait (?:a bit|until later)|wait and see|'
+  r'(?:wait|waiting) (?:it out|for (?:it|this|that|the symptoms?) to (?:pass|stop|settle|clear up|go away))|'
+  r'(?:wait|waiting|hold off|holding off) (?:just )?(?:a |a few |some |another |a couple of |\d+ )(?:more )?(?:minutes?|moments?|seconds?)|'
+  r'(?:he|she|they|i|we) (?:wants?|prefers?|plans?|would like|asked) to (?:just )?(?:wait|delay|hold off|sleep it off)(?=[?.!,]|$)|'
   r'(?:it|this|that) (?:go away|pass|clear up) if|'
   r'(?:he|she|they) (?:rests?|lies? down|sleeps?))\b|'
   r'\b(?:call|dial) (?:for )?help\b|'
