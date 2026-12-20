@@ -9,6 +9,7 @@ import 'package:pantry_ai/core/providers/service_providers.dart';
 import 'package:pantry_ai/core/repositories/preferences_repository.dart';
 import 'package:pantry_ai/core/services/images/image_resolver.dart';
 import 'package:pantry_ai/core/services/images/ingredient_catalog.dart';
+import 'package:pantry_ai/core/services/images/recipe_photo_url.dart';
 import 'package:pantry_ai/core/services/local_store.dart';
 import 'package:pantry_ai/core/theme/app_theme.dart';
 import 'package:pantry_ai/features/settings/settings_screen.dart';
@@ -132,9 +133,67 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('only direct library thumbnails qualify for recipe photos', () {
+    const base = 'https://www.themealdb.com/images/media/meals/';
+    const link = '${base}beef_01-A.jpg';
+    expect(recipePhotoUrl(link), link);
+    const bare = 'https://themealdb.com/images/media/meals/pie.webp';
+    expect(recipePhotoUrl(bare), bare);
+    for (final value in [
+      null,
+      55,
+      '',
+      base,
+      '$link?user=private',
+      '$link#extra',
+      '$link/preview',
+      '$base../other.jpg',
+      '${base}folder%2Fother.jpg',
+      link.replaceFirst('https:', 'http:'),
+      link.replaceFirst('www.', 'user@www.'),
+      link.replaceFirst('.com', '.com:443'),
+      link.replaceFirst('.com', '.com.example.org'),
+    ]) {
+      expect(recipePhotoUrl(value), isNull, reason: '$value');
+    }
+  });
+
+  testWidgets(
+    'old links and changed local covers stay illustrated when online',
+    (tester) async {
+      expect(images.enabled, isTrue);
+      for (final (id, link) in [
+        ('meal-123', 'https://example.org/old.jpg'),
+        (
+          'meal-456',
+          'https://www.themealdb.com/images/media/meals/pie.jpg?extra=1',
+        ),
+        (
+          'local-avocado-egg-toast',
+          'https://www.themealdb.com/images/media/meals/pie.jpg',
+        ),
+      ]) {
+        final saved = Recipe.fromJson({
+          'id': id,
+          'title': 'Saved recipe',
+          'image_url': link,
+        });
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: RecipePhoto(height: 160, recipe: saved)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(CachedNetworkImage), findsNothing);
+        expect(find.byType(Image), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
   testWidgets('stored links cannot bypass the photo setting', (tester) async {
     await images.setOnline(false);
-    const link = 'https://example.org/food.webp';
+    const link = 'https://www.themealdb.com/images/media/meals/food.webp';
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -144,7 +203,7 @@ void main() {
               RecipePhoto(
                 height: 160,
                 recipe: Recipe(
-                  id: 'local-avocado-egg-toast',
+                  id: 'meal-123',
                   title: 'Toast',
                   cookingMinutes: 8,
                   steps: [],

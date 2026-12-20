@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/strings.dart';
 import '../../core/services/images/image_resolver.dart';
+import '../../core/services/images/recipe_photo_url.dart';
 import '../../core/models/recipe.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -41,7 +42,7 @@ class RecipePhoto extends StatelessWidget {
       alignment: local ? Alignment.center : Alignment.topRight,
       excludeFromSemantics: true,
     );
-    final url = recipe.imageUrl;
+    final url = local ? null : recipePhotoUrl(recipe.imageUrl);
     return ClipRRect(
       borderRadius: radius,
       child: SizedBox(

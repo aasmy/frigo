@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../models/recipe.dart';
 import '../../models/user_preferences.dart';
 import '../frigo_api.dart';
+import '../images/recipe_photo_url.dart';
 import 'ingredients.dart';
 import 'recipe_diet.dart';
 import 'recipe_steps.dart';
@@ -213,14 +214,6 @@ class RecipeApiService {
     final steps = parseRecipeInstructions(instr);
     if (steps.isEmpty) return null;
     final id = m['idMeal'];
-    final image = Uri.tryParse(m['strMealThumb'] as String? ?? '');
-    final trusted =
-        image != null &&
-        image.scheme == 'https' &&
-        const {'www.themealdb.com', 'themealdb.com'}.contains(image.host) &&
-        image.userInfo.isEmpty &&
-        !image.hasPort &&
-        image.path.startsWith('/images/media/meals/');
     return Recipe(
       id: id is String && _mealId.hasMatch(id) ? 'meal-$id' : _uuid.v4(),
       title: title,
@@ -232,7 +225,7 @@ class RecipeApiService {
       tags: tags,
       steps: steps,
       ingredients: ingredients,
-      imageUrl: trusted ? image.toString() : null,
+      imageUrl: recipePhotoUrl(m['strMealThumb']),
     );
   }
 
