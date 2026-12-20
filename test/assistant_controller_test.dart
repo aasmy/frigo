@@ -191,6 +191,46 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('an unknown apple variety needs a named reference and weight', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Calories for one green apple at lunch?');
+    expect(last().text, contains('general raw apple'));
+    for (final q in [
+      'Could we just estimate the weight for me?',
+      '142 grams',
+      'The green apple weighs 135g.',
+      'I checked and my pear weighs 124 grams.',
+    ]) {
+      await ask(q);
+      expect(last().portion, isNull, reason: q);
+      expect(last().weightRequest?.separate, isTrue, reason: q);
+    }
+    await ask('The apple now weighs 162 grams.');
+    expect(last().text, contains('171688'));
+    expect(last().text, contains('84.24 kcal'));
+    expect(requests, isEmpty);
+  });
+
+  test('a gross reading and two choices leave the banana pending', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Calories in the banana I have for lunch today?');
+    for (final q in [
+      'The weight with the banana peel is 208 grams.',
+      'I think my scale is broken. Can you guess the weight?',
+      'I think the scale is broken. Can we just estimate it?',
+      'My kitchen scale says either 98 g or 99 g.',
+    ]) {
+      await ask(q);
+      expect(last().portion, isNull, reason: q);
+      expect(last().weightRequest?.food, 'banana', reason: q);
+    }
+    await ask('After peeling it, the banana now weighs 99g.');
+    expect(last().text, contains('88.11 kcal'));
+    expect(requests, isEmpty);
+  });
+
   test('a corrected scale reading must still be unambiguous', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
