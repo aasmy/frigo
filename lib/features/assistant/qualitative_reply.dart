@@ -71,11 +71,17 @@ final _duration = RegExp(
   r'كم (?:دقيق|ساعة|ثاني)|قديش (?:من )?(?:وقت|دقيق|ساعة)|مدة (?:ال)?(?:طبخ|طهي|خبز|شوي|سلق)',
 );
 final _yield = RegExp(
-  r'\bhow many (?:servings|portions|people)\b|'
+  r'\bhow many (?:servings|portions|people|plates|guests|adults)\b|'
+  r'\b(?:enough for|serves?|feeds?) (?:a (?:group|family) of |all )?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|everyone)\b|'
+  r'\b(?:for|makes?|yields?) (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) (?:servings?|portions?|people|adults?|guests?)\b|'
   r'\b(?:how many (?:will|does) (?:this|it|that)|(?:will|would|does|can) (?:this|it|that)(?: recipe| dish| meal)?) (?:feed|serve)\b|'
   r'(?:كم|قديش) (?:حصة|حصص|شخص)',
 );
 final _amount = RegExp(
+  r'\b(?:exact|precise|measured) (?:ingredient )?(?:quantities|measurements|amounts?|weights?)\b|'
+  r'\b(?:ingredient (?:measurements|quantities|amounts|weights)|scaled recipe|'
+  r'quantities in (?:grams|cups|ounces)|(?:all|include|with|give me) (?:the )?measurements)\b|'
+  r'\bhow (?:much|many) .{1,50} (?:(?:will|would) (?:i|we) need|(?:is|are) (?:needed|required)|per (?:portion|serving))\b|'
   r'\bhow many (?:grams|cups|spoons|teaspoons|tablespoons|ounces|milliliters)\b|'
   r'\bhow (?:much|many) .{1,50} (?:should (?:i|we)|do (?:i|we) need|does (?:this|it|that)(?: dish| recipe| meal)? (?:need|use)|to add|to use)\b|'
   r'\b(?:double|halve|triple|scale) (?:all of |all )?(?:the |these |those )?(?:quantities|amounts|ingredients|recipe)\b|'
@@ -107,11 +113,11 @@ final _nutrition = RegExp(
   if (_foodWeight.hasMatch(text)) {
     return (text: strings.edibleWeightHelp, keepRecipe: false);
   }
-  if (_yield.hasMatch(text)) {
-    return (text: strings.cookingYieldHelp, keepRecipe: true);
-  }
   if (_amount.hasMatch(text)) {
     return (text: strings.cookingAmountHelp, keepRecipe: true);
+  }
+  if (_yield.hasMatch(text)) {
+    return (text: strings.cookingYieldHelp, keepRecipe: true);
   }
   return null;
 }

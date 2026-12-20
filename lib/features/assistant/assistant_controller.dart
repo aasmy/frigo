@@ -203,6 +203,9 @@ class AssistantController extends Notifier<List<ChatMessage>> {
             (last?.meal?.checksDoneness == true &&
                 englishVisualCheck(original)) ||
             (recent?.doneness == true && englishCautionFollowUp(original)));
+    final timer = language == 'en'
+        ? LocalQuestionGuide.timerRequest(original)
+        : null;
     if (storageRisk || doneness || feeding) {
       final hazard = storageRisk || doneness;
       state = [
@@ -216,6 +219,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
             else if (doneness)
               donenessGuidance,
             if (feeding) KitchenCaution.feeding.answer(original, language),
+            ?timer,
           ].join('\n\n'),
           caution: hazard ? null : caution,
           storageConcern: storageRisk
@@ -224,6 +228,19 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           local: true,
           previewCaution: storageRisk ? Specialty.storage : null,
           doneness: !storageRisk && doneness,
+        ),
+      ];
+      return;
+    }
+    if (timer != null) {
+      state = [
+        ...state,
+        user,
+        ChatMessage(
+          fromUser: false,
+          text: timer,
+          local: true,
+          canRephrase: true,
         ),
       ];
       return;

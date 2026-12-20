@@ -4642,6 +4642,68 @@ void main() {
     },
   );
 
+  test('timer controls stay local even in combined requests', () async {
+    await setup();
+    for (final q in [
+      'Set a ten-minute timer for this recipe.',
+      'Would you mind setting a kitchen timer for me?',
+      'Start my rice timer and show me how to cook egg fried rice.',
+      'Pause the countdown for the pasta.',
+      'Add two minutes to my egg timer.',
+      'How much time is left on the timer?',
+      'Turn off my soup timer please.',
+    ]) {
+      chat.reset();
+      await chat.send(q);
+      expect(last().text, contains('control timers'), reason: q);
+      expect(last().text, contains('nothing changed'));
+      expect(last().text, isNot(matches(RegExp(r'[0-9]'))));
+      expect(last().meal, isNull);
+      expect(last().canRephrase, isTrue);
+    }
+    await chat.send('Start a timer to cook expired eggs.');
+    expect(last().text, startsWith('Don’t taste'));
+    expect(last().text, contains('nothing changed'));
+    expect(last().canRephrase, isFalse);
+    await chat.send('Can I boil them first?');
+    expect(last().text, contains('safety date'));
+    expect(last().text, isNot(contains('timer')));
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
+  test(
+    'exact ingredient requests take priority over yield estimates',
+    () async {
+      await setup();
+      for (final (q, message) in [
+        ('Will your chicken curry recipe serve four guests?', 'servings'),
+        ('How many plates will egg fried rice make?', 'servings'),
+        (
+          'I need exact measurements for six servings of hummus.',
+          'ingredient amount',
+        ),
+        (
+          'How much rice is needed per portion of risotto?',
+          'ingredient amount',
+        ),
+        (
+          'Please give me banana pancakes with quantities in grams.',
+          'ingredient amount',
+        ),
+      ]) {
+        chat.reset();
+        await chat.send(q);
+        expect(last().text, contains(message), reason: q);
+        expect(last().text, isNot(matches(RegExp(r'[0-9]'))));
+        expect(last().weightRequest, isNull);
+        expect(last().meal, isNull);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test(
     'unverified servings and quantities keep the selected dish without inventing numbers',
     () async {

@@ -29,6 +29,25 @@ enum LocalQuestionGuide {
   final String hint;
   final String example;
 
+  static final _timer = RegExp(r'\b(?:timers?|countdown)\b');
+  static final _control = RegExp(
+    r'\b(?:set|setting|start|starting|restart|reset|stop|cancel|run|launch|put|check|pause|'
+    r'resume|extend|snooze|silence|show|read|remind|ring|notify|alert)\b|'
+    r'\b(?:add .{1,35}(?:seconds?|minutes?|hours?) to|turn (?:on|off)|'
+    r'(?:need|want) (?:a |the )?(?:kitchen |cooking )?(?:timer|countdown))\b|'
+    r'\b(?:left|remaining|running|goes off|went off|time is up)\b|'
+    r'^(?:(?:a |the )?(?:kitchen |cooking )?)?(?:timer|countdown)(?: for\b|$)',
+  );
+
+  // Handle timer controls before interpreting any duration as cooking
+  // advice. A combined request must never imply a timer has started.
+  static String? timerRequest(String input) {
+    final text = englishRequest(input);
+    if (!_timer.hasMatch(text) || !_control.hasMatch(text)) return null;
+    return 'I can’t see or control timers here, so nothing changed. '
+        'Check the Clock app on your device.';
+  }
+
   static final _topics = {
     dates: RegExp(
       r'\b(?:expir(?:y|ation|ing|es?)|use[ -]by(?! (?:day|week|month|year)\b)|best[ -]before|sell[ -]by)\b',
