@@ -27,10 +27,31 @@ final _quantity = RegExp(
   unicode: true,
 );
 
+// Match food duals explicitly. A suffix rule would also block words such
+// as تين and باذنجان. Test the same cases against both response paths.
+final _portions = RegExp(
+  r'^(?:[وفبلك]?(?:ال)?(?:(?:رغيف|شريحت|فص|حبت|قطعت|ورقت|بيضت|تفاحت|ليمونت|'
+  r'برتقالت|موزت|جزرت|بصلت|خيارت|فنجان|كيس|علبت|زجاجت|ملعقت|حفنت|رشت|مغرفت|'
+  r'حزمت|صحن|طبق|عبوت|كاست|حصت|ثمرت|خبزت|بندورت|بطاطت|دقيقت|ساعت)(?:ان|ين)|'
+  r'حفنة|رشة|مغرفة|فنجان|قبضة|مقدار|اثنتان|اثنتين|تنتين|اتنين|ثنتين|وحدتين|'
+  r'ميتان|مئتان)|handfuls?|spoonfuls?|ladlefuls?|pinch(?:es)?|scoops?|couple|'
+  r'halves|quarters|thirds|dozens|pairs|tablespoonfuls?|teaspoonfuls?)$',
+);
+final _singular = RegExp(
+  r'\b(?:pair of|an? (?:small |large |medium |whole |ripe |heaped |level )?(?:loaf|'
+  r'slice|piece|bag|jar|packet|bottle|ladle|mug|dash|sprig|clove|bunch|stick|'
+  r'head|can|tin|serving|portion|sachet|carrot|lemon|orange|onion|egg|banana|'
+  r'potato|apple|tomato|cucumber|avocado|pear|lime|pepper|mango|zucchini|pumpkin))\b',
+);
+
 bool hasUnverifiedQuantity(String text) {
   if (_digits.hasMatch(text)) return true;
   final clean = kitchenSearchKey(text).replaceAll(_marks, '');
-  return _words.allMatches(clean).any((m) => _quantity.hasMatch(m[0]!));
+  final words = _words.allMatches(clean).map((m) => m[0]!);
+  return words.any(
+        (word) => _quantity.hasMatch(word) || _portions.hasMatch(word),
+      ) ||
+      _singular.hasMatch(words.join(' '));
 }
 
 String localLookupPrompt(String question, String language) {

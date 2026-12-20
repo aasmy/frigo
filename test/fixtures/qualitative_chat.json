@@ -1,0 +1,62 @@
+{
+  "ar": {
+    "block": [
+      "ضيف فصّين ثوم.",
+      "حط شريحتين بندورة.",
+      "استعمل رغيفين.",
+      "حبتان من البرتقال بتكفوا.",
+      "جرّب ليمونتين.",
+      "حط جزرتين.",
+      "اعصر برتقالتين.",
+      "ضيف حفنة لوز.",
+      "ورشة ملح.",
+      "ملعقتان صغيرتان.",
+      "حط قطعتين جبن.",
+      "مع بصلتين.",
+      "كيسين رز.",
+      "خذ مقدار مغرفة شوربة.",
+      "صُبّ فنجانين قهوة.",
+      "قطعتان من الخبز."
+    ],
+    "allow": [
+      "قطّع الثوم ناعم.",
+      "الليمون بيعطي نكهة منعشة.",
+      "وزّع الطحينة عالخبز.",
+      "خلّي البصل يتحمّر.",
+      "التين زاكي مع الجوز.",
+      "استعمل سكين حاد.",
+      "حمّص الخبز بالفرن.",
+      "اشوِ الباذنجان مع الفليفلة."
+    ]
+  },
+  "en": {
+    "block": [
+      "A pair of garlic cloves.",
+      "Add a couple of tomato slices.",
+      "A loaf of bread.",
+      "A pair of oranges will do.",
+      "Use a couple lemons.",
+      "Slice a carrot.",
+      "Juice an orange.",
+      "A handful of almonds.",
+      "A pinch of salt.",
+      "A spoonful of tahini.",
+      "A slice of cheese.",
+      "Add an onion.",
+      "A bag of rice.",
+      "A ladle of soup.",
+      "Use a mug of coffee.",
+      "A piece of bread."
+    ],
+    "allow": [
+      "Finely chop the garlic.",
+      "Lemon brings a fresh flavor.",
+      "Spread tahini on the bread.",
+      "Brown the onion slowly.",
+      "Figs pair well with walnuts.",
+      "Use a sharp knife.",
+      "Toast the bread in a dry pan.",
+      "Roast the eggplant with peppers."
+    ]
+  }
+}

@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { hasQuantity } from './conversation.mjs'
 import { handle } from './index.mjs'
 
 const allow = { limit: async () => ({ success: true }) }
@@ -96,4 +98,18 @@ for (const [language, fixture] of Object.entries(materials)) {
     })
     assert.deepEqual(await response.json(), { text: '{"amount":111}' })
   })
+}
+
+
+const examples = JSON.parse(readFileSync(
+  new URL('../test/fixtures/qualitative_chat.json', import.meta.url), 'utf8',
+).replace(/^\uFEFF/, ''))
+for (const language of ['ar', 'en']) {
+  for (const group of ['block', 'allow']) {
+    for (const [index, text] of examples[language][group].entries()) {
+      test(language + ' quantitative advice ' + group + ' ' + index, () => {
+        assert.equal(hasQuantity(text), group === 'block', text)
+      })
+    }
+  }
 }

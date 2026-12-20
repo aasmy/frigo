@@ -29,11 +29,16 @@ const counts = /^(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven
 const measures = /^(?:[km]?g|[mc]?l|grams?|milligrams?|kilograms?|millilit(?:er|re)s?|lit(?:er|re)s?|ounces?|oz|pounds?|lbs?|cups?|tbsp|tsp|(?:table|tea|dessert)spoons?|k?cal|calories?|kilocalories?|gramos?|kilogramos?|tazas?|cucharad\w*|calorias?|libras?|onzas?)$/u
 const arabic = /^[وفبلك]?(?:ال)?(?:صفر|واحد[هة]?|(?:ا?ث|ا?ت)ن(?:ان|ين|تين)|ثلاث\p{L}*|تلات\p{L}*|اربع\p{L}*|خمس\p{L}*|ست[هة]?|سبع\p{L}*|ثمان\p{L}*|تمان\p{L}*|تسع\p{L}*|عشر\p{L}*|مية|مئة|ما[ئي]ة|ميتين|مئتين|الف|نص|نصف|ربع|ثلث|ضعف|غ|كغ|مل|غرام\p{L}*|جرام\p{L}*|كيلو\p{L}*|سعر[اة]\p{L}*|حرير[ةات]|كالوري\p{L}*|كوب\p{L}*|اكواب|كاس\p{L}*|ملعق\p{L}*|ملاعق|معلق[هة]\p{L}*|لتر\p{L}*|حبتين|بيضتين|تفاحتين|موزتين)$/u
 
+// Food duals need exact stems. Common ingredient names share these endings.
+const portions = /^(?:[وفبلك]?(?:ال)?(?:(?:رغيف|شريحت|فص|حبت|قطعت|ورقت|بيضت|تفاحت|ليمونت|برتقالت|موزت|جزرت|بصلت|خيارت|فنجان|كيس|علبت|زجاجت|ملعقت|حفنت|رشت|مغرفت|حزمت|صحن|طبق|عبوت|كاست|حصت|ثمرت|خبزت|بندورت|بطاطت|دقيقت|ساعت)(?:ان|ين)|حفنة|رشة|مغرفة|فنجان|قبضة|مقدار|اثنتان|اثنتين|تنتين|اتنين|ثنتين|وحدتين|ميتان|مئتان)|handfuls?|spoonfuls?|ladlefuls?|pinch(?:es)?|scoops?|couple|halves|quarters|thirds|dozens|pairs|tablespoonfuls?|teaspoonfuls?)$/u
+const singular = /\b(?:pair of|an? (?:small |large |medium |whole |ripe |heaped |level )?(?:loaf|slice|piece|bag|jar|packet|bottle|ladle|mug|dash|sprig|clove|bunch|stick|head|can|tin|serving|portion|sachet|carrot|lemon|orange|onion|egg|banana|potato|apple|tomato|cucumber|avocado|pear|lime|pepper|mango|zucchini|pumpkin))\b/u
+
 export function hasQuantity(text) {
   if (/[\p{N}%٪]/u.test(text)) return true
   const words = text.normalize('NFKD').toLowerCase().replace(/[\p{M}\p{Cf}ـ]/gu, '')
     .match(/\p{L}+/gu) ?? []
-  return words.some(w => counts.test(w) || measures.test(w) || arabic.test(w))
+  return words.some(w => counts.test(w) || measures.test(w) || arabic.test(w) || portions.test(w)) ||
+    singular.test(words.join(' '))
 }
 
 function extract(data) {
