@@ -2137,9 +2137,11 @@ void main() {
       expect(last().meal?.shown.last, 'local-salmon-rice-bowl');
       expect(last().example, isNull);
       expect(last().text, isNot(contains('dill')));
-      await ask('Suggest a recipe with pasta, tomatoes and parsley.');
-      expect(last().example, 'Tomato & Spinach Pasta');
-      expect(last().meal, isNull);
+      for (final extra in ['parsley', 'a little oregano', 'a pinch of thyme']) {
+        await ask('Suggest a recipe with pasta, tomatoes and $extra.');
+        expect(last().example, 'Tomato & Spinach Pasta');
+        expect(last().meal, isNull);
+      }
       await ask('How do I cook it?');
       expect(last().meal, isNull);
       expect(last().text, isNot(contains('Toss with the pasta')));
@@ -2537,6 +2539,33 @@ void main() {
   );
 
   test(
+    'recipe follow-ups keep lists and cooking steps tied to the right dish',
+    () async {
+      await setup(online: false);
+      final list = container.read(shoppingListProvider.notifier);
+      list.addNeed('Tomatoes');
+      list.addNeed('Salmon');
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Tomato & Spinach Pasta');
+      await ask(
+        'Do we already have any of those ingredients on our grocery list?',
+      );
+      expect(last().text, 'Already on your shopping list · tomatoes');
+      await ask('Could we go back to the cooking steps for that pasta?');
+      expect(last().text, contains('Toss with the pasta'));
+      await ask('Do I need to cook anything for that toast?');
+      expect(last().text, contains('Which dish'));
+      await ask('Greek Yogurt Breakfast Bowl');
+      await ask('Is there any cooking involved for this breakfast bowl?');
+      expect(last().text, startsWith('No cooking needed'));
+      await ask('Does this pasta need cooking?');
+      expect(last().text, contains('Which dish'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'meal stock shows current separate lots, unknown amounts and the chosen shelf',
     () async {
       await setup(online: false);
@@ -2567,6 +2596,15 @@ void main() {
       );
       Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
       await ask('Salmon rice bowl');
+      await ask(
+        'Which of these ingredients have we got in the kitchen already?',
+      );
+      expect(last().text, contains('In your kitchen · rice'));
+      await ask(
+        'How much of that rice have we got in the pantry for this bowl?',
+      );
+      expect(last().text, contains('Rice · 325 g · Pantry'));
+      expect(last().text, isNot(contains('Amount unknown')));
       await ask('How much of each ingredient do I have?');
       expect(last().text, contains('Rice · 325 g · Pantry'));
       expect(last().text, contains('Rice · Amount unknown · Fridge'));

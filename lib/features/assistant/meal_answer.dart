@@ -131,7 +131,8 @@ class MealRequest {
     r'(?:any )?ideas (?:with|for using up|for|using)) (.+)$',
   );
   static final _prefix = RegExp(
-    r'^(?:(?:a |an |some |my |our )?(?:bunch|bag|handful|pack|carton|head|bit) of |some |my |our |a |an |those |these |the )',
+    r'^(?:(?:a |an |some |my |our )?(?:bunch|bag|handful|pack|carton|head|bit|pinch|dash|sprinkle) of |'
+    r'a little (?:bit of )?|some |my |our |a |an |those |these |the )',
   );
   static final _next = RegExp(
     r'^(?:(?:do you have |suggest |give me )?another(?: one| idea| recipe| dish| meal)?|'
@@ -158,19 +159,22 @@ class MealRequest {
   static final _listed = RegExp(
     r"^(?:which (?:of (?:those|them|these)(?: items| ingredients)?|ingredients(?: for (?:it|this|that)(?: recipe| dish| meal)?)?|items) "
     r"(?:are (?:already )?on|have (?:i|we) (?:already )?(?:put on|added to))|what(?:'s| is) (?:already )?on|"
+    r"do (?:i|we) (?:already )?have (?:any |all )?of (?:those|these|the) ingredients on|"
     r"(?:did|have) (?:i|we) (?:already )?(?:put|add(?:ed)?) (?:any |all )?(?:of )?(?:those|these|the) ingredients (?:on|to)) "
     r"(?:my|our|the) (?:(?:shopping|grocery) )?list(?: already)?(?: for (?:it|(?:this|that)(?: recipe| dish| meal)?))?$",
   );
+  static const _whereSaved = r'(?:in (?:my|the|our) kitchen|on hand|at home)';
   static final _available = RegExp(
     r'^(?:(?:what|which)(?: of (?:these|those|them))?(?: ingredients| things)?'
     r'(?: for (?:it|this|that)(?: dish| meal| recipe)?)? '
-    r'(?:do (?:i|we) (?:already )?have(?: on hand)?|have (?:i|we) (?:already )?got(?: at home)?|(?:is|are) (?:already )?(?:in (?:my|the|our) kitchen|on hand))'
+    r'(?:(?:do (?:i|we) (?:already )?have|have (?:i|we) (?:already )?got)'
+    '(?: $_whereSaved)?|(?:is|are) (?:already )?$_whereSaved)'
     r'|is any of (?:it|that|this) on hand)(?: already| for (?:it|that|this)(?: recipe| meal| dish)?)?$',
   );
   // Steps and ingredients share the same request forms and dish references.
   static final _section = RegExp(
     r"^(?:(?:show|give|tell)(?: me| us)? |repeat |list |walk (?:me|us) through |"
-    r"(?:can|could|may) (?:i|we) (?:see|have|get) |what(?: are| is|'s) )?"
+    r"(?:(?:can|could|may) (?:i|we) )?(?:see|have|get|go back to|return to) |what(?: are| is|'s) )?"
     r"(?:the |all the )?(ingredients|everything (?:we|i) need|"
     r"first step|(?:cooking )?(?:directions|instructions|steps|method))"
     r"(?: for (?:it|that|this|the)(?: (recipe|meal|dish|one|(?:breakfast )?bowl|breakfast|pasta|toast|omelet(?:te)?))?)?(?: again)?$",
@@ -191,10 +195,13 @@ class MealRequest {
     r'^(?:what|which) fruits? (?:is in|are in|(?:do|will) (?:i|we) need (?:for|to make)) '
     r'(?:it|this|that|(?:this|that|the) ((?:breakfast )?bowl|dish|recipe|meal|toast|breakfast|pasta))$',
   );
+  static const _cookSubject =
+      r'(?:it|(?:this|that|the)(?: (one|recipe|(?:breakfast )?bowl|breakfast|dish|meal|pasta|toast|omelet(?:te)?))?)';
   static final _noCook = RegExp(
-    r'^(?:is (?:there )?(?:any )?cooking (?:involved|needed|required)|'
-    r'(?:do (?:i|we) (?:need|have) to|must (?:i|we)) cook (?:anything|any of (?:it|that|this))|'
-    r'does (?:it|(?:this|that|the)(?: one| recipe| (breakfast|dish|meal|bowl|pasta|toast|omelet(?:te)?))?) (?:require|need) (?:any )?cooking)$',
+    r'^(?:(?:is (?:there )?(?:any )?cooking (?:involved|needed|required)|'
+    r'(?:do (?:i|we) (?:need|have) to|must (?:i|we)) cook (?:anything|any of (?:it|that|this)))'
+    '(?: for $_cookSubject)?|does $_cookSubject'
+    r' (?:require|need) (?:any )?cooking)$',
   );
   static final _steps = RegExp(
     r"^how (?:do|can|should) (?:i|we) (?:(?:make|cook|prepare) (?:it|this|that)|put (?:it|this) together)(?: again)?$",
@@ -282,7 +289,10 @@ class MealRequest {
     }
     final cooking = _noCook.firstMatch(text);
     if (cooking != null) {
-      return MealDetail._(_Detail.cooking, dish: _namedDish(cooking[1]));
+      return MealDetail._(
+        _Detail.cooking,
+        dish: _namedDish(cooking[1] ?? cooking[2]),
+      );
     }
     final section = _section.firstMatch(text);
     if (section != null) {
