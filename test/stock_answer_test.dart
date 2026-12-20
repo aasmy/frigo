@@ -82,6 +82,41 @@ void main() {
     );
   });
 
+  test(
+    'a shelf overview can lead to an item, a date and a change of shelf',
+    () {
+      final overview = StockQuestion.parse(
+        'Would you tell me what’s left in our refrigerator today?',
+      );
+      expect(overview?.location, StorageLocation.fridge);
+      final item = StockQuestion.parse(
+        'Does it contain any scallions?',
+        previous: overview,
+      );
+      expect(item?.answer(lots), contains('Scallions · 2 bunches'));
+      final date = StockQuestion.forDate(
+        'Do we have a use by date for them?',
+        previous: item,
+      );
+      expect(date, same(item));
+      final moved = StockQuestion.parse(
+        'How about the pantry instead?',
+        previous: date,
+      );
+      expect(moved?.food, 'scallions');
+      expect(moved?.location, StorageLocation.pantry);
+      expect(moved?.answer(lots), contains('couldn’t find'));
+      expect(StockQuestion.parse('What about the cupboard instead?'), isNull);
+      expect(
+        StockQuestion.parse(
+          'How about the freezer instead of eggs?',
+          previous: date,
+        ),
+        isNull,
+      );
+    },
+  );
+
   test('an overview scopes the next named item and never assumes a food', () {
     final overview = StockQuestion.parse('Hi, what is in my freezer?');
     final q = StockQuestion.parse(

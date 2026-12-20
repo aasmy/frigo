@@ -103,7 +103,9 @@ class StockQuestion {
         return StockQuestion._(name, previous.location);
       }
     }
-    final other = previous == null ? null : _otherShelf.firstMatch(text);
+    final other = previous == null
+        ? null
+        : _otherShelf.firstMatch(text.replaceFirst(RegExp(r' instead$'), ''));
     final place = _place.firstMatch(text);
     final shelf = other?[1] ?? place?[1];
     final location = _location(shelf);
@@ -255,7 +257,7 @@ String _clean(String question) => englishRequest(question)
     )
     .replaceFirst(
       RegExp(
-        r'^(?:(?:will|can|could|would) you (?:please )?)?(?:remind me|tell me|check|look up) (?=how (?:much|many)|do |have |where |when |what |which )',
+        r"^(?:(?:will|can|could|would) you (?:please )?)?(?:remind me|tell me|check|look up) (?=how (?:much|many)|do |have |(?:where|when|what)(?:'s)? |which )",
       ),
       '',
     )
