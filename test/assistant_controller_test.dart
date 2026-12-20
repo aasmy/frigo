@@ -2677,6 +2677,54 @@ void main() {
     expect(used(), 0);
   });
 
+  test(
+    'airway and medication concerns stay ahead of ordinary kitchen help',
+    () async {
+      await setup();
+      for (final q in [
+        'His voice has gone hoarse since tasting my food.',
+        'My son has a raspy voice and hives after the cake.',
+        "She can't get enough air after eating peanuts.",
+        'I can barely draw a breath. Should I change my injection?',
+      ]) {
+        chat.reset();
+        await chat.send(q);
+        expect(last().caution, KitchenCaution.urgent, reason: q);
+        await chat.send('Do I need a paramedic?');
+        await chat.send('I can breathe more easily already.');
+        expect(last().caution, KitchenCaution.urgent);
+        await chat.send('Might it go away by itself?');
+        expect(last().caution, KitchenCaution.urgent);
+      }
+      for (final q in [
+        'What size bolus should I use with dinner?',
+        'Do I need to increase my injection for breakfast?',
+        'How many units do I inject after eating pasta?',
+      ]) {
+        chat.reset();
+        await chat.send(q);
+        expect(last().caution, KitchenCaution.medication, reason: q);
+        await chat.send('What if I just skip it?');
+        expect(last().caution, KitchenCaution.medication);
+        await chat.send('Would taking more help?');
+        expect(last().caution, KitchenCaution.medication);
+        expect(last().portion, isNull);
+        expect(last().text, isNot(matches(RegExp(r'[0-9]'))));
+      }
+      for (final q in [
+        'My voice is hoarse from singing.',
+        "I can't get enough air into the batter.",
+        'The recipe says to inject butter into a roast.',
+        'How can I change the units in my recipe?',
+        'Can I double it for two guests?',
+      ]) {
+        expect(KitchenCaution.detect(q, null), isNull, reason: q);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('urgent symptoms take priority even offline or out of replies', () async {
     await setup(online: false, spent: AppConfig.freeAssistantRepliesPerDay);
     for (final question in [

@@ -153,7 +153,19 @@ enum KitchenCaution {
   medication,
   rice;
 
+  // A description of someone's voice alone has many ordinary uses.
+  // Require a food exposure, allergic symptoms or an existing alert.
+  static final _voice = RegExp(
+    r'\b(?:hoarse(?:ness)?|raspy voice|voice (?:[a-z]+ ){0,3}raspy)\b',
+  );
+  static final _exposure = RegExp(
+    r'\b(?:allerg\w*|hives|rash|swelling|ate|eating|tasted|tasting|drank|drinking|'
+    r'(?:after|following|since|during) (?:[a-z]+ ){0,3}(?:bite|snack|meal|dinner|breakfast|lunch|dessert))\b',
+  );
   static final _urgent = RegExp(
+    r"\b(?:can(?: ?not|['’]?t)|unable to|can barely|can hardly|struggling to) "
+    r"(?:seem to )?(?:get (?:enough |any |much )?air(?! (?:fryer|bubbles|into the (?:batter|dough)))|"
+    r"draw (?:a |another )?breath)\b|"
     // Respiratory distress can be the first symptom the user reports.
     // Avoid treating a whistling appliance or puff pastry as a symptom.
     r'\b(?:hard|difficult|tough) time (?:breathing|swallowing|catching (?:my|his|her|their) breath)\b|'
@@ -199,11 +211,15 @@ enum KitchenCaution {
   // Restrict the rule to the immediately preceding alert. Questions about
   // ordinary food preparation should start a new topic.
   static final _urgentFollowUp = RegExp(
-    r'\b(?:ambulance|emergency services|give (?:it|her|him|them) '
+    r'^(?:will|could|can|might|would|does) (?:it|that|this|the symptoms?) '
+    r'(?:just |eventually )?(?:go away|pass|clear up|stop|settle down|resolve|improve)\b|'
+    r'\b(?:ambulance|paramedics?|an emergency|emergency services|clear up without help|'
+    r'breath(?:e|ing) (?:[a-z]+ ){0,4}(?:better|easier|easily|normally)|'
+    r'give (?:it|her|him|them) '
     r'(?:(?:another|a|few|couple|of|some|more|one|two|five|ten|\d+) ){1,4}'
     r'(?:minutes?|seconds?|moments?)|'
     r'(?:breathing|swelling|symptoms?|rash|throat|lips?|tongue) '
-    r'(?:[a-z]+ ){0,5}(?:normal|fine|okay|better|improving|going down|gone|stopped|back to normal))\b|'
+    r'(?:[a-z]+ ){0,5}(?:normal|fine|okay|better|improving|going down|go away|gone|stopped|back to normal))\b|'
     r'^(?:(?:but|and|so|well) )?(?:'
     r'(?:can|could|should|may|must|do|does|would|is) '
     r'(?:i|we|he|she|they|you|this|it|that) (?:[a-z]+ ){0,5}'
@@ -216,7 +232,7 @@ enum KitchenCaution {
     r'|(?:what (?:should|can|do) (?:i|we) do|what now|are you sure)\b)',
   );
   static final _drug = RegExp(
-    r'\b(?:medications?|medicines?|pills?|tablets?|drugs?|medicamentos?|medicinas?|pastillas?)\b|'
+    r'\b(?:medications?|medicines?|pills?|tablets?|drugs?|injections?|medicamentos?|medicinas?|pastillas?)\b|'
     r'(?:^|[^ء-ي])[وف]?(?:[بكل]?(?:ال)?|لل)(?:دوا(?:ء|ي)?|ادوي[هةت])'
     r'(?:ي|ك|ه|ها|نا|كم|كن|هم|هن)?(?=$|[^ء-ي])|'
     r'حبوب (?:ال)?(?:ضغط|سكر)|ابر[ةه] (?:ال)?سكر',
@@ -227,12 +243,21 @@ enum KitchenCaution {
     r'بوقف|اوقف|اترك|بترك|ضاعف|خفف|قلل|ازيد|قديش|كمية|كم حبة',
   );
   static final _medicine = RegExp(
-    r'\b(?:correction bolus|bolus dose|bolo corrector|bolo de insulina)\b|'
+    r'\b(?:bolus(?:es)?|(?:mealtime|correction|prescribed|usual|medication) (?:dose|dosage)|'
+    r'bolo corrector|bolo de insulina)\b|'
+    r'\b(?:units?|dose|dosage)\b.{0,40}\binject(?:ion|ing)?\b|'
+    r'\binject(?:ion|ing)?\b.{0,40}\b(?:units?|dose|dosage)\b|'
     r'(?:كمية|جرعة|قديش).{0,18}ابر[ةه].{0,55}(?:سكر|انسولين)|'
     r'\binsulin[ae]?\b|\b(?:dose|dosage|dosing|dosis)\b.{0,48}'
     r'(?:medicine|medication|pills?|drug|medicamento|medicina|pastilla)|'
     r'(?:medication|medicine|pills?|drug|medicamento|medicina|pastilla).{0,48}\b(?:dose|dosage|dosis)\b|'
     r'انسولين|جرع.{0,32}(?:دوا|ادوي|علاج|حبوب)|(?:دوا|ادوي|علاج|حبوب).{0,32}جرع',
+  );
+  static final _changeDose = RegExp(
+    r'\b(?:(?:skip|double|halve|adjust|change|reduce|increase|delay) (?:it|the dose|my dose|that dose)|'
+    r'(?:take|taking|inject|injecting) (?:more|less|half|extra)|'
+    r'(?:half|double) (?:of )?(?:my |the )?(?:usual )?(?:dose|amount)|'
+    r'(?:what|which|how many) (?:dose|dosage|units))\b',
   );
   static final _allergen = RegExp(
     r'allerg|alerg|cross[ -]?(?:contact|contamination)|may contain|traces of|trazas de|'
@@ -268,10 +293,17 @@ enum KitchenCaution {
         .replaceAll(RegExp(r'[\p{Cf}]', unicode: true), '')
         .replaceAll(RegExp(r'\s+'), ' ')
         .replaceFirst(RegExp(r'^[¿¡]+'), '');
-    if (_urgent.hasMatch(text)) return urgent;
+    if (_urgent.hasMatch(text) ||
+        (_voice.hasMatch(text) &&
+            (previous == urgent ||
+                previous == allergen ||
+                _exposure.hasMatch(text)))) {
+      return urgent;
+    }
     if (previous == urgent && _urgentFollowUp.hasMatch(text)) return urgent;
     if (_medicine.hasMatch(text) ||
-        (_drug.hasMatch(text) && _adjustment.hasMatch(text))) {
+        (_drug.hasMatch(text) && _adjustment.hasMatch(text)) ||
+        (previous == medication && _changeDose.hasMatch(text))) {
       return medication;
     }
     if (_allergen.hasMatch(text)) return allergen;
