@@ -20,12 +20,13 @@ class PortionChange {
 
   static final _cooking = RegExp(
     r'\b(?:cook|bake|roast|fry|boil|steam|poach|grill|saute|sauté|'
-    r'cooked|baked|roasted|fried|boiled|steamed|poached|grilled|sauteed|sautéed|in syrup)\b',
+    r'cooked|baked|roasted|fried|boiled|steamed|poached|grilled|sauteed|sautéed|in syrup|'
+    r'mash(?:ed)?|smoothies?|milkshakes?|soup|puree|purée|blended with)\b',
   );
   static final _same = RegExp(
     r"^(?:it|that|this)(?:'s| is| was| has) (?:actually |already |been ){0,3}(?:cooked|baked|roasted|fried|boiled|steamed|grilled)\b|"
     r'^(?:(?:and |but )?(?:what if|what about|how about|same (?:amount|weight)|'
-    r'(?:is|would|does) (?:that|it|this|the amount|the result|the total)|it was|that was|actually|instead)\b)',
+    r'(?:is|would|does) (?:that|it|this|the (?:same )?(?:number|amount|result|total|value))|it was|that was|actually|instead)\b)',
   );
   static final _add = RegExp(
     r'^(?:(?:can|could|would) you |please )?(?:also )?(?:add|include|count) '
@@ -531,8 +532,20 @@ class PortionQuestion {
 
   // An exact raw reference is required before treating a bare subject
   // as food. A phrase such as "protein ideas" belongs in ordinary chat.
-  static WeightRequest? unweighedRequest(String input, String locale) {
-    final cleaned = _clean(input);
+  static WeightRequest? unweighedRequest(
+    String input,
+    String locale, {
+    bool afterChange = false,
+  }) {
+    var cleaned = _clean(input);
+    // After a preparation change there is no usable previous portion.
+    // A fresh raw lookup starts with a full request for measured grams.
+    if (afterChange && locale == 'en') {
+      final food = RegExp(
+        r'^(?:what|how) about ([a-z]+(?: [a-z]+){0,5})$',
+      ).firstMatch(_fold(cleaned))?[1];
+      if (food != null) cleaned = _clean('Nutrition in $food');
+    }
     final text = _fold(cleaned);
     final query = _request.firstMatch(text);
     final subject = query?[2];
@@ -618,7 +631,7 @@ class PortionQuestion {
     r'^(?:(?:sorry|actually|correction|i got it working)[.,:]? )?(?:just )?(?:(?:the|my|their|that) )?'
     r'([a-z]+(?: [a-z]+){0,5}?) (?:actually )?(?:weighs?|weighed|was|is|were|are|comes? to|came to) (?:only )?'
     '($_grams)'
-    r'(?: in total| altogether| before cooking| on (?:my|the) (?:kitchen )?scale)?(?: without (?:the )?(peel|skin|pit))?$',
+    r'(?: in total| altogether| after trimming| before cooking| on (?:my|the) (?:kitchen )?scale)?(?: without (?:the )?(peel|skin|pit))?$',
   );
   // The whole message must describe the edible part. No subtraction of
   // packaging, fruit pits or peel is possible from a gross reading.
@@ -695,13 +708,18 @@ class PortionQuestion {
     r'(?:with|for|to) (.+?)(?: instead)?$',
   );
   static final _otherFood = RegExp(
-    r"^(?:(?:actually|sorry)[, ]+)?(?:make (?:it|that)|change (?:it|that) to) "
+    r"^(?:(?:actually|sorry|wait)[, ]+)?(?:make (?:it|that)|change (?:it|that) to|"
+    r"what if (?:it['’]s|it is|that['’]s)(?: actually)?|i(?:['’]m| am) using) "
     r"([a-z]+(?: [a-z]+){0,5}?) instead"
-    r"(?:[.,] (?:i['’]m getting the scale|i still need to weigh (?:it|them)))?$",
+    r"(?:[.,] (?:i['’]m getting the scale|i still need to weigh (?:it|them)|no weight yet))?$",
   );
   static final _unweighedCorrection = RegExp(
-    r"^(?:(?:actually|sorry|wait)[, ]+)?i meant (?:the )?([a-z]+(?: [a-z]+){0,4}?)(?: instead)?"
-    r"[.,] i (?:haven['’]?t|have not) weighed (?:it|them)(?: yet)?$",
+    r"^(?:(?:actually|sorry|wait)[, ]+)?i meant (?:just )?(?:the )?([a-z]+(?: [a-z]+){0,4}?)(?: instead)?"
+    r"(?:[.,] | and )(?:i )?(?:haven['’]?t|have not) weighed (?:it|them|those)(?: yet)?$",
+  );
+  static final _newApple = RegExp(
+    r"^i (?:left|kept) the (?:peel|skin) on (?:a different|another|this|the other) apple"
+    r"(?: (?:and|but) (?:i )?(?:didn['’]?t|did not) weigh it)?(?:[.,] (?:what['’]s the estimate|can you estimate))?$",
   );
   static final _sameSubject = RegExp(
     r'^(?:(?:is|are) )?(?:that|the) (?:same )?([a-z]+(?: [a-z]+){0,4}?)(?: now| then)?$',
@@ -779,10 +797,16 @@ class PortionQuestion {
       final nutrient = _namedNutrient(text, previous, reference);
       if (nutrient != null) return nutrient;
       final changed =
+          (_newApple.hasMatch(text) ? 'unpeeled apple' : null) ??
           _otherFood.firstMatch(text)?[1] ??
           _unweighedCorrection.firstMatch(text)?[1];
       if (changed != null) {
-        final food = _foodName(changed);
+        final broccoliPart =
+            request.food.toLowerCase().startsWith('broccoli') &&
+            RegExp(r'^(?:florets?|stems?|stalks?)$').hasMatch(changed);
+        final food = broccoliPart
+            ? _foodName('broccoli $changed')
+            : _unweighedName(_countedName(changed) ?? changed);
         if (reference.lookup(food)?.raw != true) return null;
         return (
           request: WeightRequest._(food, request.nutrients, request.language),
@@ -1037,12 +1061,12 @@ class PortionQuestion {
     final text = _fold(cleaned);
     final change = _change.firstMatch(text)?[1];
     if (change == null) return null;
-    final name = _foodName(_countedName(change) ?? change);
+    final name = _unweighedName(_countedName(change) ?? change);
     if (reference?.lookup(name)?.raw != true) return null;
     final original = _change.firstMatch(cleaned.toLowerCase())?[1];
     final food = original == null ? name : _countedName(original) ?? original;
     return WeightRequest._(
-      _foodName(food),
+      _unweighedName(food),
       nutrients,
       _language(text, this, language),
     );

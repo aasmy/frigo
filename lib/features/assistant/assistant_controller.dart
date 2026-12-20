@@ -293,7 +293,11 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       return;
     }
     final unweighed = portion == null
-        ? PortionQuestion.unweighedRequest(question, language)
+        ? PortionQuestion.unweighedRequest(
+            question,
+            language,
+            afterChange: last?.changedPortion == true,
+          )
         : null;
     if (portion != null || unweighed != null) {
       final ticket = _conversation;

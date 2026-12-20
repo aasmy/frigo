@@ -732,6 +732,44 @@ void main() {
   );
 
   test(
+    'a change of food, part or preparation clears the last measurement',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String text) => chat.send(text, localHelp: 'offline');
+      await ask('Protein in 77g of broccoli stalks');
+      await ask("I meant the florets and haven't weighed them yet.");
+      expect(last().weightRequest?.food, 'broccoli florets');
+      expect(last().portion, isNull);
+      await ask('The raw broccoli florets weigh 163g.');
+      expect(last().text, contains('4.86 g'));
+      expect(last().text, contains('169330'));
+      await ask('What if it is a medium orange instead?');
+      expect(last().weightRequest?.food, 'orange');
+      expect(last().portion, isNull);
+      await ask('The orange weighs 161 grams.');
+      expect(last().text, contains('Protein'));
+      expect(last().text, contains('169097'));
+      await ask('Does that work for an orange smoothie with yogurt?');
+      expect(last().text, contains('raw ingredient'));
+      expect(last().portion, isNull);
+      await ask('How about some fresh strawberries?');
+      expect(last().weightRequest?.food, 'strawberries');
+      expect(last().portion, isNull);
+      await ask('The strawberries are 126 grams after trimming.');
+      expect(last().text, contains('40.32 kcal'));
+      await ask('Calories for 89g of peeled apple');
+      await ask("I kept the skin on another apple but I didn't weigh it.");
+      expect(last().weightRequest?.food, 'apple');
+      expect(last().portion, isNull);
+      await ask('That apple with the peel still on weighs 102 g.');
+      expect(last().text, contains('171688'));
+      expect(last().text, contains('53.04 kcal'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'raw parts require their own edible weight and cite the right source',
     () async {
       await setup(online: false);

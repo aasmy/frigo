@@ -57,7 +57,7 @@ class Nutrition {
       name,
     ).replaceFirst(RegExp(r'^(?:raw|fresh) '), '');
     if (RegExp(
-      r'^(?:apples? with (?:the )?(?:skin|peel)(?: on)?|unpeeled apples?)$',
+      r'^(?:apples? with (?:the )?(?:skin|peel)(?: (?:still )?on)?|unpeeled apples?)$',
     ).hasMatch(key)) {
       return 'apple';
     }
