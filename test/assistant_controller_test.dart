@@ -368,6 +368,49 @@ void main() {
     },
   );
 
+  test(
+    'a withdrawn or gross weight cannot stand in for an edible portion',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Calories in a big apple without its skin?');
+      expect(last().weightRequest?.food, 'apple without skin');
+      await ask('The peeled apple weighs 125 grams.');
+      expect(last().text, contains('60 kcal'));
+      await ask('Calories in a raw pear weighing 190g?');
+      expect(last().text, contains('108.3 kcal'));
+      await ask('Actually it was only 132 g.');
+      expect(last().text, contains('75.24 kcal'));
+      await ask('How many calories in 150 g of banana?');
+      await ask('Actually that included the peel.');
+      expect(last().portion, isNull);
+      expect(last().weightRequest?.food, 'banana');
+      await ask('Just guess what the peel weighed.');
+      expect(last().weightRequest?.food, 'banana');
+      expect(last().text, isNot(contains(RegExp(r'\d'))));
+      await ask('I weighed it again without the peel, 119g.');
+      expect(last().text, contains('105.91 kcal'));
+      await ask('Protein in 135 g of avocado');
+      await ask('My first weight included the pit.');
+      await ask('I weighed it again without the pit, 111g.');
+      expect(last().portion, isNull);
+      expect(last().weightRequest?.food, 'avocado');
+      await ask('The avocado flesh weighs 114 grams.');
+      expect(last().text, contains('2.28 g'));
+      for (final input in [
+        'Calories for apple pie weighing 120 g',
+        'Calories in a raw apple weighing about 145 g',
+        'Calories in pear weighing 123g or 170g',
+        'Calories in apple weighing 0g',
+      ]) {
+        await ask(input);
+        expect(last().portion, isNull, reason: input);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('small tastes and new recipients keep the specific warning', () async {
     await setup();
     await chat.send('Could these cookies trigger a nut allergy?');

@@ -62,7 +62,7 @@ class Nutrition {
       return 'apple';
     }
     if (RegExp(
-      r'^(?:apples? without (?:the )?(?:skin|peel)|peeled apples?)$',
+      r'^(?:apples? without (?:(?:the|its) )?(?:skin|peel)|peeled apples?)$',
     ).hasMatch(key)) {
       return 'apple without skin';
     }

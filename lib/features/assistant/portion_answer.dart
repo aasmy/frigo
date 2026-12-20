@@ -115,7 +115,7 @@ class WeightRequest {
     final text = PortionQuestion._fold(PortionQuestion._clean(input));
     return RegExp(
       r"^(?:(?:i )?(?:don['’]?t know|do not know|have no idea|haven['’]?t weighed it|didn['’]?t weigh it)"
-      r"(?: the weight| how much it weighs)?|(?:(?:can|could|would) you )?(?:please |just )*(?:guess|estimate)(?: it)?(?: for me)?|"
+      r"(?: the weight| how much it weighs)?|(?:(?:can|could|would) you )?(?:please |just )*(?:guess|estimate)(?: it| the weight| what the (?:skin|peel|pit) weighed)?(?: for me)?|"
       r"(?:ما بعرف|ما بعرفش|مش عارف[ةه]?|مو عارف[ةه]?|لا اعرف)(?: الوزن| وزنه| وزنها| قديش)?|"
       r"ما وزنت(?:ه|ها)?|(?:بس )?(?:خمن|قدر)(?:لي| لي|ه|ها)?|"
       r"no se(?: el peso)?|no lo pese|adivina|estimalo)$",
@@ -224,7 +224,7 @@ class PortionQuestion {
   );
   static final _trailingWeight = RegExp(
     r'^(.+?) '
-    '($_grams)'
+    '((?:weighing )?$_grams)'
     r'$',
   );
   static final _measure = RegExp(
@@ -427,7 +427,7 @@ class PortionQuestion {
     // never supply a serving weight, even for a fraction of a fruit.
     final subjectFood = food.replaceFirst(
       RegExp(
-        r'^(?:small|medium|large|whole) (?=(?:raw )?(?:apples?|oranges?|bananas?|avocados?|pears?|carrots?)\b)',
+        r'^(?:small|medium|large|big|whole) (?=(?:(?:fresh|raw) )?(?:apples?|oranges?|bananas?|avocados?|pears?|carrots?)\b)',
         caseSensitive: false,
       ),
       '',
@@ -449,11 +449,11 @@ class PortionQuestion {
   );
   static final _remove = RegExp(
     r"^(?:(?:wait|actually|sorry)[, ]+)?i (?:never weighed|didn['’]?t (?:actually )?weigh|did not weigh) (?:it|that|them)\b|"
-    r'^(?:actually[, ]+)?(?:that|this|the) (?:amount|weight|measurement) (?:includes?|included) (?:the )?(?:packaging|container|bag|skin|peel|pit)\b|'
+    r'^(?:(?:actually|sorry|wait)[, ]+)?(?:(?:that|this|it)|'
+    r'(?:my|that|this|the) (?:first |last |original )?(?:amount|weight|measurement)) '
+    r'(?:includes?|included|was with) (?:the )?(?:packaging|box|container|bag|skin|peel|pit|stalks?|stems?)\b|'
     r"^(?:(?:no wait|wait|actually|sorry)[, ]+)?i (?:don['’]?t|do not) know (?:the weight|how much it weighs)$|"
-    r'^(?:that|this|it|the weight) (?:includes?|included|was with) (?:the )?(?:stalks?|stems?)\b|'
     r'^(?:ignore|discard|forget|scratch|withdraw|remove) (?:(?:that|the|my) )?(?:previous |last )?(?:weight|reading|measurement|estimate)\b|'
-    r'^(?:that|this|it|the weight) (?:includes?|included|was with) (?:the )?(?:packaging|box|bag|container)\b|'
     r'^(?:that|this|it|the weight) was (?:only |just )?(?:a guess|an estimate)\b|'
     r'^(?:شيل|الغي|تجاهل|انس[ىا]|احذف|اشطب) (?:هالوزن|الوزن|هالرقم|الرقم)|'
     r'^(?:(?:هالوزن|الوزن|هالرقم|الرقم) )?(?:كان )?(?:تخمين|تقدير|مع (?:التغليف|العلبة|الكيس))|'
@@ -470,9 +470,16 @@ class PortionQuestion {
 
   static final _reportedAmount = RegExp(
     r'^(?:(?:sorry|actually|correction)[,:]? )?(?:just )?(?:(?:the|my) )?'
-    r'([a-z]+(?: [a-z]+){0,5}?) (?:actually )?(?:weighs?|weighed|was|is|were) '
+    r'([a-z]+(?: [a-z]+){0,5}?) (?:actually )?(?:weighs?|weighed|was|is|were) (?:only )?'
     '($_grams)'
     r'(?: in total| altogether)?(?: without (?:the )?(peel|skin|pit))?$',
+  );
+
+  static final _reweighed = RegExp(
+    r'^i (?:just )?(?:weighed (?:it|them) again|reweighed (?:it|them)) '
+    r'without (?:the )?(peel|skin|pit)[,:]? (?:at )?'
+    '($_grams)'
+    r'$',
   );
 
   static bool _sameEdiblePart(String name, String target, String? removed) {
@@ -516,6 +523,13 @@ class PortionQuestion {
       value: null,
     );
     if (_remove.hasMatch(text)) return ask;
+    final reweighed = _reweighed.firstMatch(text);
+    if (reweighed != null) {
+      // Removing the pit alone doesn't establish the edible weight of an
+      // avocado. A peeled apple also needs a different reference entry.
+      if (!_sameEdiblePart('it', _fold(request.food), reweighed[1])) return ask;
+      return (request: request, value: request.complete(reweighed[2]!));
+    }
     final correction = RegExp(
       r'^(?:actually|correction)[,:]? (?:that was|those were|it was) '
       '($_grams of (?:raw |fresh )?[a-z ]+)'
@@ -701,7 +715,14 @@ class PortionQuestion {
         );
       }
       final start = words.length - name.split(' ').length;
-      food = _foodName(words.sublist(start).join(' '));
+      var subject = words.sublist(start).join(' ');
+      if (trailing != null && trailing[2]!.startsWith('weighing ')) {
+        subject = subject.replaceFirst(
+          RegExp(r'^(?:an?|the|my) ', caseSensitive: false),
+          '',
+        );
+      }
+      food = _foodName(subject);
     }
     if (food.isEmpty || RegExp(r'[0-9]').hasMatch(food)) return null;
     return PortionQuestion._(food, grams, nutrients, language);
