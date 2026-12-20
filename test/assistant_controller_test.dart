@@ -1068,6 +1068,32 @@ void main() {
     },
   );
 
+  test('meal times and bowls do not supply an edible weight', () async {
+    await setup(online: false);
+    Future<void> ask(String text) => chat.send(text, localHelp: 'offline');
+    await ask('Calories in a medium bowl of blueberries for lunch?');
+    expect(last().weightRequest?.food, 'blueberries');
+    await ask('I have no scale. Can you estimate?');
+    expect(last().portion, isNull);
+    await ask('The blueberries weigh 110 g without the bowl.');
+    expect(last().text, contains('62.7 kcal'));
+    await ask('Can you show the protein for that too?');
+    expect(last().text, contains('0.81 g'));
+    await ask('Calories in a banana for dinner?');
+    await ask('I got 148g with its peel on.');
+    expect(last().portion, isNull);
+    expect(last().weightRequest?.food, 'banana');
+    await ask('Peeled weight is 109g.');
+    expect(last().text, contains('97.01 kcal'));
+    await ask('Calories in a large avocado for breakfast?');
+    await ask('Peeled weight is 171g.');
+    expect(last().portion, isNull);
+    expect(last().weightRequest?.food, 'avocado');
+    await ask('What about 171g of cooked avocado with butter?');
+    expect(last().portion, isNull);
+    expect(requests, isEmpty);
+  });
+
   test('scale reports stay with one measured edible ingredient', () async {
     await setup(online: false);
     Future<void> ask(String text) => chat.send(text, localHelp: 'offline');

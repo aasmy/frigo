@@ -140,7 +140,7 @@ class WeightRequest {
     final text = PortionQuestion._fold(PortionQuestion._clean(input));
     if (RegExp(
       r"^(?:i (?:can['’]?t|cannot) weigh (?:it|them)|"
-      r"(?:(?:sorry|actually)[, ]+)?i (?:don['’]?t|do not) have (?:a |my )?(?:reliable |working )?(?:food |kitchen )?scales?(?: here| with me)?|"
+      r"(?:(?:sorry|actually)[, ]+)?i (?:(?:don['’]?t|do not) have (?:a |my )?|have no )(?:reliable |working )?(?:food |kitchen )?scales?(?: here| with me)?|"
       r"(?:my |the )?(?:food |kitchen )?scales? (?:is broken|are broken|stopped working|"
       r"(?:isn['’]?t|aren['’]?t|is not|are not) working))"
       r"(?:$|[.,] (?:(?:can|could|would) you |(?:is |just )?(?:a guess|estimate|guess|give me a ballpark)\b))",
@@ -305,7 +305,7 @@ class PortionQuestion {
     r'|حبت)(?:ين|ان)(?: |$)|حبة )',
   );
   static final _count = RegExp(
-    r'^(?:some|a (?:handful|couple|few pieces|bowl|chunk|piece|slice) of|a few|half (?:(?:of )?(?:an?|the))|an?|one|two|three|four|five|six|seven|eight|nine|ten|un[ao]?|dos|'
+    r'^(?:some|a (?:(?:small|medium|large) )?(?:handful|couple|few pieces|bowl|chunk|piece|slice) of|a few|half (?:(?:of )?(?:an?|the))|an?|one|two|three|four|five|six|seven|eight|nine|ten|un[ao]?|dos|'
     r'[1-9][0-9]*(?: حبات| حبة)?|(?:ثلاث|تلات|اربع|خمس|ست|سبع|ثمان|تسع|عشر) حبات|'
     r'حبة|حبتين|حبتان) (.+)$|^(.+?) (?:واحدة|وحدة|واحد)$|^(موزة|تفاحة)$',
   );
@@ -351,7 +351,7 @@ class PortionQuestion {
 
   static final _politeStart = RegExp(
     r'^(?:(?:please|okay|ok|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:(?:can|could|would) you (?:please )?)?'
-    r'(?:tell me(?: about)?|get(?: me)?|show me|give me|check|calculate|work out)|i (?:want|need)(?: to know)?|'
+    r'(?:tell me(?: about)?|get(?: me)?|show(?: me)?|give me|check|calculate|work out)|i (?:want|need)(?: to know)?|'
     r"i(?:['’]d| would) like(?: to know)?|(?:can|could|may) (?:i|we) (?:please )?(?:see|get|have|work out|check)|what(?: is| are|['’]s)(?= (?:the )?[a-z])) (?:the )?)?",
     caseSensitive: false,
   );
@@ -392,7 +392,7 @@ class PortionQuestion {
   );
   static final _also = RegExp(
     '^(?:(?:(?:what|how) about|and) (?:the )?)?($_field|macros|macronutrients) '
-    r'(?:too|as well|(?:for|in) (?:that|this|the) (?:same |exact )?(?:amount|portion|weight|serving))$',
+    r'(?:(?:for (?:that|this|it) )?(?:too|as well)|(?:for|in) (?:that|this|the) (?:same |exact )?(?:amount|portion|weight|serving))$',
     caseSensitive: false,
   );
   static final _samePortion = RegExp(
@@ -567,6 +567,13 @@ class PortionQuestion {
     bool afterChange = false,
   }) {
     var cleaned = _clean(input);
+    // A meal name is context only. Never infer a serving size from it.
+    if (locale == 'en') {
+      cleaned = cleaned.replaceFirst(
+        RegExp(r' for (?:breakfast|lunch|dinner)$', caseSensitive: false),
+        '',
+      );
+    }
     // After a preparation change there is no usable previous portion.
     // A fresh raw lookup starts with a full request for measured grams.
     if (afterChange && locale == 'en') {
@@ -665,7 +672,7 @@ class PortionQuestion {
     r'^(?:(?:sorry|actually|correction|i got it working)[.,:]? )?(?:just )?(?:(?:the|my|their|that|this|these) )?'
     r'([a-z]+(?: [a-z]+){0,5}?) (?:actually )?(?:weighs?|weighed|was|is|were|are|comes? to|came to) (?:only )?'
     '($_grams)'
-    r'(?: now| in total| altogether| after trimming| before cooking| on (?:its|their) own| on (?:my|the) (?:kitchen )?scale)?(?: without (?:the |its )?(peel|skin|pit|core|stone|shells?))?$',
+    r'(?: now| after all| without (?:the )?(?:bowl|container|bag|packaging)| in total| altogether| after trimming| before cooking| on (?:its|their) own| on (?:my|the) (?:kitchen )?scale)?(?: without (?:the |its )?(peel|skin|pit|core|stone|shells?))?$',
   );
   // The whole message must describe the edible part. No subtraction of
   // packaging, fruit pits or peel is possible from a gross reading.
@@ -694,6 +701,14 @@ class PortionQuestion {
     r'$',
   );
 
+  static final _withPeel = RegExp(
+    r'^(?:i got|i weighed|it was|it is|it weighs|they weigh|they were) '
+    '$_grams'
+    r' (?:with|including) (?:the |its )?(?:peel|skin)(?: on)?$',
+  );
+  static final _peeledWeight = RegExp(
+    '^(?:the )?peeled weight (?:is|was) ($_grams)\$',
+  );
   static final _peeledAmount = RegExp(
     r'^(?:after peeling(?: it| them)?,? )?(?:(?:it|they) (?:came to|comes? to|weighed)|i (?:just )?weighed (?:it|them) at) '
     '($_grams)'
@@ -719,7 +734,7 @@ class PortionQuestion {
     }
     return switch (target) {
       'avocado' || 'avocados' => name == 'avocado flesh',
-      'mango' || 'mangoes' || 'mangos' => name == 'mango flesh',
+      'mango' || 'mangoes' || 'mangos' => _foodName(name) == 'mango flesh',
       'apple' || 'apples' => RegExp(
         r'^(?:raw )?apples? without (?:the )?core$',
       ).hasMatch(name),
@@ -1043,6 +1058,14 @@ class PortionQuestion {
         request.language,
       );
       return (request: revised, value: revised.complete(apple[2] ?? ''));
+    }
+    if (_withPeel.hasMatch(text)) return ask;
+    final peeledWeight = _peeledWeight.firstMatch(text);
+    if (peeledWeight != null) {
+      if (!const {'banana', 'bananas', 'apple without skin'}.contains(target)) {
+        return ask;
+      }
+      return (request: request, value: request.complete(peeledWeight[1]!));
     }
     final peeled = _peeledAmount.firstMatch(text);
     if (peeled != null && text.contains('after peeling')) {
