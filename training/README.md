@@ -1103,3 +1103,16 @@ the slot separately from the text, since different fields can have equal
 values. This experiment expects two structured records and a narrow
 question format. It cannot answer unrestricted chat or validate the
 records themselves. Keep its weights separate from the decoder.
+
+After recording the completed selector report digest, run the reserved
+record and wording checks with unchanged weights.
+
+```
+python -B training/selector_review.py CARDS AUDIT RUN NEW_REPORT --signature DIGEST
+```
+
+The eight conditions reuse the same records and cannot be counted as
+independent tests. Zero and replacement values are synthetic copy checks.
+Unsupported nutrients and requests without a row identifier require
+abstention. After the first review these are regression cases. Reusing
+them for iteration requires a separate fresh evaluation before release.

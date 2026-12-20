@@ -137,3 +137,27 @@ The local nutrition lookup has a separate source and calculation path.
 Keep numeric answers tied to verified records and the stated edible
 weight. These generation results do not justify a fallback to free text
 when a field is missing.
+
+## Structured measurement selection
+
+A separate 4,833-parameter reader trained from random weights on 22,080
+bilingual exercises. It selects a visible field or declines. A renderer
+copies the value, unit and identifier from the selected field. Only the
+question, row letters and field labels enter the network.
+
+| Condition | Correct decisions |
+| --- | ---: |
+| Development records with training wording | 1,012/1,012 |
+| Reserved records with training wording | 400/400 |
+| Reversed order | 400/400 |
+| Replaced values, including a separate zero check | 400/400 each |
+| Shorter requests | 200/400 |
+| Alternate nutrient names | 79/400 |
+| Unsupported nutrient | 5/400 |
+| Missing row identifier | 48/400 |
+
+All reserved conditions used the same 100 records in two languages with
+a present and a missing value. The reader selected an incorrect field
+for every missing value under shortened wording. The apparently perfect
+original result depended on the question format. Keep this component
+offline. These checks do not measure general chat performance.
