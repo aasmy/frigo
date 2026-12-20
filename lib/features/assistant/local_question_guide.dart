@@ -59,9 +59,26 @@ enum LocalQuestionGuide {
   // Only used for unmatched local requests. A recipe substitution or a
   // correction to a food weight must still go through the normal handlers.
   static String? unsupportedAction(String input) {
-    final request = englishRequest(input).replaceFirst(
+    final text = englishRequest(input);
+    // A user can describe their groceries before asking for an external
+    // action. A fragment may only explain a limitation, never trigger work.
+    final whole = _limitation(text);
+    if (whole != null || text.length > 500) return whole;
+    final parts = text.split(
+      RegExp(r'(?:[.!?;:,]+ | (?:but|and then|and now|and just|and) )'),
+    );
+    if (parts.length < 2) return null;
+    for (final part in parts.skip(1).toList().reversed) {
+      final message = _limitation(englishRequest(part));
+      if (message != null) return message;
+    }
+    return null;
+  }
+
+  static String? _limitation(String text) {
+    final request = text.replaceFirst(
       RegExp(
-        r"^(?:(?:can|could|will|would) you (?:please )?|i(?: need| want|'d like) you to )",
+        r"^(?:(?:can|could|will|would) you (?:please )?|i(?: need| want|'d like) you to )?(?:just |now )?",
       ),
       '',
     );
@@ -81,7 +98,7 @@ enum LocalQuestionGuide {
     }
     if (RegExp(
       r'^(?:export|download)\b|'
-      r'^(?:create|make|save|generate|convert)\b.{0,96}\b(?:pdf|csv|spreadsheet|excel|file)\b',
+      r'^(?:create|make|save|generate|convert|put together)\b.{0,96}\b(?:pdf|csv|spreadsheet|excel|file)\b',
     ).hasMatch(request)) {
       return 'I didn’t export anything. This chat can’t create or download files.';
     }
@@ -103,7 +120,7 @@ enum LocalQuestionGuide {
       return 'I can’t control kitchen appliances. Nothing changed. Check the appliance directly.';
     }
     if (RegExp(
-      r'^(?:buy|order|purchase|place (?:an? |the |my )?(?:delivery |grocery )?order|check ?out|'
+      r'^(?:buy|order|purchase|place (?:an? |the |my )?(?:online |delivery |grocery ){0,2}order|check ?out|'
       r'(?:arrange|schedule) (?:a |the |my |our )?(?:grocery )?delivery|(?:get|have) .{1,88}\bdelivered)\b',
     ).hasMatch(request)) {
       return 'I didn’t place an order. You can check what’s on your shopping list here.';
@@ -130,14 +147,26 @@ enum LocalQuestionGuide {
       return 'I didn’t make or request a call. Contact them directly.';
     }
     if (RegExp(
+      r'^(?:track|trace|locate|follow|check (?:on |the )?status of) (?:my |our |the )?(?:grocery |food )?(?:parcel|delivery|order|shipment|package)\b',
+    ).hasMatch(request)) {
+      return 'I can’t track deliveries here. Check the order confirmation or tracking link.';
+    }
+    if (RegExp(
+      r'\b(?:opening hours|business hours|store hours|(?:shop|supermarket|market|store|restaurant|cafe|bakery)\b.{0,35}\b(?:stay open|open today|close today|open on|close on))\b|'
+      r'^(?:when|what time|how late) (?:does|is|will)\b.{0,60}\b(?:open|close|closing)\b',
+    ).hasMatch(request)) {
+      return 'I can’t check opening hours here. Check the business’s current listing.';
+    }
+    if (RegExp(
       r'\b(?:directions to|(?:use|check) (?:the |my )?address|find (?:the )?(?:nearest|closest)|'
-      r'(?:next|last|first) (?:bus|train|tram)|taxi|cab|rideshare)\b',
+      r'(?:next|last|first) (?:bus|train|tram)|(?:get|find|book|arrange) (?:me |us )?a ride|taxi|cab|rideshare)\b',
     ).hasMatch(request)) {
       return 'Try a maps or transit app for directions, an address or bus times. I can’t book a taxi here.';
     }
     if (RegExp(
       r'\b(?:prices? (?:of|for|at)|how much (?:does|do|would|will)\b.{1,100}\bcost|'
-      r"compare (?:store )?prices|(?:today's|current|local|live) prices?)\b",
+      r'what (?:does|will|would|do)\b.{1,75}\bcost|'
+      r"compare (?:store )?prices|(?:today's|current|local|live|lowest|best) prices?)\b",
     ).hasMatch(request)) {
       return 'I can’t check current prices here. Try the store’s listing.';
     }

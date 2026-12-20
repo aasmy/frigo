@@ -3408,6 +3408,18 @@ void main() {
         ('Can you get directions to the closest market?', 'directions'),
         ('How much would the groceries on my list cost?', 'prices'),
         ('Please write a story about my pantry', 'story'),
+        ('I have the recipe now. Email it to my family.', 'didn’t send'),
+        ('We have the ingredients, just start my oven.', 'can’t control'),
+        ('I have the list. Put together a PDF for me.', 'didn’t export'),
+        (
+          'We chose dinner and now place an online order for us.',
+          'didn’t place',
+        ),
+        ('I have the expiry dates. Please print them.', 'didn’t print'),
+        ('What would the milk and bread cost in the market?', 'prices'),
+        ('Can you track the grocery delivery please?', 'track deliveries'),
+        ('When does the bakery open this Sunday?', 'opening hours'),
+        ('I finished shopping. Can you get us a ride home?', 'taxi'),
       ]) {
         await chat.send(question, localHelp: 'offline');
         expect(last().text, contains(message), reason: question);
