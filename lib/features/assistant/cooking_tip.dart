@@ -5,6 +5,39 @@ import 'english_request.dart';
 /// Short, reviewed techniques. A topic requires both a named food and a
 /// supported problem. Don't strip unfamiliar ingredients or restrictions.
 enum CookingTip {
+  // https://cabotcreamery.com/blogs/recipes/simple-cheddar-cheese-sauce
+  // https://www.bonappetit.com/story/tricks-for-making-sure-cheese-never-clumps-in-pasta
+  cheese(
+    'cheese sauce, cheddar, dairy, milk',
+    'Take the sauce off the heat and whisk gently. High heat can make the '
+        'cheese clump and release oil. A sauce that has already split may '
+        'stay grainy. Next time, stir finely grated cheese into the warm '
+        'sauce gradually, away from the burner.',
+    'Let each addition melt before adding more. Finely grated cheese melts '
+        'quickly, so you can keep the sauce below a boil. If the pan gets '
+        'too cool, warm it gently while stirring.',
+    r'cheese|cheddar|cheesy',
+    r'sauce|dip|mac',
+    r'grainy|grains?|gritty|sandy|clumps?|clumping|clumpy|lumps?|lumpy|curdled?|curdling|split|splitting|separate[ds]?|separating|oily|smooth|smoother',
+    'pan pot pasta macaroni bits tiny feel feels through turned heat stove '
+        'burner melt melting melts adding add added after once save rescue '
+        'soon secret preventing avoiding has looks look',
+  ),
+  // https://www.bbcgoodfood.com/howto/guide/how-thicken-soup
+  tomato(
+    'tomato soup, cooked white beans',
+    'For creamier tomato soup, mash fully cooked white beans with a fork '
+        'until smooth. Stir the mash into the soup gradually and simmer '
+        'gently, stirring until it thickens.',
+    'The starch in the beans gives the soup body. For a smoother texture, '
+        'press the mashed beans through a sieve before stirring them in. '
+        'Stop adding them when you like the texture.',
+    r'tomato',
+    r'soup|bisque',
+    r'creamy|creamier|creaminess|smooth|smoother|silky|silkier|velvety|rich|richer|body|watery|thin|thicken|thickening|thicker',
+    'roasted homemade basil pot feel feels bit juice stir mix add stirred '
+        'adding finish nice easy ways hob stove something texture',
+  ),
   // https://www.fda.gov/food/buy-store-serve-safe-food/what-you-need-know-about-egg-safety
   // https://www.incredibleegg.org/recipe/basic-scrambled-eggs/
   egg(
@@ -73,7 +106,7 @@ enum CookingTip {
       '''
 a an the i me my we our us you your this that these those it its they them their
 and but or in on into out up from to of for at with as so like if while when whenever before after
-is are am was were be get gets getting got goes go going gone come comes came turn turns turning
+is are am was were be get gets getting got goes go going gone come comes came turn turns turning turned
 end ends ending start starts keep keeps keeping always often really too very every time just more less
 people ones little good all coming change
 do does did can could should would how why what any there help want need trying try make making
@@ -90,6 +123,9 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
   );
   static final _request = RegExp(
     r'^(?:do you have|have you got|can you give me) (?:any |some )?(?=tips?|advice|tricks?|pointers?)',
+  );
+  static final _avoidTexture = RegExp(
+    r'\bwithout (?=(?:going |getting |turning )?(?:grainy|gritty|lumps?|clumps?|curdling|splitting|clumping)\b)',
   );
   // "My brown mushrooms" describes the food, not a request to brown it.
   static final _brownVariety = RegExp(
@@ -128,6 +164,7 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
   }) {
     if (question.length > 180) return null;
     final text = englishRequest(question)
+        .replaceAll("i'd like", 'i want')
         .replaceAll("i'm", 'i am')
         .replaceAll("what's", 'what is')
         .replaceAll("they're", 'they are')
@@ -145,6 +182,11 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
     final words =
         text
             .replaceFirst(_request, '')
+            .replaceFirst(
+              RegExp(r"^i(?: have|'ve got) (?:some )?(?=tomato soup )"),
+              '',
+            )
+            .replaceFirst(_avoidTexture, 'avoid ')
             .replaceAll(_brownVariety, '')
             .split(RegExp(r'[ ,.!?-]+'))
             .toSet()

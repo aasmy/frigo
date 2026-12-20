@@ -1908,6 +1908,42 @@ void main() {
     },
   );
 
+  test('sauce and soup advice respects exclusions and new requests', () async {
+    await setup(online: false);
+    Future<void> ask(String input) => chat.send(input, localHelp: 'offline');
+    await ask('My cheese sauce looks lumpy, what am I doing wrong?');
+    expect(last().tip, CookingTip.cheese);
+    expect(last().text, contains('off the heat'));
+    await ask('What can I stir into tomato soup to make it creamy?');
+    expect(last().tip, CookingTip.tomato);
+    expect(last().text, contains('fully cooked white beans'));
+    await ask('Tell me more.');
+    expect(last().text, contains('starch'));
+    for (final topic in CookingTip.values) {
+      expect(hasUnverifiedQuantity(topic.advice), isFalse, reason: topic.name);
+      expect(hasUnverifiedQuantity(topic.detail), isFalse, reason: topic.name);
+    }
+    for (final q in [
+      'How can I make my tomato soup creamy without beans?',
+      'How can I fix grainy cheese sauce without heat?',
+      'How can I make my tomato soup rich with bacon?',
+      'How much milk will make my cheese sauce smoother?',
+      'Can my toddler eat creamy tomato soup?',
+    ]) {
+      await ask(q);
+      expect(last().tip, isNull, reason: q);
+    }
+    container
+        .read(preferencesProvider.notifier)
+        .update((p) => p.copyWith(excludedIngredients: ['beans', 'dairy']));
+    await ask('What can I stir into tomato soup to make it creamy?');
+    expect(last().tip, isNull);
+    await ask('What can I do to prevent grainy cheese sauce?');
+    expect(last().tip, isNull);
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('ordinary mushroom cooking does not imply foraging', () {
     for (final q in [
       'I picked up mushrooms at the store, what can I make?',
