@@ -69,6 +69,27 @@ void main() {
     expect(StockQuestion.forDate('Was that estimated?'), isNull);
   });
 
+  test('check a named shelf before concluding an item is missing', () {
+    for (final q in [
+      'Are the eggs already in our fridge?',
+      'Are those eggs already in the refrigerator?',
+      'Could you check that fridge for some eggs?',
+      'How many eggs can you find in my refrigerator?',
+      'How about those eggs, have we got any?',
+      'And are we out of eggs?',
+    ]) {
+      final check = StockQuestion.parse(q)!;
+      expect(check.food, 'eggs', reason: q);
+      expect(check.answer(lots), contains('Eggs · 3 pieces'), reason: q);
+    }
+    final eggs = StockQuestion.parse('Check the refrigerator for eggs')!;
+    final counter = StockQuestion.parse('And on the counter?', previous: eggs)!;
+    expect(counter.answer(lots), contains('on the counter'));
+    expect(counter.answer(lots), isNot(contains('3 pieces')));
+    expect(StockQuestion.parse('Check my fridge for eggs and rice'), isNull);
+    expect(StockQuestion.parse('Check the freezer for a recipe'), isNull);
+  });
+
   test('separate lots retain their units and past dates', () {
     final reply = StockQuestion.parse('Do we have green onions?')!.answer(lots);
     expect(reply, contains('Scallions · 2 bunches · Fridge'));

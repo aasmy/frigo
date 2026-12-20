@@ -35,9 +35,15 @@ class StockQuestion {
   final String? food;
   final StorageLocation? location;
 
-  static const _shelf =
-      r' (?:(?:the|our|my) )?(fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen)$';
+  static const _placeName =
+      r' (?:(?:the|our|my|that|this) )?(fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen)';
+  static const _shelf = _placeName + r'$';
   static final _place = RegExp(' (?:in|on)$_shelf');
+  static final _searchPlace = RegExp(
+    r'^(?:(?:can|could|would) you (?:please )?)?(?:check|search|look in)'
+    '$_placeName'
+    r' for (?:some |any )?(.+)$',
+  );
   static StorageLocation? _location(String? shelf) => switch (shelf) {
     'fridge' || 'refrigerator' => StorageLocation.fridge,
     'freezer' => StorageLocation.freezer,
@@ -69,7 +75,10 @@ class StockQuestion {
       r"(?: left| remaining| in stock)?$",
     ),
     RegExp(
-      r"^how (?:much|many) (.+?) (?:(?:do )?(?:i|we) (?:still )?have|have (?:i|we) got|(?:i|we)'ve got|(?:is|are) (?:still )?(?:there|left|remaining))(?: left)?$",
+      r"^how (?:much|many) (.+?) (?:(?:do )?(?:i|we) (?:still )?have|have (?:i|we) got|(?:i|we)'ve got|can you (?:see|find)|(?:is|are) (?:still )?(?:there|left|remaining))(?: left)?$",
+    ),
+    RegExp(
+      r'^(?:(?:what|how) about )?(?:(?:those|these|the) )?([a-z -]+), (?:have (?:i|we) got|do (?:i|we) have) (?:any|some)(?: left)?$',
     ),
     RegExp(
       r'^(?:(?:and|what about|how about) )?(?:the |my |our )?([a-z -]+), how (?:much|many) (?:do (?:i|we) have|(?:is|are) left)$',
@@ -80,7 +89,7 @@ class StockQuestion {
     ),
   ];
   static final _contents = RegExp(
-    r"^(?:what(?:'s| is)(?: still)?(?: left)?|what do (?:we|i) (?:still )?have(?: left)?|what have (?:we|i) got|show (?:me )?what(?:'s| is)|(?:is there )?anything(?: left)?)$",
+    r"^(?:what(?:'s| is)(?: still)?(?: left)?|what else is|what do (?:we|i) (?:still )?have(?: left)?|what have (?:we|i) got|show (?:me )?what(?:'s| is)|(?:is there )?anything(?: left)?)$",
   );
   static final _otherIntent = RegExp(
     r'\b(?:and|or|but|with|without|for|to|that|which|what|enough|safe|unsafe|bad|'
@@ -98,7 +107,7 @@ class StockQuestion {
 
   // Remove the determiner from a question only. Saved labels and food
   // qualifiers such as "oat" in "the oat milk" remain untouched.
-  static final _determiner = RegExp(r'^(?:of )?(?:the|our|my) ');
+  static final _determiner = RegExp(r'^(?:of )?(?:the|our|my|these|those) ');
   static String? _subject(String? name) => name?.replaceFirst(_determiner, '');
 
   static final _otherShelf = RegExp(
@@ -108,6 +117,10 @@ class StockQuestion {
   static StockQuestion? parse(String question, {StockQuestion? previous}) {
     if (question.length > 160) return null;
     var text = _clean(question)
+        .replaceFirst(
+          RegExp(r'^and (?=(?:are we|am i|do we|do i|is there|are there) )'),
+          '',
+        )
         .replaceFirstMapped(
           RegExp(
             r"^(?:(?:can|could|would) you (?:please )?)?(?:check|see|tell me) (?:if|whether) (i|we)(?: (?:still )?have|'ve got) ",
@@ -123,6 +136,13 @@ class StockQuestion {
           RegExp(r' (?:at home|at (?:my|our) place|at all|on hand)$'),
           '',
         );
+    final search = _searchPlace.firstMatch(text);
+    if (search != null) {
+      final food = _subject(search[2])!;
+      return _validFood(food)
+          ? StockQuestion._(food, _location(search[1]))
+          : null;
+    }
     if (previous != null &&
         previous.food == null &&
         previous.location != null) {
@@ -143,7 +163,9 @@ class StockQuestion {
     final location = there ? previous!.location : _location(shelf);
     if (other != null) return StockQuestion._(previous!.food, location);
     if (place != null) {
-      text = text.substring(0, place.start);
+      text = text
+          .substring(0, place.start)
+          .replaceFirst(RegExp(r' already$'), '');
       if (_sameFood.hasMatch(text)) {
         return previous?.food == null
             ? null
@@ -211,9 +233,11 @@ class StockQuestion {
   String answer(List<InventoryItem> items) {
     final lots = _lots(items).take(7).toList();
     if (lots.isEmpty) {
-      final where = location == null
-          ? ''
-          : ' in the ${location!.label.toLowerCase()}';
+      final where = switch (location) {
+        null => '',
+        StorageLocation.counter => ' on the counter',
+        final place => ' in the ${place.label.toLowerCase()}',
+      };
       if (food == null) return 'I couldn’t find any saved groceries$where.';
       return 'I couldn’t find a saved quantity for that item$where. Check Kitchen for a different name or location.';
     }
