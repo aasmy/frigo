@@ -2044,6 +2044,40 @@ void main() {
     expect(used(), 0);
   });
 
+  test('a preferred texture is not a problem to solve', () async {
+    await setup(online: false);
+    for (final (q, topic) in [
+      ('How can I keep the mash crisp on top?', CookingTip.mash),
+      ('How could I turn a watery tomato bisque around?', CookingTip.tomato),
+      ('I want creamy tomato soup without a blender.', CookingTip.tomato),
+      ('How do I get my spaghetti strands to stay apart?', CookingTip.pasta),
+      (
+        'Any chance you know how to make white beans tastier?',
+        CookingTip.beans,
+      ),
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().tip, topic, reason: q);
+    }
+    for (final q in [
+      'I like pasta in clumps. How can I get it that way?',
+      'How can I keep the mash soft on top in the oven?',
+      'I need the macaroni to stay stuck after I drain it. What works?',
+      'What is the best way to get a flat flavor in pinto beans?',
+      'I am after a runny tomato bisque. How can I get there?',
+      'How can I make tomato soup creamy with only raw beans?',
+      'How can I make tomato soup creamy without white beans?',
+      'How do I get crispy mash with a lighter?',
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().tip, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('ordinary mushroom cooking does not imply foraging', () {
     for (final q in [
       'I picked up mushrooms at the store, what can I make?',

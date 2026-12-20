@@ -33,9 +33,10 @@ enum CookingTip {
         'Add the lime off the heat for a brighter finish.',
     r'beans',
     r'',
-    r'bland|boring|dull|flavou?r(?:ful|less)?|spices?|season|seasoning|tastier|tasteless|nothing|jazz',
+    r'bland|boring|dull|flat|flavou?r(?:ful|less)?|spices?|season|seasoning|seasoned|tastier|tasteless|nothing|jazz',
     'black white kidney pinto canned tinned pot plain perk boost taste bit '
-        'tastes toss suggestions add punch bring pair goes well which',
+        'tastes tasting toss suggestions add punch bring pair goes well which '
+        'liven save find tired use',
   ),
   // https://www.bbcgoodfood.com/recipes/tasty-cottage-pie-parsnip-mash
   mash(
@@ -47,10 +48,10 @@ enum CookingTip {
         'ridges distinct and watch the peaks as they colour. If the mash '
         'tops a pie, follow the recipe for cooking the filling through.',
     r'mash|mashed',
-    r'potato|potatoes|pie',
-    r'golden|crisp|crispy|crispier|crunchy|crunch|crust|brown|browning|browned|pale|colou?r',
+    r'potato|potatoes|pie|topping|top',
+    r'golden|crisp|crispy|crispier|crunchy|crunch|crust|brown|browning|browned|pale|colou?r|soggy',
     'top topping surface bit ridges stay staying stays layer edge edges nice '
-        'add peaks fork oven give',
+        'add peaks fork oven give finish warm pull serving',
   ),
   // https://cabotcreamery.com/blogs/recipes/simple-cheddar-cheese-sauce
   // https://www.bonappetit.com/story/tricks-for-making-sure-cheese-never-clumps-in-pasta
@@ -81,9 +82,9 @@ enum CookingTip {
         'Stop adding them when you like the texture.',
     r'tomato',
     r'soup|bisque',
-    r'creamy|creamier|creaminess|smooth|smoother|silky|silkier|velvety|rich|richer|body|watery|thin|thicken|thickening|thicker',
+    r'creamy|creamier|creaminess|smooth|smoother|silky|silkier|velvety|rich|richer|body|watery|thin|runny|thicken|thickening|thicker',
     'roasted homemade basil pot feel feels bit juice stir mix add stirred '
-        'adding finish nice easy ways hob stove something texture put made',
+        'adding finish nice easy ways hob stove something texture put made spoon simmers',
   ),
   // https://www.fda.gov/food/buy-store-serve-safe-food/what-you-need-know-about-egg-safety
   // https://www.incredibleegg.org/recipe/basic-scrambled-eggs/
@@ -111,8 +112,9 @@ enum CookingTip {
         'cooking directions on the package.',
     r'pasta|spaghetti|penne|macaroni|linguine|fettuccine|fusilli|rigatoni',
     r'',
-    r'stick|sticks|sticky|sticking|stuck|clump|clumps|clumpy|clumping|glue|glued|separate|separated',
-    'boil boils boiling pot water strands pieces solid mass one another itself each other together',
+    r'stick|sticks|sticky|sticking|stuck|clump|clumps|clumpy|clumping|clumped|glue|glued|separate|separated|apart',
+    'boil boils boiling pot water strands pieces solid mass one another itself each other together '
+        'hits drained draining drain soon pour noodles cools well',
   ),
   // https://www.mushroomcouncil.com/articles/kitchen-tip-how-to-saute-mushrooms/
   mushroom(
@@ -157,7 +159,8 @@ is are am was were be get gets getting got goes go going gone come comes came tu
 end ends ending start starts keep keeps keeping always often really too very every time just more less
 people ones little good all coming change
 went back what happened about small big bit nice nicely somehow suggestions some tonight
-fast home pretty helps off
+fast home pretty helps off again anything works prevents preventing stay stays being
+today dinner usual than love becomes goal aiming problem around soon
 do does did can could should would how why what any there help want need trying try make making
 cook cooks cooking cooked stop prevent avoid fix give giving advice tip tips trick tricks way best better
 idea ideas pointers please tell show explain cause causes causing wrong doing missing instead still
@@ -171,7 +174,8 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
     r'(?:(?:my|those|the|some|these|sliced|button) ){0,3}mushrooms?\b',
   );
   static final _request = RegExp(
-    r'^(?:do you have|have you got|can you give me) (?:any |some )?(?=tips?|advice|tricks?|pointers?)',
+    r'^(?:do you have|have you got|can you give me) (?:a |any |some )?(?=tips?|advice|tricks?|pointers?)|'
+    r'^any chance you (?:know|can tell me) ',
   );
   static final _avoidTexture = RegExp(
     r'\bwithout (?=(?:going |getting |turning )?(?:grainy|gritty|lumps?|clumps?|curdling|splitting|clumping|steaming)\b)',
@@ -214,6 +218,8 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
     if (question.length > 180) return null;
     final text = englishRequest(question)
         .replaceAll("i'd like", 'i want')
+        .replaceAll("i'd love", 'i want')
+        .replaceAll("that's", 'that is')
         .replaceAll("you're", 'you are')
         .replaceAll("i'm", 'i am')
         .replaceAll("what's", 'what is')
@@ -233,9 +239,20 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
         incompatibleCookingGoal(text)) {
       return null;
     }
+    // The soup tip uses a fork and sieve. This particular equipment
+    // limitation is satisfied. Keep every other restriction intact.
+    final request =
+        text.contains('tomato soup') || text.contains('tomato bisque')
+        ? text.replaceFirst(RegExp(r' without (?:using )?a blender$'), '')
+        : text;
     final words =
-        text
+        request
             .replaceFirst(_request, '')
+            .replaceFirst(
+              RegExp(r'^how can i have (?=(?:nicely |well )?seasoned )'),
+              'how can i get ',
+            )
+            .replaceAll('soft on top', 'soggy on top')
             .replaceFirst(
               RegExp(r"^why (?:won't|doesn't) (?=.{1,70} melt smoothly\b)"),
               'why ',
