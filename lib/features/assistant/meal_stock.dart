@@ -3,13 +3,22 @@ import '../../core/models/inventory_item.dart';
 import '../../core/models/recipe.dart';
 import '../../core/services/recipes/ingredients.dart';
 
-enum _View { amounts, present, missing }
+enum _View { amounts, present, missing, enough }
 
 /// A question about the selected meal's ingredients, never a serving size.
 class MealStock {
-  const MealStock._(this._view, this.location);
+  const MealStock._(this._view, this.location, [this._food, this.subject]);
   final _View _view;
   final StorageLocation? location;
+  final String? _food;
+  final String? subject;
+
+  static final _enough = RegExp(
+    r'^(?:(?:is|are) there|do (?:i|we) have|have (?:we|i) got) enough '
+    r'([a-z]+(?: [a-z]+){0,2}?)'
+    r'(?: (?:in|on) (?:the |our |my )?(fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen))?'
+    r'(?: (?:for|to make) (?:it|this|that|(?:this|that|the) (recipe|dish|meal|one|omelette|bowl|pasta|toast)))?$',
+  );
 
   static final _shelf = RegExp(
     r' (?:in|on|from) (?:the |our |my )?(fridge|refrigerator|pantry|cupboard|freezer|counter)$',
@@ -29,14 +38,23 @@ class MealStock {
   );
 
   static MealStock? parse(String text) {
+    final enough = _enough.firstMatch(text);
     final shelf = _shelf.firstMatch(text);
-    final location = switch (shelf?[1]) {
+    final location = switch (enough?[2] ?? shelf?[1]) {
       'fridge' || 'refrigerator' => StorageLocation.fridge,
       'freezer' => StorageLocation.freezer,
       'pantry' || 'cupboard' => StorageLocation.pantry,
       'counter' => StorageLocation.counter,
       _ => null,
     };
+    if (enough != null) {
+      return MealStock._(
+        _View.enough,
+        location,
+        recipeFoodKey(enough[1]!),
+        enough[3],
+      );
+    }
     final request = shelf == null ? text : text.substring(0, shelf.start);
     if (_amounts.hasMatch(request)) return MealStock._(_View.amounts, location);
     if (location == null) return null;
@@ -47,6 +65,10 @@ class MealStock {
 
   String answer(Recipe recipe, Iterable<InventoryItem> inventory) {
     final needed = recipe.ingredients.map((i) => i.name.toLowerCase()).toSet();
+    if (_view == _View.enough) {
+      needed.retainWhere((name) => suppliedIngredients(name).contains(_food));
+      if (needed.isEmpty) return 'I don’t see that ingredient in this recipe.';
+    }
     final lots = inventory
         .where(
           (lot) =>
@@ -66,12 +88,15 @@ class MealStock {
     if (names.isEmpty) return 'I found none of those ingredients in $place.';
     return [
       'In $place · ${names.join(', ')}',
-      if (_view == _View.amounts) ...[
+      if (_view == _View.amounts || _view == _View.enough) ...[
         for (final item in lots.take(10))
           '${item.displayName} · ${item.quantityLabel} · ${item.storageLocation.label}',
         if (lots.length > 10) 'Open Kitchen to check the remaining entries.',
       ],
-      'Check the amounts before you start.',
+      if (_view == _View.enough)
+        'I can’t confirm that’s enough. Please check the amount before you start.'
+      else
+        'Check the amounts before you start.',
     ].join('\n');
   }
 }

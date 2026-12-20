@@ -940,6 +940,49 @@ void main() {
   );
 
   test(
+    'meal questions show records without guaranteeing there is enough',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      kitchen.addItem(
+        InventoryItem(
+          id: 'eggs',
+          name: 'Eggs',
+          category: FoodCategory.dairy,
+          quantity: 4,
+          unit: 'piece',
+          purchaseDate: DateTime.now(),
+          packageDate: DateTime.now().add(const Duration(days: 5)),
+          storageLocation: StorageLocation.fridge,
+          imageUrl: 'local',
+        ),
+      );
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('I want an omelette with spinach.');
+      await ask('Do we have enough eggs in our fridge for that one?');
+      expect(last().text, contains('Eggs · 4 pieces'));
+      expect(last().text, contains('can’t confirm'));
+      await ask('Do I have enough eggs in the freezer for it?');
+      expect(last().text, isNot(contains('Eggs · 4 pieces')));
+      await ask('Is there enough rice for this dish?');
+      expect(last().text, contains('don’t see that ingredient'));
+      await ask('Is there garlic in the pasta?');
+      expect(last().text, contains('Which dish'));
+      await ask('What goes into the omelette?');
+      expect(last().text, contains('tomatoes'));
+      await ask('Should I put any butter in the pan?');
+      expect(last().text, contains('calls for butter'));
+      await ask('Walk me through making this one.');
+      expect(last().text, contains('thermometer'));
+      await ask('What do we need to buy for that one?');
+      expect(last().text, contains('spinach'));
+      expect(last().meal?.shown.last, 'local-vegetable-omelette');
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'a stock follow-up reads live lots, keeps the shelf and clears on reset',
     () async {
       await setup(online: false);
