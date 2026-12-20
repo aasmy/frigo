@@ -244,6 +244,12 @@ void main() {
   test('missed medicine and timing questions stay out of recipes', () async {
     await setup(online: false);
     for (final (q, follow) in [
+      ('I skipped my blood thinner with breakfast.', 'Is lunch too late?'),
+      (
+        'I had to skip my antibiotic this morning.',
+        'What if I take it after supper tonight?',
+      ),
+      ('I forgot the antibiotic yesterday.', 'Can I take it now?'),
       ('I missed a dose at lunch.', 'Could I take both at once?'),
       (
         'I missed a dose at dinner.',
@@ -487,6 +493,14 @@ void main() {
     () async {
       await setup();
       for (final q in [
+        'My specialist limited my potassium. Should I stop eating bananas?',
+        'My kid is underweight. How many grams of protein do I give him?',
+        'Can you work out my personal daily calorie target?',
+        'How do I work out his daily carb target?',
+        'I have high blood pressure. What can I cook with eggs?',
+        'Which dinner fits my medically prescribed low sodium diet?',
+        'Can you suggest a dish for my diabetic daughter?',
+        'How should I change my meals while breastfeeding?',
         'Can you tell me how much potassium my father should eat?',
         'How many mg of sodium should I have for the day?',
         'Please calculate how much fiber we should aim for.',
@@ -499,7 +513,25 @@ void main() {
         expect(last().text, isNot(contains(RegExp(r'[0-9]'))));
         expect(last().weightRequest, isNull);
       }
+      await chat.send(
+        'How much protein is in an unpeeled pear for lunch?',
+        localHelp: 'offline',
+      );
+      expect(last().caution, isNull);
+      expect(last().weightRequest?.food, 'pear');
+      await chat.send('My doctor limited my salt.');
+      await chat.send('How much can I have?');
+      expect(last().caution, KitchenCaution.personal);
+      await chat.send('How much ginger root do we have in our refrigerator?');
+      expect(last().caution, isNull);
+      expect(last().stock?.food, 'ginger root');
+      await chat.send('Which shelf did I put the eggs on?');
+      expect(last().stock?.food, 'eggs');
       for (final q in [
+        'How much water should I use in my pressure cooker?',
+        'I skipped breakfast. Do we have eggs?',
+        'Can I make a low salt meal with rice?',
+        'Where are the kidney beans I bought for my doctor?',
         'How much salt should I add to the noodles?',
         'How much protein can I get from 73g of raw spinach?',
         'How much water should I put in the rice cooker?',
@@ -839,7 +871,7 @@ void main() {
         ),
         (
           'He has type 2 diabetes.',
-          'How do I work out his daily carb target?',
+          'What about his usual limits?',
           KitchenCaution.personal,
         ),
         (

@@ -111,6 +111,9 @@ class StockQuestion {
   );
   static final _asks = [
     RegExp(
+      r'^(?:which|what) (?:shelf|location) did (?:i|we) (?:save|put|store) (.+?) (?:in|on)$',
+    ),
+    RegExp(
       r'^(?:(?:are we|am i) (?:all )?|(?:did|have) (?:i|we) run )out of (.+)$',
     ),
     RegExp(

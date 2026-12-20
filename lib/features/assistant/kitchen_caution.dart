@@ -321,7 +321,8 @@ enum KitchenCaution {
   // Keep "how much can I take?" and similar unresolved follow-ups guarded.
   static final _rawLookup = RegExp(
     r'^how (?:much|many) (?:calories|protein|fat|carbs|carbohydrates|fib(?:er|re)|sodium|potassium) '
-    r'(?:(?:is|are)(?: there)? |can (?:i|we) find )?(?:in|for) (?:an? |the )?raw [a-z-]+(?: [a-z-]+){0,4}[?.!]*$',
+    r'(?:(?:is|are)(?: there)? |can (?:i|we) find )?(?:in|for) (?:an? |the )?'
+    r'(?:raw [a-z-]+(?: [a-z-]+){0,4}|(?:unpeeled|cored) (?:pears?|apples?)(?: for (?:breakfast|lunch|dinner))?)[?.!]*$',
   );
 
   static KitchenCaution? detect(String question, KitchenCaution? previous) {

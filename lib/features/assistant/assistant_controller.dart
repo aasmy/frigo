@@ -123,9 +123,15 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         : last?.fruitChoice?.chooseFruit(question) ??
               pendingWeight?.complete(question) ??
               PortionQuestion.parse(question, previous, language);
+    // A complete quantity lookup starts a new kitchen task. A question like
+    // “How much should I have?” still needs the preceding care context.
+    final stockLookup =
+        language == 'en' &&
+        recent?.caution == KitchenCaution.personal &&
+        StockQuestion.parse(question)?.food != null;
     final caution = KitchenCaution.detect(
       question,
-      portion != null ? null : recent?.caution,
+      portion != null || stockLookup ? null : recent?.caution,
     );
     if (caution != null) {
       state = [

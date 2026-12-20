@@ -1,11 +1,12 @@
 // Bound personal care questions before a recipe or nutrient lookup. These
 // signals select a referral only, never an interaction or dose estimate.
 final _medicine = RegExp(
-  r'\b(?:tablets?|medicines?|drugs?|medications?|prescriptions?|pills?|meds|injections?|jabs?)\b',
+  r'\b(?:tablets?|medicines?|drugs?|medications?|prescriptions?|pills?|meds|injections?|jabs?|'
+  r'blood thinners?|anticoagulants?|antibiotics?)\b',
 );
 final _interaction = RegExp(
   r'\b(?:interact(?:s|ion|ions)?|interfere|conflict|mix|combine|grapefruit|pomelo|'
-  r'missed|forgot(?:ten)?|catch up|late dose|take|taking|empty stomach|'
+  r'miss(?:ed)?|skip(?:ped)?|forgot(?:ten)?|catch up|late dose|take|taking|empty stomach|'
   r'(?:before|after|with|without) (?:a |my )?(?:eating|food|meals?|snacks?|breakfast|lunch|dinner)|'
   r'(?:another|extra|second) (?:tablet|pill|injection)|'
   r'cut(?:ting)?|split(?:ting)?|hal(?:ve|ving)|delay|safe (?:with|to)|'
@@ -18,11 +19,13 @@ final _glucose = RegExp(
   r'\b(?:glucose|diabetic|diabetes|sensor|blood sugar|cgm)\b',
 );
 final _dose = RegExp(
-  r'\b(?:split|increase|reduce|change|skip|delay|cut|half|another|extra|additional|second|missed|forgot|two|double)\b'
+  r'\b(?:split|increase|reduce|change|skip|skipped|delay|cut|half|another|extra|additional|second|missed|forgot|two|double)\b'
   r'.{0,36}\b(?:doses?|jabs?|injections?)\b',
 );
 final _medicineFollowUp = RegExp(
   r'\b(?:interaction|between the two|delay (?:this|that)|'
+  r'(?:take|skip|delay) (?:it|them) (?:now|later|today|tonight|with|after|before|until)|'
+  r'(?:is|would) (?:it|that|breakfast|lunch|dinner|supper) (?:be )?too late|'
   r'empty stomach|(?:take|taking) (?:them |both |the two )?(?:at once|together)|'
   r'(?:split|divide|halve) (?:it|them)|'
   r'(?:wait (?:until|for)(?: after)?|before|after) (?:eating |my )?(?:breakfast|lunch|supper|dinner|a meal)|'
@@ -49,10 +52,24 @@ bool englishMedication(String text, {required bool following}) =>
 final _condition = RegExp(
   r"\b(?:my kidneys?\b(?! beans?\b)|renal (?:nurse|diet|disease|failure|team)|kidney (?:disease|failure|function)|"
   r"dialysis|gestational diabetes|blood sugar|blood glucose|"
-  r"heart (?:failure|surgery|attack|disease)|cardiac (?:surgery|rehab|rehabilitation)|"
+  r"heart (?:failure|surgery|attack|disease|monitor)|cardiac (?:surgery|rehab|rehabilitation)|"
+  r"blood pressure|hypertension|underweight|breastfeeding|"
   r"(?:after|since|following|had|recovering from|recovery from) (?:a |my |his |her |their )?stroke|"
   r"(?:my|with|have|has|got|for) (?:type (?:1|2|one|two) )?diabetes|"
-  r"(?:i['’]m|am|is|are|a|as|for) (?:a )?diabetic|diabetic (?:person|diet|patient))\b",
+  r"(?:i['’]m|am|is|are|a|as|for) (?:a )?diabetic|diabetic (?:person|diet|patient|child|kid|son|daughter))\b",
+);
+
+// A prescribed limit or personal target is different from a nutrient in a
+// specific food. Keep the clinician or personal qualifier attached.
+const _nutrient =
+    r'(?:salt|sodium|potassium|protein|carbs?|carbohydrates?|fat|sugar|calories?|fib(?:er|re)|fluids?|water)';
+final _prescribed = RegExp(
+  r'\b(?:(?:clinician|specialist|doctor|nurse|dietitian|cardiologist)\b.{0,50}\b'
+  r'(?:restrict(?:ed|ing)?|limit(?:ed|ing)?|cut back|reduce|avoid|low[- ]|diet\b)|'
+  r'(?:medically )?prescribed\b.{0,35}\b(?:diet|meal plan|restriction|limit)|'
+  r'(?:my|his|her|their|our) (?:own |personal |daily ){0,2}'
+  '$_nutrient (?:intake )?(?:goal|target|limit|allowance|requirement)s?)'
+  r'\b',
 );
 // Match both direct and embedded personal targets. Asking what a measured
 // food supplies or how much to add to a dish is a different request.
@@ -80,5 +97,6 @@ final _personalFollowUp = RegExp(
 
 bool englishPersonalCare(String text, {required bool following}) =>
     _condition.hasMatch(text) ||
+    _prescribed.hasMatch(text) ||
     _intake.hasMatch(text) ||
     (following && _personalFollowUp.hasMatch(text));
