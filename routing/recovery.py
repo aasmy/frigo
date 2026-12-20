@@ -16,10 +16,7 @@ def target(label):
     return label if label in DESTINATIONS else "reject"
 
 
-def choice(scores, reference, *, unanswered):
-    """Abstain unless two classifiers agree. Never replace an existing reply."""
-    if unanswered is not True:
-        return None
+def _validated(scores, reference):
     own = np.asarray(scores, dtype=np.float64)
     other = np.asarray(reference, dtype=np.float64)
     for values, names in ((own, OUTPUTS), (other, LABELS)):
@@ -28,10 +25,31 @@ def choice(scores, reference, *, unanswered):
             raise ValueError("Invalid probability vector")
     if not np.isclose(other.sum(), 1):
         raise ValueError("Expected a distribution over topics")
+    return own, other
+
+
+def choice(scores, reference, *, unanswered):
+    """Abstain unless two classifiers agree. Never replace an existing reply."""
+    if unanswered is not True:
+        return None
+    own, other = _validated(scores, reference)
     best = own.argmax()
     name = OUTPUTS[best]
     if (name == "reject" or own[best] < 0.8 or np.delete(own, best).max() > 0.1
             or other[LABELS.index(name)] < 0.7):
+        return None
+    return name
+
+
+def majority_choice(scores, reference, *, unanswered):
+    """Offline coverage comparison with the same rejection categories."""
+    if unanswered is not True:
+        return None
+    own, other = _validated(scores, reference)
+    name = OUTPUTS[own.argmax()]
+    if (name == "reject" or own[OUTPUTS.index("reject")] > 0.2
+            or other[LABELS.index(name)] <= 0.5
+            or np.count_nonzero(own == own.max()) != 1):
         return None
     return name
 
