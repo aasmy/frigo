@@ -992,7 +992,7 @@
   "sendChat": "Send",
   "chatWelcome": "What’s on your mind?",
   "kitchenWelcome": "Kitchen questions",
-  "kitchenScope": "I can help with groceries, recipes and nutrition. I can’t give medical advice or confirm food is safe.",
+  "kitchenScope": "Pick a shortcut or ask one short question about groceries, recipes or nutrition. I can’t give medical advice or confirm food is safe.",
   "tipsContext": "Try a cooking tip saved on this device. If I can’t find a match, I’ll ask you to clarify.",
   "tipsHint": "Ask about a cooking technique…",
   "tipsMilk": "How do I keep milk from scorching?",

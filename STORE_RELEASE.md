@@ -182,6 +182,15 @@ then repeat after an upgrade with the same local data.
 13. Check saved amounts for the recipe across two locations. Include a
     grocery with no printed quantity. Verify that the unknown amount stays
     unknown and the app never promises you have enough.
+14. Try Ingredients, To buy and Method below the latest dish. Change an
+    open shopping item between taps. Check that the list updates without
+    changing the dish. Type a draft and verify the actions leave it intact.
+15. Test the shortcuts separately from typed requests. Log missed openings
+    and follow-ups even when they have the same cause. Check for plausible
+    but wrong answers, particularly after a change of food or preparation.
+    Keep medical advice, safety assurances and open-ended conversation out
+    of the listing. Block release if urgent situations lose their warning
+    when someone asks about waiting.
 
 Track both correct replies and conversations that pass every turn. Treat
 generic help as a miss. Keep the original failures and label repeat runs.
