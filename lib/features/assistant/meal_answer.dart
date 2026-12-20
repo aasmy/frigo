@@ -714,7 +714,9 @@ class MealRequest {
           '',
         )
         .replaceFirst(
-          RegExp(r' (?:again|once more|one more time|for me|instead)$'),
+          RegExp(
+            r' (?:again|once more|one more time|for me|instead|(?:right )?now)$',
+          ),
           '',
         )
         .replaceFirst(RegExp(r' (?:for dinner|tonight|(?:for )?today)$'), '')
@@ -726,7 +728,7 @@ class MealRequest {
           '',
         )
         .replaceFirst(_method, '')
-        .replaceFirst(RegExp(r'^(?:a|an|the|your|my own|our own) '), '')
+        .replaceFirst(RegExp(r'^(?:a|an|the|your|our|my own|our own) '), '')
         .replaceFirst(RegExp(r'^home[- ]?made '), '')
         .replaceFirst(RegExp(r' (?:recipe|dish)$'), '');
     final id =

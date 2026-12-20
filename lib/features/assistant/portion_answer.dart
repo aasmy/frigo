@@ -568,6 +568,24 @@ class PortionQuestion {
     return count?[1] ?? count?[2] ?? count?[3];
   }
 
+  static final _mealTime = RegExp(
+    r'(?: for (?:(?:my|our) )?(?:breakfast|lunch|dinner|supper)'
+    r'(?: today| tonight| tomorrow| this (?:morning|afternoon|evening))?| today| tonight)$',
+    caseSensitive: false,
+  );
+
+  // Strip time only from a complete food question. “Calories today?”
+  // must never turn into a request to reuse the last measured portion.
+  static String _portionInput(String input, String locale) {
+    final cleaned = _clean(input);
+    if (locale != 'en') return cleaned;
+    final food = cleaned.replaceFirst(_mealTime, '');
+    if (food == cleaned || _request.firstMatch(_fold(food))?[2] == null) {
+      return cleaned;
+    }
+    return food;
+  }
+
   // An exact raw reference is required before treating a bare subject
   // as food. A phrase such as "protein ideas" belongs in ordinary chat.
   static WeightRequest? unweighedRequest(
@@ -575,17 +593,7 @@ class PortionQuestion {
     String locale, {
     bool afterChange = false,
   }) {
-    var cleaned = _clean(input);
-    // A meal name is context only. Never infer a serving size from it.
-    if (locale == 'en') {
-      cleaned = cleaned.replaceFirst(
-        RegExp(
-          r' for (?:breakfast|lunch|dinner)(?: today| tonight| tomorrow| this (?:morning|afternoon|evening))?$',
-          caseSensitive: false,
-        ),
-        '',
-      );
-    }
+    var cleaned = _portionInput(input, locale);
     // After a preparation change there is no usable previous portion.
     // A fresh raw lookup starts with a full request for measured grams.
     if (afterChange && locale == 'en') {
@@ -1272,7 +1280,7 @@ class PortionQuestion {
     PortionQuestion? previous,
     String locale,
   ) {
-    final cleaned = _clean(input);
+    final cleaned = _portionInput(input, locale);
     final text = _fold(cleaned);
     final query = _request.firstMatch(text);
     if (query == null && previous == null) return null;

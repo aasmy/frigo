@@ -168,6 +168,29 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('meal context cannot supply a portion or a daily total', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Can I see the calories in green grapes for my lunch?');
+    expect(last().weightRequest?.food, 'green grapes');
+    expect(last().portion, isNull);
+    for (final q in [
+      'Calories today?',
+      'Protein for my lunch?',
+      'Calories in 104g of banana with yogurt today?',
+      'Calories in 104g or 107g of banana for my breakfast?',
+    ]) {
+      chat.reset();
+      await ask('How many calories are in 104 g of raw banana today?');
+      expect(last().text, contains('92.56 kcal'));
+      expect(last().text, contains('173944'));
+      await ask(q);
+      expect(last().portion, isNull, reason: q);
+    }
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('a cored pear needs its own measured raw weight', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
@@ -4513,6 +4536,16 @@ void main() {
       container.read(shoppingListProvider.notifier).addNeed('Limes');
       for (final (question, expected) in [
         ('How much fresh ginger is in my fridge?', '31 g'),
+        ('Where do we currently keep the ginger root?', '31 g'),
+        ('What do we still have left to buy at the store?', 'Limes'),
+        (
+          'Please open our vegetable omelette recipe again.',
+          'Vegetable Omelette',
+        ),
+        (
+          'Could you bring up the recipe for tomato and spinach pasta now?',
+          'Tomato & Spinach Pasta',
+        ),
         ('How much ginger is stored in our fridge right now?', '31 g'),
         ('How much ginger have we got left?', '31 g'),
         ('Any more ginger in our fridge?', '31 g'),

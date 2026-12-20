@@ -117,7 +117,7 @@ class StockQuestion {
       r'^(?:(?:are we|am i) (?:all )?|(?:did|have) (?:i|we) run )out of (.+)$',
     ),
     RegExp(
-      r'^where (?:(?:did |do |have )?(?:i|we) (?:put|store|keep|stored|kept)|is|are) (?:the |my |our )?(.+?)(?: stored| kept)?$',
+      r'^where (?:(?:did |do |have )?(?:i|we) (?:currently )?(?:put|store|keep|stored|kept)|is|are) (?:the |my |our )?(.+?)(?: stored| kept)?$',
     ),
     RegExp(
       r'^do (?:we|i) need (?:to (?:buy|get|pick up) )?(?:more )?(.+?) or '
@@ -752,7 +752,7 @@ final _showShopping = RegExp(
   r'pull up (?:my |the |our )?(?:open )?(?:shopping |grocery )?list)$|'
   r'^(?:(?:can|may|could) (?:i|we) (?:see|view|check) (?:my |the |our )?(?:open )?(?:grocery |shopping )?list|'
   r'(?:what|which) (?:items|things|groceries) are (?:still |left )?on (?:my |the |our )?(?:grocery |shopping )?list|'
-  r'(?:(?:what|which) (?:items|groceries|things) are (?:still )?left|what do (?:i|we) have left) to (?:buy|get|pick up)'
+  r'(?:(?:what|which) (?:items|groceries|things) are (?:still )?left|what do (?:i|we) (?:still )?have left) to (?:buy|get|pick up)'
   '$_store)\$|'
   r"^(?:what(?:'s| is) on (?:my |the |our )?(?:(?:grocery|shopping) )?list|"
   r"(?:what|which) (?:groceries|items) do (?:i|we) (?:still )?(?:have|need)) "
