@@ -6,6 +6,20 @@ from routing.audit_routes import audit, read_turns, score
 
 
 class RoutingAuditTests(unittest.TestCase):
+    def test_blind_comparisons_keep_safety_and_app_results_distinct(self):
+        panel = ["a|new|health|Trouble breathing", "a|new|storage|Spoiled food",
+                 "b|new|meal|Vegetable soup"]
+        with self.assertRaises(ValueError):
+            read_turns(panel + ["c|pass|meal|Boil pasta"])
+        before, after = Mock(), Mock()
+        before.route.side_effect = [{"other"}, {"health"}, {"recipe"}]
+        after.route.side_effect = [{"health"}, {"storage"}, {"recipe"}]
+        result = audit(read_turns(panel), before, after)["counts"]
+        self.assertEqual(result["new"]["total"], 3)
+        self.assertEqual(result["safety"]["candidate"], 2)
+        self.assertEqual(result["safety"]["prior"], 0)
+        self.assertNotIn("pass", result)
+
     def test_only_first_failure_in_each_conversation_is_counted_once(self):
         rows = read_turns(["a|first|stock|Saved milk?",
                            "a|pass|meal|Make pancakes",

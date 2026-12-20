@@ -23,7 +23,7 @@ KNOWN = set(LABELS) | {v for group in TOPICS.values() for v in group}
 
 
 def read_turns(lines):
-    """Read case|app result|expected route|question. Never echo prompts."""
+    """Read case|app result|expected route|question. Use new for a blind panel."""
     seen = set()
     failed = set()
     rows = []
@@ -36,7 +36,7 @@ def read_turns(lines):
         key = tuple(re.findall(r"\w+", text))
         if (not case or not key or key in seen or len(question) > 1500
                 or label not in {*FAMILY, "meal", "nutrition", "health", "other"}
-                or result not in {"pass", "first", "later"}
+                or result not in {"pass", "first", "later", "new"}
                 or (result == "first" and case in failed)
                 or (result == "later" and case not in failed)):
             raise ValueError(f"Invalid or repeated turn on line {number}")
@@ -46,6 +46,8 @@ def read_turns(lines):
         rows.append((result, label, question))
     if not rows:
         raise ValueError("Empty panel")
+    if len({result == "new" for result, _, _ in rows}) != 1:
+        raise ValueError("Separate new questions from prior app results")
     return rows
 
 
@@ -65,7 +67,10 @@ def audit(rows, prior, candidate):
     for number, (result, label, question) in enumerate(rows, 1):
         before, after = prior.route(question), candidate.route(question)
         a, b = score(label, before), score(label, after)
-        for key in ("total", result, "target_" + label):
+        keys = ["total", result, "target_" + label]
+        if label in {"storage", "allergen", "health"}:
+            keys.append("safety")
+        for key in keys:
             counts[key].update(
                 total=1, prior=a["exact"], candidate=b["exact"],
                 prior_family=a["family"], candidate_family=b["family"],
