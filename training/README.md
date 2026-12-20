@@ -1207,3 +1207,15 @@ foods. They measure record selection under familiar wording. Exclusions
 and unseen wording need a separate check. Preserve the report digest,
 settings, distinct requests and weights together. Unknown words contribute
 zero embedding, so an unseen negation can be missed. Keep this trial offline.
+
+Compare raw choices with choices allowed by the original exact request
+grammar and source check. Supply the digest of the panel manifest and
+the training report saved before the comparison.
+
+```
+python -B training/request_review.py SR_LEGACY_ZIP CARDS AUDIT FORMS PANEL RUN NEW_JSON --signature PANEL_SHA --report TRAIN_SHA
+```
+
+Read `right_value` relative to both `shown` and `available`. A high
+total can come from declining every request. Count wrong fields on visible
+rows separately from values emitted on requests requiring abstention.
