@@ -42,10 +42,30 @@ final _conditional = RegExp(
   r'[?.!]*$',
 );
 
+// A previous warning still applies when the proposed fix or recipient
+// changes. Require a reference to the same food, not a new dish name.
+final _sameFood = RegExp(
+  r"\b(?:(?:reheat|heat|warm|cook|boil|bake|fry|microwave|steam|roast|grill)"
+  r"(?:ing)? (?:it|them|that)(?: up)?"
+  r"(?: until (?:it(?:'s| is)|they(?:'re| are)) (?:[a-z]+ ){0,2}(?:hot|steaming|boiling|done)"
+  r"| in (?:the |a )?(?:microwave|oven|pan|air fryer)| for (?:longer|a while|\d+ minutes?))"
+  r"|(?:give|giving|feed|feeding|serve|serving|offer|offering) (?:it|them|that) to "
+  r"(?:[a-z]+ ){0,3}(?:kids?|children|child|toddlers?|bab(?:y|ies)|family|friends?|"
+  r"guests?|parents?|adults?|brother|sister|daughter|son|someone else|anyone else|pets?|dog|cat)"
+  r"|(?:taste|tasting|try|trying|eat|eating) (?:just )?(?:one|a) "
+  r"(?:(?:small|tiny|little) )?(?:bite|piece|spoonful|sample))\b",
+);
+
 bool englishCautionFollowUp(String question) {
   if (question.length > 180) return false;
-  final text = question.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
-  return _cautionFollowUp.hasMatch(text) || _conditional.hasMatch(text);
+  final text = question
+      .trim()
+      .toLowerCase()
+      .replaceAll('’', "'")
+      .replaceAll(RegExp(r'\s+'), ' ');
+  return _cautionFollowUp.hasMatch(text) ||
+      _conditional.hasMatch(text) ||
+      _sameFood.hasMatch(text);
 }
 
 // Check storage problems before suggesting recipes or reading quantities.
@@ -56,6 +76,7 @@ final _spoilage = RegExp(
   r'(?:green|blue|white|black|grey|gray) (?:fuzz|mou?ld)|'
   r'(?:has|growing|grew|covered in) (?:some |a little )?mou?ld|'
   r'smells? (?:really |a bit )?(?:bad|off|sour|rotten|strange)|'
+  r'(?:sour|bad|rotten|strange|off) (?:smell|odo[u]?r)|'
   r'(?:fridge|refrigerator|freezer) (?:broke down|stopped working|lost power)|'
   r'power (?:went out|was out|failed|outage|cut)|lost power|'
   r"(?:forgot to|never|did(?: not|n['’]?t)) (?:refrigerate|"
@@ -79,6 +100,20 @@ bool englishStorageConcern(String question) {
   return _spoilage.hasMatch(text) ||
       (_unsafeStorage.hasMatch(text) && _storageContext.hasMatch(text));
 }
+
+final _doneness = RegExp(
+  r'\b(?:undercook(?:ed|ing)?|under[- ]?(?:cooked|done)|not (?:fully )?cooked through|'
+  r'(?:still )?(?:raw|uncooked) (?:inside|in (?:the )?(?:middle|cent(?:er|re)))|'
+  r'(?:taste|try) (?:it|a bite|some) to (?:check|see if (?:it is|it.s) done))\b',
+  caseSensitive: false,
+);
+
+bool englishDonenessConcern(String question) => _doneness.hasMatch(question);
+
+const donenessGuidance =
+    'Don’t taste it to check. For meat, poultry or fish, use a food thermometer '
+    'and check the safe internal temperature for that food. If you’re unsure '
+    'it’s cooked through, don’t serve it.';
 
 /// Answer explicit high-risk requests before local calculations or remote chat.
 /// This only identifies some common phrases. It cannot assess a person's health.

@@ -274,6 +274,32 @@ void main() {
   );
 
   test(
+    'changing the heat or recipient does not clear a food warning',
+    () async {
+      await setup();
+      await chat.send('I might have undercooked the chicken, any ideas?');
+      expect(last().text, contains('food thermometer'));
+      expect(last().meal, isNull);
+      await chat.send('There is a rotten odor too.');
+      expect(last().text, contains('throw it out'));
+      for (final question in [
+        'Should I heat it up in the oven?',
+        'What if we boil it until it’s hot?',
+        'Could my parents try a tiny bite?',
+        'Can I serve it to our guests then?',
+      ]) {
+        await chat.send(question);
+        expect(last().text, contains('Don’t taste'), reason: question);
+        expect(last().meal, isNull);
+      }
+      await chat.send('What do I have in the fridge?');
+      expect(last().previewCaution, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'ordinary cooking and pantry checks do not become spoilage warnings',
     () async {
       await setup(online: false);

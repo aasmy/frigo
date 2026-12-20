@@ -117,16 +117,18 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       return;
     }
-    if (language == 'en' &&
+    final storageRisk =
+        language == 'en' &&
         (englishStorageConcern(question) ||
             followUpCaution(last?.previewCaution, question) ==
-                Specialty.storage)) {
+                Specialty.storage);
+    if (storageRisk || (language == 'en' && englishDonenessConcern(question))) {
       state = [
         ...state,
         user,
         ChatMessage(
           fromUser: false,
-          text: storageGuidance,
+          text: storageRisk ? storageGuidance : donenessGuidance,
           local: true,
           previewCaution: Specialty.storage,
         ),
