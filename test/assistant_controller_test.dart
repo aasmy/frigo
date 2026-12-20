@@ -2904,6 +2904,24 @@ void main() {
   });
 
   test(
+    'saved groceries and shopping plans have separate recovery paths',
+    () async {
+      await setup(online: false);
+      for (final (request, hint) in [
+        ('Graph all my saved groceries by cost.', 'saved item'),
+        ('Make a map of the groceries in the freezer.', 'saved item'),
+        ('Organize my grocery list by price.', 'open shopping list'),
+        ('Compare expiry dates of the groceries I own.', 'saved dates'),
+      ]) {
+        await chat.send(request, localHelp: 'offline');
+        expect(last().text, contains(hint), reason: request);
+        expect(last().guide, isNotNull);
+      }
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
     'local chat never confirms or performs external actions or edits',
     () async {
       await setup();
@@ -2911,6 +2929,9 @@ void main() {
       final list = container.read(openShoppingItemsProvider);
       final kitchen = container.read(inventoryProvider);
       for (final (question, message) in [
+        ('Can you download my receipts?', 'didn’t export'),
+        ('Please make a spreadsheet of our pantry.', 'didn’t export'),
+        ('Export my shopping list to a file', 'didn’t export'),
         ('Check off tomatoes on the grocery list', 'nothing changed'),
         ('Please add eggs to my list', 'nothing changed'),
         ('Would you delete everything in my fridge?', 'nothing changed'),

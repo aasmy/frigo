@@ -32,7 +32,7 @@ enum LocalQuestionGuide {
     dates: RegExp(
       r'\b(?:expir(?:y|ation|ing|es?)|use[ -]by(?! (?:day|week|month|year)\b)|best[ -]before|sell[ -]by)\b',
     ),
-    shopping: RegExp(r'\b(?:shopping|grocery list|groceries|buy)\b'),
+    shopping: RegExp(r'\b(?:shopping|grocery list|buy)\b'),
     nutrition: RegExp(
       r'\b(?:nutrition(?:al)?|calories?|kcal|protein|carbohydrates?|carbs?|fat|fiber|fibre|macros?)\b',
     ),
@@ -40,7 +40,8 @@ enum LocalQuestionGuide {
       r'\b(?:recipes?|dinner|breakfast|lunch|meals?|cook|cooking)\b',
     ),
     stock: RegExp(
-      r'\b(?:fridge|refrigerator|pantry|freezer|inventory|stock)\b',
+      r'\b(?:fridge|refrigerator|pantry|freezer|inventory|stock|'
+      r'(?:saved|stored) groceries|groceries (?:at home|(?:i|we) (?:own|have at home)))\b',
     ),
   };
 
@@ -49,6 +50,9 @@ enum LocalQuestionGuide {
     for (final topic in _topics.entries) {
       if (topic.value.hasMatch(text)) return topic.key;
     }
+    // Generic groceries may mean a future purchase. A named location or
+    // explicit reference to saved food takes precedence above.
+    if (RegExp(r'\bgroceries\b').hasMatch(text)) return shopping;
     return null;
   }
 
@@ -65,6 +69,12 @@ enum LocalQuestionGuide {
       r'^(?:send|share|forward|mail|e-?mail|text|message|post)\b',
     ).hasMatch(request)) {
       return 'I didn’t send anything. This chat can’t share your information with other people.';
+    }
+    if (RegExp(
+      r'^(?:export|download)\b|'
+      r'^(?:create|make|save|generate|convert)\b.{0,96}\b(?:pdf|csv|spreadsheet|excel|file)\b',
+    ).hasMatch(request)) {
+      return 'I didn’t export anything. This chat can’t create or download files.';
     }
     if (RegExp(
       r'^(?:pay|make (?:a |the )?payment|charge (?:my|the) (?:credit |debit )?card)\b',
