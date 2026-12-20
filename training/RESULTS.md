@@ -427,3 +427,19 @@ The larger one kept 114 of 340 numbers, including 15 errors. Numbers
 on absent weights fell from 40 to 14, while correct visible weights
 fell from 269 to 99. On the close-name set two of the three numbers
 retained were wrong. The margin cannot verify the source of a number.
+
+## Full conversational baseline
+
+The independent generator trained with the earlier inventory course
+received 160 new bilingual development requests for complete replies.
+It ended normally on 136. Nine contained all expected ingredient names.
+No reply matched any of four authored sentence forms for its evidence.
+This strict test can miss a valid paraphrase. On the simpler numeric
+check none of 40 visible amounts matched, and four of 24 requests for
+absent amounts received digits.
+
+We repeated 32 follow-ups with the generator's own preceding question
+in place of the supplied clarification. This changed 28 replies and
+introduced four unexpected numeric answers. Manual review found claims
+about a survey that had never been provided. Keep the raw generator
+offline.
