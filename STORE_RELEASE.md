@@ -112,6 +112,22 @@ a JDK and Android build tools 35 or later.
 .\scripts\check_local_apks.ps1 | Format-List
 ```
 
+To build and preserve a private device-test handoff, use a clean checkout
+of the app inputs, installed dependencies, local test signing and a new
+destination. The helper refuses existing output folders. It builds the three
+splits, checks the local configuration, verifies each copied file against
+its source and writes a manifest last. A partial folder without a manifest
+is unsuitable for distribution. Keep this folder private.
+
+```powershell
+./scripts/build_device_test.ps1 -Destination build/device-test/first-candidate
+```
+
+Use the revision recorded in the manifest to reproduce the app inputs.
+Compare each file's SHA-256 against the manifest after copying. These APKs
+are for a test device with a compatible signature. Never uninstall a user's
+existing copy to resolve a signing conflict.
+
 Both package checks compare the bundled nutrition, fiber, sodium, ingredient
 and category files with the corresponding files in this checkout. Run from
 the same source revision as the build. Only line endings may differ.
