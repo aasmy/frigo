@@ -386,6 +386,51 @@ void main() {
     },
   );
 
+  test(
+    'conversational phrasing stays tied to the relevant local records',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      kitchen.addItem(
+        DemoData.inventory().first.copyWith(
+          normalizedName: 'Ginger root',
+          quantity: 31,
+          unit: 'g',
+          storageLocation: StorageLocation.fridge,
+          packageDate: DateTime(2027, 2, 6),
+        ),
+      );
+      container.read(shoppingListProvider.notifier).addNeed('Limes');
+      for (final (question, expected) in [
+        ('How much fresh ginger is in my fridge?', '31 g'),
+        ('How much ginger have we got left?', '31 g'),
+        ('Any more ginger in our fridge?', '31 g'),
+        ('When is my ginger due to expire?', 'Package date · Feb 6'),
+        ('What’s the date on our ginger?', 'Package date · Feb 6'),
+        ('We’ve got rice and salmon, what can we make?', 'Salmon Rice Bowl'),
+        ('Could you show me the grocery list, please?', 'Limes'),
+        ('Do we already have lime on our shopping list?', 'Limes'),
+        (
+          'I have pasta and tomatoes, any recipe ideas?',
+          'Tomato & Spinach Pasta',
+        ),
+        ('Could you suggest a dinner using eggs?', 'Vegetable Omelette'),
+        ('I want to know the calories in my apple.', 'edible portion of apple'),
+        ("What's the energy in 137 grams of raw apple?", '71.24 kcal'),
+      ]) {
+        await chat.send(question, localHelp: 'offline');
+        expect(last().text, contains(expected), reason: question);
+        expect(last().local, isTrue);
+      }
+      await chat.send(
+        'I have pasta and tomatoes without garlic, any recipe ideas?',
+        localHelp: 'offline',
+      );
+      expect(last().meal, isNull);
+      expect(requests, isEmpty);
+    },
+  );
+
   test('urgent symptoms override specialist follow-ups', () async {
     var calls = 0;
     await setup(

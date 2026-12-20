@@ -226,7 +226,8 @@ class PortionQuestion {
   }
 
   static final _politeStart = RegExp(
-    r'^(?:(?:please|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:can|could) you )?(?:tell me|check) (?:the )?)?',
+    r'^(?:(?:please|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:(?:can|could) you )?(?:tell me|check)|'
+    r"i (?:want|need) to know|what(?: is|['’]s)(?= (?:the )?[a-z])) (?:the )?)?",
     caseSensitive: false,
   );
   static final _politeEnd = RegExp(
@@ -307,7 +308,9 @@ class PortionQuestion {
     final start = words.length - subject.split(' ').length;
     if (start < 0) return null;
     final original = words.sublist(start).join(' ');
-    final food = counted == null ? original : _countedName(original) ?? counted;
+    final food = counted == null
+        ? original.replaceFirst(RegExp(r'^my ', caseSensitive: false), '')
+        : _countedName(original) ?? counted;
     return WeightRequest._(
       _foodName(food),
       List.unmodifiable(names.map((name) => _byName[name]!).toSet()),

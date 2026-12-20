@@ -14,7 +14,7 @@ class MealRequest {
   static final _suggest = RegExp(
     r'^(?:what (?:can|should|could) (?:i|we) (?:cook|make)|'
     r'what can i do|(?:give me |suggest )?(?:a |some )?(?:dinner|meal|recipe) ideas?|'
-    r'(?:give me |suggest )?a recipe|recipe)'
+    r'(?:give me |suggest )?a (?:recipe|dinner|meal)|recipe)'
     r'(?: (?:for dinner|tonight))?(?: (?:with|using|for) (.+))?$',
   );
   static final _next = RegExp(
@@ -26,12 +26,25 @@ class MealRequest {
     final text = question
         .trim()
         .toLowerCase()
+        .replaceAll('’', "'")
         .replaceAll(RegExp(r'\s+'), ' ')
-        .replaceFirst(RegExp(r'[?.!]+$'), '');
+        .replaceFirst(RegExp(r'[?.!]+$'), '')
+        .replaceFirst(RegExp(r',? please$'), '')
+        .replaceFirst(
+          RegExp(
+            r'^(?:(?:could|can|would) you (?:please )?|(?:could|can) i get )',
+          ),
+          '',
+        )
+        .replaceFirstMapped(
+          RegExp(
+            r"^(?:i|we)(?: have|'ve got) (.+?),? (?:any (?:meal|recipe) ideas|what can (?:we|i) (?:make|cook))$",
+          ),
+          (m) => 'recipe with ${m[1]}',
+        );
     if (_next.hasMatch(text)) return last;
     if (const {
       "what's for dinner",
-      "what’s for dinner",
       'what can we have for dinner',
       'what can i cook with what i have',
       'what can i make from my fridge',
