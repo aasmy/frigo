@@ -490,6 +490,30 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test(
+    'a vehicle exposure stays relevant to the remainder of the food',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('The salmon was in our car until morning. Can we grill it?');
+      for (final next in [
+        'What if I bake it instead?',
+        'Would a small bite be okay to check?',
+        'Would eating the rest be all right?',
+      ]) {
+        expect(last().text, contains('Don’t taste'));
+        expect(last().meal, isNull);
+        await ask(next);
+      }
+      expect(last().text, contains('Don’t taste'));
+      await ask('Different question, show me a salmon rice bowl recipe.');
+      expect(last().meal?.shown.last, 'local-salmon-rice-bowl');
+      await ask('Where did I park the car last night?');
+      expect(last().storageConcern, isNull);
+      expect(requests, isEmpty);
+    },
+  );
+
   test('routine handling advice never clears a storage warning', () async {
     await setup(online: false);
     for (final (q, expected) in [

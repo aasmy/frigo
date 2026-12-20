@@ -106,7 +106,7 @@ enum StorageConcern {
   );
   static final _packed = RegExp(
     r'\b(?:wraps?|rolls?|sandwich(?:es)?|lunch(?:box)?|leftovers|chicken|eggs?|milk|'
-    r'tuna|yogh?urt|packed|salads?|meat|prawns?|shrimp|seafood|fish|defrosted|chilled food)\b',
+    r'tuna|salmon|yogh?urt|packed|salads?|meat|prawns?|shrimp|seafood|fish|defrosted|chilled food)\b',
   );
   static final _uncooled = RegExp(
     r'\b(?:(?:without (?:an? |any )?|no )(?:ice(?: packs?)?|cooler|refrigeration|cold packs?)|'
@@ -138,7 +138,7 @@ enum StorageConcern {
   static final _follow = RegExp(
     r'\b(?:still (?:heat|eat|keep|serve)|rinsing|rinse|scraping off|take off the surface|'
     r'(?:baking|cooking|roasting|boiling) (?:the|that|this) (?:[a-z]+ ){1,5}(?:help|fix|solve|make it safe)|'
-    r'(?:bake|cook|eat|serve) (?:with )?the rest|'
+    r'(?:bake|cook|eat|serve|baking|cooking|eating|serving) (?:with )?the (?:rest|remainder)|'
     r'(?:boil|cook|grill|serve|reheat|microwave|chill|wash|save|keep|eat|fry|toast|bake|steam|roast) '
     r'(?:it|them|(?:this|that|these|those|the same)(?! (?:other|different|new|fresh)\b))\b|'
     r'(?:reheating|microwaving|frying|roasting|steaming|grilling|heating|cooking|baking) (?:it|them|that|these|those)|'
@@ -192,7 +192,8 @@ enum StorageConcern {
         _odor.hasMatch(text) ||
         (_travel.hasMatch(text) &&
             (_uncertainCooling.hasMatch(text) ||
-                (_exposure.hasMatch(text) && _extended.hasMatch(text)))) ||
+                ((_exposure.hasMatch(text) || _packed.hasMatch(text)) &&
+                    _extended.hasMatch(text)))) ||
         _unexpectedFizz.hasMatch(text) ||
         (_powerLoss.hasMatch(text) && _thawing.hasMatch(text)) ||
         _lostRefrigeration.hasMatch(text) ||
