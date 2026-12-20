@@ -1,0 +1,50 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import Mock
+
+import numpy as np
+
+from routing.specialists import Specialist, Specialists, TOPICS, fit
+
+
+class SpecialistTest(unittest.TestCase):
+    def test_independent_models_and_unknown_inputs(self):
+        with TemporaryDirectory() as folder:
+            x = np.eye(4, 384)
+            for name, labels in TOPICS.items():
+                path = Path(folder) / (name + ".npz")
+                np.savez(path, **fit(x, [*labels, "other"], name))
+                model = Specialist(name, path)
+                self.assertEqual([model.predict(v) for v in x], [*labels, None])
+                self.assertIsNone(model.predict(x.mean(0)))
+                self.assertIsNone(model.predict(np.full(384, np.nan)))
+            with self.assertRaises(ValueError):
+                Specialist("nutrition", Path(folder) / "safety.npz")
+            with self.assertRaises(ValueError):
+                fit(x, ["other"] * 4, "safety")
+
+    def test_bad_weights_never_load(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "invalid.npz"
+            for w in (np.eye(4), np.full((384, 4), np.nan)):
+                np.savez(path, labels=(*TOPICS["pantry"], "other"), weights=w, bias=np.zeros(4))
+                with self.assertRaises(ValueError):
+                    Specialist("pantry", path)
+
+    def test_cautions_and_conflicts(self):
+        experts = Specialists.__new__(Specialists)
+        experts.heads = {topic: Mock() for topic in TOPICS}
+        for topic, reply in zip(TOPICS, ["batch", "stock", None]):
+            experts.heads[topic].predict.return_value = reply
+        vector = np.zeros(384)
+        ask = "What's my share of the meal?"
+        self.assertEqual(experts.choose(ask, vector, {"nutrition"}), "batch")
+        self.assertEqual(experts.choose(ask, vector, {"pantry"}), "stock")
+        for routes in [{"pantry", "nutrition"}, {"other"}, {"cook"}, {"recipe"}]:
+            self.assertIsNone(experts.choose(ask, vector, routes))
+        experts.heads["safety"].predict.return_value = "personal"
+        self.assertEqual(experts.choose(ask, vector, {"recipe"}), "personal")
+        for routes in [{"vision"}, {"health"}, {"health", "recipe"}]:
+            self.assertIsNone(experts.choose(ask, vector, routes))
+        self.assertIsNone(experts.choose("طعام", vector, {"other"}))
