@@ -5030,6 +5030,38 @@ void main() {
     expect(used(), 0);
   });
 
+  test('indirect cooking requests preserve the named dish', () async {
+    await setup(online: false);
+    for (final dish in conversationRecipes) {
+      final name = dish.title;
+      for (final q in [
+        "I'd love to see how you put $name together.",
+        'Let us know the cooking steps for $name at home.',
+        'What is your way of making $name for dinner?',
+        'We are looking to learn how to prepare $name today.',
+      ]) {
+        chat.reset();
+        await chat.send(q, localHelp: 'offline');
+        expect(last().meal?.shown.single, dish.id, reason: q);
+      }
+    }
+    for (final q in [
+      'What should I serve with chicken curry?',
+      'Let me know the steps to order chicken curry.',
+      'How about you teach me to cook chicken curry with shrimp paste?',
+      'I want to see how much rice I have to make egg fried rice.',
+      'Which method do you use to freeze banana pancakes?',
+      'What can I have for dinner using eggs and avocado?',
+      'Show me how to make avocado egg toast for dinner without egg.',
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().meal, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('method introductions keep the whole request in scope', () async {
     await setup(online: false);
     for (final dish in conversationRecipes) {

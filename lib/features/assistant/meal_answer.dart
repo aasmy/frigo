@@ -846,7 +846,7 @@ class MealRequest {
     if (id != null) {
       return MealRequest._(
         [],
-        dinner,
+        false,
         {},
         dishId: id,
         filters: filters,
@@ -861,10 +861,16 @@ class MealRequest {
               )
             : null);
     if (described != null) {
+      // "Avocado egg toast for dinner" explicitly chooses toast. Retain
+      // the dinner filter for open requests built from ingredients alone.
+      final normalized = ' ${_titleKey(description)} ';
+      final explicit = _titles.entries.any(
+        (entry) =>
+            entry.value == described && normalized.contains(' ${entry.key} '),
+      );
       return MealRequest._(
         [],
-        // A named breakfast can be prepared tonight for tomorrow.
-        RegExp(r'\b(?:dinner|supper)\b').hasMatch(description),
+        !explicit && RegExp(r'\b(?:dinner|supper)\b').hasMatch(description),
         {},
         dishId: described,
         filters: filters,
