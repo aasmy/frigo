@@ -497,6 +497,12 @@ class StockQuestion {
     if (question.length > 160) return null;
     previous = previous?.followUp;
     final text = _clean(question)
+        .replaceFirst(_dateIntro, '')
+        .replaceFirst(
+          RegExp(r'^(?:i want to check |(?:can|could|would) you check if )'),
+          '',
+        )
+        .replaceFirst(RegExp(r' in the app$'), '')
         .replaceFirst(RegExp(r'^and '), '')
         .replaceFirst(
           RegExp(
@@ -517,6 +523,12 @@ class StockQuestion {
           ),
           '',
         );
+    final linked = _dateLocation.firstMatch(text);
+    if (linked != null) {
+      return _validFood(linked[1]!)
+          ? StockQuestion._(linked[1], _location(linked[2]))
+          : null;
+    }
     if (_dateSource.hasMatch(text)) {
       return previous?.food == null ? null : previous;
     }
@@ -581,10 +593,17 @@ class StockQuestion {
     return null;
   }
 
-  String dates(List<InventoryItem> items) {
-    final matches = _lots(items).take(7).toList();
+  String dates(List<InventoryItem> items, {bool earliest = false}) {
+    final matches = _lots(items).toList();
     if (matches.isEmpty) {
       return 'I couldn’t find a saved date for that item. Check the name in Kitchen.';
+    }
+    if (earliest) {
+      final dated = matches.where((lot) => lot.trackedDate != null).toList()
+        ..sort(_byDate);
+      if (dated.isNotEmpty) {
+        return _dateDetails([dated.first], showAmounts: matches.length > 1);
+      }
     }
     return _dateDetails(matches, showAmounts: matches.length > 1);
   }
@@ -632,7 +651,56 @@ final _dateSource = RegExp(
   r'did (?:i|we|you) (?:get|read|copy) (?:it|that|this)(?: date)? (?:off|from) (?:the )?'
   r'(?:label|package|pack|packet|carton)(?: or (?:is it (?:a guess|an estimate)|did you estimate it))?)$',
 );
+final _dateIntro = RegExp(
+  r"^(?:i don['’]t need safety advice|the recipe is fine|before you suggest a meal|"
+  r"i can see the calories clearly|i checked the (?:pantry|freezer|fridge))[.,] ",
+);
+final _dateLocation = RegExp(
+  r'^i know (?:my |our |the )?(.+?) (?:is|are) in (?:my |our |the )?'
+  r'(fridge|refrigerator|pantry|freezer|cupboard) (?:but |and )?'
+  r'what date did (?:i|we) (?:save|record|enter) for (?:it|them)$',
+);
+final _dateAuthor = RegExp(
+  r'^did (?:i|we) (?:type in|enter|record) the date (?:on|for) (?:my |our |the )?(.+?)(?: myself| ourselves)?$',
+);
+final _earliestBatch = RegExp(
+  "^(?:what's|(?:what|which) (?:was|is)) the earliest (?:$_dateType(?: date)?|date) (?:among|for|on) (?:the |my |our )?(?:(?:cartons|boxes|packs|bags|jars) of )?(.+)\$",
+);
 final _dates = [
+  _dateAuthor,
+  _earliestBatch,
+  RegExp(r'^when (?:my |our |the )?(.+?) (?:is|are) due$'),
+  RegExp(
+    r'^no need to (?:look for|buy|get) (?:more )?(.+?)[.,] (?:just )?read (?:back|out) the date on (?:the |my )?(?:pack|box|carton|bottle|jar)$',
+  ),
+  RegExp(
+    r"^(?:i|we) bought (?:some )?(.+?)(?: for (?:breakfast|lunch|dinner|supper))? but (?:i|we) (?:can't|cannot) (?:remember|recall) (?:if|whether) (?:i|we) (?:added|saved|entered) (?:an? )?"
+    '$_dateType(?: date)?\$',
+  ),
+  RegExp(
+    r'^(?:i|we) have (.+?) on (?:the|my|our) (?:shopping|grocery) list[.,] when does (?:my|our|the) (?:old )?(?:pack|box|carton|bottle|jar) expire$',
+  ),
+  RegExp(
+    r'^what (?:day|date) does (?:the app|it) show for (?:my |our |the )?(.+?) to expire$',
+  ),
+  RegExp(
+    '^(?:(?:can|could|would) you )?read (?:out|back) the (?:$_dateType|date)(?: date)? (?:i |we )?(?:saved |recorded )?(?:against|on|for) (?:this |my |our |the )?(.+)\$',
+  ),
+  RegExp(
+    r'^is the date (?:for|next to|on) (?:my |our |the )?(.+?) from (?:a |the )?(?:label|package)(?: or an estimate)?$',
+  ),
+  RegExp(
+    r'^do (?:i|we) have a deadline (?:marked|saved) for (?:my |our |the )?(.+)$',
+  ),
+  RegExp('^is the $_dateType for (?:my |our |the )?(.+?) in there\$'),
+  RegExp(
+    '^did the $_dateType (?:i|we) (?:entered|saved|recorded) for (?:my |our |the )?(.+?) (?:already )?pass\$',
+  ),
+  RegExp(
+    r'^was the (?:printed |saved )?date (?:on|for) (?:my |our |the )?(.+?) (?:entered|saved|recorded)$',
+  ),
+  RegExp('^(?:my |our |the )?(.+?) has (?:an? )?$_dateType(?: date)? saved\$'),
+  RegExp(r'^(?:does|do) (?:the |my |our )?(.+?) have an estimated date$'),
   RegExp(r"^when(?:'s| is| are) (?:my |our |the )?(.+?) due$"),
   RegExp(
     r'^(?:what|which) date is (?:saved|recorded|entered) (?:on|for) (?:the |my |our )?(.+)$',
@@ -709,6 +777,11 @@ final _dateOverview = RegExp(
   r"^(?:(?:what|which)(?:'s| is| food is| items are| foods are| groceries are)|"
   r"is (?:anything|there anything)|anything) (?:expiring soon|due soon|past (?:its |the )?date|expired)$",
 );
+final _nearest = RegExp(
+  r'^(?:what|which) (?:item|food|product) has the (?:next|nearest|closest) (?:recorded |saved )?(?:expiry|expiration|date)(?: date)?$',
+);
+int _byDate(InventoryItem a, InventoryItem b) =>
+    a.trackedDate!.compareTo(b.trackedDate!);
 
 String _dateDetails(
   Iterable<InventoryItem> matches, {
@@ -739,14 +812,34 @@ String _dateDetails(
   StockQuestion? previous,
 }) {
   if (question.length > 160) return null;
-  final text = _clean(question);
-  if (!_dateOverview.hasMatch(text)) {
+  final text = _clean(question)
+      .replaceFirst(_dateIntro, '')
+      .replaceFirst(
+        RegExp(
+          r'^(?:what|which) (?:recorded |saved )?dates are coming up (?:over|in) the next few days$',
+        ),
+        'what is expiring soon',
+      )
+      .replaceFirst(
+        RegExp(r'^what (?:still )?has a past date(?: in kitchen)?$'),
+        'what is past its date',
+      );
+  final nearest = _nearest.hasMatch(text);
+  if (!_dateOverview.hasMatch(text) && !nearest) {
     final subject = StockQuestion.forDate(question, previous: previous);
     if (subject == null) return null;
-    return (text: subject.dates(items()), subject: subject);
+    final details = subject.dates(
+      items(),
+      earliest: _earliestBatch.hasMatch(text),
+    );
+    final source = _dateAuthor.hasMatch(text)
+        ? 'I can’t tell who entered the date.\n\n'
+        : '';
+    return (text: '$source$details', subject: subject);
   }
   final soon = text.endsWith('soon');
   final status = soon ? FreshnessStatus.useSoon : FreshnessStatus.expired;
+  final now = DateTime.now();
   final matches =
       items()
           .where(
@@ -754,10 +847,24 @@ String _dateDetails(
                 lot.quantity.isFinite &&
                 lot.quantity > 0 &&
                 lot.trackedDate != null &&
-                lot.status == status,
+                (nearest
+                    ? lot.daysRemainingOn(now)! >= 0
+                    : lot.statusOn(now) == status),
           )
           .toList()
-        ..sort((a, b) => a.trackedDate!.compareTo(b.trackedDate!));
+        ..sort(_byDate);
+  if (nearest) {
+    if (matches.isEmpty) {
+      return (text: 'I couldn’t find any upcoming saved dates.', subject: null);
+    }
+    final first = matches.first.daysRemainingOn(now);
+    return (
+      text: _dateDetails(
+        matches.where((lot) => lot.daysRemainingOn(now) == first),
+      ),
+      subject: null,
+    );
+  }
   if (matches.isEmpty) {
     return (
       text: soon

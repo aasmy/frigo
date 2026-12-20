@@ -44,7 +44,18 @@ String? standaloneRequest(String input) {
   final text = _openingRemoved(input).replaceAll('’', "'");
   final match = _aside.firstMatch(text);
   if (match == null) return null;
-  final rest = text.substring(match.end);
+  var rest = text.substring(match.end);
+  // Resolve "there" only against a shelf mentioned in this same turn.
+  final place = RegExp(
+    r'\b(?:checked|checking) (?:the |our |my )?(pantry|fridge)\b',
+    caseSensitive: false,
+  ).firstMatch(match[0]!);
+  if (place != null) {
+    rest = rest.replaceFirst(
+      RegExp(r'\bin there\b', caseSensitive: false),
+      'in the ${place[1]}',
+    );
+  }
   return rest.isEmpty ? null : rest;
 }
 

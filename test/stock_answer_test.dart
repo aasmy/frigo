@@ -574,6 +574,62 @@ void main() {
     expect(StockQuestion.forDate('Is that date from the package?'), isNull);
   });
 
+  test('nearest saved dates keep ties and never guess who entered them', () {
+    final items = [
+      saved('Eggs', 2, 'piece').copyWith(packageDate: DateTime(2041, 2, 5)),
+      saved('Eggs', 4, 'piece').copyWith(packageDate: DateTime(2041, 2, 2)),
+      saved(
+        'Oat milk',
+        1,
+        'L',
+      ).copyWith(estimatedExpirationDate: DateTime(2041, 2, 2, 12)),
+      saved('Apples', 0, 'piece').copyWith(packageDate: DateTime(2041, 1, 6)),
+      saved('Butter', 1, 'pack').copyWith(packageDate: DateTime(2010)),
+      saved('Tomatoes', 1, 'pack'),
+    ];
+    String ask(String q) => savedDateAnswer(q, () => items)!.text;
+    final first = ask('Which item has the nearest recorded expiry?');
+    expect(first, contains('Package date · Feb 2, 2041'));
+    expect(first, contains('Estimated date · Feb 2, 2041'));
+    for (final absent in ['Butter', 'Apples', 'Tomatoes', 'Feb 5']) {
+      expect(first, isNot(contains(absent)));
+    }
+    final eggs = ask('What is the earliest use-by among my cartons of eggs?');
+    expect(eggs, contains('4 pieces'));
+    expect(ask("What's the earliest use by for my eggs?"), eggs);
+    expect(
+      ask('I want to check when my carton of oat milk is due.'),
+      contains('Estimated date'),
+    );
+    expect(
+      ask(
+        'I bought some eggs for lunch but I cannot remember if I saved a use by.',
+      ),
+      contains('Package date'),
+    );
+    expect(
+      ask(
+        'We have oat milk on our shopping list. When does our carton expire?',
+      ),
+      contains('Estimated date'),
+    );
+    expect(eggs, isNot(contains('2 pieces')));
+    expect(
+      ask('Did I type in the date on the carton of eggs myself?'),
+      contains('can’t tell who'),
+    );
+    expect(
+      ask('Is the date next to oat milk from a label or an estimate?'),
+      contains('Estimated date'),
+    );
+    expect(
+      ask(
+        'I know the eggs are in my freezer but what date did I enter for them?',
+      ),
+      contains('couldn’t find'),
+    );
+  });
+
   test('no substitution or quantity guesses', () {
     expect(
       savedDateAnswer(
