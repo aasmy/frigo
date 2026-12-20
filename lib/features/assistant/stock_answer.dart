@@ -849,7 +849,10 @@ String? shoppingAnswer(
   if (question.length > 160) return null;
   final text = _clean(question)
       .replaceFirst(RegExp(r' (?:or not|at least)$'), '')
-      .replaceFirst(RegExp(r"^show (?:me )?(?=what(?:'s| is) on )"), '')
+      .replaceFirst(
+        RegExp(r"^show (?:me |us )?(?=what(?:'s| is) (?:still |left )?on )"),
+        '',
+      )
       .replaceFirst(
         RegExp(r'^(?:(?:could|can|would) you )?check to see if '),
         'check if ',

@@ -57,6 +57,8 @@ enum StorageConcern {
     r'\b(?:salad|lettuce|tomato(?:es)?|fruit|bread|sandwich|cucumber|spinach)\b',
   );
   static final _transfer = RegExp(
+    r'\b(?:re)?use (?:the |this |that )?(?:plate|board|platter|dish|tray) '
+    r'(?:that |which )?(?:held|touched|had) (?:the )?raw\b|'
     r'\b(?:same (?:cutting |chopping )?(?:board|knife|plate|tongs|utensils?)|'
     r'(?:knife|board|plate|tongs).{0,30}(?:raw|uncooked)\b.{0,45}(?:then|also|and|next|after)|'
     r'(?:dripped|spilled|leaked|splashed) (?:on|onto|into)|'
@@ -91,13 +93,13 @@ enum StorageConcern {
     r'(?:felt|feels|got|getting|went|is|was|became) warm|stopped cooling|defrosted by accident)\b',
   );
   static final _hot = RegExp(
-    r'\b(?:stove|stovetop|hob|counter(?:top)?|kitchen table|(?:by|next to|beside) (?:the |my )?sink|'
+    r'\b(?:stove|stovetop|hob|counter(?:top)?|(?:kitchen|picnic) table|(?:by|next to|beside) (?:the |my )?sink|'
     r'(?:warm|hot|parked) (?:car|van|boot|trunk|backpack|bag|truck))\b',
   );
   static final _extended = RegExp(
     r'\b(?:until (?:the )?(?:morning|sunrise|dawn|daybreak)|since (?:lunch|breakfast|dinner)|'
     r'while (?:i|we|he|she|they) (?:slept|(?:was|were) asleep)|'
-    r'(?:all|the whole|the entire|spent the|most of the) (?:night|day|morning|afternoon|evening|trip)|'
+    r'(?:all|the whole|the entire|spent the|most of the) (?:night|day|morning|afternoon|evening|trip|weekend)|'
     r'overnight|(?:since|from) (?:yesterday|last night)|for hours|'
     r'(?:spent|sat|stayed|for|after) (?:[0-9]+|two|three|four|five|six|seven|eight|nine|ten|several) hours|'
     r'forgot(?:ten)? (?:it|them|about))\b',
@@ -154,7 +156,7 @@ enum StorageConcern {
     r'(?:same|that) (?:knife|board|plate|spoon|tongs))\b',
   );
   static final _lostCooling = RegExp(
-    r'\b(?:ice(?: packs?)?|cold packs?) (?:was |is |were |had |have |all |completely |already )+'
+    r'\b(?:ice(?: packs?)?|cold packs?) (?:was |is |were |had |have |all |completely |already )*'
     r'(?:melted|gone|warm|thawed)\b',
   );
   static final _fuzzyBread = RegExp(
@@ -199,7 +201,8 @@ enum StorageConcern {
         (_extended.hasMatch(text) &&
             (_hot.hasMatch(text) ||
                 (_packed.hasMatch(text) && _carried.hasMatch(text)))) ||
-        (_packed.hasMatch(text) && _uncooled.hasMatch(text)) ||
+        (_packed.hasMatch(text) &&
+            (_uncooled.hasMatch(text) || _lostCooling.hasMatch(text))) ||
         (_dairy.hasMatch(text) && _spots.hasMatch(text))) {
       return handling;
     }
@@ -227,6 +230,10 @@ final _method = RegExp(
   r"^(?:how (?:can|do|should) (?:i|we)|how to|what(?:'s| is) the (?:best|safest) way to) "
   r"(?:(?:safely|quickly) )?(thaw|defrost|cool|chill|store|refrigerate) (.+)$",
 );
+final _counterThaw = RegExp(
+  r'\b(?:can|could|should|may) (?:i|we) (?:thaw|defrost) .{1,36} '
+  r'on (?:my |our |the |a )?(?:kitchen )?counter(?:top)?\b',
+);
 final _meat = RegExp(
   r'\b(?:chicken|poultry|turkey|meat|beef|lamb|pork|fish|salmon|shrimp|seafood|steaks?)\b',
 );
@@ -235,10 +242,12 @@ final _prepared = RegExp(
 );
 
 String? storageMethod(String question) {
-  final match = _method.firstMatch(englishRequest(question));
-  if (match == null) return null;
-  final food = match[2]!;
-  if (match[1] == 'thaw' || match[1] == 'defrost') {
+  final text = englishRequest(question);
+  final match = _method.firstMatch(text);
+  final counter = _counterThaw.hasMatch(text);
+  if (match == null && !counter) return null;
+  final food = match?[2] ?? text;
+  if (counter || match?[1] == 'thaw' || match?[1] == 'defrost') {
     if (!_meat.hasMatch(food)) return null;
     return 'Thaw it in the refrigerator. Keep it in a leakproof container '
         'on a low shelf, away from ready-to-eat foods. Avoid thawing it on the counter.';

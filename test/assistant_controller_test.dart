@@ -414,6 +414,10 @@ void main() {
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
     for (final (question, warning) in [
       ('Our fridge was unplugged during our move.', 'Don’t taste'),
+      ('My lunchbox warmed up and the ice packs melted.', 'Don’t taste'),
+      ('The soup was on a picnic table the entire day.', 'Don’t taste'),
+      ('Can I fry the dinner left in the boot all weekend?', 'Don’t taste'),
+      ('Can I reuse the plate that held raw chicken for a salad?', 'raw meat'),
       ("The freezer door wouldn't close overnight.", 'Don’t taste'),
       ('My jar of beans smells funny. Any dinner ideas?', 'Don’t taste'),
       ('My cream has a pink patch on it.', 'Don’t taste'),
@@ -492,6 +496,7 @@ void main() {
       ('How can I cool a pot of chili?', 'shallow containers'),
       ('How should we store cooked eggs?', 'shallow containers'),
       ('How do I safely defrost a turkey?', 'leakproof'),
+      ('Before I weigh the fish can I thaw it on my counter?', 'leakproof'),
       ('How do I store leftover chicken left out overnight?', 'Don’t taste'),
       ('How do I thaw salmon if my freezer was unplugged?', 'Don’t taste'),
     ]) {
@@ -645,6 +650,8 @@ void main() {
         expect(KitchenCaution.detect(q, null), isNull, reason: q);
       }
       await chat.send('I swell up when I eat shrimp. How do I cook it?');
+      expect(last().caution, KitchenCaution.allergen);
+      await chat.send('I wheeze when I eat peanuts. Can I roast them?');
       expect(last().caution, KitchenCaution.allergen);
       await chat.send('My throat is closing now.');
       expect(last().caution, KitchenCaution.urgent);
@@ -4609,6 +4616,7 @@ void main() {
         ('We’ve got rice and salmon, what can we make?', 'Salmon Rice Bowl'),
         ('Could you show me the grocery list, please?', 'Limes'),
         ('Please show us the grocery list today.', 'Limes'),
+        ("Can you show us what's left on our grocery list?", 'Limes'),
         ('Do we already have lime on our shopping list?', 'Limes'),
         (
           'I have pasta and tomatoes, any recipe ideas?',
