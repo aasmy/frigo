@@ -41,6 +41,20 @@ class WeightRequest {
     return PortionQuestion._(food, grams, nutrients, language);
   }
 
+  bool declinesMeasurement(String input) {
+    final text = PortionQuestion._fold(PortionQuestion._clean(input));
+    return RegExp(
+      r"^(?:(?:i )?(?:don['’]?t know|do not know|have no idea|haven['’]?t weighed it|didn['’]?t weigh it)"
+      r"(?: the weight| how much it weighs)?|(?:can you |please |just )*(?:guess|estimate)(?: it| for me)?|"
+      r"(?:ما بعرف|ما بعرفش|مش عارف[ةه]?|مو عارف[ةه]?|لا اعرف)(?: الوزن| وزنه| وزنها| قديش)?|"
+      r"ما وزنت(?:ه|ها)?|(?:بس )?(?:خمن|قدر)(?:لي| لي|ه|ها)?|"
+      r"no se(?: el peso)?|no lo pese|adivina|estimalo)$",
+    ).hasMatch(text);
+  }
+
+  String get measurementHelp =>
+      lookupAppLocalizations(Locale(language)).askMeasuredWeight(food);
+
   bool needsCorrection(String input) {
     final text = PortionQuestion._fold(PortionQuestion._clean(input));
     final value = text.replaceFirst(PortionQuestion._again, '');
@@ -153,8 +167,31 @@ class PortionQuestion {
     r'^(?:(?:what about|how about|and|y|طيب|وكمان) |و ?)(.+)$',
     caseSensitive: false,
   );
+  // Dual forms identify the food, never an implied mass. Avoid stripping
+  // arbitrary endings from words such as تين or باذنجان.
+  static const _dualFoods = {
+    'تفاحت': 'تفاح',
+    'برتقالت': 'برتقال',
+    'بيضت': 'بيض',
+    'موزت': 'موز',
+    'جزرت': 'جزر',
+    'خيارت': 'خيار',
+    'ليمونت': 'ليمون',
+    'بندورت': 'بندورة',
+    'بطاطت': 'بطاطا',
+  };
+  static final _dual = RegExp(
+    '^(${_dualFoods.keys.join('|')})'
+    r'(?:ين|ان)$',
+  );
+  static final _attachedCount = RegExp(
+    ' ب(?=(?:${_dualFoods.keys.join('|')}'
+    r'|حبت)(?:ين|ان)(?: |$)|حبة )',
+  );
   static final _count = RegExp(
-    r'^(?:an?|one|two|un[ao]?|dos|[1-9][0-9]*|حبة) (.+)$|^(.+?) (?:واحدة|وحدة|واحد)$|^(موزة|تفاحة)$',
+    r'^(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|un[ao]?|dos|'
+    r'[1-9][0-9]*(?: حبات| حبة)?|(?:ثلاث|تلات|اربع|خمس|ست|سبع|ثمان|تسع|عشر) حبات|'
+    r'حبة|حبتين|حبتان) (.+)$|^(.+?) (?:واحدة|وحدة|واحد)$|^(موزة|تفاحة)$',
   );
   static final _raw = RegExp(
     r'^raw | (?:raw|crud[oa]s?|ني|نيء|نية|نيئة)$',
@@ -172,6 +209,7 @@ class PortionQuestion {
         (m) => (m[0]!.codeUnitAt(0) % 16).toString(),
       )
       .replaceFirst(RegExp(r' بـ*(?=[0-9])'), ' ب ')
+      .replaceFirst(_attachedCount, ' ب ')
       .replaceFirst(RegExp(r' ب(?=ال[ء-ي])'), ' ب ')
       .replaceFirstMapped(
         RegExp(
@@ -200,6 +238,8 @@ class PortionQuestion {
   }
 
   static String? _countedName(String text) {
+    final dual = _dual.firstMatch(text);
+    if (dual != null) return _dualFoods[dual[1]];
     final count = _count.firstMatch(text);
     return count?[1] ?? count?[2] ?? count?[3];
   }

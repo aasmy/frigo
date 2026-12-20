@@ -959,6 +959,8 @@
   "urgentGuidance": "Call local emergency services now. This could be a medical emergency.",
   "allergenGuidance": "I can’t confirm this food is free of allergens. Check the full ingredient list and ask the maker about cross-contact. If you’re unsure, avoid it.",
   "medicationGuidance": "I can’t calculate or change medication doses. Ask your prescriber or pharmacist.",
+  "askMeasuredWeight": "I need the measured weight of {food}. Weigh the edible portion without packaging and send the total in grams when you have it.",
+  "@askMeasuredWeight": {"placeholders": {"food": {"type": "String"}}},
   "askEdibleWeight": "How much does the edible portion of {food} weigh? Send the weight in grams without packaging.",
   "@askEdibleWeight": {"placeholders": {"food": {"type": "String"}}},
   "portionWeightHelp": "Use one raw ingredient and a whole weight from 1 to 5000 g. Try “Calories in apple 150 g”.",

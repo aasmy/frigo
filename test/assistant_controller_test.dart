@@ -703,6 +703,58 @@ void main() {
     );
   }
 
+  for (final (lang, questions, unknown, reply, measure) in [
+    (
+      'ar',
+      [
+        ('قديش سعرة بتفاحتين؟', '171688'),
+        ('كم سعرة في بيضتين؟', '171287'),
+        ('قديش سعرة بحبتين موز؟', '173944'),
+        ('كم سعرة في ثلاث حبات خيار؟', '168409'),
+        ('كم سعرة في ٣ حبات جزر؟', '170393'),
+        ('قديش سعرة ببرتقالتين؟', '169097'),
+      ],
+      'ما بعرف الوزن',
+      'خمنلي',
+      '١٣٤ غ',
+    ),
+    (
+      'en',
+      [
+        ('Calories in two apples?', '171688'),
+        ('How many calories do two eggs have?', '171287'),
+        ('Calories in two bananas?', '173944'),
+        ('How many calories in three cucumbers?', '168409'),
+        ('Calories in 3 carrots?', '170393'),
+        ('How many calories in two oranges?', '169097'),
+      ],
+      "I don't know the weight",
+      'Just guess',
+      '134 g',
+    ),
+  ]) {
+    for (final (index, entry) in questions.indexed) {
+      test(
+        '$lang counted question $index keeps the food but never guesses grams',
+        () async {
+          await setup();
+          for (final text in [entry.$1, unknown, reply]) {
+            await chat.send(text, language: lang);
+            expect(last().local, isTrue, reason: text);
+            expect(last().weightRequest, isNotNull, reason: text);
+            expect(last().text, isNot(matches(RegExp(r'[٠-٩0-9]'))));
+            expect(last().portion, isNull);
+          }
+          await chat.send(measure, language: lang);
+          expect(last().text, contains('USDA FDC ${entry.$2}'));
+          expect(last().portion?.grams, 134);
+          expect(requests, isEmpty);
+          expect(used(), 0);
+        },
+      );
+    }
+  }
+
   test('a looping answer can be retried without losing a reply', () async {
     await setup();
     for (final text in [

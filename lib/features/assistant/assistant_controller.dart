@@ -172,15 +172,19 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       }
     }
 
+    final needsMeasurement =
+        pendingWeight?.declinesMeasurement(question) == true;
     final weightRequest =
         edit?.request ??
         previous?.changedFood(question, reference) ??
-        (pendingWeight?.needsCorrection(question) == true
+        (needsMeasurement || pendingWeight?.needsCorrection(question) == true
             ? pendingWeight
             : null);
     // Honor the promise made by the composer even if connectivity changes.
     final guidance =
-        weightRequest?.prompt ??
+        (needsMeasurement
+            ? pendingWeight?.measurementHelp
+            : weightRequest?.prompt) ??
         PortionQuestion.measureHelp(question, previous, language) ??
         localHelp;
     if (guidance != null) {
