@@ -115,8 +115,46 @@ void main() {
     await chat.send('Is there any pasta in the cupboard?');
     expect(last().text, contains('saved quantity'));
     expect(last().previewCaution, isNull);
-    expect(calls, 2);
+    // A direct stock question is answered before any classifier call.
+    expect(calls, 1);
     expect(requests, isEmpty);
+  });
+
+  test(
+    'stock uses live quantities and skips inference even at quota',
+    () async {
+      const limit = AppConfig.freeAssistantRepliesPerDay;
+      await setup(spent: limit);
+      final kitchen = container.read(inventoryProvider.notifier);
+      final ginger = DemoData.inventory().first.copyWith(
+        normalizedName: 'Ginger root',
+        quantity: 115,
+        unit: 'g',
+        storageLocation: StorageLocation.fridge,
+        manualStatus: FreshnessStatus.fresh,
+      );
+      kitchen.addItem(ginger);
+      await chat.send("Can you see if we've got any ginger left at home?");
+      expect(last().text, contains('Ginger root · 115 g · Fridge'));
+      kitchen.updateItem(ginger.copyWith(quantity: 51));
+      await chat.send('How much ginger do I have?', localHelp: 'offline');
+      expect(last().text, contains('51 g'));
+      expect(last().local, isTrue);
+      await chat.send('Is there ginger in the freezer?');
+      expect(last().text, contains('couldn’t find'));
+      expect(used(), limit);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test('stock questions and replies stay out of hosted history', () async {
+    await setup();
+    await chat.send('Do I have green onions left in my fridge?');
+    expect(last().local, isTrue);
+    await chat.send('How do I keep pancakes fluffy?');
+    expect(requests, hasLength(1));
+    expect(requests.single['history'] ?? [], isEmpty);
+    expect(used(), 1);
   });
 
   test('urgent symptoms override specialist follow-ups', () async {

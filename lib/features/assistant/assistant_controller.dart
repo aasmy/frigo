@@ -16,6 +16,7 @@ import 'kitchen_caution.dart';
 import 'portion_answer.dart';
 import 'qualitative_reply.dart';
 import 'specialist_preview.dart';
+import 'stock_answer.dart';
 
 @immutable
 class ChatMessage {
@@ -106,6 +107,19 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           text: caution.answer(question, language),
           local: true,
           caution: caution,
+        ),
+      ];
+      return;
+    }
+    final stock = StockQuestion.parse(question);
+    if (stock != null) {
+      state = [
+        ...state,
+        user,
+        ChatMessage(
+          fromUser: false,
+          text: stock.answer(ref.read(inventoryProvider)),
+          local: true,
         ),
       ];
       return;
