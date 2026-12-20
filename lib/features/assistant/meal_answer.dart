@@ -81,7 +81,7 @@ class MealRequest {
     r"(?:(?:a|an|any|some) )?(?:meal|dish|recipes?|breakfast|dinner)(?: ideas?| recipes?)? "
     r"(?:featuring|(?:that|which) (?:uses?|includes?|contains?|calls? for)|"
     r"(?:(?:that )?(?:i|we) (?:can|could) (?:make|cook|prepare) )?"
-    r"(?:with|using|from)) (.+)$",
+    r"(?:(?:made )?with|using|from)) (.+)$",
   );
 
   // Keep a requested dish type as a constraint alongside the ingredients.
@@ -139,13 +139,14 @@ class MealRequest {
   );
 
   static final _listed = RegExp(
-    r"^(?:which (?:of (?:those|them|these)(?: items| ingredients)?|ingredients(?: for (?:it|this|that)(?: recipe| dish)?)?|items) are|what(?:'s| is)) "
-    r"(?:already )?on (?:my|our|the) (?:(?:shopping|grocery) )?list(?: for (?:it|this|that|this recipe))?$",
+    r"^(?:which (?:of (?:those|them|these)(?: items| ingredients)?|ingredients(?: for (?:it|this|that)(?: recipe| dish| meal)?)?|items) "
+    r"(?:are (?:already )?on|have (?:i|we) (?:already )?(?:put on|added to))|what(?:'s| is) (?:already )?on) "
+    r"(?:my|our|the) (?:(?:shopping|grocery) )?list(?: for (?:it|(?:this|that)(?: recipe| dish| meal)?))?$",
   );
   static final _available = RegExp(
     r'^(?:(?:what|which)(?: of (?:these|those|them))?(?: ingredients| things)?'
     r'(?: for (?:it|this|that)(?: dish| meal| recipe)?)? '
-    r'(?:(?:do (?:i|we) (?:already )?have)|(?:is|are) (?:already )?(?:in (?:my|the|our) kitchen|on hand))'
+    r'(?:do (?:i|we) (?:already )?have|have (?:i|we) (?:already )?got(?: at home)?|(?:is|are) (?:already )?(?:in (?:my|the|our) kitchen|on hand))'
     r'|is any of (?:it|that|this) on hand)(?: already| for (?:it|that|this)(?: recipe| meal| dish)?)?$',
   );
   // Steps and ingredients share the same request forms and dish references.
@@ -154,7 +155,7 @@ class MealRequest {
     r"(?:can|could|may) (?:i|we) (?:see|have|get) |what(?: are| is|'s) )?"
     r"(?:the |all the )?(ingredients|everything (?:we|i) need|"
     r"first step|(?:cooking )?(?:directions|instructions|steps|method))"
-    r"(?: for (?:it|that|this|the)(?: (recipe|meal|dish|one|bowl|breakfast|pasta|toast|omelette))?)?(?: again)?$",
+    r"(?: for (?:it|that|this|the)(?: (recipe|meal|dish|one|(?:breakfast )?bowl|breakfast|pasta|toast|omelet(?:te)?))?)?(?: again)?$",
   );
   static final _methodSubject = RegExp(
     r'^(?:walk (?:me|us) through (?:making|cooking|preparing)|what (?:do|should) (?:i|we) do with) '
@@ -166,7 +167,7 @@ class MealRequest {
     r'does (?:it|the recipe|(?:this|that)(?: one| recipe)?) (?:require|need) cooking)$',
   );
   static final _steps = RegExp(
-    r"^how (?:do|can|should) (?:i|we) (?:(?:make|cook|prepare) (?:it|this|that)|put (?:it|this) together)$",
+    r"^how (?:do|can|should) (?:i|we) (?:(?:make|cook|prepare) (?:it|this|that)|put (?:it|this) together)(?: again)?$",
   );
   static final _ingredients = RegExp(
     r"^(?:list )?what(?:'s in| is in| goes (?:in|into)) (?:it|this|that|the)"
@@ -205,7 +206,18 @@ class MealRequest {
   static MealDetail? followUp(String question) {
     if (question.length > 160) return null;
     final text = englishRequest(question)
-        .replaceFirst(RegExp(r'^(?:can|could|would) you (?:please )?'), '')
+        .replaceFirst(
+          RegExp(r'^(?:(?:can|could|would) you (?:please )?|please )'),
+          '',
+        )
+        .replaceFirst(
+          RegExp(r'\b(?:(?:entire|complete|full) )?ingredient list\b'),
+          'ingredients',
+        )
+        .replaceFirst(
+          RegExp(r'^(?:what|which) ingredients do (?:i|we) need(?=$| for )'),
+          'ingredients',
+        )
         .replaceFirstMapped(
           RegExp(
             r'^(?:(?:can|could|may) (?:i|we) see |tell me )?which ingredients (i|we) (already )?have$',
@@ -303,7 +315,7 @@ class MealRequest {
     final subject = request.dish;
     if (subject != null &&
         !' ${_titleKey(recipe.title)} '.contains(' ${_titleKey(subject)} ') &&
-        !(subject == 'breakfast' && recipe.tags.contains('Breakfast')) &&
+        !(subject == 'breakfast' && MealFilters.canServeForBreakfast(recipe)) &&
         !recipeStock(names).contains(shoppingKey(subject))) {
       return 'I don’t see that in the selected recipe. Which dish do you mean?';
     }
@@ -386,7 +398,7 @@ class MealRequest {
     text = text
         .replaceFirst(
           RegExp(
-            r' (?:at home|in (?:my|our|the) (?:own )?kitchen)(?=$| (?:without|with no|for breakfast|for dinner)\b)',
+            r' (?:at home|in (?:my|our|the) (?:own )?kitchen)(?=$| (?:without|with no|with|using|for breakfast|for dinner)\b)',
           ),
           '',
         )
@@ -433,7 +445,14 @@ class MealRequest {
           'a vegetarian meal ',
         )
         .replaceFirst(RegExp(r'\ba dinner recipe\b'), 'a dinner')
-        .replaceFirst(RegExp(r' for tonight$'), ' tonight');
+        .replaceFirst(RegExp(r' for tonight$'), ' tonight')
+        .replaceFirst(RegExp(r' for dinner (?:tonight|today)$'), ' for dinner')
+        .replaceFirst(
+          RegExp(
+            r'^(?:(?:have you got|got|suggest|recommend) )?(?:(?:some|any) )?ideas? for (?=an? )',
+          ),
+          '',
+        );
     final parsed = MealFilters.extract(text);
     if (parsed == null) return null;
     final filters = parsed.filters;

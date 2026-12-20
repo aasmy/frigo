@@ -28,11 +28,16 @@ class MealFilters {
       diet != DietPreference.none ||
       excluded.isNotEmpty;
 
+  // An omelette also works for breakfast. Keep it available for dinner.
+  static bool canServeForBreakfast(Recipe recipe) =>
+      recipe.tags.contains('Breakfast') ||
+      recipe.id == 'local-vegetable-omelette';
+
   bool permits(Recipe recipe) {
     if (!specific) return true;
     if (quick && recipe.cookingMinutes > 15) return false;
     if (noCook && !recipe.tags.contains('No cook')) return false;
-    if (breakfast && !recipe.tags.contains('Breakfast')) return false;
+    if (breakfast && !canServeForBreakfast(recipe)) return false;
     final template = kRecipeTemplates
         .where((t) => t.id == recipe.id)
         .firstOrNull;
@@ -60,7 +65,7 @@ class MealFilters {
     r',? (?:(?:and |but )?(?:without|no|hold)|with no) (.+)$',
   );
   static final _noCook = RegExp(
-    r'\bno[ -]cook (?=(?:[a-z]+ )?(?:breakfast|meal|dish|recipes?|dinner|ideas?)\b)',
+    r'\bno[ -]cook (?=(?:[a-z]+ )?(?:breakfast|meal|dish|recipes?|dinner|omelet(?:te)?|ideas?)\b)',
   );
   static final _breakfast = RegExp(
     r' (?:tonight |today |tomorrow )?for breakfast$',
@@ -71,7 +76,7 @@ class MealFilters {
     text = text.replaceFirst(_noCook, '');
     // Keep the time constraint when asking for another option or a swap.
     final speed = RegExp(
-      r'\b(?:quick|fast) (?=(?:[a-z]+ )?(?:meal|dish|recipe|dinner|breakfast|ideas?|to make|i can|we can)\b)',
+      r'\b(?:quick|fast) (?=(?:[a-z]+ )?(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?|to make|i can|we can)\b)',
     );
     final quick = speed.hasMatch(text);
     text = text

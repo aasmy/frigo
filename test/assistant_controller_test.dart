@@ -1182,6 +1182,48 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test(
+    'meal ideas retain limits, the selected dish and its open list',
+    () async {
+      await setup(online: false);
+      final list = container.read(shoppingListProvider.notifier);
+      list.addNeed('Tomatoes');
+      list.addNeed('Limes');
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask(
+        "I'd like to make tomato and spinach pasta for dinner tonight.",
+      );
+      expect(last().meal?.shown.last, 'local-tomato-spinach-pasta');
+      await ask('Which ingredients for that dish have I put on the list?');
+      expect(last().text, 'Already on your shopping list · tomatoes');
+      await ask('What else do we need to buy to make it?');
+      expect(last().text, contains('spinach'));
+      expect(last().text, isNot(contains('limes')));
+      await ask('Got any ideas for a no-cook breakfast using eggs?');
+      expect(last().meal, isNull);
+      expect(last().text, contains('couldn’t match'));
+      await ask(
+        'What about a quick vegetarian omelette with cheese and spinach?',
+      );
+      expect(last().meal?.shown.last, 'local-vegetable-omelette');
+      await ask('Can I see the entire ingredient list for that omelet?');
+      expect(last().text, contains('spinach'));
+      expect(last().text, contains('cheese'));
+      await ask('Can I see the ingredients for that breakfast bowl?');
+      expect(last().text, contains('Which dish'));
+      await ask('Any ideas for a quick vegan omelet with eggs?');
+      expect(last().meal, isNull);
+      await ask('Any ideas for a fast breakfast made with cheese and eggs?');
+      expect(last().meal?.shown.last, 'local-vegetable-omelette');
+      await ask('Which ingredients do we need for this omelet?');
+      expect(last().text, contains('cheese'));
+      await ask('How do we make it again?');
+      expect(last().text, contains('Fold the omelette'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('home cooking requests preserve names and recipe limits', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
