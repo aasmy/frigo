@@ -1460,6 +1460,9 @@ void main() {
       await ask('Do we have enough eggs in our fridge for that one?');
       expect(last().text, contains('Eggs · 4 pieces'));
       expect(last().text, contains('can’t confirm'));
+      await ask('Are there enough eggs in my kitchen for this breakfast?');
+      expect(last().text, contains('Eggs · 4 pieces'));
+      expect(last().text, contains('can’t confirm'));
       await ask('Do I have enough eggs in the freezer for it?');
       expect(last().text, isNot(contains('Eggs · 4 pieces')));
       await ask('Is there enough rice for this dish?');
@@ -2281,6 +2284,15 @@ void main() {
       expect(last().text, contains('Rice · 325 g · Pantry'));
       expect(last().text, contains('Rice · Amount unknown · Fridge'));
       expect(last().text, isNot(contains('1 bag')));
+      await ask('How much of the rice have we got at home for this?');
+      expect(last().text, contains('Rice · 325 g · Pantry'));
+      expect(last().text, contains('Rice · Amount unknown · Fridge'));
+      expect(last().text, contains('can’t confirm'));
+      await ask('How much rice do we have in the fridge for it?');
+      expect(last().text, isNot(contains('325 g')));
+      expect(last().text, contains('Amount unknown'));
+      await ask('How much rice do we have for this toast?');
+      expect(last().text, contains('Which dish'));
       await ask('Which ingredients are missing from my fridge?');
       expect(last().text, contains('salmon'));
       expect(last().text, isNot(contains('rice')));
@@ -2292,6 +2304,42 @@ void main() {
       expect(last().text, contains('none'));
       await ask('Show me the steps');
       expect(last().text, contains('salmon'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'a visual check follows cooked proteins only and respects topic changes',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      const looks = 'Is it okay if I go by how it looks instead?';
+      await ask('Salmon rice bowl');
+      await ask('How should I prepare the chicken for it?');
+      expect(last().text, contains('Which dish'));
+      await ask('Could you tell me how to cook the salmon for this dish?');
+      expect(last().text, contains('thermometer'));
+      expect(last().meal?.shown.last, 'local-salmon-rice-bowl');
+      await ask(looks);
+      expect(last().doneness, isTrue);
+      expect(last().text, contains('thermometer'));
+      expect(last().meal, isNull);
+      chat.reset();
+      await ask('Greek yogurt breakfast bowl');
+      await ask(looks);
+      expect(last().doneness, isFalse);
+      await ask('Creamy chicken pasta');
+      await ask('New question, can I choose an avocado by how it looks?');
+      expect(last().doneness, isFalse);
+      await ask('Could I prepare an omelet using spinach and cheese?');
+      expect(last().meal?.shown.last, 'local-vegetable-omelette');
+      await ask('Could we make a pasta with duck and chocolate?');
+      expect(last().meal, isNull);
+      await ask('I want something for dinner featuring chicken and rice.');
+      expect(last().meal?.shown.last, 'local-chicken-avocado-rice-bowl');
+      await ask('Can I rely on clear juices?');
+      expect(last().doneness, isTrue);
       expect(requests, isEmpty);
       expect(used(), 0);
     },

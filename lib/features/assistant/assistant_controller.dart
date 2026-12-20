@@ -159,6 +159,8 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     final doneness =
         language == 'en' &&
         (englishDonenessConcern(question) ||
+            (last?.meal?.checksDoneness == true &&
+                englishVisualCheck(question)) ||
             (recent?.doneness == true && englishCautionFollowUp(question)));
     if (storageRisk || doneness) {
       state = [

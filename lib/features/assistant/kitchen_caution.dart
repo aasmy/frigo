@@ -70,12 +70,12 @@ final _sameFood = RegExp(
   r"(?: of (?:it|them|that))?[?.!]*$)",
 );
 
-// Use these references only after a warning, never as standalone triggers.
+// Use these references only after a warning or a relevant cooking method.
 final _checkingBySight = RegExp(
   r'\b(?:(?:by|from|rely on|go (?:just )?on) (?:just )?(?:looking|sight|(?:the |its )?colou?r)|how (?:it|they) looks?|'
   r'(?:the )?colou?r (?:be |is )?(?:enough|tell|mean|show)|'
   r'(?:finish|save|fix) (?:it|them) by (?:cooking|microwaving|heating|baking|grilling) (?:it|them)|'
-  r'juices? (?:are |is |run |runs |look |looks )?clear)\b',
+  r'clear juices|juices? (?:are |is |run |runs |look |looks )?clear)\b',
 );
 final _salvage = RegExp(
   r'\b(?:(?:take|cut|scrape|trim|peel|slice) (?:it|that|the|this) '
@@ -151,6 +151,12 @@ final _doneness = RegExp(
 );
 
 bool englishDonenessConcern(String question) => _doneness.hasMatch(question);
+
+bool englishVisualCheck(String question) =>
+    question.length <= 180 &&
+    _checkingBySight.hasMatch(
+      question.toLowerCase().replaceAll(RegExp(r'\s+'), ' '),
+    );
 
 const donenessGuidance =
     'Don’t taste it to check. For meat, poultry or fish, use a food thermometer '

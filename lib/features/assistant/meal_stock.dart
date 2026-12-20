@@ -13,11 +13,23 @@ class MealStock {
   final String? _food;
   final String? subject;
 
+  static const _where =
+      r'(?: at home| (?:in|on) (?:the |our |my )?(fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen))?';
+  static const _forMeal =
+      r' (?:for|to make) (?:it|this|that|(?:this|that|the) (recipe|dish|meal|one|omelet(?:te)?|bowl|pasta|toast|breakfast))';
   static final _enough = RegExp(
     r'^(?:(?:is|are) there|do (?:i|we) have|have (?:we|i) got) enough '
     r'([a-z]+(?: [a-z]+){0,2}?)'
-    r'(?: (?:in|on) (?:the |our |my )?(fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen))?'
-    r'(?: (?:for|to make) (?:it|this|that|(?:this|that|the) (recipe|dish|meal|one|omelette|bowl|pasta|toast)))?$',
+    '$_where(?:$_forMeal)?'
+    r'$',
+  );
+  // A named ingredient needs a recipe reference. Plain stock questions
+  // should still work for foods outside this dish.
+  static final _quantity = RegExp(
+    r'^how (?:much|many) (?:of )?(?:the |our |my )?([a-z]+(?: [a-z]+){0,2}?) '
+    r'(?:do (?:i|we) (?:already )?have|have (?:i|we) (?:already )?got)'
+    '$_where$_forMeal'
+    r'$',
   );
 
   static final _shelf = RegExp(
@@ -38,21 +50,24 @@ class MealStock {
   );
 
   static MealStock? parse(String text) {
-    final enough = _enough.firstMatch(text);
+    final amount = _enough.firstMatch(text) ?? _quantity.firstMatch(text);
     final shelf = _shelf.firstMatch(text);
-    final location = switch (enough?[2] ?? shelf?[1]) {
+    final location = switch (amount?[2] ?? shelf?[1]) {
       'fridge' || 'refrigerator' => StorageLocation.fridge,
       'freezer' => StorageLocation.freezer,
       'pantry' || 'cupboard' => StorageLocation.pantry,
       'counter' => StorageLocation.counter,
       _ => null,
     };
-    if (enough != null) {
+    if (amount != null &&
+        !RegExp(
+          r'^(?:each ingredient|(?:(?:these|those) )?ingredients|that stuff|it|that|this)$',
+        ).hasMatch(amount[1]!)) {
       return MealStock._(
         _View.enough,
         location,
-        recipeFoodKey(enough[1]!),
-        enough[3],
+        recipeFoodKey(amount[1]!),
+        amount[3],
       );
     }
     final request = shelf == null ? text : text.substring(0, shelf.start);

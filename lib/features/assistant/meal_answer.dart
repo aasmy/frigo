@@ -50,6 +50,21 @@ class MealRequest {
   final bool dinner;
   final Set<String> shown;
 
+  bool get checksDoneness =>
+      shown.isNotEmpty &&
+      kRecipeTemplates.any(
+        (dish) =>
+            dish.id == shown.last &&
+            dish.coreIngredients.any(
+              const {
+                'chicken breast',
+                'chicken thighs',
+                'salmon',
+                'eggs',
+              }.contains,
+            ),
+      );
+
   // Only accept a complete catalog title. Matching part of a title could
   // silently drop a qualification such as "without cheese".
   static String _titleKey(String text) => text
@@ -165,6 +180,10 @@ class MealRequest {
     r'(?:(?:show|tell) (?:me|us)|(?:can|could|may) (?:i|we) see) how to (?:make|cook|prepare)) '
     r'(?:the )?([a-z]+(?: [a-z]+){0,2}?)(?: first| from start to finish)?$',
   );
+  static final _cookIngredient = RegExp(
+    r'^(?:(?:(?:tell|show) (?:me|us) )?how to|how (?:do|can|should) (?:i|we)) (?:cook|prepare|make) '
+    r'(?:the )?([a-z]+(?: [a-z]+){0,2}?) for (?:it|(?:this|that)(?: dish| meal| recipe| one)?|the (?:dish|meal|recipe))$',
+  );
   static final _withIngredients = RegExp(
     r'^(?:(?:tell|show) (?:me|us) what to do|what (?:do|should) (?:i|we) do) with (?:these|those|the) ingredients$',
   );
@@ -279,7 +298,9 @@ class MealRequest {
     if (fruit != null) {
       return MealDetail._(_Detail.fruit, dish: _namedDish(fruit[1]));
     }
-    final subject = _methodSubject.firstMatch(text)?[1];
+    final subject =
+        _cookIngredient.firstMatch(text)?[1] ??
+        _methodSubject.firstMatch(text)?[1];
     if (subject != null) {
       return MealDetail._(_Detail.method, dish: _namedDish(subject));
     }
@@ -463,9 +484,17 @@ class MealRequest {
           ),
           '',
         )
+        .replaceFirstMapped(
+          RegExp(
+            r'\bsomething for (breakfast|dinner) (?=with |using |featuring )',
+          ),
+          (m) => 'a ${m[1]} ',
+        )
         .replaceFirst(
-          RegExp(r'\bsomething for breakfast (?=with |using |featuring )'),
-          'a breakfast ',
+          RegExp(
+            r'^(?:can|could|may) (?:we|i) (?:make|cook|prepare) (?=(?:an? |some )?[a-z ]+ (?:with|using|featuring) )',
+          ),
+          '',
         )
         .replaceFirst(
           RegExp(
