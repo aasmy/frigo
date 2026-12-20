@@ -1,0 +1,26 @@
+# Sentence targets for each kind of evidence
+[choice]
+Your latest choice was {item}.|آخر شي اخترت «{item}».
+You ended up choosing {item}.|بالآخر وقع اختيارك على «{item}».
+After the change, your order is for {item}.|بعد التعديل صار طلبك «{item}».
+You asked for {item} in your last change.|بآخر تعديل طلبت «{item}».
+[stock]
+You still have {item} from that list.|لسه عندك «{item}» من هاللستة.
+That leaves you with {item}.|هيك بيضل عندك «{item}».
+The only item left on your list is {item}.|الشغلة الوحيدة اللي ضلّت من اللستة هي «{item}».
+After taking those two off the list, you have {item} left.|بعد ما شلنا هالغرضين من اللستة، بقي عندك «{item}».
+[weight]
+You recorded {amount} g of {item}.|سجّلت {amount} غرام من «{item}».
+Your note says {amount} g for {item}.|حسب ملاحظتك، وزن «{item}» هو {amount} غرام.
+You wrote down {amount} g for the {item}.|كاتب عندك {amount} غرام من «{item}».
+The weight you gave for {item} was {amount} g.|الوزن اللي عطيتني ياه لـ «{item}» كان {amount} غرام.
+[missing]
+I don't see a weight for {item} in your note. How many grams was it?|ما لقيت وزن «{item}» بملاحظتك. قديش كان بالغرام؟
+You didn't give a weight for {item}. What did the scale read?|ما ذكرت وزن «{item}». شو طلع معك عالميزان؟
+The weight of {item} is missing from your list. Do you have it in grams?|ناقصني وزن «{item}» من اللستة. عندك الرقم بالغرام؟
+I can't tell how much {item} you had from that note. How much did it weigh?|من هالملاحظة ما بقدر حدّد وزن «{item}». قديش طلع وزنه؟
+[clarify]
+Which ingredient do you mean? You gave weights for {a} and {b}.|أي مكوّن قصدك؟ عطيتني وزن «{a}» ووزن «{b}».
+I see measurements for {a} and {b}. Which item are you asking about?|شايف قياسات لـ «{a}» ولـ «{b}». عن أي غرض عم تسأل؟
+You listed weights for {a} and {b}. Which ingredient should I check?|ذكرت وزن «{a}» وكمان «{b}». لأي مكوّن بدك راجع الوزن؟
+There are two weights in your note, one for {a} and one for {b}. Which item did you mean?|في وزنين بملاحظتك، واحد لـ «{a}» وواحد لـ «{b}». أي شغلة قصدك؟

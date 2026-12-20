@@ -1,0 +1,66 @@
+# Direct questions, vague follow-ups and answers to a clarification
+[choice]
+I've lost track of my changes. What am I ordering?|تلخبطت من كتر ما غيرت رأيي. شو صار طلبي؟
+What did I end up asking you for?|شو طلبت منك بالنهاية؟
+Can you remind me what I picked after all those changes?|بتذكّرني شو اخترت بعد هالتغييرات؟
+Which item is my latest choice?|شو آخر شغلة اخترتها؟
+When I check my order, what should I see?|لما راجع الطلب شو مفروض لاقي؟
+What was the last thing I said I'd take?|شو آخر شي قلتلك رح آخد؟
+Where did I land with that order?|على شو استقريت بهالطلب؟
+What did I finally say I wanted?|آخر شي شو قلتلك بدي؟
+Could you read back the order as it stands?|فيك تقلي شو صار الطلب بعد التعديل؟
+After all that, which one is it going to be?|بعد كل هالحكي شو صار اختياري؟
+What did I eventually choose for myself?|بالآخر شو اخترت لحالي؟
+Which one did I end up keeping on my order?|أي غرض خلّيت عالطلب بالنهاية؟
+[stock]
+Do I have anything left from that list?|ضل عندي شي من هاللستة؟
+What have I still got at home from those three?|من هالتلاتة شو لسه عندي بالبيت؟
+Remind me what's left after I took those out.|ذكّرني شو بقي بعد ما شلت هدول.
+What's still there from my original list?|من القائمة اللي بلّشنا فيها شو بعده موجود؟
+Can you work out which ingredient I have left?|فيك تعرف شو المكوّن اللي ضل عندي؟
+Which of the things I mentioned is still around?|من الشغلات اللي حكيتلك عنها شو بقي؟
+What would be on my list if I checked now?|لو شيّكت هلق شو بلاقي ضل معي؟
+Is there anything on that list I haven't used or removed?|في شي من اللستة ما استعملته ولا شلته؟
+Help me count what's left. Which one do I have?|ساعدني بالجرد، شو اللي لسه عندي؟
+Of the things we started with, what remains in my kitchen?|شو بقي بمطبخي من الأغراض اللي كانت عندي بالأول؟
+What can I cross off my shopping list because I still have it?|شو فيني اشطب من المشتريات لأنّه لسه موجود عندي؟
+I need to update the shelf list. What should stay on it?|بدي عدّل لستة الرف، شو بخلي عليها؟
+[weight]
+Do you have a weight for {item} from my notes?|عندك وزن «{item}» من ملاحظاتي؟
+How many grams of {item} did I say I had?|قديش قلتلك عندي من «{item}» بالغرام؟
+Did I weigh the {item}? What did the scale say?|وزنت «{item}»؟ قديش طلع عالميزان؟
+Remind me how much {item} I wrote down.|ذكّرني بالوزن اللي سجلته لـ «{item}».
+Could you check my measurements for {item}?|بتراجعلي القياسات تبعي لـ «{item}»؟
+Is the weight of {item} in the figures I gave you?|مذكور وزن «{item}» بين الأرقام اللي عطيتك ياها؟
+I'm looking for the amount of {item} in grams. What did I put?|عم دوّر على كمية «{item}» بالغرام. شو كتبت؟
+What does my note say about the weight of {item}?|شو مذكور عندي عن وزن «{item}»؟
+Can you find the reading for {item} in the note above?|بتقدر تلاقي قراءة الميزان تبع «{item}» بالملاحظة فوق؟
+If I've already weighed {item}, how much was it?|إذا كنت وزنت «{item}» قبل، قديش كان الوزن؟
+I need the weight I gave you for {item}. Can you check?|بدي الوزن اللي عطيتك ياه لـ «{item}». بتشيّك؟
+What number did I get when weighing the {item}?|شو الرقم اللي طلع معي وقت وزنت «{item}»؟
+[vague]
+What was the weight again?|قديش كان الوزن كمان مرة؟
+How many grams was that one?|هداك كم غرام كان؟
+Did I get a number for it?|طلع معي رقم إله؟
+I forgot how much that weighed.|نسيت قديش كان وزنه.
+What's the reading for that?|شو كانت القراءة لهداك؟
+How much of it did I have in grams?|كم غرام كان عندي منه؟
+What weight should I write next to it?|شو الوزن اللي بكتبه حدّه؟
+Which gram value goes with that one?|أي رقم بالغرام بيروح مع هداك؟
+Can you look up its weight for me?|فيك تطلعلي وزنه؟
+How heavy did I say it was?|قديش حكيتلك كان وزنه؟
+I missed the weight on that one. What was it?|ما انتبهت ع وزن هداك. قديش طلع؟
+What's the figure I should use for that in grams?|شو الرقم اللي لازم اعتمده لهداك بالغرام؟
+[resolve]
+I meant {item}.|قصدي «{item}».
+I'm asking about the {item}.|عم اسأل عن «{item}».
+Sorry, the {item}.|عفواً، «{item}».
+The one I mean is {item}.|اللي بقصده هو «{item}».
+For {item}, please.|لـ «{item}» لو سمحت.
+It's the {item} I'm after.|اللي بدي ياه «{item}».
+I was thinking of {item}.|كان ببالي «{item}».
+I mean the weight for {item}.|بكون قصدي وزن «{item}».
+Let me be clearer. It's {item}.|خليني وضّحلك، قصدي «{item}».
+It's {item} that I need the weight of.|بدي وزن «{item}» تحديداً.
+I was referring to {item}.|كنت عم احكي عن «{item}».
+Specifically the {item}.|«{item}» بالذات.
