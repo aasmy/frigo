@@ -1304,6 +1304,51 @@ void main() {
     },
   );
 
+  test('measured corrections stay with a matching edible food', () async {
+    await setup(online: false, reference: await Nutrition.load());
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Calories in a small mango without its pit and skin?');
+    expect(last().weightRequest?.food, 'mango');
+    await ask('I have 137 grams of mango flesh.');
+    expect(last().text, contains('82.2 kcal'));
+    await ask('I got the weight wrong. It should be 147 g.');
+    expect(last().text, contains('88.2 kcal'));
+    await ask('And the protein in the mango now?');
+    expect(last().text, contains('1.21 g'));
+    await ask('Make that 130 g of avocado instead.');
+    expect(last().text, contains('USDA FDC 171705'));
+    expect(last().text, contains('2.6 g'));
+    chat.reset();
+    await ask('How many carbs are in 97 grams of carrot?');
+    await ask('Could I get the calories for that portion too?');
+    expect(last().text, contains('39.77 kcal'));
+    await ask("Actually I meant cucumber. I haven't weighed it yet.");
+    expect(last().weightRequest?.food, 'cucumber');
+    expect(last().portion, isNull);
+    await ask('The cucumber with its skin weighs 114g.');
+    expect(last().text, contains('17.1 kcal'));
+    chat.reset();
+    await ask('Fat in an avocado?');
+    await ask("I don't have a scale here. Can you assume a typical weight?");
+    expect(last().weightRequest?.food, 'avocado');
+    expect(last().text, isNot(matches(RegExp(r'[0-9]'))));
+    await ask('I found one. It reads 78 grams.');
+    expect(last().text, contains('11.43 g'));
+    await ask('Make that 87 g of avocado instead.');
+    expect(last().text, contains('12.75 g'));
+    await ask('I have 95 grams of avocado with the pit.');
+    expect(last().portion, isNull);
+    chat.reset();
+    await ask('I weighed out 105 g of raw spinach. How much protein is that?');
+    expect(last().text, contains('3 g'));
+    await ask('Replace the spinach with raw broccoli, please.');
+    expect(last().weightRequest?.food, 'broccoli');
+    await ask('It weighs 72 grams before cooking.');
+    expect(last().text, contains('2.03 g'));
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('stock questions and replies stay out of hosted history', () async {
     await setup();
     await chat.send('Do I have green onions left in my fridge?');

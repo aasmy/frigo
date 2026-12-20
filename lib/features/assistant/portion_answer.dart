@@ -133,6 +133,11 @@ class WeightRequest {
 
   bool declinesMeasurement(String input) {
     final text = PortionQuestion._fold(PortionQuestion._clean(input));
+    if (RegExp(
+      r"^(?:(?:sorry|actually)[, ]+)?i (?:don['’]?t|do not) have (?:a |my )?(?:kitchen )?scale(?:s)?(?: here| with me)?(?:$|[.,] (?:can|could|would) you\b)",
+    ).hasMatch(text)) {
+      return true;
+    }
     if (PortionQuestion._tentative.hasMatch(text) ||
         PortionQuestion._notWeighed.hasMatch(text)) {
       return true;
@@ -342,7 +347,7 @@ class PortionQuestion {
   // Keep the complete food phrase. Exact raw lookup still decides whether
   // it is supported, and counts never supply a gram weight.
   static final _ate = RegExp(
-    r'^i (?:just )?(?:ate|had|weighed) (.{1,90}?)(?: for (?:lunch|dinner|breakfast))?[.,] '
+    r'^i (?:just )?(?:ate|had|weighed(?: out)?) (.{1,90}?)(?: for (?:lunch|dinner|breakfast))?[.,] '
     r'(?:any idea )?(how (?:much|many) [a-z]+)(?: (?:was|is) (?:that|it)| (?:that|it) (?:was|is))?$',
     caseSensitive: false,
   );
@@ -387,7 +392,7 @@ class PortionQuestion {
     caseSensitive: false,
   );
   static final _serving = RegExp(
-    '^(?:(?:and|how much|how many) )?($_field) (?:in|for) (?:the )?same (?:portion|serving)\$',
+    '^(?:(?:and|how much|how many) )?($_field) (?:in|for) (?:(?:the |that )?same|that|this) (?:portion|serving)(?: too| as well)?\$',
     caseSensitive: false,
   );
   static final _article = RegExp(
@@ -549,6 +554,8 @@ class PortionQuestion {
   // replaces the previous measurement. A rejected number is never a value.
   static final _scaleReading = RegExp(
     r'^(?:(?:sorry|actually)[, ]+)?(?:(?:my|the) (?:kitchen )?scale (?:said|showed|read)|'
+    r'i (?:got|read) (?:the |its |my )?(?:weight|measurement) wrong[.,] (?:it|that) (?:should be|was|is)|'
+    r'i found (?:one|(?:a|my|the) (?:kitchen )?scale)[.,] it (?:reads|shows|says)|'
     r'i checked (?:that |it )?again(?:,| and)? it was|now i know the edible weight is)[,:]? (?=[0-9])',
   );
   static final _replace = RegExp(
@@ -584,7 +591,12 @@ class PortionQuestion {
     r'^(?:(?:sorry|actually|correction)[,:]? )?(?:just )?(?:(?:the|my|their) )?'
     r'([a-z]+(?: [a-z]+){0,5}?) (?:actually )?(?:weighs?|weighed|was|is|were|comes? to|came to) (?:only )?'
     '($_grams)'
-    r'(?: in total| altogether| on (?:my|the) (?:kitchen )?scale)?(?: without (?:the )?(peel|skin|pit))?$',
+    r'(?: in total| altogether| before cooking| on (?:my|the) (?:kitchen )?scale)?(?: without (?:the )?(peel|skin|pit))?$',
+  );
+  static final _namedWeight = RegExp(
+    r"^(?:(?:actually|sorry)[, ]+)?(?:i have|i['’]ve got|i weighed out|make that|i meant) "
+    '($_grams)'
+    r' of ([a-z]+(?: [a-z]+){0,5}?)(?: instead)?$',
   );
 
   static final _reweighed = RegExp(
@@ -646,8 +658,12 @@ class PortionQuestion {
     r"([a-z]+(?: [a-z]+){0,5}?) instead"
     r"(?:[.,] (?:i['’]m getting the scale|i still need to weigh (?:it|them)))?$",
   );
+  static final _unweighedCorrection = RegExp(
+    r"^(?:(?:actually|sorry|wait)[, ]+)?i meant (?:the )?([a-z]+(?: [a-z]+){0,4}?)(?: instead)?"
+    r"[.,] i (?:haven['’]?t|have not) weighed (?:it|them)(?: yet)?$",
+  );
   static final _sameSubject = RegExp(
-    r'^(?:(?:is|are) )?(?:(?:that|the) same |that )([a-z]+(?: [a-z]+){0,4}?)(?: now| then)?$',
+    r'^(?:(?:is|are) )?(?:that|the) (?:same )?([a-z]+(?: [a-z]+){0,4}?)(?: now| then)?$',
   );
 
   // A new nutrient can refer to the last measured portion. Check the
@@ -721,7 +737,9 @@ class PortionQuestion {
     if (previous != null && reference != null && text.length <= 160) {
       final nutrient = _namedNutrient(text, previous, reference);
       if (nutrient != null) return nutrient;
-      final changed = _otherFood.firstMatch(text)?[1];
+      final changed =
+          _otherFood.firstMatch(text)?[1] ??
+          _unweighedCorrection.firstMatch(text)?[1];
       if (changed != null) {
         final food = _foodName(changed);
         if (reference.lookup(food)?.raw != true) return null;
@@ -764,6 +782,25 @@ class PortionQuestion {
       return ask;
     }
     final target = _fold(request.food);
+    final namedWeight = _namedWeight.firstMatch(text);
+    if (namedWeight != null) {
+      final food = namedWeight[3]!;
+      if (!_sameEdiblePart(food, target, null)) {
+        final replacement = _foodName(food);
+        if (previous == null ||
+            reference?.lookup(replacement)?.raw != true ||
+            !RegExp(r'\b(?:make that|i meant) ').hasMatch(text)) {
+          return ask;
+        }
+        final next = WeightRequest._(
+          replacement,
+          request.nutrients,
+          request.language,
+        );
+        return (request: next, value: next.complete(namedWeight[1]!));
+      }
+      return (request: request, value: request.complete(namedWeight[1]!));
+    }
     final apple = _appleChange.firstMatch(text);
     if (apple != null) {
       // The reference changes with the peel. Never carry over the old mass.
