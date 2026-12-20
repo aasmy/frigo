@@ -526,7 +526,7 @@
   "discoverRecipes": "Discover more recipes",
   "useFirst": "Use first",
   "noRush": "Nothing to rush",
-  "rescueHint": "Food with two days or less left in its freshness estimate will appear here.",
+  "rescueHint": "Groceries appear here when a package date or freshness estimate is two days away or closer.",
   "cookNext": "Cook these next",
   "matchingSoon": "Looking for recipes that use these ingredients…",
   "mealRetry": "Couldn’t load meals. Retry",

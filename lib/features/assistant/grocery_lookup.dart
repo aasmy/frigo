@@ -123,15 +123,18 @@ class _GroceryLookupState extends ConsumerState<GroceryLookup> {
             style: text.titleLarge,
           ),
           const SizedBox(height: 16),
-          Text(
-            date == null
-                ? strings.noDate
-                : '${item.packageDate == null ? strings.estimatedFreshness : strings.packageDate} · ${strings.dateLabel(date)}',
-            style: text.titleMedium,
-          ),
+          Text(strings.trackedDateLabel(item), style: text.titleMedium),
           if (date != null) Text(strings.remaining(item)),
           const SizedBox(height: 8),
-          Text(strings.freshnessNote, style: text.bodySmall),
+          if (date != null)
+            Text(
+              item.packageDate == null
+                  ? strings.freshnessNote
+                  : (item.daysUntilExpiration ?? 0) < 0
+                  ? strings.pastLabelNote
+                  : strings.trackingLabelDate,
+              style: text.bodySmall,
+            ),
           const SizedBox(height: 16),
           const Divider(),
           const SizedBox(height: 12),

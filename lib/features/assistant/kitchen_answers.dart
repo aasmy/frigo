@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/models/enums.dart';
+import '../../core/models/inventory_item.dart';
 import '../../core/repositories/inventory_repository.dart';
 import '../../core/repositories/recipe_repository.dart';
 import '../../core/repositories/shopping_repository.dart';
@@ -143,30 +144,25 @@ class _Answer extends ConsumerWidget {
     }
     if (question == KitchenQuestion.soon) {
       final items = ref.watch(useSoonProvider);
-      final soon = items.where((i) => i.status == FreshnessStatus.useSoon);
-      final past = items.where((i) => i.status == FreshnessStatus.expired);
+      final soon = items
+          .where((i) => i.status == FreshnessStatus.useSoon)
+          .toList();
+      final past = items
+          .where((i) => i.status == FreshnessStatus.expired)
+          .toList();
       return stack([
         if (items.isEmpty) ...[note(strings.noRush), note(strings.rescueHint)],
-        for (final item in soon.take(5))
-          note(
-            [
-              strings.productName(item.displayName),
-              strings.remaining(item),
-            ].join(' · '),
-          ),
+        if (soon.isNotEmpty)
+          _DueItems(soon, limit: 5, key: const ValueKey('soon')),
         if (past.isNotEmpty) ...[
           if (soon.isNotEmpty) const SizedBox(height: 16),
           Text(
             strings.checkFirst,
             style: text.titleMedium?.copyWith(color: AppColors.expired),
           ),
-          for (final item in past.take(3))
-            note(
-              [
-                strings.productName(item.displayName),
-                strings.remaining(item),
-              ].join(' · '),
-            ),
+          if (past.any((item) => item.packageDate != null))
+            Text(strings.pastLabelNote, style: text.bodySmall),
+          _DueItems(past, limit: 3, key: const ValueKey('past')),
         ],
         if (items.isNotEmpty) action(strings.rescuePlan, Routes.rescue),
       ]);
@@ -195,6 +191,57 @@ class _Answer extends ConsumerWidget {
         if (!plan) _RecipeChoices(featured: recipes.first.id),
       ],
     ]);
+  }
+}
+
+class _DueItems extends StatefulWidget {
+  const _DueItems(this.items, {required this.limit, required super.key});
+  final List<InventoryItem> items;
+  final int limit;
+
+  @override
+  State<_DueItems> createState() => _DueItemsState();
+}
+
+class _DueItemsState extends State<_DueItems> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.strings;
+    final hidden = widget.items.length - widget.limit;
+    final visible = _expanded ? widget.items : widget.items.take(widget.limit);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final item in visible)
+          ListTile(
+            key: ValueKey(item.id),
+            contentPadding: EdgeInsets.zero,
+            title: Text(strings.productName(item.displayName)),
+            subtitle: Text(
+              [
+                [
+                  strings.stockAmount(item),
+                  strings.storage(item.storageLocation),
+                  if (item.trackedDate != null) strings.remaining(item),
+                ].join(' · '),
+                strings.trackedDateLabel(item),
+              ].join('\n'),
+            ),
+            trailing: const Icon(Icons.chevron_right, size: 20),
+            onTap: () =>
+                Navigator.pop(context, (Routes.itemDetails(item.id), null)),
+          ),
+        if (hidden > 0)
+          TextButton(
+            onPressed: () => setState(() => _expanded = !_expanded),
+            child: Text(
+              _expanded ? strings.showLess : strings.showMore(hidden),
+            ),
+          ),
+      ],
+    );
   }
 }
 

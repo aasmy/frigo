@@ -6016,6 +6016,72 @@ void main() {
     },
   );
 
+  testWidgets('date shortcut distinguishes lots and reveals all entries', (
+    tester,
+  ) async {
+    await setup(online: false);
+    final kitchen = container.read(inventoryProvider.notifier);
+    final now = DateTime.now();
+    final yesterday = DateTime(now.year, now.month, now.day - 1);
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    for (var index = 0; index < 10; index++) {
+      kitchen.addItem(
+        InventoryItem(
+          id: 'dated-$index',
+          name: 'Tomatoes',
+          quantity: 3,
+          quantityKnown: index != 0,
+          unit: 'piece',
+          category: FoodCategory.values.first,
+          storageLocation: index == 0
+              ? StorageLocation.counter
+              : StorageLocation.fridge,
+          purchaseDate: yesterday,
+          packageDate: index < 4 ? yesterday : null,
+          estimatedExpirationDate: tomorrow,
+          imageUrl: 'local',
+        ),
+      );
+    }
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AssistantScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final shortcut = find.text('What’s expiring soon?');
+    await tester.ensureVisible(shortcut);
+    await tester.pumpAndSettle();
+    await tester.tap(shortcut);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Date on package · '), findsNWidgets(3));
+    expect(find.textContaining('Estimated freshness · '), findsNWidgets(5));
+    expect(find.textContaining('Check the label.'), findsOneWidget);
+    expect(find.text('Show 1 more'), findsNWidgets(2));
+    for (var i = 0; i < 2; i++) {
+      final more = find.text('Show 1 more').first;
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+    }
+    expect(find.textContaining('Date on package · '), findsNWidgets(4));
+    expect(find.textContaining('Estimated freshness · '), findsNWidgets(6));
+    expect(find.textContaining('Amount unknown · Counter'), findsOneWidget);
+    expect(find.textContaining('3 pieces · Fridge'), findsNWidgets(9));
+    kitchen.removeItem('dated-0');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Amount unknown · Counter'), findsNothing);
+    expect(find.textContaining('Date on package · '), findsNWidgets(3));
+    expect(requests, isEmpty);
+  });
+
   testWidgets('grocery lookup tracks one lot and only open shopping needs', (
     tester,
   ) async {
@@ -6077,6 +6143,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('first')));
     await tester.pumpAndSettle();
     expect(find.text('Date on package · Feb 3, 2031'), findsOneWidget);
+    expect(find.textContaining('Using the date you entered.'), findsOneWidget);
+    expect(find.textContaining('Freshness dates are estimates'), findsNothing);
     expect(find.text('2 pieces · Fridge'), findsOneWidget);
     list.addNeed('Tomatoes', quantity: 4, unit: 'piece');
     await tester.pumpAndSettle();

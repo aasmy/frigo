@@ -91,6 +91,13 @@ extension KitchenLabels on AppLocalizations {
 }
 
 extension InventoryLabels on AppLocalizations {
+  String trackedDateLabel(InventoryItem item) {
+    final date = item.trackedDate;
+    if (date == null) return noDate;
+    final source = item.packageDate == null ? estimatedFreshness : packageDate;
+    return '$source · ${dateLabel(date)}';
+  }
+
   /// Isolate mixed-direction product names, including leading quantities like 2% Milk.
   String productName(String name) =>
       localeName == 'ar' ? '\u2068$name\u2069' : name;
