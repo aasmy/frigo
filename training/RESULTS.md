@@ -356,3 +356,17 @@ optimizer settings and final pass were held constant.
 The remaining error named a stock item the user said they had used up.
 These kitchens share prompt templates with training. This result alone
 cannot establish reliability on a differently worded request.
+
+## Rechecking transfer after phrase matching
+
+| Conversation set | Previous correct | New correct | New complete pairs | New numbers when absent |
+| --- | ---: | ---: | ---: | ---: |
+| Corrections | 16/72 | 22/72 | 6/36 | 10/12 |
+| Private paraphrases | 7/48 | 3/48 | 0/24 | 2/6 |
+| Unfamiliar names | 9/48 | 5/48 | 1/24 | 0/6 |
+
+The combined result fell from 32 to 30 normalized matches on 168
+prompts. English rose from 22 to 23 out of 84. Arabic fell from 10 to
+7 out of 84. Neither reader solved a complete Arabic pair on these
+sets. The large internal gain failed to transfer. Reject this change
+for serving. All three sets now count as development checks.
