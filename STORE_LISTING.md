@@ -44,6 +44,20 @@ run on your device. You can turn online food photos off in Profile.
 Start with a receipt or a single grocery. Review your kitchen, find a meal
 that uses what you have and take a shopping list with you.
 
+## Artwork
+
+Use the square Frigo launcher artwork for `icon.png` at 512×512 in 32-bit
+RGBA. Leave the corners square. The 1024×500 opaque RGB `feature.png`
+pairs the Frigo wordmark and “From receipt to dinner.” with the cooking
+illustration. Suggested alt text is “A cook stirs a pot of vegetables.”
+
+Keep each reviewed folder with its own `SHA256SUMS.txt`. Verify the nine
+files before upload, then check cropping in the store preview.
+
+```powershell
+./scripts/check_store_media.ps1 -Artwork path/to/artwork -Screenshots path/to/captures
+```
+
 ## Capture guide for the release team
 
 Use a fresh test kitchen with sample groceries, a fictional shop and no
