@@ -36,7 +36,7 @@ List<RecipeRequestItem> _toRequest(List<InventoryItem> items) => items
     .map(
       (i) => RecipeRequestItem(
         name: i.displayName,
-        quantity: i.quantity,
+        quantity: i.quantityKnown ? i.quantity : null,
         unit: i.unit,
         expiresInDays: i.status == FreshnessStatus.frozen
             ? null

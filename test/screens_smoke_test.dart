@@ -172,6 +172,51 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('an unknown amount stays blank until the shopper enters it', (
+    tester,
+  ) async {
+    final lot = InventoryItem(
+      id: 'produce',
+      name: 'Tomatoes',
+      category: FoodCategory.produce,
+      quantity: 1,
+      quantityKnown: false,
+      unit: 'piece',
+      storageLocation: StorageLocation.counter,
+      purchaseDate: DateTime.now(),
+    );
+    await tester.pumpWidget(
+      await _host(InventoryItemDetailsScreen(itemId: lot.id), stock: [lot]),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(InventoryItemDetailsScreen));
+    final strings = context.strings;
+    final kitchen = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(inventoryProvider.notifier);
+    expect(find.textContaining(strings.unknownAmount), findsOneWidget);
+    expect(find.text(strings.usedSome), findsNothing);
+    for (final amount in ['', '3']) {
+      final open = find.text(strings.addAmount);
+      await tester.ensureVisible(open);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      final field = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.labelText == strings.quantity,
+      );
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      if (amount.isNotEmpty) await tester.enterText(field, amount);
+      final save = find.text(strings.saveChanges);
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(kitchen.byId(lot.id)!.quantityKnown, amount.isNotEmpty);
+    }
+    expect(kitchen.byId(lot.id)!.quantity, 3);
+    expect(find.text(strings.usedSome), findsOneWidget);
+  });
+
   testWidgets('add and undo a date on an undated can without losing edits', (
     tester,
   ) async {

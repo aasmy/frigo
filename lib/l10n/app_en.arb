@@ -210,6 +210,8 @@
   },
   "category": "Category",
   "quantity": "Quantity",
+  "unknownAmount": "Amount unknown",
+  "addAmount": "Add amount",
   "enterPositive": "Enter more than 0",
   "linePrice": "Line total (optional)",
   "invalidLinePrice": "Enter a valid price or leave it blank.",

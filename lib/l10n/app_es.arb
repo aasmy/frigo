@@ -113,6 +113,8 @@
   "addedToKitchen": "Se añadió {name} a tu cocina",
   "category": "Categoría",
   "quantity": "Cantidad",
+  "unknownAmount": "Cantidad desconocida",
+  "addAmount": "Añadir cantidad",
   "enterPositive": "Debe ser mayor que 0",
   "linePrice": "Importe de la línea (opcional)",
   "invalidLinePrice": "Escribe un precio válido o deja el campo vacío.",

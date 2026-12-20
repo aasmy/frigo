@@ -158,7 +158,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                     const SizedBox(height: 8),
                     Text(
                       [
-                        strings.quantityLabel(item.quantity, item.unit),
+                        strings.stockAmount(item),
                         shelf,
                         if (category != shelf) category,
                       ].join('   ·   '),
@@ -176,10 +176,13 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final usedSome = OutlinedButton(
-                        onPressed: () =>
-                            _usedSome(context, notifier, item, remove),
+                        onPressed: () => item.quantityKnown
+                            ? _usedSome(context, notifier, item, remove)
+                            : showEditItemSheet(context, ref, item),
                         child: Text(
-                          strings.usedSome,
+                          item.quantityKnown
+                              ? strings.usedSome
+                              : strings.addAmount,
                           textAlign: TextAlign.center,
                         ),
                       );

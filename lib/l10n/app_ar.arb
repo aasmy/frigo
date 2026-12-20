@@ -113,6 +113,8 @@
   "addedToKitchen": "تمت إضافة {name} إلى مطبخك",
   "category": "الفئة",
   "quantity": "الكمية",
+  "unknownAmount": "الكمية غير معروفة",
+  "addAmount": "أضف الكمية",
   "enterPositive": "أدخل قيمة أكبر من صفر",
   "linePrice": "إجمالي الصنف (اختياري)",
   "invalidLinePrice": "أدخل سعرًا صحيحًا أو اترك الحقل فارغًا.",

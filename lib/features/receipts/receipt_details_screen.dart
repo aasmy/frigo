@@ -173,7 +173,7 @@ class _Line extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${context.strings.quantityLabel(item.quantity, item.unit)}  ·  $flag',
+                  '${item.quantityKnown ? context.strings.quantityLabel(item.quantity, item.unit) : context.strings.unknownAmount}  ·  $flag',
                   style: text.labelMedium,
                 ),
               ],

@@ -211,7 +211,7 @@ class _Group extends StatelessWidget {
                               style: text.titleSmall,
                             ),
                             Text(
-                              '${context.strings.quantityLabel(item.quantity, item.unit)}  ·  ${context.strings.storage(item.storageLocation)}',
+                              '${context.strings.stockAmount(item)}  ·  ${context.strings.storage(item.storageLocation)}',
                               style: text.labelMedium,
                             ),
                             if (!past)

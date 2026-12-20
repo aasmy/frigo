@@ -194,12 +194,24 @@ extension InventoryLabels on AppLocalizations {
   /// never treated as a litre or a package as a fixed weight.
   String stockQuantities(Iterable<InventoryItem> batches) {
     final totals = <String, double>{};
+    var hasUnknown = false;
     for (final item in batches) {
+      if (!item.quantityKnown) {
+        hasUnknown = true;
+        continue;
+      }
       totals[item.unit] = (totals[item.unit] ?? 0) + item.quantity;
     }
-    return totals.entries
-        .map((entry) => quantityLabel(entry.value, entry.key))
-        .join(' + ');
+    return [
+      for (final entry in totals.entries) quantityLabel(entry.value, entry.key),
+      if (hasUnknown) unknownAmount,
+    ].join(' + ');
+  }
+
+  String stockAmount(InventoryItem item) {
+    return item.quantityKnown
+        ? quantityLabel(item.quantity, item.unit)
+        : unknownAmount;
   }
 
   String quantityLabel(double value, String unit) {

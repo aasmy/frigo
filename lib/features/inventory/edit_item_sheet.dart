@@ -92,6 +92,7 @@ class ItemEditor extends ConsumerStatefulWidget {
                name: row.normalizedName,
                category: row.category,
                quantity: row.quantity,
+               quantityKnown: row.quantityKnown,
                unit: row.unit,
                storageLocation: row.effectiveStorage,
                purchaseDate: bought,
@@ -125,9 +126,12 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
 
   late DateTime? _packageDate = widget.item?.packageDate;
   final _form = GlobalKey<FormState>();
-  late final _initialAmount = context.strings.amountLabel(
-    widget.item?.quantity ?? widget.purchase?.quantity ?? 1,
-  );
+  bool get _unknown => widget.item?.quantityKnown == false;
+  late final _initialAmount = _unknown
+      ? ''
+      : context.strings.amountLabel(
+          widget.item?.quantity ?? widget.purchase?.quantity ?? 1,
+        );
   late final _amount = TextEditingController(text: _initialAmount);
   late final _originalPrice = widget.line?.price == null
       ? ''
@@ -253,7 +257,9 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
         : editing
         ? inventory.byId(widget.item!.id)
         : null;
-    final quantity = previous != null && _amount.text == _initialAmount
+    final quantityKnown = !_unknown || _amount.text.trim().isNotEmpty;
+    final quantity =
+        previous != null && (!quantityKnown || _amount.text == _initialAmount)
         ? previous.quantity
         : ItemDraft.amount(_amount.text)!;
     final now = DateTime.now();
@@ -287,6 +293,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
       Navigator.pop(
         context,
         row.copyWith(
+          quantityKnown: quantityKnown,
           normalizedName: draft.name,
           quantity: quantity,
           unit: unit,
@@ -304,6 +311,7 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
     if (previous != null) {
       inventory.updateItem(
         previous.copyWith(
+          quantityKnown: quantityKnown,
           name: draft.sameFood ? previous.name : draft.name,
           normalizedName: draft.name,
           category: draft.category,
@@ -434,7 +442,9 @@ class _ItemEditorState extends ConsumerState<ItemEditor> {
         errorMaxLines: 2,
       ),
       autovalidateMode: AutovalidateMode.onUserInteraction,
-      validator: (s) => ItemDraft.amount(s ?? '') == null
+      validator: (s) => _unknown && (s ?? '').trim().isEmpty
+          ? null
+          : ItemDraft.amount(s ?? '') == null
           ? context.strings.enterPositive
           : null,
       onTapOutside: (_) => FocusScope.of(context).unfocus(),

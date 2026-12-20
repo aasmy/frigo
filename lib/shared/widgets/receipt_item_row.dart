@@ -96,7 +96,7 @@ class ReceiptItemRow extends StatelessWidget {
                           const SizedBox(height: 3),
                           Text(
                             item.isFood
-                                ? '${context.strings.quantityLabel(item.quantity, item.unit)}  ·  ${context.strings.storage(item.effectiveStorage)}'
+                                ? '${item.quantityKnown ? context.strings.quantityLabel(item.quantity, item.unit) : context.strings.unknownAmount}  ·  ${context.strings.storage(item.effectiveStorage)}'
                                 : context.strings.notFood,
                             style: text.labelMedium,
                           ),

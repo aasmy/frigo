@@ -12,6 +12,7 @@ class InventoryItem {
     required this.name,
     required this.category,
     required this.quantity,
+    this.quantityKnown = true,
     required this.unit,
     required this.storageLocation,
     required this.purchaseDate,
@@ -33,6 +34,9 @@ class InventoryItem {
   final String name;
   final String? normalizedName;
   final FoodCategory category;
+  // An unquantified purchase still represents one inventory batch.
+  // Only show or calculate amounts when the source supplied a quantity.
+  final bool quantityKnown;
   final double quantity;
   final String unit;
   final StorageLocation storageLocation;
@@ -126,13 +130,15 @@ class InventoryItem {
     return 'Fresh';
   }
 
-  String get quantityLabel => Fmt.quantity(quantity, unit);
+  String get quantityLabel =>
+      quantityKnown ? Fmt.quantity(quantity, unit) : 'Amount unknown';
 
   InventoryItem copyWith({
     String? name,
     String? normalizedName,
     FoodCategory? category,
     double? quantity,
+    bool? quantityKnown,
     String? unit,
     StorageLocation? storageLocation,
     DateTime? purchaseDate,
@@ -152,6 +158,7 @@ class InventoryItem {
       normalizedName: normalizedName ?? this.normalizedName,
       category: category ?? this.category,
       quantity: quantity ?? this.quantity,
+      quantityKnown: quantityKnown ?? (quantity != null || this.quantityKnown),
       unit: unit ?? this.unit,
       storageLocation: storageLocation ?? this.storageLocation,
       purchaseDate: purchaseDate ?? this.purchaseDate,
@@ -180,6 +187,7 @@ class InventoryItem {
         'normalized_name': normalizedName,
         'category': category.name,
         'quantity': quantity,
+        if (!quantityKnown) 'quantity_known': false,
         'unit': unit,
         'storage_location': storageLocation.name,
         'purchase_date': purchaseDate.toIso8601String(),
@@ -200,6 +208,7 @@ class InventoryItem {
         name: json['name'] as String,
         normalizedName: json['normalized_name'] as String?,
         category: FoodCategory.fromAny(json['category'] as String?),
+        quantityKnown: json['quantity_known'] as bool? ?? json['quantity'] != null,
         quantity: (json['quantity'] as num).toDouble(),
         unit: json['unit'] as String? ?? '',
         storageLocation: StorageLocation.fromName(json['storage_location'] as String?),

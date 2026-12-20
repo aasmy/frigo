@@ -321,6 +321,7 @@ class ReceiptParser {
         brand: brand,
         category: entry.category,
         quantity: baseQty,
+        quantityKnown: qtyGuess.explicit || parenQty != null,
         unit: unit,
         isFood: true,
         confidence: match.confidence,
@@ -345,6 +346,7 @@ class ReceiptParser {
         brand: brand,
         category: FoodCategory.other,
         quantity: baseQty,
+        quantityKnown: qtyGuess.explicit || parenQty != null,
         unit: qtyGuess.explicit ? qtyGuess.unit : 'piece',
         isFood: false,
         confidence: 0.9,
@@ -361,6 +363,7 @@ class ReceiptParser {
       brand: brand,
       category: category,
       quantity: baseQty,
+      quantityKnown: qtyGuess.explicit || parenQty != null,
       unit: qtyGuess.explicit ? qtyGuess.unit : _defaultUnitFor(category),
       isFood: true,
       confidence: 0.55,
@@ -397,7 +400,7 @@ class ReceiptParser {
     }
 
     items[items.length - 1] = last.copyWith(
-      quantity: qty ?? last.quantity,
+      quantity: qty,
       unit: unit ?? last.unit,
       price: _priceOf(line, previous: last.price) ?? last.price,
     );

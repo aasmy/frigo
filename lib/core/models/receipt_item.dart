@@ -11,6 +11,7 @@ class ReceiptItem {
     required this.normalizedName,
     required this.category,
     required this.quantity,
+    this.quantityKnown = true,
     required this.unit,
     required this.isFood,
     required this.confidence,
@@ -25,6 +26,9 @@ class ReceiptItem {
   final String rawName;
   final String normalizedName;
   final FoodCategory category;
+  // An unquantified purchase still represents one inventory batch.
+  // Only show or calculate amounts when the source supplied a quantity.
+  final bool quantityKnown;
   final double quantity;
   final String unit;
   final bool isFood;
@@ -48,12 +52,14 @@ class ReceiptItem {
   StorageLocation get effectiveStorage =>
       storageLocation ?? _defaultStorageFor(category);
 
-  String get quantityLabel => Fmt.quantity(quantity, unit);
+  String get quantityLabel =>
+      quantityKnown ? Fmt.quantity(quantity, unit) : 'Amount unknown';
 
   ReceiptItem copyWith({
     String? normalizedName,
     FoodCategory? category,
     double? quantity,
+    bool? quantityKnown,
     String? unit,
     bool? isFood,
     double? confidence,
@@ -69,6 +75,7 @@ class ReceiptItem {
       normalizedName: normalizedName ?? this.normalizedName,
       category: category ?? this.category,
       quantity: quantity ?? this.quantity,
+      quantityKnown: quantityKnown ?? (quantity != null || this.quantityKnown),
       unit: unit ?? this.unit,
       isFood: isFood ?? this.isFood,
       confidence: confidence ?? this.confidence,
@@ -91,6 +98,7 @@ class ReceiptItem {
         'brand': brand,
         'category': category.name,
         'quantity': quantity,
+        if (!quantityKnown) 'quantity_known': false,
         'unit': unit,
         'price': price,
         'is_food': isFood,
@@ -106,6 +114,7 @@ class ReceiptItem {
         normalizedName: json['normalized_name'] as String? ?? '',
         brand: json['brand'] as String?,
         category: FoodCategory.fromAny(json['category'] as String?),
+        quantityKnown: json['quantity_known'] as bool? ?? json['quantity'] != null,
         quantity: (json['quantity'] as num?)?.toDouble() ?? 1,
         unit: json['unit'] as String? ?? '',
         price: (json['price'] as num?)?.toDouble(),

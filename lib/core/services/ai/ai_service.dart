@@ -46,14 +46,14 @@ class RecipeRequestItem {
   });
 
   final String name;
-  final double quantity;
+  final double? quantity;
   final String unit;
   final int? expiresInDays;
 
   Map<String, dynamic> toJson() => {
     'name': name,
-    'quantity': quantity,
-    'unit': unit,
+    if (quantity != null) 'quantity': quantity,
+    if (quantity != null) 'unit': unit,
     if (expiresInDays != null) 'expires_in_days': expiresInDays,
   };
 }

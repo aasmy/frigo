@@ -164,6 +164,7 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
           normalizedName: row.normalizedName,
           category: row.category,
           quantity: row.quantity,
+          quantityKnown: row.quantityKnown,
           unit: row.unit,
           storageLocation: row.effectiveStorage,
           purchaseDate: receipt.purchaseDate,
@@ -254,7 +255,8 @@ class InventoryNotifier extends Notifier<List<InventoryItem>> {
           if (canMoveToFreezer(item)) next[idx] = _frozen(item);
         case ConsumptionAction.usedSome:
           final remaining = change.remainingQuantity;
-          if (remaining == null ||
+          if (!item.quantityKnown ||
+              remaining == null ||
               !remaining.isFinite ||
               remaining < 0 ||
               remaining >= item.quantity) {

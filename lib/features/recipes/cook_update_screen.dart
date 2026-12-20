@@ -197,11 +197,9 @@ class _Portion extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final amount = left ?? item.quantity;
-    final remaining = RemainingAmountButton(
-      item: item,
-      value: amount,
-      onChanged: onChange,
-    );
+    final remaining = !item.quantityKnown
+        ? Text(context.strings.unknownAmount, style: text.labelMedium)
+        : RemainingAmountButton(item: item, value: amount, onChanged: onChange);
     final name = Text(
       context.strings.productName(item.displayName),
       style: text.titleSmall,
@@ -210,14 +208,18 @@ class _Portion extends StatelessWidget {
         MediaQuery.sizeOf(context).width - 40 <
         MediaQuery.textScalerOf(context).scale(15) * 21;
     final selected = amount == 0
-        ? 2
+        ? (item.quantityKnown ? 2 : 1)
         : amount == item.quantity
         ? 0
         : 1;
-    final values = [item.quantity, item.halfPortion, 0.0];
+    final values = [
+      item.quantity,
+      if (item.quantityKnown) item.halfPortion,
+      0.0,
+    ];
     final options = [
       context.strings.unchanged,
-      context.strings.portionSome,
+      if (item.quantityKnown) context.strings.portionSome,
       context.strings.usedAll,
     ];
     return Padding(
@@ -307,7 +309,7 @@ class _Portion extends StatelessWidget {
               ),
             ),
           ),
-          if (selected == 1)
+          if (item.quantityKnown && selected == 1)
             Slider(
               value: amount,
               max: item.quantity,

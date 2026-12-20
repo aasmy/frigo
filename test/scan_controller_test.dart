@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pantry_ai/core/config/app_config.dart';
 import 'package:pantry_ai/core/models/entitlements.dart';
 import 'package:pantry_ai/core/models/enums.dart';
+import 'package:pantry_ai/core/models/inventory_item.dart';
 import 'package:pantry_ai/core/providers/service_providers.dart';
 import 'package:pantry_ai/core/repositories/entitlement_repository.dart';
 import 'package:pantry_ai/core/repositories/inventory_repository.dart';
@@ -744,6 +745,34 @@ void main() {
       );
       expect(hostedCalls, 1);
       expect(used(), 1);
+    },
+  );
+
+  test(
+    'unmeasured batches stay unknown until the shopper sets an amount',
+    () async {
+      await setup(connected: false);
+      await scan.start(ScanSource.demo);
+      await scan.confirm();
+      final lot = container
+          .read(inventoryProvider)
+          .firstWhere((i) => i.displayName == 'Bananas');
+      expect(lot.quantityLabel, 'Amount unknown');
+      final saved = InventoryItem.fromJson(lot.toJson());
+      expect(saved.quantityKnown, isFalse);
+      final kitchen = container.read(inventoryProvider.notifier);
+      kitchen.applyConsumption([
+        ConsumptionChange(
+          itemId: lot.id,
+          action: ConsumptionAction.usedSome,
+          remainingQuantity: 0.5,
+        ),
+      ]);
+      expect(kitchen.byId(lot.id)!.quantityKnown, isFalse);
+      expect(kitchen.byId(lot.id)!.quantity, lot.quantity);
+      final correction = saved.copyWith(quantity: 250, unit: 'g');
+      kitchen.updateItem(correction);
+      expect(kitchen.byId(lot.id)!.quantityLabel, '250 g');
     },
   );
 

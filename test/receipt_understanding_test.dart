@@ -138,6 +138,25 @@ void main() {
     expect(read.receipt.total, 9);
   });
 
+  test('a receipt price alone supplies no amount', () {
+    final rows = ReceiptParser().parse([
+      'GROCERY',
+      'TOMATOES 2.89',
+      'BANANAS 1.75',
+      'ORANGES 3.50',
+      '0.500 kg @ 7.00',
+      'PEARS 2 @ 1.50 3.00',
+      'MILK 1L 4.50',
+    ].join('\n')).items;
+    expect(rows.map((row) => row.quantityKnown), [false, false, true, true, true]);
+    expect(rows[2].quantityLabel, '500 g');
+    expect(rows.first.quantityLabel, 'Amount unknown');
+    final saved = ReceiptItem.fromJson(rows.first.toJson());
+    expect(saved.copyWith(included: false).quantityKnown, isFalse);
+    expect(saved.copyWith(quantity: 1).quantityKnown, isTrue);
+    expect(ReceiptItem.fromJson(rows.last.toJson()).quantityKnown, isTrue);
+  });
+
   test('counts stay in packages when no weight or volume is printed', () async {
     final read = await ai.parseReceipt(ocrText: [
       'GROCERY',
@@ -149,6 +168,7 @@ void main() {
     ].join('\n'));
     final rows = read.receipt.items;
     expect(rows.map((r) => r.quantity), [2, 3, 4, 1, 1]);
+    expect(rows.map((r) => r.quantityKnown), [true, true, true, false, false]);
     expect(rows.every((r) => r.unit == 'package'), isTrue);
   });
 

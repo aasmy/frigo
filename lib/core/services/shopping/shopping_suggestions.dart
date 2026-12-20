@@ -118,9 +118,11 @@ class ShoppingSuggestionEngine {
         add(item.displayName, PastEstimate(-days));
       } else if (item.status == FreshnessStatus.useSoon &&
           days != null &&
+          item.quantityKnown &&
           item.quantity <= 1) {
         add(item.displayName, UseSoon(item, days));
-      } else if (item.quantity <= 1 &&
+      } else if (item.quantityKnown &&
+          item.quantity <= 1 &&
           _singleUnits.contains(item.unit.trim().toLowerCase())) {
         add(item.displayName, LowStock(item));
       }
