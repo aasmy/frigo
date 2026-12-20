@@ -37,6 +37,10 @@ class SettingsScreen extends ConsumerWidget {
 
     final selected = aiOn ? prefs.aiProvider : AiProvider.offline;
     final ent = ref.watch(entitlementProvider).rolled();
+    final scanShortcut =
+        !ent.isPro &&
+        !aiOn &&
+        !ref.watch(billingProvider.select((billing) => billing.configured));
     final count = ref.watch(shoppingNeedCountProvider);
     final name = prefs.displayName;
     final compact =
@@ -102,7 +106,9 @@ class SettingsScreen extends ConsumerWidget {
         if (!ent.isPro)
           Flexible(
             child: Text(
-              context.strings.seeFrigoPro,
+              scanShortcut
+                  ? context.strings.scanReceipt
+                  : context.strings.seeFrigoPro,
               style: text.labelLarge?.copyWith(color: AppColors.butter),
             ),
           ),
@@ -195,7 +201,13 @@ class SettingsScreen extends ConsumerWidget {
               ),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: () => PaywallScreen.show(context),
+                onTap: () {
+                  if (scanShortcut) {
+                    context.push(Routes.scan);
+                  } else {
+                    PaywallScreen.show(context);
+                  }
+                },
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(18, 15, 14, 16),
                   child: compact && !ent.isPro

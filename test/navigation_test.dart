@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/testing.dart';
+import 'package:pantry_ai/core/routing/route_names.dart';
+import 'package:pantry_ai/core/services/billing/billing_service.dart';
+import 'package:pantry_ai/core/services/frigo_api.dart';
+import 'package:pantry_ai/features/settings/settings_screen.dart';
 import 'package:pantry_ai/core/repositories/entitlement_repository.dart';
 import 'package:pantry_ai/core/providers/service_providers.dart';
 import 'package:pantry_ai/core/services/local_store.dart';
@@ -12,6 +17,77 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pantry_ai/shared/widgets/route_back_button.dart';
 
 void main() {
+  for (final configured in [false, true]) {
+    testWidgets(
+      configured
+          ? 'configured profile keeps the membership route while loading'
+          : 'local profile opens receipt scanning and returns to settings',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final store = LocalStore(await SharedPreferences.getInstance());
+        final api = configured
+            ? FrigoApi(
+                Uri.https('example.org'),
+                'test',
+                MockClient((_) => throw StateError('Unexpected request')),
+              )
+            : null;
+        final router = GoRouter(
+          initialLocation: Routes.settings,
+          routes: [
+            GoRoute(
+              path: Routes.settings,
+              builder: (_, _) => const SettingsScreen(),
+            ),
+            GoRoute(
+              path: Routes.scan,
+              builder: (_, _) => const Scaffold(body: Text('Scanner')),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              localStoreProvider.overrideWithValue(store),
+              assistantAvailableProvider.overrideWithValue(false),
+              billingProvider.overrideWith((_) => BillingService(api, (_) {})),
+            ],
+            child: MaterialApp.router(
+              routerConfig: router,
+              theme: AppTheme.light(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Free plan'), findsOneWidget);
+        expect(
+          find.text('See Frigo Pro'),
+          configured ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text('Scan receipt'),
+          configured ? findsNothing : findsOneWidget,
+        );
+        await tester.tap(find.text('Free plan'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        if (configured) {
+          expect(find.text('Frigo Pro'), findsOneWidget);
+          expect(find.text('Scanner'), findsNothing);
+        } else {
+          expect(find.text('Scanner'), findsOneWidget);
+          router.pop();
+          await tester.pumpAndSettle();
+          expect(find.text('Unlimited on-device scans'), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets('large text keeps every small-phone tab legible and reachable', (
     tester,
   ) async {

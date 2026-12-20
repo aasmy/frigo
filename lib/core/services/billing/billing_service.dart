@@ -44,6 +44,8 @@ class BillingService extends ChangeNotifier {
   BillingNotice? _message;
   List<ProductDetails> _products = const [];
 
+  // Store availability may be transient. Keep the restore path when configured.
+  bool get configured => _api != null;
   bool get starting => _starting;
   bool get available => _available;
   bool get needsRestore => _needsRestore;
