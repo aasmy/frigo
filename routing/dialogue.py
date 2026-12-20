@@ -70,18 +70,28 @@ class TopicHead:
 
 def fit(vectors, previous, labels, *, contextual):
     """Fit a balanced multinomial head, keeping every supplied vector frozen."""
-    import torch
-
     if len(previous) != len(labels) or set(labels) != set(LABELS):
         raise ValueError("Missing or incompatible topic labels")
+    return TopicHead(*fit_balanced(features(vectors, previous, contextual), labels, LABELS))
+
+
+def fit_balanced(matrix, labels, classes):
+    """Train on a fixed feature matrix with equal total weight per class."""
+    import torch
+
+    matrix = np.asarray(matrix, dtype=np.float64)
+    if (matrix.ndim != 2 or matrix.shape[0] != len(labels) or not matrix.shape[1]
+            or not np.isfinite(matrix).all() or len(classes) < 2
+            or len(set(classes)) != len(classes) or set(classes) != set(labels)):
+        raise ValueError("Invalid feature matrix or class labels")
     torch.set_num_threads(4)
-    x = torch.as_tensor(features(vectors, previous, contextual))
-    y = torch.tensor([LABELS.index(label) for label in labels])
-    scale = len(y) / (len(LABELS) * torch.bincount(y).to(x.dtype))
+    x = torch.as_tensor(matrix)
+    y = torch.tensor([classes.index(label) for label in labels])
+    scale = len(y) / (len(classes) * torch.bincount(y).to(x.dtype))
     mean = x.mean(0)
     x = x - mean
-    w = torch.zeros((x.shape[1], len(LABELS)), dtype=x.dtype, requires_grad=True)
-    b = torch.zeros(len(LABELS), dtype=x.dtype, requires_grad=True)
+    w = torch.zeros((x.shape[1], len(classes)), dtype=x.dtype, requires_grad=True)
+    b = torch.zeros(len(classes), dtype=x.dtype, requires_grad=True)
     solver = torch.optim.LBFGS([w, b], max_iter=150, line_search_fn="strong_wolfe")
 
     def objective():
@@ -93,4 +103,4 @@ def fit(vectors, previous, labels, *, contextual):
         return loss
 
     solver.step(objective)
-    return TopicHead(w.detach().numpy(), (b - mean @ w).detach().numpy())
+    return w.detach().numpy(), (b - mean @ w).detach().numpy()
