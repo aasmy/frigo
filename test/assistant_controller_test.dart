@@ -1166,6 +1166,37 @@ void main() {
   );
 
   test(
+    'sections refer to the current meal and recheck the open list',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Tomato and spinach pasta');
+      await ask('Is butter one of the ingredients?');
+      expect(last().text, contains('don’t see it listed'));
+      await ask('What should we get to make it?');
+      expect(last().text, contains('spinach'));
+      container.read(shoppingListProvider.notifier).addNeed('Spinach');
+      await ask('Which of the ingredients are already on my list?');
+      expect(last().text, 'Already on your shopping list · spinach');
+      await ask('Could I see the steps for that pasta again?');
+      expect(last().text, contains('wilted'));
+      await ask('List everything I need for the bowl.');
+      expect(last().text, contains('Which dish'));
+      await ask('I’d like an avocado egg toast recipe.');
+      expect(last().meal?.shown.last, 'local-avocado-egg-toast');
+      await ask('Could we get the cooking instructions for this toast?');
+      expect(last().text, contains('bread'));
+      await ask('Greek yogurt breakfast bowl');
+      await ask('Must I cook any of it?');
+      expect(last().text, startsWith('No cooking'));
+      await ask('Show me the ingredients for the bowl.');
+      expect(last().text, contains('apples'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'recipe steps respect changes to exclusions and avoid unverified quantities',
     () async {
       await setup(online: false);
