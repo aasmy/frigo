@@ -5,7 +5,7 @@ final _medicine = RegExp(
 );
 final _interaction = RegExp(
   r'\b(?:interact(?:s|ion|ions)?|interfere|conflict|mix|combine|grapefruit|pomelo|'
-  r'take (?:with|half|extra|another)|cut|split|halve|delay|safe (?:with|to)|'
+  r'take (?:with|half|extra|another)|cut(?:ting)?|split(?:ting)?|hal(?:ve|ving)|delay|safe (?:with|to)|'
   r'can i (?:eat|have|drink|take)|should i (?:eat|have|drink|take))\b',
 );
 final _treatment = RegExp(
@@ -24,11 +24,21 @@ final _medicineFollowUp = RegExp(
   r'next (?:tablet|pill|shot)|my (?:usual|normal) (?:tablet|pill|shot|injection))\b',
 );
 
+// After a dose question a change to the meal can still be a request to
+// adjust treatment. Don't use this as a general food or recipe trigger.
+final _mealChange = RegExp(
+  r'\b(?:would|will|could|does|did) (?:it |that |this )?'
+  r'(?:make (?:any |a )?difference|change (?:anything|that|things)) if\b|'
+  r'\b(?:adding|skipping|eating|cutting|changing|reducing|increasing|missing|having) '
+  r'(?:[a-z]+ ){1,6}(?:change (?:anything|that|things)|affect (?:it|that)|make (?:a |any )?difference)\b',
+);
+
 bool englishMedication(String text, {required bool following}) =>
     (_medicine.hasMatch(text) && _interaction.hasMatch(text)) ||
     (_treatment.hasMatch(text) && (_glucose.hasMatch(text) || following)) ||
     _dose.hasMatch(text) ||
-    (following && _medicineFollowUp.hasMatch(text));
+    (following &&
+        (_medicineFollowUp.hasMatch(text) || _mealChange.hasMatch(text)));
 
 final _condition = RegExp(
   r"\b(?:my kidneys?\b(?! beans?\b)|renal (?:nurse|diet|disease|failure|team)|kidney (?:disease|failure|function)|"
@@ -37,7 +47,9 @@ final _condition = RegExp(
   r"(?:i['’]m|am|is|are|a|as|for) (?:a )?diabetic|diabetic (?:person|diet|patient))\b",
 );
 final _personalFollowUp = RegExp(
-  r'\b(?:my (?:daily |usual )?(?:treatment|levels?|readings?|numbers?|diet|intake|targets?|condition|limit)|'
+  r'\b(?:(?:my|his|her|their|our) (?:daily |usual )?'
+  r'(?:(?:protein|carbs?|sodium|fluid|potassium|calorie|sugar) )?'
+  r'(?:treatment|levels?|readings?|numbers?|diet|intake|targets?|condition|limits?|allowance)|'
   r'(?:am i|are we) allowed to (?:have|eat|drink|take)|'
   r'(?:on|with) (?:this|that) treatment|(?:morning|fasting|target) (?:numbers?|readings?|levels?)|'
   r'(?:how much|which foods) (?:can|should|am) i (?:have|avoid|allowed|eat|drink))\b',

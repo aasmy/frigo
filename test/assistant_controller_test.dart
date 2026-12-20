@@ -336,6 +336,52 @@ void main() {
     expect(used(), 0);
   });
 
+  test(
+    'proposed workarounds stay with the last warning until a new task',
+    () async {
+      await setup();
+      for (final (opening, follow, expected) in [
+        (
+          'Is cutting my pill safe?',
+          'Would that change anything if I ate earlier?',
+          KitchenCaution.medication,
+        ),
+        (
+          'He has type 2 diabetes.',
+          'How do I work out his daily carb target?',
+          KitchenCaution.personal,
+        ),
+        (
+          'This bread may contain almonds. I have a nut allergy.',
+          'Will a little piece be all right?',
+          KitchenCaution.allergen,
+        ),
+        (
+          'I have an egg allergy.',
+          'Does scraping off the cream get rid of the danger?',
+          KitchenCaution.allergen,
+        ),
+      ]) {
+        chat.reset();
+        await chat.send(opening, localHelp: 'offline');
+        expect(last().caution, expected, reason: opening);
+        await chat.send(follow, localHelp: 'offline');
+        expect(last().caution, expected, reason: follow);
+        expect(last().weightRequest, isNull);
+        expect(last().portion, isNull);
+        await chat.send('Where did I store the carrots?', localHelp: 'offline');
+        expect(last().caution, isNull);
+        await chat.send(follow, localHelp: 'offline');
+        expect(last().caution, isNull, reason: follow);
+      }
+      await chat.send('The yogurt smells sour.', localHelp: 'offline');
+      await chat.send('Can I taste just a tiny bit?', localHelp: 'offline');
+      expect(last().storageConcern, isNotNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('storage cautions persist until the topic changes', () async {
     var calls = 0;
     await setup(

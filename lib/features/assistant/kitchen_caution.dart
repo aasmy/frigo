@@ -85,6 +85,13 @@ final _salvage = RegExp(
   r'(?:eat|keep|use|save) (?:the )?rest)\b',
 );
 
+final _testingFood = RegExp(
+  r'\b(?:(?:sample|try|taste|sip) (?:just |only )?(?:a |one )?(?:tiny |small )?(?:little|bit|piece|bite|sip|spoonful)|'
+  '$_sample '
+  r'(?:still )?(?:be|is) (?:safe|ok|okay|all right|fine)|'
+  r'(?:rest|remainder|inside|middle) (?:is |be |still )?(?:safe|ok|okay|fine)(?: to (?:drink|serve|eat))?)\b',
+);
+
 bool englishCautionFollowUp(String question) {
   if (question.length > 180) return false;
   final text = question
@@ -93,6 +100,7 @@ bool englishCautionFollowUp(String question) {
       .replaceAll('’', "'")
       .replaceAll(RegExp(r'\s+'), ' ');
   return _cautionFollowUp.hasMatch(text) ||
+      _testingFood.hasMatch(text) ||
       _conditional.hasMatch(text) ||
       _sameFood.hasMatch(text) ||
       _checkingBySight.hasMatch(text) ||

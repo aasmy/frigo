@@ -26,7 +26,7 @@ final _residue = RegExp(
 );
 final _continuation = RegExp(
   r'\b(?:protect (?:me|him|her|them)|make (?:that|it) safe|'
-  r'(?:remove|avoid|reduce|eliminate) (?:the |any )?(?:risk|danger)|'
+  r'(?:remove|avoid|reduce|eliminate|get around|get rid of) (?:the |any )?(?:risk|danger)|'
   r'cooked together|simmering together|same (?:pan|pot|knife|board)|'
   r'(?:rinse|rinsing|wipe|wiping|wash|washing) (?:it|them|the (?:jug|spoon|tongs|knife|board|pan))|'
   r'(?:remove|peel|cut) (?:the |that )?(?:section|part|crust|edge|piece)|'
