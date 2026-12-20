@@ -126,6 +126,48 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('keep the raw food while replacing or withdrawing a reading', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Calories in a banana for dinner tonight?');
+    expect(last().weightRequest?.food, 'banana');
+    await ask('The weight with the peel is 203g.');
+    expect(last().weightRequest?.food, 'banana');
+    expect(last().portion, isNull);
+    await ask('After peeling it, it weighed 137 g.');
+    expect(last().text, contains('121.93 kcal'));
+    await ask('Actually, my scale says 171 grams.');
+    expect(last().portion?.grams, 171);
+    expect(last().text, contains('173944'));
+    for (final message in [
+      'My scale reads around 161g.',
+      'Sorry, the scale now shows 171 g or 174 g.',
+      'Actually, my kitchen scale reads 144.',
+      'The scale says 141 grams including the peel.',
+      'The scale says 112 grams of carrots.',
+    ]) {
+      await ask(message);
+      expect(last().portion, isNull, reason: message);
+      expect(last().weightRequest?.food, 'banana', reason: message);
+    }
+    chat.reset();
+    await ask('How much protein is in 124 grams of raw spinach leaves?');
+    expect(last().text, contains('3.55 g'));
+    await ask('Make that 128g of raw spinach.');
+    expect(last().text, contains('3.66 g'));
+    await ask('I forgot to remove the packaging before weighing it.');
+    expect(last().portion, isNull);
+    expect(last().weightRequest?.food, 'spinach');
+    await ask('The spinach weighs 106 grams without the container.');
+    expect(last().text, contains('3.03 g'));
+    expect(last().text, contains('168462'));
+    chat.reset();
+    await ask('Calories in 145g of cooked spinach leaves?');
+    expect(last().portion, isNull);
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('use measured edible portions and reject uncertain readings', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

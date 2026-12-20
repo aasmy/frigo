@@ -334,6 +334,9 @@ class PortionQuestion {
   static String _foodName(String original) {
     final key = kitchenSearchKey(original);
     if (_peeledBanana.hasMatch(key)) return 'banana';
+    if (RegExp(r'^(?:(?:fresh|raw) )?spinach leaves$').hasMatch(key)) {
+      return 'spinach';
+    }
     final variant = Nutrition.rawVariant(key);
     if (variant != null) return variant;
     if (_trimmedBroccoli.hasMatch(key)) return 'broccoli';
@@ -570,7 +573,10 @@ class PortionQuestion {
     // A meal name is context only. Never infer a serving size from it.
     if (locale == 'en') {
       cleaned = cleaned.replaceFirst(
-        RegExp(r' for (?:breakfast|lunch|dinner)$', caseSensitive: false),
+        RegExp(
+          r' for (?:breakfast|lunch|dinner)(?: today| tonight| tomorrow| this (?:morning|afternoon|evening))?$',
+          caseSensitive: false,
+        ),
         '',
       );
     }
@@ -632,26 +638,29 @@ class PortionQuestion {
   // A correction is valid only when the entire message unambiguously
   // replaces the previous measurement. A rejected number is never a value.
   static final _scaleReading = RegExp(
-    r'^(?:(?:sorry|actually)[, ]+)?(?:(?:my|the) (?:kitchen )?scale (?:said|showed|read)|'
+    r'^(?:(?:sorry|actually|oops|correction)[,:]? )?(?:(?:my|the) (?:kitchen )?scale (?:now )?(?:said|showed|read|says|shows|reads)|'
     r'i (?:got|read) (?:the |its |my )?(?:weight|measurement) wrong[.,] (?:it|that) (?:should be|was|is)|'
     r'i found (?:one|(?:a|my|the) (?:kitchen )?scale)[.,] it (?:reads|shows|says)|'
-    r'i checked (?:that |it )?again(?:,| and)? it was|now i know the edible weight is)[,:]? (?=[0-9])',
+    r'i checked (?:that |it )?again(?:,| and)? it was|now i know the edible weight is)[,:]? (?=[0-9]|(?:around|about|roughly|approximately) [0-9])',
   );
   static final _replace = RegExp(
     r'^(?:(?:can|could|would) you )?change (?:the |my )?weight to |'
-    r"^(?:(?:my|the) (?:kitchen )?scale (?:says|shows|reads)|i(?:['’]ve| have) (?:just )?weighed (?:it|them)(?: now)?)[,:]? (?=[0-9])|"
+    r"^i(?:['’]ve| have) (?:just )?weighed (?:it|them)(?: now)?[,:]? (?=[0-9])|"
     r'^(?:(?:oops|sorry)[, ]+)?i misread (?:my|the) (?:kitchen )?scale[.,:] (?:it was )?|'
     r'^(?:(?:no|sorry|لا)[,،]?\s+)?(?:actually|correction|i meant|make that|قصدي|اقصد|تصحيح|الصحيح|الصح|'
     r'(?:(?:my|the) (?:portion|edible weight)|the weight) (?:is|was)|i (?:just )?weighed (?:it|the edible (?:part|portion|bit))(?: at)?|it (?:actually )?(?:weighs|weighed)|'
     r'quise decir|correccion|en realidad)[,:،]?\s+',
   );
+  static const _excludedPart =
+      r'(?:packaging|box|container|bag|bowl|plate|skin|peel|pit|stone|core|shells?|stalks?|stems?)';
   static final _remove = RegExp(
     r'^(?:(?:that|this|it) was (?:the weight )?|i weighed (?:it|them) )before (?:peeling|i (?:peeled|took (?:the|its) (?:peel|skin) off)|removing)\b|'
     r"^(?:(?:wait|actually|sorry)[, ]+)?i (?:never weighed|didn['’]?t (?:actually )?weigh|did not weigh) (?:it|that|them)\b|"
     r'^(?:(?:actually|sorry|wait|oops)[, ]+)?(?:(?:that|this|it)|'
     r'(?:my|that|this|the) (?:first |last |original )?(?:amount|weight|measurement|reading)) '
-    r'(?:includes?|included|was with) (?:the )?(?:packaging|box|container|bag|bowl|plate|skin|peel|pit|stone|core|shells?|stalks?|stems?)\b|'
-    r'^(?:(?:actually|sorry|wait|oops)[, ]+)?i forgot to (?:remove (?:the )?(?:shells?|skin|peel|pit|stone|core)|take (?:the )?(?:shells?|skin|peel|pit|stone|core) off) before weighing\b|'
+    '(?:includes?|included|was with) (?:the )?$_excludedPart\\b|'
+    '^(?:(?:actually|sorry|wait|oops)[, ]+)?i forgot to (?:remove (?:the )?$_excludedPart|take (?:the )?$_excludedPart off) before weighing\\b|'
+    '^(?:my|the|its|that) (?:weight|reading) (?:with|including) (?:the |its )?$_excludedPart (?:is|was) [0-9]|'
     r"^(?:(?:no wait|wait|actually|sorry)[, ]+)?i (?:don['’]?t|do not) know (?:the weight|how much it weighs)$|"
     r'^(?:ignore|discard|forget|scratch|withdraw|remove) (?:(?:that|the|my) )?(?:previous |last )?(?:weight|reading|measurement|estimate)\b|'
     r'^(?:that|this|it|the weight) was (?:only |just )?(?:a guess|an estimate)\b|'
