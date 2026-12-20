@@ -318,6 +318,53 @@ void main() {
     expect(find.textContaining('What to make today'), findsOneWidget);
   });
 
+  testWidgets('home distinguishes filtered dishes from missing groceries', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      await _host(
+        const HomeScreen(),
+        stock: [
+          InventoryItem(
+            id: 'breakfast',
+            name: 'Greek yogurt',
+            quantity: 1,
+            unit: 'tub',
+            category: FoodCategory.dairy,
+            storageLocation: StorageLocation.fridge,
+            purchaseDate: DateTime.now(),
+            imageUrl: 'local',
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HomeScreen)),
+      listen: false,
+    );
+    final preferences = container.read(preferencesProvider.notifier);
+    preferences.update(
+      (p) => p.copyWith(
+        diet: DietPreference.vegan,
+        maxCookingTime: MaxCookingTime.under15,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No matching meals'), findsOneWidget);
+    expect(find.text('View preferences'), findsOneWidget);
+    expect(find.textContaining('Add a few groceries'), findsNothing);
+    preferences.update((p) => p.copyWith(maxCookingTime: MaxCookingTime.any));
+    await tester.pumpAndSettle();
+    expect(find.text('Add food manually'), findsOneWidget);
+    expect(find.text('View preferences'), findsNothing);
+    preferences.update((p) => p.copyWith(diet: DietPreference.none));
+    await tester.pumpAndSettle();
+    expect(find.text('Greek Yogurt Breakfast Bowl'), findsOneWidget);
+    expect(find.text('No matching meals'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a breakfast match stays available without a dinner label', (
     tester,
   ) async {

@@ -158,7 +158,7 @@ class HomeScreen extends ConsumerWidget {
                         ),
                         data: (recipes) {
                           if (recipes.isEmpty) {
-                            return Text(strings.recipeHint);
+                            return const _MealHelp();
                           }
                           return _MealIdea(homeMealChoices(recipes));
                         },
@@ -172,6 +172,51 @@ class HomeScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _MealHelp extends ConsumerWidget {
+  const _MealHelp();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = context.strings;
+    // Adding groceries cannot help when every local dish is filtered out.
+    final filtered = ref.watch(kitchenChatMealsProvider(true)).isEmpty;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+      decoration: const BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(28),
+          bottomRight: Radius.circular(28),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(strings.noMatchingMeals, style: AppTypography.display(25)),
+          if (!filtered) ...[
+            const SizedBox(height: 6),
+            Text(strings.recipeHint),
+          ],
+          TextButton.icon(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () =>
+                context.push(filtered ? Routes.preferences : Routes.manualAdd),
+            icon: Icon(
+              filtered
+                  ? CupertinoIcons.slider_horizontal_3
+                  : CupertinoIcons.add,
+              size: 18,
+            ),
+            label: Text(
+              filtered ? strings.viewPreferences : strings.addManually,
+            ),
+          ),
+        ],
       ),
     );
   }
