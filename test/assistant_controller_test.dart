@@ -1232,6 +1232,58 @@ void main() {
     },
   );
 
+  test(
+    'whole list questions only show open items and keep named checks specific',
+    () async {
+      await setup(online: false);
+      final list = container.read(shoppingListProvider.notifier);
+      list.addSuggestion('Butter', 'Suggestion');
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Is there anything on the grocery list?');
+      expect(last().text, contains('nothing left'));
+      list.addNeed('Tomatoes');
+      list.addNeed('Oat milk');
+      for (final q in [
+        'Do we have anything left on our shopping list?',
+        'Does the grocery list contain anything?',
+        'Are there any groceries on the list?',
+      ]) {
+        await ask(q);
+        expect(last().text, contains('Tomatoes'), reason: q);
+        expect(last().text, contains('Oat milk'));
+        expect(last().text, isNot(contains('Butter')));
+      }
+      await ask('Is there any butter left on my list?');
+      expect(last().text, contains('don’t see'));
+      await ask('Does the list include any spinach?');
+      expect(last().text, contains('don’t see'));
+      await ask('Have we got tomatoes on our grocery list?');
+      expect(last().text, contains('Tomatoes'));
+      expect(last().text, isNot(contains('Oat milk')));
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test('polite nutrition questions still require measured portions', () async {
+    await setup(online: false, reference: await Nutrition.load());
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('May we get the calories in raw carrots?');
+    expect(last().weightRequest, isNotNull);
+    expect(last().text, isNot(contains(RegExp(r'[0-9]'))));
+    await ask('62 g');
+    expect(last().text, contains('25.42 kcal'));
+    await ask('Can I get the calories in 62 grams of raw carrots?');
+    expect(last().text, contains('25.42 kcal'));
+    expect(last().text, contains('USDA FDC'));
+    await ask('Can we see the calories for raw apple at 94 g?');
+    expect(last().text, contains('48.88 kcal'));
+    await ask('Could we please have protein in a handful of spinach?');
+    expect(last().weightRequest, isNotNull);
+    expect(last().portion, isNull);
+    expect(requests, isEmpty);
+  });
+
   test('home cooking requests preserve names and recipe limits', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

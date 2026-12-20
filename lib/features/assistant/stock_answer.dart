@@ -413,15 +413,15 @@ final _showShopping = RegExp(
   r"what (?:am i|are we) supposed to (?:get|buy|pick up))$",
 );
 final _checkShopping = RegExp(
-  r'^(?:(?:is|are) (?:there )?(?:any )?|do (?:i|we) (?:already |also )?have |'
+  r'^(?:(?:is|are) (?:there )?(?:any )?|do (?:i|we) (?:already |also )?have |have (?:i|we) got |'
   r'(?:did|have) (?:i|we) (?:already )?put (?:any |some )?)'
-  r'(.+?) (?:still |already )?(?:listed )?on (?:my |the |our |that )?(?:(?:grocery|shopping) )?list(?: already| yet)?$',
+  r'(.+?) (?:still |already |left )?(?:listed )?on (?:my |the |our |that )?(?:(?:grocery|shopping) )?list(?: already| yet)?$',
 );
 final _needToBuy = RegExp(
   r'^do (?:we|i) (?:still )?need to (?:buy|pick up|get) (?:any |more )?(.+)$',
 );
 final _listed = RegExp(
-  r'^does (?:my |our |the |that )?(?:grocery |shopping )?list (?:include|have|contain) (.+?)(?: on it)?$',
+  r'^does (?:my |our |the |that )?(?:grocery |shopping )?list (?:include|have|contain) (?:any )?(.+?)(?: on it)?$',
 );
 
 String? shoppingAnswer(
@@ -458,7 +458,16 @@ String? shoppingAnswer(
     food = previous?.food;
     if (food == null) return null;
   }
-  if (food == null && !_showShopping.hasMatch(text)) return null;
+  // These subjects refer to the list itself. Never look them up as products.
+  final wholeList = const {
+    'anything',
+    'items',
+    'groceries',
+    'any items',
+    'any groceries',
+  }.contains(food);
+  if (wholeList) food = null;
+  if (food == null && !wholeList && !_showShopping.hasMatch(text)) return null;
   if (food != null && !StockQuestion._validFood(food)) return null;
   final open = readOpen();
   final key = food == null ? null : StockQuestion._key(food);

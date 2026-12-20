@@ -246,7 +246,7 @@ class PortionQuestion {
   );
   static final _trailingWeight = RegExp(
     r'^(.+?) '
-    '((?:weighing )?$_grams)'
+    '((?:(?:weighing|at) )?$_grams)'
     r'$',
   );
   static final _measure = RegExp(
@@ -327,7 +327,7 @@ class PortionQuestion {
   static final _politeStart = RegExp(
     r'^(?:(?:please|okay|ok|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:(?:can|could|would) you (?:please )?)?'
     r'(?:tell me(?: about)?|get(?: me)?|show me|give me|check|calculate|work out)|i (?:want|need)(?: to know)?|'
-    r"i(?:['’]d| would) like(?: to know)?|(?:can|could) i see|what(?: is| are|['’]s)(?= (?:the )?[a-z])) (?:the )?)?",
+    r"i(?:['’]d| would) like(?: to know)?|(?:can|could|may) (?:i|we) (?:please )?(?:see|get|have)|what(?: is| are|['’]s)(?= (?:the )?[a-z])) (?:the )?)?",
     caseSensitive: false,
   );
   static final _politeEnd = RegExp(
@@ -905,7 +905,8 @@ class PortionQuestion {
       }
       final start = words.length - name.split(' ').length;
       var subject = words.sublist(start).join(' ');
-      if (trailing != null && trailing[2]!.startsWith('weighing ')) {
+      if (trailing != null &&
+          RegExp(r'^(?:weighing|at) ').hasMatch(trailing[2]!)) {
         subject = subject.replaceFirst(
           RegExp(r'^(?:an?|the|my) ', caseSensitive: false),
           '',
