@@ -820,6 +820,34 @@ void main() {
     },
   );
 
+  test('a quick dish keeps its time and ingredient requirements', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('I need a quick meal with eggs and no avocado.');
+    expect(last().meal?.shown.last, 'local-vegetable-omelette');
+    expect(last().meal?.filters.quick, isTrue);
+    await ask('Another idea');
+    expect(last().meal, isNull);
+    await ask('A quick meal with pasta.');
+    expect(last().meal, isNull);
+    await ask('Suggest a meatless recipe with pasta without spinach.');
+    expect(last().meal, isNull);
+    await ask('I have chicken. What should I cook with it and rice?');
+    expect(last().meal?.shown.last, 'local-chicken-avocado-rice-bowl');
+    await ask('Which ingredients are on hand?');
+    expect(last().text, contains('none'));
+    await ask('What do I do with the salmon?');
+    expect(last().text, contains('Which dish'));
+    await ask('Does this require cooking?');
+    expect(last().text, startsWith('Yes'));
+    await ask('A quick breakfast with yogurt.');
+    await ask('Does the recipe need cooking?');
+    expect(last().text, startsWith('No cooking needed'));
+    await ask('Repeat the cooking instructions for that.');
+    expect(last().text, contains('yogurt'));
+    expect(used(), 0);
+  });
+
   test(
     'requested exclusions narrow the current meal search and its alternatives',
     () async {

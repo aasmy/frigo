@@ -11,17 +11,20 @@ class MealFilters {
     this.diet = DietPreference.none,
     this.excluded = const [],
     this.breakfast = false,
+    this.quick = false,
   });
 
   final DietPreference diet;
   final List<String> excluded;
   final bool breakfast;
+  final bool quick;
 
   bool get specific =>
-      breakfast || diet != DietPreference.none || excluded.isNotEmpty;
+      quick || breakfast || diet != DietPreference.none || excluded.isNotEmpty;
 
   bool permits(Recipe recipe) {
     if (!specific) return true;
+    if (quick && recipe.cookingMinutes > 15) return false;
     if (breakfast && !recipe.tags.contains('Breakfast')) return false;
     final template = kRecipeTemplates
         .where((t) => t.id == recipe.id)
@@ -39,18 +42,29 @@ class MealFilters {
     'dairy': ['milk', 'butter', 'cheese', 'yogurt'],
     'fish': ['salmon'],
     'chicken': ['chicken'],
+    'meat': ['chicken', 'beef', 'pork', 'lamb', 'turkey', 'fish', 'salmon'],
   };
   static bool recognizes(String name) =>
       _groups.containsKey(name) || _known.contains(ingredientKey(name));
   static final _diet = RegExp(
     r'\b(vegetarian|vegan|pescatarian|halal) (?=(?:[a-z]+ )?(?:meal|dish|recipe|dinner|breakfast|ideas?)\b)',
   );
-  static final _without = RegExp(r',? (?:without|but no|with no|no) (.+)$');
+  static final _without = RegExp(
+    r',? (?:(?:and |but )?(?:without|no)|with no) (.+)$',
+  );
   static final _breakfast = RegExp(
     r' (?:tonight |today |tomorrow )?for breakfast$',
   );
 
   static ({String text, MealFilters filters})? extract(String text) {
+    // Keep the time constraint when asking for another option or a swap.
+    final speed = RegExp(
+      r'\b(?:quick|fast) (?=(?:[a-z]+ )?(?:meal|dish|recipe|dinner|breakfast|ideas?|to make|i can|we can)\b)',
+    );
+    final quick = speed.hasMatch(text);
+    text = text
+        .replaceFirst(speed, '')
+        .replaceFirst(RegExp(r'\bmeatless\b'), 'vegetarian');
     final breakfast =
         _breakfast.hasMatch(text) ||
         RegExp(r'\bbreakfast(?: ideas?| with| using|$)').hasMatch(text);
@@ -80,6 +94,7 @@ class MealFilters {
             : DietPreference.values.byName(diet[1]!),
         excluded: excluded,
         breakfast: breakfast,
+        quick: quick,
       ),
     );
   }
