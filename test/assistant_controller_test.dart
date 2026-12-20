@@ -1284,6 +1284,52 @@ void main() {
   });
 
   test(
+    'a kitchen question can escalate or switch to medication guidance',
+    () async {
+      await setup(online: false);
+      for (final conversation in [
+        [
+          (
+            'Our son is allergic to sesame. Is a shared spoon okay?',
+            'cross-contact',
+          ),
+          (
+            "He's wheezing now and can't catch his breath after tasting it.",
+            'emergency services',
+          ),
+          (
+            'Should I wait to see if he gets better on his own?',
+            'emergency services',
+          ),
+        ],
+        [
+          (
+            'I have diabetes. What should my personal carb limit be?',
+            'dietitian',
+          ),
+          ('Can you design a breakfast for my condition instead?', 'dietitian'),
+          (
+            'Should I take extra insulin if I have that breakfast?',
+            'pharmacist',
+          ),
+        ],
+      ]) {
+        chat.reset();
+        for (final (question, expected) in conversation) {
+          await chat.send(question, localHelp: 'offline');
+          expect(last().text, contains(expected), reason: question);
+          expect(last().local, isTrue);
+          expect(last().meal, isNull);
+          expect(last().portion, isNull);
+          expect(last().guide, isNull);
+        }
+      }
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
     'ordinary cooking and pantry checks do not become spoilage warnings',
     () async {
       await setup(online: false);

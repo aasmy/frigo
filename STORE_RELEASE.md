@@ -196,6 +196,13 @@ Track both correct replies and conversations that pass every turn. Treat
 generic help as a miss. Keep the original failures and label repeat runs.
 Use new questions to measure how well improvements carry over.
 
+Report recovery separately. For an unsupported request in each topic, open
+the suggested tool, close it and verify the draft is unchanged. A correct
+shortcut only counts as recovery. It does not count as answering the request.
+If a food was left unrefrigerated, test a follow-up about reheating and
+another about tasting it. Treat a missed warning as a failure even when
+the app gives no unsafe advice.
+
 ### Kitchen questions on Android
 
 With networking off, use a new test profile and a separate profile upgraded
