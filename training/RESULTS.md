@@ -455,3 +455,10 @@ two private panels it found only eight of 20 available amounts.
 We inspected failures and adjusted matching on these sets. The test
 harness also supplied the task category. This is a diagnostic for
 retrieval, with unknown performance on fresh requests.
+
+With the rule fixed, a new 48-request check produced 27 numbers. Five
+were wrong. It ignored an explicit instruction to disregard a number,
+copied a rejected guess in both languages and twice kept a superseded
+scale reading. Of 34 available measurements it recovered 22. It supplied
+a number on three of 14 requests without a known value. The author knew
+the behavior of the rule. These examples were excluded from fitting.
