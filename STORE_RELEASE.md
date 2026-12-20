@@ -132,6 +132,18 @@ then repeat after an upgrade with the same local data.
 7. Deny a reminder request, retry, enable both reminders and turn them off.
    Check the pending alarms and verify delivery separately on a physical
    phone. Verify that local questions did not consume online replies.
+8. Ask for a dish by its full name. Request an ingredient change, then
+   ask for the method and open the recipe. If a different dish is offered,
+   all three views must use its own ingredients and steps. Repeat with a
+   saved exclusion that prevents the change. Reject any answer that carries
+   the original cooking instructions over to a different protein.
+9. Put an ingredient for the current meal and an unrelated item on the
+   shopping list. Ask which ingredients for the dish are listed, then ask
+   for the whole list. Check the two answers separately and confirm neither
+   prompt changed the list.
+10. Ask about a single saved food, then refer to it in a dinner request.
+    Switch to an unrelated topic and try the same pronoun again. Check
+    that the app no longer selects the previous food.
 
 Track both correct replies and conversations that pass every turn. Treat
 generic help as a miss. Keep the original failures and label repeat runs.
