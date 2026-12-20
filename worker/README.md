@@ -130,6 +130,27 @@ to use local discovery. A local development web build can use
 `--dart-define=FRIGO_RECIPE_PREVIEW=true` with sample inventory only.
 Never publish a preview build.
 
+## Conversation only
+
+Configure CHAT_MODEL and the server secret CHAT_API_KEY together in an
+isolated staging environment. Use a pinned snapshot that supports strict
+JSON schemas in chat completions and reasoning effort set to none. Either
+setting enables routing for plain chat on both endpoints. A missing partner
+returns 503. No failover occurs. Scan and structured recipe requests still
+use their existing providers. Leave private research endpoints disabled.
+
+The service sends the question, recent exchanges and kitchen snapshot to
+the fixed API endpoint with storage disabled. Never put credentials in the
+app, log prompts or enable this path for users without privacy review.
+Installation IDs stay on the proxy. The caller cannot choose the model,
+endpoint, output budget or schema.
+
+Advice is qualitative. A lookup returns a localized server prompt and
+the lookup flag. The client should switch to its own ingredient and weight
+flow. The server rejects incomplete, repetitive or quantitative advice.
+The text screen is conservative and cannot detect every paraphrase.
+Validate actual Arabic and English generations separately before release.
+
 ## Experimental cooking chat
 
 Leave KITCHEN_CHAT_URL and KITCHEN_CHAT_TOKEN unset in release environments.

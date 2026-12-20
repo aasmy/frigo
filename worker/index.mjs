@@ -1,3 +1,4 @@
+import { conversationRequest, hasQuantity, lookupHelp } from './conversation.mjs'
 import { recipes } from './recipes.mjs'
 import { scanMetrics } from './scan_metrics.mjs'
 import { diagnostics } from './diagnostics.mjs'
@@ -136,9 +137,10 @@ export async function handle(request, env, send = fetch) {
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return reply(415)
   const id = request.headers.get('x-frigo-install')
   if (!installId.test(id)) return reply(400)
+  const hosted = env.CHAT_API_KEY !== undefined || env.CHAT_MODEL !== undefined
   const kitchen = !!(env.KITCHEN_CHAT_URL || env.KITCHEN_CHAT_TOKEN)
   const providerReady = vision ? env.VISION_KEY && env.VISION_MODEL : env.TEXT_TOKEN && env.TEXT_MODEL
-  if (!library && !report && !purchase && !kitchen && !providerReady) {
+  if (!library && !report && !purchase && !hosted && !kitchen && !providerReady) {
     return reply(503)
   }
 
@@ -165,9 +167,9 @@ export async function handle(request, env, send = fetch) {
     return reply(400)
   }
   if (!input) return reply(400)
-  const chat = kitchen && !input.json
+  const chat = (hosted || kitchen) && !input.json
   if (!chat && !providerReady) return reply(503)
-  const upstream = chat ? kitchenRequest(input, env)
+  const upstream = chat ? (hosted ? conversationRequest(input, env) : kitchenRequest(input, env))
     : vision ? visionRequest(input, env) : textRequest(input, env)
   if (!upstream) return reply(503)
   try {
@@ -180,8 +182,11 @@ export async function handle(request, env, send = fetch) {
     })
     if (!response.ok) return reply(response.status === 429 ? 429 : 502)
     const text = upstream.extract(await response.json())
+    if (chat && hosted && text?.lookup) {
+      return reply(200, { text: lookupHelp(text.lookup), lookup: true })
+    }
     if (typeof text !== 'string' || !text.trim()) return reply(502)
-    if (!input.json && hasReplyLoop(text)) return reply(502)
+    if (!input.json && (hasReplyLoop(text) || hasQuantity(text))) return reply(502)
     return reply(200, { text })
   } catch {
     return reply(502)

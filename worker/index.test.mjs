@@ -244,7 +244,7 @@ test('rejects looping chat replies without filtering receipt lines', async () =>
     ['Mix well. Mix well! MIX WELL', 502],
     ['حرّك شوي، حرّك شوي، حرك شوي', 502],
     ['1.5–1.5–1.5–1.5', 502],
-    ['1 cup milk, 1 cup flour, 1 cup sugar', 200],
+    ['1 cup milk, 1 cup flour, 1 cup sugar', 502],
     ['Stir again. Stir again.', 200],
   ]) {
     for (const [route, settings, body] of [
