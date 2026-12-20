@@ -1082,6 +1082,38 @@ void main() {
     },
   );
 
+  test(
+    'two shopping subjects are checked against the current open rows',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      final list = container.read(shoppingListProvider.notifier);
+      list.addNeed('Apples', quantity: 5, unit: 'piece');
+      list.addSuggestion('Oat milk', 'optional');
+      await ask('Can I see my shopping list?');
+      expect(last().text, contains('Apples · 5 pieces'));
+      await ask('Did I write down oat milk?');
+      expect(last().text, contains('don’t see'));
+      await ask('Are both apples and oat milk on my list?');
+      expect(last().text, contains('Apples · 5 pieces'));
+      expect(last().text, contains('don’t see oat milk'));
+      list.toggleComplete(container.read(openShoppingItemsProvider).single.id);
+      list.addNeed('Bananas');
+      await ask('Are apples or bananas on there?');
+      expect(last().text, contains('don’t see apples'));
+      expect(last().text, contains('Bananas'));
+      list.addNeed('Mac and cheese');
+      await ask('Is mac and cheese on the list?');
+      expect(last().text, contains('Mac and cheese'));
+      expect(last().text, isNot(contains('don’t see')));
+      await ask('Where are the eggs stored?');
+      await ask('Is butter written down?');
+      expect(last().shopping, isFalse);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('short follow-ups stay within the applicable kitchen task', () async {
     await setup(online: false);
     Future<void> ask(String question) =>

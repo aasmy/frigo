@@ -454,6 +454,10 @@ String _dateDetails(
 const _store =
     r'(?: (?:from|at) (?:the )?(?:grocery store|store|shop|supermarket|market))?';
 final _showShopping = RegExp(
+  r'^(?:(?:can|may|could) (?:i|we) (?:see|view|check) (?:my |the |our )?(?:open )?(?:grocery |shopping )?list|'
+  r'(?:what|which) (?:items|things|groceries) are (?:still |left )?on (?:my |the |our )?(?:grocery |shopping )?list|'
+  r'(?:(?:what|which) (?:items|groceries|things) are (?:still )?left|what do (?:i|we) have left) to (?:buy|get|pick up)'
+  '$_store)\$|'
   r"^(?:what(?:'s| is) on (?:my |the |our )?(?:(?:grocery|shopping) )?list|"
   r"(?:what|which) (?:groceries|items) do (?:i|we) (?:still )?(?:have|need)) "
   r"to (?:buy|get|pick up)"
@@ -478,6 +482,51 @@ final _needToBuy = RegExp(
 final _listed = RegExp(
   r'^does (?:my |our |the |that )?(?:grocery |shopping )?list (?:include|have|contain) (?:any )?(.+?)(?: on it)?$',
 );
+
+final _written = RegExp(
+  r'^(?:(?:is|are|was|were) (?:any )?(.+?) written down|'
+  r'(?:did (?:i|we) write|have (?:i|we) written) (?:down (?:any )?(.+?)|(?:any )?(.+?) down))(?: already| yet)?$',
+);
+
+String? _writtenItem(String text) {
+  final match = _written.firstMatch(text);
+  return match?[1] ?? match?[2] ?? match?[3];
+}
+
+String _shoppingLine(ShoppingListItem item) => item.quantityLabel == null
+    ? item.name
+    : '${item.name} · ${item.quantityLabel}';
+
+String? _shoppingPair(String food, List<ShoppingListItem> Function() readOpen) {
+  final names = food
+      .replaceFirst(RegExp(r'^(?:both|either) '), '')
+      .split(RegExp(r' (?:and|or) '));
+  if (names.length != 2 || !names.every(StockQuestion._validFood)) return null;
+  final open = readOpen();
+  // A single saved product can contain a conjunction, such as mac and cheese.
+  for (final row in open) {
+    if (StockQuestion._key(row.name) == StockQuestion._key(food)) {
+      return 'Still on your shopping list\n${_shoppingLine(row)}';
+    }
+  }
+  final answers = <String>[];
+  for (final name in names) {
+    final key = StockQuestion._key(name);
+    final matched = open
+        .where((row) => StockQuestion._matches(row.name, key))
+        .take(6)
+        .toList();
+    answers.add(
+      matched.isEmpty
+          ? 'I don’t see $name on your open shopping list.'
+          : 'Still on your shopping list · ${matched.take(5).map(_shoppingLine).join(', ')}',
+    );
+    if (matched.length > 5) {
+      answers.add('See Shopping for the remaining items.');
+    }
+  }
+  return answers.join('\n');
+}
 
 String? shoppingAnswer(
   String question,
@@ -505,6 +554,7 @@ String? shoppingAnswer(
   var food = StockQuestion._subject(
     named ??
         onThere ??
+        (continuing ? _writtenItem(text) : null) ??
         _checkShopping.firstMatch(text)?[1] ??
         _needToBuy.firstMatch(text)?[1] ??
         _listed.firstMatch(text)?[1],
@@ -523,7 +573,9 @@ String? shoppingAnswer(
   }.contains(food);
   if (wholeList) food = null;
   if (food == null && !wholeList && !_showShopping.hasMatch(text)) return null;
-  if (food != null && !StockQuestion._validFood(food)) return null;
+  if (food != null && !StockQuestion._validFood(food)) {
+    return _shoppingPair(food, readOpen);
+  }
   final open = readOpen();
   final key = food == null ? null : StockQuestion._key(food);
   final matches = key == null
@@ -536,10 +588,7 @@ String? shoppingAnswer(
   }
   return [
     'Still on your shopping list',
-    for (final row in matches.take(10))
-      row.quantityLabel == null
-          ? row.name
-          : '${row.name} · ${row.quantityLabel}',
+    for (final row in matches.take(10)) _shoppingLine(row),
     if (matches.length > 10) 'See Shopping for the remaining items.',
   ].join('\n');
 }
