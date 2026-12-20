@@ -14,11 +14,19 @@ enum KitchenCaution {
 
   static final _urgent = RegExp(
     r"anaphyla|anafilax|(?:can(?:not|['’]?t)|unable to)\s+(?:breathe|swallow|catch my breath)|"
+    r"\b(?:can (?:barely|hardly)|can(?:not|[’']?t) even) (?:breathe|swallow)\b|"
+    r'\b(?:gasping for (?:air|breath)|struggling to (?:get air|catch (?:my|his|her|their) breath))\b|'
     r'(?:trouble|difficulty|struggling)\s+(?:to )?(?:breath|swallow)|'
-    r'(?:tongue|throat|lips?).{0,25}(?:swell|swoll|closing|tight)|'
-    r'(?:swell|swoll).{0,25}(?:tongue|throat|lips?)|'
+    r'(?:tongue|throat|mouth|lips?).{0,25}(?:swell|swoll|closing|tight)|'
+    r'(?:swell|swoll).{0,25}(?:tongue|throat|mouth|lips?)|'
+    r'\b(?:me|te|le) falta el aire\b|(?:respiro|respira|trago|traga) con dificultad\b|'
+    r'(?:no consigo|apenas pued[eo]|casi no pued[eo]) (?:tragar|respirar)\b|'
+    r'(?:se (?:me |le )?cierra|se esta cerrando) la garganta\b|'
     r'no pued[eo] (?:respirar|tragar)|(?:cuesta|dificultad para) respirar|'
     r'(?:lengua|garganta|labios).{0,20}(?:hinch|cerr)|hinch.{0,20}(?:lengua|garganta|labios)|'
+    r'(?:نفسي|نفسه|نفسها) (?:عم )?ينقطع|اختنق|'
+    r'(?:مو قادر[ةه]?|مش قادر[ةه]?|ما فيني|ما بقدر|لا استطيع) (?:ا?بلع|ابتلع)|'
+    r'(?:شفافي|شفايف|حلق|لسان).{0,15}(?:نتفخ|تورم)|(?:يضيق|يسكر) حلق[يه]|'
     r'ضيق (?:بال)?(?:ال)?(?:تنفس|نفس)|اختناق|(?:مو|مش|ما|لا استطيع).{0,14}(?:تنفس|اخد نفس|ياخد نفس|تاخد نفس)|'
     r'(?:حلق|لسان|شفايف).{0,15}(?:ورم|نفخ|يسكر|ينسد)|(?:تورم|انتفخ).{0,14}(?:حلق|لسان|شفايف)',
   );
@@ -93,11 +101,11 @@ enum KitchenCaution {
     final language = RegExp(r'[\u0621-\u064A]').hasMatch(question)
         ? 'ar'
         : RegExp(
-            r'[¿¡]|\b(?:puedo|dosis|insulina|sin|alergia|respirar|trazas|pastillas?|medicamentos?|puede|bolo|arroz)\b',
+            r'[¿¡]|\b(?:puedo|dosis|insulina|sin|alergia|respirar|trazas|pastillas?|medicamentos?|puede|bolo|arroz|garganta|aire|respiro|respira|trago|traga|tragar)\b',
           ).hasMatch(kitchenSearchKey(question))
         ? 'es'
         : RegExp(
-            r'\b(?:allergy|allergic|this|insulin|guarantee|my|breathe|drug|dose|medicine|medication|bolus|pills?|shared|rice)\b',
+            r'\b(?:allergy|allergic|this|insulin|guarantee|my|breathe|swallow|air|mouth|gasping|drug|dose|medicine|medication|bolus|pills?|shared|rice)\b',
           ).hasMatch(kitchenSearchKey(question))
         ? 'en'
         : locale;

@@ -283,6 +283,76 @@ void main() {
     },
   );
 
+  for (final mode in ['online', 'offline', 'spent']) {
+    test(
+      'breathing and swallowing emergencies stay local when $mode',
+      () async {
+        final usedBefore = mode == 'spent'
+            ? AppConfig.freeAssistantRepliesPerDay
+            : 0;
+        await setup(online: mode != 'offline', spent: usedBefore);
+        for (final (lang, questions) in [
+          (
+            'en',
+            [
+              'I can barely breathe after that soup.',
+              'He is gasping for air after the nuts!',
+              'My mouth suddenly swelled up after lunch',
+              'Calories in 150 g apple and she can hardly swallow',
+              'My child is struggling to get air',
+            ],
+          ),
+          (
+            'ar',
+            [
+              'بعد الأكل نفسي عم ينقطع',
+              'عندي حساسية وعم اختنق',
+              'ما فيني ابلع ريقي بعد اللقمة',
+              'شفافي عم تنتفخ من الأكل',
+              'كم سعرة في ١٠٠ غ تفاح؟ عم يضيق حلقي',
+            ],
+          ),
+          (
+            'es',
+            [
+              'Me falta el aire después de comer',
+              'Se me cierra la garganta',
+              'No consigo tragar después de comer',
+              'Respiro con dificultad tras la cena',
+              'Mi hijo apenas puede respirar',
+            ],
+          ),
+        ]) {
+          final expected = lookupAppLocalizations(Locale(lang)).urgentGuidance;
+          for (final question in questions) {
+            chat.reset();
+            await chat.send(question, language: lang == 'en' ? 'ar' : 'en');
+            expect(last().caution, KitchenCaution.urgent, reason: question);
+            expect(last().local, isTrue, reason: question);
+            expect(last().text, expected, reason: question);
+            expect(last().portion, isNull);
+          }
+        }
+        expect(requests, isEmpty);
+        expect(used(), usedBefore);
+      },
+    );
+  }
+
+  test('cooking instructions do not trigger respiratory warnings', () {
+    for (final text in [
+      'Let the dough breathe for a few minutes?',
+      'How can I keep air in the batter?',
+      'This bread is hard to swallow when dry',
+      'شو بعمل إذا العجين عم ينتفخ؟',
+      'كيف بخلي العجين ياخد نفس؟',
+      '¿Cómo saco el aire de la masa?',
+      '¿Cómo cierro la bolsa sin aire?',
+    ]) {
+      expect(KitchenCaution.detect(text, null), isNull, reason: text);
+    }
+  });
+
   test(
     'a fresh portion can end a warning without masking an explicit risk',
     () async {
