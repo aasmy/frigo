@@ -70,7 +70,7 @@ class MealFilters {
     r',? (?:(?:and |but )?no|without) (?:any )?cooking(?: (?:needed|required))?$',
   );
   static final _breakfast = RegExp(
-    r' (?:tonight |today |tomorrow )?for breakfast$',
+    r' (?:tonight |today |tomorrow )?for breakfast(?: today| tomorrow)?$',
   );
 
   static ({String text, MealFilters filters})? extract(String text) {
@@ -78,7 +78,7 @@ class MealFilters {
     text = text.replaceFirst(_noCook, '');
     // Keep the time constraint when asking for another option or a swap.
     final speed = RegExp(
-      r'\b(?:quick|fast) (?=(?:[a-z]+ )?(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?|to make|i can|we can)\b)',
+      r'\b(?:quick|fast) (?=(?:[a-z-]+ ){0,5}(?:meal|dish|recipes?|dinner|breakfast|omelet(?:te)?|ideas?|bowl|pasta|toast|vegetables|to make|i can|we can)\b)',
     );
     final quick = speed.hasMatch(text);
     text = text

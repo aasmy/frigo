@@ -84,7 +84,7 @@ class MealRequest {
   static final _method = RegExp(
     r"^(?:how (?:do|can|should) (?:you|i|we) |how to |help (?:me|us) (?:to )?|"
     r"(?:could|can|may) (?:i|we) |"
-    r"(?:i'd like|i want|we want) to )?(?:make|cook|prepare) |"
+    r"(?:(?:i|we)(?:'d like| would like| want)) to )?(?:make|cook|prepare) |"
     r"^(?:walk (?:me|us) through|(?:i want |give (?:me|us) |i need )?(?:a |the )?recipe for) ",
   );
 
@@ -450,7 +450,7 @@ class MealRequest {
     if (question.length > 160) return null;
     var text = englishRequest(question).replaceFirst(
       RegExp(
-        r'^(?:(?:could|can|would) you (?:please )?|(?:could|can) (?:i|we) (?:get|have) |please )',
+        r'^(?:(?:could|can|would) you (?:please )?|(?:could|can|may) (?:i|we) (?:get|have|see) |please )',
       ),
       '',
     );
@@ -483,7 +483,7 @@ class MealRequest {
         .replaceFirst(RegExp(r'^(?:what|how) about (?=an? |some |any )'), '')
         .replaceFirst(
           RegExp(
-            r'^(?:(?:show|tell|find|make) (?:me|us)|pull up|bring up|do you have) ',
+            r'^(?:(?:show|tell|find|make|give) (?:me|us)|find|pull up|bring up|do you have) ',
           ),
           '',
         )
@@ -522,6 +522,7 @@ class MealRequest {
           'a vegetarian meal ',
         )
         .replaceFirst(RegExp(r'\ba dinner recipe\b'), 'a dinner')
+        .replaceFirst(RegExp(r' (?:for )?this evening$'), ' tonight')
         .replaceFirst(RegExp(r' for tonight$'), ' tonight')
         .replaceFirst(RegExp(r' for dinner (?:tonight|today)$'), ' for dinner')
         .replaceFirst(

@@ -2392,6 +2392,34 @@ void main() {
     },
   );
 
+  test('a named meal keeps the requested time, diet and ingredients', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Give us a chicken avocado rice bowl recipe for dinner tonight.');
+    expect(last().meal?.shown.last, 'local-chicken-avocado-rice-bowl');
+    await ask("We'd like to prepare creamy chicken pasta this evening.");
+    expect(last().meal?.shown.last, 'local-creamy-chicken-pasta');
+    await ask('Can you find a quick breakfast with spinach and eggs?');
+    expect(last().meal?.shown.last, 'local-vegetable-omelette');
+    expect(last().meal?.filters.quick, isTrue);
+    await ask('Can I see an avocado egg toast recipe for breakfast tomorrow?');
+    expect(last().meal?.shown.last, 'local-avocado-egg-toast');
+    expect(last().meal?.filters.breakfast, isTrue);
+    for (final q in [
+      'Find a quick chicken avocado rice bowl recipe for tonight.',
+      'Give us a fast tomato and spinach pasta recipe.',
+      'Find a vegetarian salmon rice bowl for dinner.',
+      'Give me a chicken avocado rice bowl recipe without avocado.',
+      'Could we see a quick breakfast recipe with eggs and bacon?',
+    ]) {
+      await ask(q);
+      expect(last().meal, isNull, reason: q);
+      expect(last().text, isNot(contains('thermometer')), reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a quick dish keeps its time and ingredient requirements', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
