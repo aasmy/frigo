@@ -30,7 +30,7 @@ enum LocalQuestionGuide {
 
   static final _topics = {
     dates: RegExp(
-      r'\b(?:expir(?:y|ation|ing|es?)|use[ -]by|best[ -]before|sell[ -]by)\b',
+      r'\b(?:expir(?:y|ation|ing|es?)|use[ -]by(?! (?:day|week|month|year)\b)|best[ -]before|sell[ -]by)\b',
     ),
     shopping: RegExp(r'\b(?:shopping|grocery list|groceries|buy)\b'),
     nutrition: RegExp(

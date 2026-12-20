@@ -113,7 +113,7 @@ class StockQuestion {
       r'(?:do (?:we|i) (?:still )?have|have (?:we|i) (?:still )?got) (?:any|some)(?: left)?$',
     ),
     RegExp(
-      r"^(?:do (?:i|we) (?:(?:actually|still|also) )?have|have (?:i|we) (?:still )?got|"
+      r"^(?:do (?:i|we) (?:(?:actually|still|also) )?have|have (?:i|we) (?:(?:also|still) )?got|"
       r"(?:i've|we've) got|(?:is|are) there) (?:still )?(?:any |some )?(.+?)"
       r"(?: left| remaining| in stock)?$",
     ),
@@ -133,7 +133,7 @@ class StockQuestion {
   ];
   static final _contents = RegExp(
     r"^(?:what(?:'s| is)(?: still)?(?: left)?|what else is|what do (?:we|i) (?:still )?have(?: left)?|what have (?:we|i) (?:still )?got|show (?:me )?what(?:'s| is)|"
-    r"(?:(?:can|could|may) (?:i|we) see|show(?: me)?|list) everything|(?:is there )?anything(?: left)?)$",
+    r"(?:(?:can|could|may) (?:i|we) see|show(?: me)?|list) (?:a list of )?everything|(?:is there )?anything(?: left)?)$",
   );
   static final _otherIntent = RegExp(
     r'\b(?:and|or|but|with|without|for|to|that|which|what|enough|safe|unsafe|bad|'
@@ -245,8 +245,9 @@ class StockQuestion {
         RegExp(r'\b(?:have|got|stored|kept|left) there$').hasMatch(text);
     if (there && previous?.location == null) return null;
     if (there) text = text.replaceFirst(RegExp(r' (?:in )?there$'), '');
-    if (text.startsWith('anything ')) {
-      text = text.replaceFirst(RegExp(r' instead$'), '');
+    if (text.endsWith(' instead')) {
+      final shelfRequest = text.substring(0, text.length - ' instead'.length);
+      if (_place.hasMatch(shelfRequest)) text = shelfRequest;
     }
     if (previous?.food != null && text.startsWith('what else is ')) {
       text = text.replaceFirst(RegExp(r' with (?:it|them)$'), '');
@@ -429,6 +430,7 @@ class StockQuestion {
             '',
           );
       if (name == null) continue;
+      final refersBack = RegExp(r'^(?:this|that|those|these) ').hasMatch(name);
       final place = _place.firstMatch(name);
       if (place != null) name = name.substring(0, place.start);
       name = _subject(name)!
@@ -466,6 +468,15 @@ class StockQuestion {
         name = name.substring(prefix.end);
       }
       if (_validFood(name)) {
+        // "These eggs" keeps the shelf of the eggs just checked. A new
+        // food or an explicitly named shelf starts a new lookup.
+        if (refersBack &&
+            prefix == null &&
+            place == null &&
+            previous?.food != null &&
+            _key(name) == _key(previous!.food!)) {
+          return previous;
+        }
         return StockQuestion._(name, _location(prefix?[1] ?? place?[1]));
       }
     }
@@ -509,6 +520,7 @@ String _clean(String question) => englishRequest(question)
 const _dateType =
     r'(?:expiry|expiration|use[- ]by|best[- ]before|sell[- ]by|package)';
 final _dateSource = RegExp(
+  r'^(?:is|was) (?:that|this|it) the date (?:printed )?on (?:the |a )?(?:pack|carton|label|package|box|bag)$|'
   r'^(?:has (?:that|this|it)(?: date)? been|was (?:that|this|it)(?: date)?) (?:copied|read|taken) '
   r'(?:off|from) (?:the |a )?(?:package|pack|carton|box|label|bag)$|'
   "^(?:what's|what is|when is|when's) (?:its|their) (?:printed |saved )?(?:$_dateType )?date\$|"
@@ -568,7 +580,7 @@ final _dates = [
     r'^how long (?:(?:do (?:i|we) have|is it) )?(?:before|until|till) (?:my |our |the )?(.+?) expires?$',
   ),
   RegExp(
-    '^(?:does|do) (?:my |our |the )?(.+?) have (?:an? |the )?(?:$_dateType )?date(?: on (?:it|them))?\$',
+    '^(?:does|do) (?:my |our |the )?(.+?) have (?:an? |the )?(?:$_dateType )?date(?: on (?:it|them)| saved| recorded| entered)?\$',
   ),
   RegExp(
     '^did (?:i|we) (?:ever |already )?(?:save|enter|log) (?:an? |the )?(?:$_dateType )?date for (?:my |our |the )?(.+)\$',
@@ -676,7 +688,7 @@ final _showShopping = RegExp(
   r"to (?:buy|get|pick up)"
   '$_store|'
   r"(?:show|read|list)(?: me)? (?:the )?(?:items|groceries) (?:still )?left to (?:buy|get|pick up)|"
-  r"what (?:am i|are we) supposed to (?:get|buy|pick up))$",
+  r"what(?: else)? (?:am i|are we) supposed to (?:get|buy|pick up))$",
 );
 final _checkShopping = RegExp(
   r'^(?:(?:is|are) (?:there )?(?:any )?|do (?:i|we) (?:already |also )?have |have (?:i|we) (?:already )?got |'
@@ -786,7 +798,7 @@ String? shoppingAnswer(
   final onThere = continuing
       ? RegExp(
           r"^(?:(?:is|are|was|were)(?:n't)?(?: there)?|i thought i had|"
-          r"have (?:we|i) (?:already )?got|(?:did|have) (?:i|we) (?:already )?put) "
+          r"have (?:we|i) (?:(?:already|also) )?got|(?:did|have) (?:i|we) (?:already )?put) "
           r"(?:any |some )?(.+?) (?:also |still )?on (?:there|it)(?: already| yet)?$",
         ).firstMatch(text)?.group(1)
       : null;

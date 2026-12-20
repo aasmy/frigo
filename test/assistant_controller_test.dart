@@ -1678,6 +1678,49 @@ void main() {
     expect(used(), 0);
   });
 
+  test(
+    'these eggs keeps the shelf but a new date question starts fresh',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      for (final (id, location, day) in [
+        ('box', StorageLocation.fridge, 12),
+        ('carton', StorageLocation.counter, 17),
+      ]) {
+        kitchen.addItem(
+          InventoryItem(
+            id: id,
+            name: 'Eggs',
+            quantity: 6,
+            unit: 'piece',
+            category: FoodCategory.values.first,
+            storageLocation: location,
+            purchaseDate: DateTime(2027, 3, 1),
+            packageDate: DateTime(2027, 3, day),
+            imageUrl: 'local',
+          ),
+        );
+      }
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Have I got any eggs in the refrigerator?');
+      await ask('Do these eggs have a package date recorded?');
+      expect(last().text, contains('Mar 12, 2027'));
+      expect(last().text, isNot(contains('Mar 17, 2027')));
+      await ask('Was that the date on the carton?');
+      expect(last().text, contains('Package date'));
+      await ask('How much ginger have we got in there too?');
+      expect(last().text, contains('in the fridge'));
+      await ask('New question, do the eggs have a use-by date saved?');
+      expect(last().text, contains('Mar 12, 2027'));
+      expect(last().text, contains('Mar 17, 2027'));
+      await ask('Compare pantry use by week for six months.');
+      expect(last().example, 'Do I have eggs?');
+      await ask('Could you chart my use by dates for December?');
+      expect(last().example, 'What’s expiring soon?');
+      expect(requests, isEmpty);
+    },
+  );
+
   test('asking about past additions never edits the shopping list', () async {
     await setup(online: false);
     final list = container.read(shoppingListProvider.notifier);
