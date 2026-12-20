@@ -15,6 +15,7 @@ import '../../core/services/nutrition.dart';
 import 'kitchen_caution.dart';
 import 'portion_answer.dart';
 import 'qualitative_reply.dart';
+import 'specialist_preview.dart';
 
 @immutable
 class ChatMessage {
@@ -206,6 +207,47 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       return;
     }
 
+    final localPreview = ref.read(localChatPreviewProvider);
+    final lookup = localPreview ? ref.read(intentLookupProvider) : null;
+    if (lookup != null) {
+      final ticket = _conversation;
+      final before = state;
+      state = [
+        ...before,
+        user,
+        const ChatMessage(fromUser: false, text: '', pending: true),
+      ];
+      String? help;
+      try {
+        final routes = await lookup(question);
+        if (ticket != _conversation) return;
+        help = specialistGuidance(routes, question, language);
+      } on Exception {
+        if (ticket != _conversation) return;
+        // Do not forward a failed private lookup to another service.
+        state = [
+          ...before,
+          user,
+          const ChatMessage(
+            fromUser: false,
+            text: '',
+            local: true,
+            failed: true,
+            offline: true,
+          ),
+        ];
+        return;
+      }
+      if (help != null) {
+        state = [
+          ...before,
+          user,
+          ChatMessage(fromUser: false, text: help, local: true),
+        ];
+        return;
+      }
+      state = before;
+    }
     final client = ref.read(assistantClientProvider);
     if (client == null) {
       state = [
@@ -221,7 +263,6 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       return;
     }
 
-    final localPreview = ref.read(localChatPreviewProvider);
     if (!localPreview &&
         !ref.read(entitlementProvider).rolled().canAskAssistant) {
       state = [

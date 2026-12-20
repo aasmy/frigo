@@ -25,6 +25,7 @@ import 'package:pantry_ai/core/services/local_store.dart';
 import 'package:pantry_ai/features/assistant/assistant_controller.dart';
 import 'package:pantry_ai/features/assistant/assistant_screen.dart';
 import 'package:pantry_ai/features/assistant/kitchen_caution.dart';
+import 'package:pantry_ai/features/assistant/specialist_preview.dart';
 import 'package:pantry_ai/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -43,6 +44,7 @@ void main() {
     bool online = true,
     int spent = 0,
     bool preview = false,
+    IntentLookup? router,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final store = LocalStore(await SharedPreferences.getInstance());
@@ -66,6 +68,7 @@ void main() {
     );
     container = ProviderContainer(
       overrides: [
+        if (router != null) intentLookupProvider.overrideWithValue(router),
         if (preview) ...[
           localChatPreviewProvider.overrideWithValue(true),
           assistantClientProvider.overrideWithValue(
@@ -83,6 +86,93 @@ void main() {
   }
 
   for (final lang in ['ar', 'en']) {
+    final arabic = lang == 'ar';
+    test('$lang local safety and exact weights precede any router', () async {
+      var calls = 0;
+      await setup(
+        preview: true,
+        router: (_) async {
+          calls++;
+          return {Specialty.pantry};
+        },
+      );
+      await chat.send(
+        arabic
+            ? 'اكلت مكسرات وحلقي صار مسكّر'
+            : 'My throat feels shut after eating nuts',
+        language: lang,
+      );
+      expect(last().caution, KitchenCaution.urgent);
+      chat.reset();
+      await chat.send(
+        arabic ? 'كم سعرات في التفاح؟' : 'Calories in apples?',
+        language: lang,
+      );
+      expect(last().weightRequest, isNotNull);
+      await chat.send(arabic ? '١٢١ غ' : '121 g', language: lang);
+      expect(last().portion?.grams, 121);
+      expect(last().text, contains('USDA FDC'));
+      expect(calls, 0);
+      expect(requests, isEmpty);
+    });
+
+    test(
+      '$lang private handoffs cannot change inventory or spend replies',
+      () async {
+        await setup(
+          preview: true,
+          router: (_) async => {
+            Specialty.recipe,
+            Specialty.pantry,
+            Specialty.nutrition,
+          },
+        );
+        await chat.send(
+          arabic
+              ? 'عشا عالي البروتين من مخزوني'
+              : 'High protein dinner from my fridge',
+          language: lang,
+        );
+        expect(last().local, isTrue);
+        final strings = lookupAppLocalizations(Locale(lang));
+        expect(last().text, contains(strings.specialistRecipes));
+        expect(last().text, contains(strings.unverifiedNutritionHelp));
+        expect(container.read(inventoryProvider), isEmpty);
+        expect(requests, isEmpty);
+        expect(used(), 0);
+      },
+    );
+
+    test('$lang reset and failure never leak a private question', () async {
+      final pending = Completer<Set<Specialty>>();
+      await setup(preview: true, router: (_) => pending.future);
+      final first = chat.send(
+        arabic ? 'شو عندي؟' : 'What do I have?',
+        language: lang,
+      );
+      expect(last().pending, isTrue);
+      chat.reset();
+      pending.complete({Specialty.cook});
+      await first;
+      expect(container.read(assistantProvider), isEmpty);
+      await setup(
+        preview: true,
+        router: (_) async => throw const FormatException(),
+      );
+      await chat.send(arabic ? 'صور الفاتورة' : 'Scan my bill', language: lang);
+      expect(last().failed, isTrue);
+      expect(requests, isEmpty);
+    });
+
+    test('$lang private router is bypassed in normal mode', () async {
+      await setup(router: (_) async => throw StateError('Unexpected call'));
+      await chat.send(
+        arabic ? 'شو عندي بالبراد؟' : 'What is in my fridge?',
+        language: lang,
+      );
+      expect(requests, hasLength(1));
+    });
+
     test(
       'a free clarification keeps the final reply and context in $lang',
       () async {

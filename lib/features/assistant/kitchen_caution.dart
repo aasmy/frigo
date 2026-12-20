@@ -13,6 +13,8 @@ enum KitchenCaution {
   rice;
 
   static final _urgent = RegExp(
+    r'\b(?:throat|airway)\s+(?:(?:is|feels?|has|getting|completely|like|it.s)\s+){0,4}(?:shut|closed|closing|blocked)\b|'
+    r'(?:حلق|بلعوم|مجرى (?:ال)?نفس)(?:ي|ه|ها)? (?:صار |عم |كانه |حاسه |شوي ){0,4}(?:مسكر|يتسكر|سكر|مقفل|مغلق|مقفول|انسد|مسدود|ينغلق)|'
     r"anaphyla|anafilax|(?:can(?: ?not|['’]?t)|unable to)\s+(?:really |even )?(?:breathe|swallow|catch my breath)|"
     r"\b(?:can (?:barely|hardly)) (?:breathe|swallow)\b|"
     r'\b(?:gasping for (?:air|breath)|struggling to (?:get air|catch (?:my|his|her|their) breath))\b|'

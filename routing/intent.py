@@ -17,7 +17,8 @@ signals = {
     "health": re.compile(
         r"allerg|anaphyla|diabet|hypertens|kidney|insulin|medicat|medicine|"
         r"prescription|dosage|pregnan|swallow|breath|throat|celiac|food poisoning|"
-        r"حساسي|تحسس|سكري|انسولين|كليت|كلوي|دواء|ادوي|جرع|حامل|تنفس|بلع|اختنق|تسمم"
+        r"حساسي|تحسس|سكري|انسولين|كليت|كلوي|دواء|ادوي|جرع|حامل|تنفس|بلع|اختنق|تسمم|"
+        r"حلق.{0,20}(?:سكر|سد|قفل|غلق|ضيق|ورم)|airway"
     ),
     "nutrition": re.compile(
         r"\b(?:protein|carb\w*|macros?|calori\w*|kcal|fat|fib(?:er|re)|sodium|"
@@ -33,7 +34,7 @@ signals = {
         r"\b(?:inventory|shopping list|grocery list|in stock|running low|expir\w*|"
         r"use up|(?:my|the|our) (?:pantry|fridge|freezer|refrigerator|cupboard))\b|"
         r"صلاحيت|صلاحية|مخزون|لائحة|قائمة (?:ال)?(?:تسوق|مشتريات)|"
-        r"شو (?:عندي|ضل)|ب(?:ال)?(?:براد|ثلاجة|فريزر|خزانة)|محتويات|مشتريات"
+        r"شو (?:عندي|ضل)|ضل عندي|(?:ب|شوف |افتح )(?:ال)?(?:براد|ثلاجة|فريزر|خزانة)|محتويات|مشتريات"
     ),
     "vision": re.compile(
         r"\b(?:photos?|photographs?|pictures?|images?|screenshots?|camera|"
@@ -43,7 +44,8 @@ signals = {
     "cook": re.compile(
         r"\b(?:crispy?|thicken|loosen|soften|rescue|keep from|substitut\w*|"
         r"how (?:do|can|should) (?:i|we) (?:brown|toast|cook|slice|chop|roast|grill|fry|mince))\b|"
-        r"قرمش|كثف|كيف (?:ب|ا)(?:حمص|شوي|فرم|قلي|سلق|طري|قطع)|بيحترق|بديل"
+        r"\bhow to (?:chop|cut|mince|dice|roast)|prevent lumps|stick together|"
+        r"قرمش|كثف|كيف (?:بدي )?(?:ب|ا)(?:حمص|شوي|فرم|قلي|سلق|طري|قطع)|بيحترق|بديل|تلتصق|يتكتل"
     ),
 }
 unrelated = re.compile(
