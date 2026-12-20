@@ -391,3 +391,17 @@ The larger run fell from 1,220 correct at pass six to 1,129 at pass
 eight despite lower training loss. Remaining-stock answers regressed
 from 299 to 246 out of 480. Both final checkpoints stayed fixed for
 testing. These readers can copy phrases only.
+
+| Fixed shopping test | 128 kitchens | 1,800 kitchens |
+| --- | ---: | ---: |
+| English exact | 523/720 | 584/720 |
+| Arabic exact | 587/720 | 591/720 |
+| Both changes correct | 426/720 | 502/720 |
+| Correct visible weights | 205/300 | 269/300 |
+| Digits on missing weights | 36/180 | 40/180 |
+
+The larger fit gave numbers for 39 of 90 absent English weights and
+one of 90 absent Arabic weights. Its Arabic remaining-stock score fell
+from 204 to 137 out of 240. On the 72 earlier corrections it improved
+from 56 to 66 correct. Across the 96 private paraphrases and unfamiliar
+names it dropped from 26 to 23. Neither fit is suitable for serving.
