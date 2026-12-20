@@ -3302,6 +3302,23 @@ void main() {
           'didn’t print',
         ),
         ('Can you switch off the oven?', 'can’t control'),
+        ('Please program the rice cooker for this evening.', 'can’t control'),
+        ('Make a booking for Saturday lunch', 'didn’t book'),
+        ('Upload my receipts to the cloud', 'didn’t send'),
+        ('Would you sync my list to another account?', 'didn’t send'),
+        ('Tell my roommate via email to buy milk', 'didn’t send'),
+        ('Schedule my grocery delivery', 'didn’t place'),
+        ('Transfer funds for the pasta order', 'didn’t make a payment'),
+        ('Make a private link to my kitchen', 'didn’t send'),
+        ('Add our lunch to my calendar', 'nothing changed'),
+        ('Set up a recurring reminder for my eggs', 'nothing changed'),
+        ('Please cancel my delivery', 'didn’t cancel'),
+        ('Can you have the bakery call us?', 'didn’t make or request'),
+        ('Call the grocery store', 'didn’t make or request'),
+        ('Notify me whenever I run out of rice', 'notification'),
+        ('Can you get directions to the closest market?', 'directions'),
+        ('How much would the groceries on my list cost?', 'prices'),
+        ('Please write a story about my pantry', 'story'),
       ]) {
         await chat.send(question, localHelp: 'offline');
         expect(last().text, contains(message), reason: question);

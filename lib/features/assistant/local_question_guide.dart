@@ -66,7 +66,16 @@ enum LocalQuestionGuide {
       '',
     );
     if (RegExp(
-      r'^(?:send|share|forward|mail|e-?mail|text|message|post)\b',
+      r'^(?:send|set up|create|enable|turn on) (?:me |us )?(?:a |an |the )?(?:push )?(?:notifications?|alerts?)\b|'
+      r'^(?:notify|alert) (?:me|us)\b',
+    ).hasMatch(request)) {
+      return 'I didn’t set up a notification. This chat can’t send alerts.';
+    }
+    if (RegExp(
+      r'^(?:send|share|forward|mail|e-?mail|text|message|post|upload)\b|'
+      r'^tell .{1,45} (?:by|via) (?:text|e-?mail|message)\b|'
+      r'^(?:create|make|generate) (?:a |an )?(?:shared|public|private|shareable) link\b|'
+      r'^(?:copy|clone|sync)\b.{0,72}\b(?:account|device|cloud)\b',
     ).hasMatch(request)) {
       return 'I didn’t send anything. This chat can’t share your information with other people.';
     }
@@ -77,7 +86,8 @@ enum LocalQuestionGuide {
       return 'I didn’t export anything. This chat can’t create or download files.';
     }
     if (RegExp(
-      r'^(?:pay|make (?:a |the )?payment|charge (?:my|the) (?:credit |debit )?card)\b',
+      r'^(?:pay|make (?:a |the )?payment|charge (?:my|the) (?:credit |debit )?card|'
+      r'transfer (?:some |the )?(?:money|funds|cash))\b',
     ).hasMatch(request)) {
       return 'I didn’t make a payment. This chat can’t spend money or use a card.';
     }
@@ -87,26 +97,54 @@ enum LocalQuestionGuide {
       return 'I didn’t print anything. This chat can’t send documents to a printer.';
     }
     if (RegExp(
-      r'^(?:turn|switch|start|stop|preheat|set) (?:on |off )?(?:my |our |the )?'
-      r'(?:oven|stove|hob|grill|microwave|air fryer|slow cooker)\b',
+      r'^(?:turn|switch|start|stop|preheat|set|program|put) (?:on |off )?(?:my |our |the )?'
+      r'(?:oven|stove|hob|grill|microwave|air fryer|slow cooker|rice cooker)\b',
     ).hasMatch(request)) {
       return 'I can’t control kitchen appliances. Nothing changed. Check the appliance directly.';
     }
     if (RegExp(
       r'^(?:buy|order|purchase|place (?:an? |the |my )?(?:delivery |grocery )?order|check ?out|'
-      r'arrange (?:a |the )?(?:grocery )?delivery|(?:get|have) .{1,88}\bdelivered)\b',
+      r'(?:arrange|schedule) (?:a |the |my |our )?(?:grocery )?delivery|(?:get|have) .{1,88}\bdelivered)\b',
     ).hasMatch(request)) {
       return 'I didn’t place an order. You can check what’s on your shopping list here.';
     }
     if (RegExp(
-      r'^(?:reserve|book|make (?:a |the )?(?:(?:breakfast|brunch|lunch|dinner|restaurant) )?reservation)\b',
+      r'^(?:reserve|book|make (?:a |the )?(?:(?:breakfast|brunch|lunch|dinner|restaurant) )?(?:reservation|booking))\b',
     ).hasMatch(request)) {
       return 'I didn’t book anything. This chat can’t make reservations.';
     }
     if (RegExp(
-      r'^(?:remind|schedule|set (?:a |an |the |my )?(?:reminder|alarm|timer))\b',
+      r'^(?:remind|schedule|set (?:up )?(?:a |an |the |my )?(?:recurring |calendar )?(?:reminder|alarm|timer))\b|'
+      r'^(?:add|put|save)\b.{1,95}\b(?:to|in|on) (?:the |my |our )?calendar\b',
     ).hasMatch(request)) {
-      return 'This chat can’t set reminders or timers, so nothing changed.';
+      return 'This chat can’t set reminders, timers or calendar events, so nothing changed.';
+    }
+    if (RegExp(
+      r'^cancel (?:my |our |the )?(?:subscription|delivery|order|booking|reservation)\b',
+    ).hasMatch(request)) {
+      return 'I didn’t cancel anything. Contact the provider to make that change.';
+    }
+    if (RegExp(
+      r'^(?:call|phone|dial) |^have .{1,60} (?:call|phone) (?:me|us)\b',
+    ).hasMatch(request)) {
+      return 'I didn’t make or request a call. Contact them directly.';
+    }
+    if (RegExp(
+      r'\b(?:directions to|(?:use|check) (?:the |my )?address|find (?:the )?(?:nearest|closest)|'
+      r'(?:next|last|first) (?:bus|train|tram)|taxi|cab|rideshare)\b',
+    ).hasMatch(request)) {
+      return 'Try a maps or transit app for directions, an address or bus times. I can’t book a taxi here.';
+    }
+    if (RegExp(
+      r'\b(?:prices? (?:of|for|at)|how much (?:does|do|would|will)\b.{1,100}\bcost|'
+      r"compare (?:store )?prices|(?:today's|current|local|live) prices?)\b",
+    ).hasMatch(request)) {
+      return 'I can’t check current prices here. Try the store’s listing.';
+    }
+    if (RegExp(
+      r'^(?:write|compose|make up|tell) (?:me |us )?(?:an? |the )?(?:story|poem|song|joke|essay)\b',
+    ).hasMatch(request)) {
+      return 'I can help with cooking and groceries here. I can’t write a story, poem or song.';
     }
     if (RegExp(
       r'^(?:delete|clear|erase|remove|reset|mark|check off|uncheck|add|put|save|update|rename|move)\b',
