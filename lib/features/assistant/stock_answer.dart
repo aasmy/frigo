@@ -46,7 +46,7 @@ class StockQuestion {
     r'sick|pain|nausea|reaction|risk|problem|substitute|replacement|way|difference|'
     r'days?|hours?|weeks?|left|calories?|protein|carbs?|sodium|fat|fiber|grams?|'
     r'nutrition|recipe|shopping|list|can|should|would|i|we|it|there|any|in|on|at|'
-    r'from|buy|more|need|stored|expiration|expiry|date|eat|cook|medicine|medication)\b',
+    r'from|buy|more|need|stored|expiration|expiry|expiring|due|eat|cook|medicine|medication)\b',
   );
 
   static bool _validFood(String food) =>
@@ -152,23 +152,87 @@ String _clean(String question) => question
       '',
     );
 
+const _dateType =
+    r'(?:expiry|expiration|use[- ]by|best[- ]before|sell[- ]by|package)';
 final _dates = [
-  RegExp(r'^when (?:does|do|will) (?:my |our |the )?(.+?) expire$'),
+  RegExp(
+    r'^how long (?:(?:do (?:i|we) have|is it) )?(?:before|until|till) (?:my |our |the )?(.+?) expires?$',
+  ),
+  RegExp(
+    '^(?:does|do) (?:my |our |the )?(.+?) have (?:an? |the )?(?:$_dateType )?date\$',
+  ),
+  RegExp(
+    '^did (?:i|we) (?:save|enter|log) (?:an? |the )?(?:$_dateType )?date for (?:my |our |the )?(.+)\$',
+  ),
+  RegExp(
+    r'^when (?:(?:does|do|will) )?(?:my |our |the )?(.+?) (?:expires?|go(?:es)? (?:off|bad))$',
+  ),
+  RegExp(
+    '^(?:do (?:i|we) have|is there) (?:an? )?(?:saved )?(?:$_dateType )?date (?:on|for) (?:my |our |the )?(.+)\$',
+  ),
   RegExp(r'^when (?:is|are) (?:my |our |the )?(.+?) (?:due|going) to expire$'),
   RegExp(
-    r"^(?:what is|what's|when is|when's) (?:the )?(?:saved )?(?:(?:expiry|expiration|use[- ]by|best before) )?date (?:on|for|of) (?:my |our |the )?(.+)$",
+    "^(?:what is|what's|when is|when's) (?:the )?(?:saved )?(?:$_dateType )?date (?:on|for|of) (?:my |our |the )?(.+)\$",
   ),
   RegExp(
     r'^(?:what|which) (?:expiry |expiration )?date did i (?:save|enter|log) for (?:my |the )?(.+)$',
   ),
 ];
+final _dateOverview = RegExp(
+  r"^(?:(?:what|which)(?:'s| is| food is| items are| foods are| groceries are)|"
+  r"is (?:anything|there anything)|anything) (?:expiring soon|due soon|past (?:its |the )?date|expired)$",
+);
+
+String _dateDetails(Iterable<InventoryItem> matches) {
+  final lines = <String>[];
+  for (final lot in matches.take(6)) {
+    final date = lot.trackedDate;
+    final source = lot.packageDate != null ? 'Package date' : 'Estimated date';
+    final details = date == null
+        ? 'No saved date'
+        : '$source · ${Fmt.date(date)}';
+    final past = lot.status == FreshnessStatus.expired ? ' · past date' : '';
+    lines.add(
+      '${lot.displayName} · ${lot.storageLocation.label}\n$details$past',
+    );
+  }
+  if (matches.length > 6) lines.add('Open Kitchen for the remaining entries.');
+  lines.add('A date alone can’t tell you whether food is safe to eat.');
+  return lines.join('\n\n');
+}
 
 /// Dates describe the saved source only. They never establish safety.
 String? savedDateAnswer(String question, List<InventoryItem> Function() items) {
   if (question.length > 160) return null;
-  final text = _clean(question);
+  final text = _clean(question).replaceFirst(
+    RegExp(r'^(?:(?:can|could|would) you )?(?:check|tell me) (?=when )'),
+    '',
+  );
+  if (_dateOverview.hasMatch(text)) {
+    final soon = text.endsWith('soon');
+    final status = soon ? FreshnessStatus.useSoon : FreshnessStatus.expired;
+    final matches =
+        items()
+            .where(
+              (lot) =>
+                  lot.quantity.isFinite &&
+                  lot.quantity > 0 &&
+                  lot.trackedDate != null &&
+                  lot.status == status,
+            )
+            .toList()
+          ..sort((a, b) => a.trackedDate!.compareTo(b.trackedDate!));
+    if (matches.isEmpty) {
+      return soon
+          ? 'No saved dates are coming up soon. Check labels for items without dates.'
+          : 'I don’t see any items past their saved date. Check labels for items without dates.';
+    }
+    return _dateDetails(matches);
+  }
   for (final pattern in _dates) {
-    final food = pattern.firstMatch(text)?[1];
+    final food = pattern
+        .firstMatch(text)?[1]
+        ?.replaceFirst(RegExp(r'^(?:carton|pack|bottle|bag|box|jar) of '), '');
     if (food == null || !StockQuestion._validFood(food)) continue;
     final key = StockQuestion._key(food);
     final matches = items().where(
@@ -180,22 +244,7 @@ String? savedDateAnswer(String question, List<InventoryItem> Function() items) {
     if (matches.isEmpty) {
       return 'I couldn’t find a saved date for that item. Check the name in Kitchen.';
     }
-    final lines = <String>[];
-    for (final lot in matches.take(6)) {
-      final date = lot.trackedDate;
-      final source = lot.packageDate != null
-          ? 'Package date'
-          : 'Estimated date';
-      final details = date == null
-          ? 'No saved date'
-          : '$source · ${Fmt.date(date)}';
-      lines.add('${lot.displayName} · ${lot.storageLocation.label}\n$details');
-    }
-    if (matches.length > 6) {
-      lines.add('Open Kitchen for the remaining entries.');
-    }
-    lines.add('A date alone can’t tell you whether food is safe to eat.');
-    return lines.join('\n\n');
+    return _dateDetails(matches);
   }
   return null;
 }

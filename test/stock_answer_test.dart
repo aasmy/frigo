@@ -125,6 +125,18 @@ void main() {
     },
   );
   test('no substitution or quantity guesses', () {
+    expect(
+      savedDateAnswer('What’s the date on my box of oat milk?', () => lots),
+      contains('No saved date'),
+    );
+    expect(
+      savedDateAnswer('When does my carton of almond milk expire?', () => lots),
+      contains('couldn’t find'),
+    );
+    expect(
+      savedDateAnswer('Is anything expiring soon?', () => lots),
+      contains('No saved dates'),
+    );
     for (final package in [
       'a bottle of juice',
       'a bag of kale',

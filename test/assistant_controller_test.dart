@@ -332,6 +332,13 @@ void main() {
       'When does my milk expire?',
       'What date did I save for the milk?',
       'What’s the best before date on my milk?',
+      'What is the date on my carton of milk?',
+      'Do I have an expiry date for the milk?',
+      'Can you check when our milk goes bad?',
+      'When does milk go off?',
+      'How long do I have before my milk expires?',
+      'Did I log a date for my milk?',
+      'Does my milk have an expiry date?',
     ]) {
       await chat.send(prompt, localHelp: 'offline');
       expect(
@@ -353,6 +360,43 @@ void main() {
     expect(last().text, 'offline');
     expect(requests, isEmpty);
     expect(used(), 0);
+  });
+
+  test('upcoming and past dates stay separate in local chat', () async {
+    await setup(online: false);
+    final kitchen = container.read(inventoryProvider.notifier);
+    final now = DateTime.now();
+    for (final (name, delta) in [('Bread', 1), ('Limes', -1), ('Pasta', 30)]) {
+      kitchen.addItem(
+        InventoryItem(
+          id: name,
+          name: name,
+          category: FoodCategory.pantry,
+          quantity: 1,
+          unit: 'piece',
+          purchaseDate: now,
+          packageDate: DateTime(now.year, now.month, now.day + delta),
+          storageLocation: StorageLocation.pantry,
+          imageUrl: 'local',
+        ),
+      );
+    }
+    for (final question in [
+      'What’s expiring soon?',
+      'Is there anything due soon?',
+    ]) {
+      await chat.send(question, localHelp: 'offline');
+      expect(last().text, contains('Bread'), reason: question);
+      expect(last().text, isNot(contains('Limes')));
+      expect(last().text, isNot(contains('Pasta')));
+      expect(last().text, contains('Package date'));
+    }
+    await chat.send('What items are expired?', localHelp: 'offline');
+    expect(last().text, contains('Limes'));
+    expect(last().text, contains('past date'));
+    expect(last().text, isNot(contains('Bread')));
+    expect(used(), 0);
+    expect(requests, isEmpty);
   });
 
   test(
