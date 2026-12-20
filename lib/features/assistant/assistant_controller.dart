@@ -273,7 +273,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           fromUser: false,
           text: saved,
           local: true,
-          stock: stock ?? dates?.subject,
+          stock: stock?.followUp ?? dates?.subject,
           shopping: stock == null && dates == null,
         ),
       ];

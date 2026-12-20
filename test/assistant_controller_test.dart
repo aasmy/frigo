@@ -1337,6 +1337,53 @@ void main() {
   );
 
   test(
+    'two kitchen searches keep products intact and never guess a pronoun',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      void add(String name, StorageLocation location) {
+        kitchen.addItem(
+          InventoryItem(
+            id: name,
+            name: name,
+            imageUrl: 'local',
+            category: FoodCategory.pantry,
+            purchaseDate: DateTime.now(),
+            quantity: 137,
+            unit: 'g',
+            storageLocation: location,
+          ),
+        );
+      }
+
+      add('Rice', StorageLocation.pantry);
+      add('Cheese', StorageLocation.fridge);
+      add('Mac and cheese', StorageLocation.freezer);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Please check my kitchen for rice and cheese.');
+      expect(last().text, contains('Rice · 137 g · Pantry'));
+      expect(last().text, contains('Cheese · 137 g · Fridge'));
+      expect(last().stock, isNull);
+      expect(last().shopping, isFalse);
+      await ask('When does it expire?');
+      expect(last().stock, isNull);
+      await ask('Do I have both rice and cheese in the pantry?');
+      expect(last().text, contains('Rice · 137 g'));
+      expect(last().text, contains('for cheese in the pantry'));
+      await ask('Do I have mac and cheese?');
+      expect(last().text, contains('Mac and cheese · 137 g · Freezer'));
+      expect(last().text, isNot(contains('Fridge')));
+      await ask('Check the fridge for mac and cheese.');
+      expect(last().text, contains('couldn’t find'));
+      expect(last().text, isNot(contains('137 g')));
+      await ask('Check the kitchen for rice and cheese and onions.');
+      expect(last().text, isNot(contains('137 g')));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'shelf and label follow-ups refresh a named batch before answering',
     () async {
       await setup(online: false);

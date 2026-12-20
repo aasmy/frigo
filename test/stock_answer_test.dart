@@ -86,7 +86,13 @@ void main() {
     final counter = StockQuestion.parse('And on the counter?', previous: eggs)!;
     expect(counter.answer(lots), contains('on the counter'));
     expect(counter.answer(lots), isNot(contains('3 pieces')));
-    expect(StockQuestion.parse('Check my fridge for eggs and rice'), isNull);
+    final pair = StockQuestion.parse('Check my fridge for eggs and rice')!;
+    expect(pair.answer(lots), contains('Eggs · 3 pieces'));
+    expect(pair.answer(lots), contains('for rice in the fridge'));
+    expect(
+      StockQuestion.forDate('When do they expire?', previous: pair),
+      isNull,
+    );
     expect(StockQuestion.parse('Check the freezer for a recipe'), isNull);
   });
 
@@ -167,8 +173,14 @@ void main() {
       ),
       same(request),
     );
+    final pair = StockQuestion.parse(
+      'Do we have rice and spring onions as well?',
+    )!;
+    expect(pair.answer(lots), contains('Scallions · 2 bunches'));
+    expect(pair.answer(lots), contains('Green onion · 82 g'));
+    expect(pair.answer(lots), contains('for rice'));
     expect(
-      StockQuestion.parse('Do we have rice and spring onions as well?'),
+      StockQuestion.parse('How about in the pantry?', previous: pair),
       isNull,
     );
   });
@@ -450,7 +462,10 @@ void main() {
         'Is there any cooking required?',
         'I have a few eggs left.',
         'Is there milk on my shopping list?',
-        'Do I have eggs and butter?',
+        'Do I have eggs and butter for pancakes?',
+        'Do I have eggs and enough butter?',
+        'Do I have eggs and food poisoning?',
+        'Do I have eggs and butter and milk?',
         'Where should I store raw chicken?',
         'Are we out of time to cook this?',
         'What is safe in my pantry?',
@@ -459,4 +474,10 @@ void main() {
       }
     },
   );
+  test('a pair reports missing ingredients individually', () {
+    final pair = StockQuestion.parse('Do I have eggs and butter?')!;
+    expect(pair.answer(lots), contains('Eggs · 3 pieces'));
+    expect(pair.answer(lots), contains('for butter'));
+    expect(pair.followUp, isNull);
+  });
 }

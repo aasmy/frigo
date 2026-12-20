@@ -7,7 +7,7 @@ import 'english_request.dart';
 
 /// Read only saved lots. A missing entry never proves a food has run out.
 class StockQuestion {
-  const StockQuestion._(this.food, this.location);
+  const StockQuestion._(this.food, this.location, [this._pair = const []]);
   static String? example(List<InventoryItem> items) {
     String? first;
     for (final item in items) {
@@ -34,6 +34,10 @@ class StockQuestion {
 
   final String? food;
   final StorageLocation? location;
+  final List<String> _pair;
+
+  // A pair has no single subject for a later date, recipe or list question.
+  StockQuestion? get followUp => _pair.isEmpty ? this : null;
 
   static const _placeName =
       r' (?:(?:the|our|my|that|this) )?(fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen)';
@@ -131,12 +135,22 @@ class StockQuestion {
   static final _determiner = RegExp(r'^(?:of )?(?:the|our|my|these|those) ');
   static String? _subject(String? name) => name?.replaceFirst(_determiner, '');
 
+  static StockQuestion? _search(String name, StorageLocation? location) {
+    final food = _subject(name)!;
+    if (_validFood(food)) return StockQuestion._(food, location);
+    final whole = food.replaceFirst(RegExp(r'^both '), '');
+    final parts = whole.split(' and ');
+    if (parts.length != 2 || !parts.every(_validFood)) return null;
+    return StockQuestion._(whole, location, parts);
+  }
+
   static final _otherShelf = RegExp(
     '^(?:and|(?:and )?(?:how|what) about)(?: (?:in|on))?$_shelf',
   );
 
   static StockQuestion? parse(String question, {StockQuestion? previous}) {
     if (question.length > 160) return null;
+    previous = previous?.followUp;
     var text = _clean(question)
         .replaceFirst(RegExp(r' (?:again|for me)$'), '')
         .replaceFirst(RegExp(r'^what (?:amount|quantity) of '), 'how much ')
@@ -182,10 +196,7 @@ class StockQuestion {
     if (contents != null) return StockQuestion._(null, _location(contents[1]));
     final search = _searchPlace.firstMatch(text);
     if (search != null) {
-      final food = _subject(search[2])!;
-      return _validFood(food)
-          ? StockQuestion._(food, _location(search[1]))
-          : null;
+      return _search(search[2]!, _location(search[1]));
     }
     if (previous != null &&
         previous.food == null &&
@@ -232,9 +243,10 @@ class StockQuestion {
       }
     }
     for (final pattern in _asks) {
-      final food = _subject(pattern.firstMatch(text)?[1]);
-      if (food != null && _validFood(food)) {
-        return StockQuestion._(food, location);
+      final food = pattern.firstMatch(text)?[1];
+      if (food != null) {
+        final result = _search(food, location);
+        if (result != null) return result;
       }
     }
     return null;
@@ -281,6 +293,24 @@ class StockQuestion {
   }
 
   String answer(List<InventoryItem> items) {
+    if (_pair.isNotEmpty) {
+      // A saved product such as "mac and cheese" takes precedence, even
+      // when its only lot is outside the shelf being checked.
+      if (items.any((item) => _key(item.displayName) == _key(food!))) {
+        return _describe(items);
+      }
+      return _pair
+          .map((part) {
+            final subject = _subject(part)!;
+            final item = StockQuestion._(subject, location);
+            return item._describe(items, inPair: true);
+          })
+          .join('\n\n');
+    }
+    return _describe(items);
+  }
+
+  String _describe(List<InventoryItem> items, {bool inPair = false}) {
     final lots = _lots(items).take(7).toList();
     if (lots.isEmpty) {
       final where = switch (location) {
@@ -289,12 +319,14 @@ class StockQuestion {
         final place => ' in the ${place.label.toLowerCase()}',
       };
       if (food == null) return 'I couldn’t find any saved groceries$where.';
+      if (inPair) return 'I couldn’t find a saved quantity for $food$where.';
       return 'I couldn’t find a saved quantity for that item$where. Check Kitchen for a different name or location.';
     }
     if (food != null && lots.length > 1) {
-      return 'Saved in Kitchen\n${_dateDetails(lots, showAmounts: true)}';
+      final details = _dateDetails(lots, showAmounts: true);
+      return inPair ? details : 'Saved in Kitchen\n$details';
     }
-    final lines = <String>['Saved in Kitchen'];
+    final lines = <String>[if (!inPair) 'Saved in Kitchen'];
     for (final lot in lots.take(6)) {
       final past = lot.status == FreshnessStatus.expired ? ' · past date' : '';
       lines.add(
@@ -309,6 +341,7 @@ class StockQuestion {
   // quantities and dates again in case the user edited or removed a lot.
   static StockQuestion? forDate(String question, {StockQuestion? previous}) {
     if (question.length > 160) return null;
+    previous = previous?.followUp;
     final text = _clean(question)
         .replaceFirst(RegExp(r'^and '), '')
         .replaceFirst(RegExp(r' again$'), '')
