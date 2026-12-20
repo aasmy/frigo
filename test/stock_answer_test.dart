@@ -269,6 +269,8 @@ void main() {
         'How much fiber is left in broccoli?',
         'How many calories are left?',
         'Is there a recipe with rice?',
+        'Is there any cooking involved?',
+        'Is there any cooking required?',
         'I have a few eggs left.',
         'Is there milk on my shopping list?',
         'Do I have eggs and butter?',

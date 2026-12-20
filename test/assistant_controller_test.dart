@@ -1320,6 +1320,36 @@ void main() {
   );
 
   test(
+    'meal follow-ups separate other ingredients from items missing in stock',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('We need something vegetarian with tomatoes and pasta.');
+      expect(last().meal?.shown.last, 'local-tomato-spinach-pasta');
+      expect(last().meal?.filters.diet, DietPreference.vegetarian);
+      await ask('What are the other ingredients?');
+      expect(last().text, contains('you’ll need spinach'));
+      expect(last().text.split('you’ll need').last, isNot(contains('pasta')));
+      await ask('What do we still need for the dish?');
+      expect(last().text, contains('pasta'));
+      await ask('What about a vegetarian recipe with cheese and spinach?');
+      expect(last().meal?.shown.last, 'local-vegetable-omelette');
+      await ask('Could I see which ingredients I already have?');
+      expect(last().text, contains('none'));
+      await ask('Is there any cooking involved?');
+      expect(last().text, startsWith('Yes'));
+      expect(last().stock, isNull);
+      await ask('How about a breakfast with Greek yogurt?');
+      await ask('Is cooking required?');
+      expect(last().text, startsWith('No cooking'));
+      await ask('We want something meatless with chicken and rice.');
+      expect(last().meal, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'sections refer to the current meal and recheck the open list',
     () async {
       await setup(online: false);

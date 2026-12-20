@@ -18,6 +18,7 @@ enum _Detail {
   method,
   cooking,
   ingredients,
+  remaining,
   ingredient,
 }
 
@@ -117,7 +118,8 @@ class MealRequest {
   );
   static final _shoppingForMeal = RegExp(
     r'^(?:(?:what|which) (?:(?:other )?(?:groceries|ingredients) |else )?(?:do|will|would)|(?:is there )?anything(?: else)?) (?:i|we) (?:still )?'
-    r'(?:need(?: to (?:buy|get|pick up))?|have to (?:buy|get|pick up)) (?:for|to make) (?:it|(?:this|that)(?: dish| recipe| meal)?)$',
+    r'(?:need(?: to (?:buy|get|pick up))?|have to (?:buy|get|pick up)) (?:for|to make) '
+    r'(?:it|(?:this|that)(?: dish| recipe| meal)?|the (?:dish|recipe|meal))$',
   );
   static final _toBuy = RegExp(
     r'^(?:(?:what|which)(?: ingredients| groceries)? (?:should|must) (?:i|we) '
@@ -148,7 +150,8 @@ class MealRequest {
     r'(?:the )?([a-z]+(?: [a-z]+){0,2}?)(?: first| from start to finish)?$',
   );
   static final _noCook = RegExp(
-    r'^(?:(?:do (?:i|we) (?:need|have) to|must (?:i|we)) cook (?:anything|any of (?:it|that|this))|'
+    r'^(?:is (?:there )?(?:any )?cooking (?:involved|needed|required)|'
+    r'(?:do (?:i|we) (?:need|have) to|must (?:i|we)) cook (?:anything|any of (?:it|that|this))|'
     r'does (?:it|the recipe|(?:this|that)(?: one| recipe)?) (?:require|need) cooking)$',
   );
   static final _steps = RegExp(
@@ -156,6 +159,9 @@ class MealRequest {
   );
   static final _ingredients = RegExp(
     r"^what(?:'s| is) in (?:it|this|that|this recipe)$",
+  );
+  static final _remaining = RegExp(
+    r'^(?:(?:what|which) are |(?:list|show me) )?(?:the )?(?:other|remaining) ingredients(?: for (?:it|this|that))?$',
   );
   static final _ingredient = RegExp(
     r'^(?:does (?:it|this|that|the recipe) (?:have|need|use|include|contain)|do (?:i|we) need) (?:any |some )?([a-z]+(?: [a-z]+){0,2}?)(?: for (?:it|that|this))?$',
@@ -169,6 +175,12 @@ class MealRequest {
     if (question.length > 160) return null;
     final text = englishRequest(question)
         .replaceFirst(RegExp(r'^(?:can|could|would) you (?:please )?'), '')
+        .replaceFirstMapped(
+          RegExp(
+            r'^(?:(?:can|could|may) (?:i|we) see |tell me )?which ingredients (i|we) (already )?have$',
+          ),
+          (m) => 'which ingredients do ${m[1]} ${m[2] ?? ''}have',
+        )
         .replaceFirst(
           RegExp(r'^which of the ingredients '),
           'which ingredients ',
@@ -208,6 +220,7 @@ class MealRequest {
     if (_ingredients.hasMatch(text)) {
       return const MealDetail._(_Detail.ingredients);
     }
+    if (_remaining.hasMatch(text)) return const MealDetail._(_Detail.remaining);
     final food =
         _ingredient.firstMatch(text)?[1] ?? _inRecipe.firstMatch(text)?[1];
     if (food == null ||
@@ -270,6 +283,14 @@ class MealRequest {
             : 'In your kitchen · ${saved.join(', ')}. Check the amounts before you start.';
       case _Detail.ingredients:
         return 'You’ll need ${names.join(', ')}.';
+      case _Detail.remaining:
+        final rest = names.where((name) {
+          final supplied = suppliedIngredients(name).toSet();
+          return !foods.any((food) => _satisfies(food, supplied));
+        });
+        if (rest.isEmpty) return 'You named every ingredient in this recipe.';
+        if (foods.isEmpty) return 'The recipe lists ${rest.join(', ')}.';
+        return 'Besides ${foods.join(', ')}, you’ll need ${rest.join(', ')}.';
       case _Detail.ingredient:
         final key = shoppingKey(request.food!);
         final matches = names.where(
@@ -320,6 +341,7 @@ class MealRequest {
     );
     if (_next.hasMatch(text)) return last;
     text = text
+        .replaceFirst(RegExp(r'^(?:what|how) about (?=an? |some |any )'), '')
         .replaceFirst(
           RegExp(
             r'^(?:(?:show|tell|find) (?:me|us)|pull up|bring up|do you have) ',
@@ -338,7 +360,9 @@ class MealRequest {
           'a ',
         )
         .replaceFirst(
-          RegExp(r'^something (?:meatless|vegetarian) '),
+          RegExp(
+            r'\bsomething (?:meatless|vegetarian) (?=with |using |from |without )',
+          ),
           'a vegetarian meal ',
         )
         .replaceFirst(RegExp(r'\ba dinner recipe\b'), 'a dinner')
