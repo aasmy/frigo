@@ -84,12 +84,18 @@ class StockQuestion {
     final key => key,
   };
 
+  // A named variety can answer a general question. Keep the reverse strict
+  // and always display the original name, unit and source of the record.
+  static bool _matches(String saved, String requested) =>
+      _key(saved) == requested ||
+      suppliedIngredients(saved).contains(requested);
+
   String answer(List<InventoryItem> items) {
     final key = _key(food);
     final lots = items.where(
       (item) =>
           (location == null || item.storageLocation == location) &&
-          _key(item.displayName) == key &&
+          _matches(item.displayName, key) &&
           item.quantity.isFinite &&
           item.quantity > 0,
     );
@@ -146,7 +152,7 @@ String? savedDateAnswer(String question, List<InventoryItem> Function() items) {
     final key = StockQuestion._key(food);
     final matches = items().where(
       (lot) =>
-          StockQuestion._key(lot.displayName) == key &&
+          StockQuestion._matches(lot.displayName, key) &&
           lot.quantity.isFinite &&
           lot.quantity > 0,
     );
@@ -194,7 +200,7 @@ String? shoppingAnswer(
   final matches = food == null
       ? open
       : open.where(
-          (it) => StockQuestion._key(it.name) == StockQuestion._key(food),
+          (it) => StockQuestion._matches(it.name, StockQuestion._key(food)),
         );
   if (matches.isEmpty) {
     return food == null

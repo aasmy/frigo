@@ -431,6 +431,33 @@ void main() {
     },
   );
 
+  test(
+    'specific purchases satisfy general list and meal questions in one direction',
+    () async {
+      await setup(online: false);
+      final list = container.read(shoppingListProvider.notifier);
+      list.addNeed('Brown Rice');
+      await chat.send('Is rice on my grocery list?', localHelp: 'offline');
+      expect(last().text, contains('Brown Rice'));
+      await chat.send(
+        'Is jasmine rice on my grocery list?',
+        localHelp: 'offline',
+      );
+      expect(last().text, contains('don’t see'));
+      await chat.send(
+        'What can I cook with chicken and avocado?',
+        localHelp: 'offline',
+      );
+      expect(last().text, contains('Chicken Avocado Rice Bowl'));
+      await chat.send(
+        'What can I cook with chicken thighs and avocado?',
+        localHelp: 'offline',
+      );
+      expect(last().meal, isNull);
+      expect(used(), 0);
+    },
+  );
+
   test('urgent symptoms override specialist follow-ups', () async {
     var calls = 0;
     await setup(

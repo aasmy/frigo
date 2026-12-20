@@ -31,6 +31,54 @@ void main() {
     expect(reply, contains('Green onion · 82 g · Fridge · past date'));
     expect(reply, isNot(contains('Oat milk')));
   });
+
+  test(
+    'broad questions find saved varieties while specific names remain strict',
+    () {
+      final purchases = [
+        saved('Whole Milk', 1, 'L'),
+        saved('Oat Milk', 2, 'L'),
+        saved('Baby Spinach', 200, 'g'),
+        saved('Brown Rice', 1, 'kg'),
+        saved('Greek Yogurt', 500, 'g'),
+        saved('Rice Vinegar', 100, 'mL'),
+      ];
+      for (final (food, detail) in [
+        ('milk', 'Whole Milk · 1 L'),
+        ('rice', 'Brown Rice · 1 kg'),
+        ('spinach', 'Baby Spinach · 200 g'),
+        ('yogurt', 'Greek Yogurt · 500 g'),
+      ]) {
+        final reply = StockQuestion.parse(
+          'Do I have $food?',
+        )!.answer(purchases);
+        expect(reply, contains(detail));
+        expect(reply, isNot(contains('Oat Milk')));
+        expect(reply, isNot(contains('Rice Vinegar')));
+      }
+      for (final food in [
+        'almond milk',
+        'white rice',
+        'skim milk',
+        'rice milk',
+      ]) {
+        expect(
+          StockQuestion.parse('Do I have $food?')!.answer(purchases),
+          contains('couldn’t find'),
+        );
+      }
+      expect(
+        StockQuestion.parse(
+          'Do I have whole milk?',
+        )!.answer([saved('Milk', 1, 'L')]),
+        contains('couldn’t find'),
+      );
+      expect(
+        savedDateAnswer('When does my milk expire?', () => purchases),
+        contains('Whole Milk'),
+      );
+    },
+  );
   test('no substitution or quantity guesses', () {
     for (final package in [
       'a bottle of juice',

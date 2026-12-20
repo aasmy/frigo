@@ -78,9 +78,9 @@ class MealRequest {
         continue;
       }
       if (foods.isEmpty && meal.availableIngredients.isEmpty) continue;
-      final ingredients = meal.ingredients
-          .map((item) => shoppingKey(item.name))
-          .toSet();
+      final ingredients = recipeStock(
+        meal.ingredients.map((item) => item.name),
+      );
       if (!foods.every((food) => ingredients.contains(shoppingKey(food)))) {
         continue;
       }
