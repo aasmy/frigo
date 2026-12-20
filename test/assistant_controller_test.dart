@@ -2841,6 +2841,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       final button = find.text('Open recipe');
+      final shortcut = find.byTooltip('Open recipe');
+      expect(find.text('Frigo Pro'), findsNothing);
+      expect(shortcut.hitTestable(), findsOneWidget);
+      await tester.tap(shortcut);
+      await tester.pumpAndSettle();
+      expect(opened?.id, id);
+      router.pop();
+      await tester.pumpAndSettle();
       container
           .read(inventoryProvider.notifier)
           .addItem(
@@ -2868,6 +2876,7 @@ void main() {
           .update((p) => p.copyWith(excludedIngredients: ['eggs']));
       await tester.pumpAndSettle();
       expect(button, findsNothing);
+      expect(shortcut, findsNothing);
       expect(requests, isEmpty);
       expect(used(), 0);
     },
@@ -2928,6 +2937,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     final field = find.byType(TextField);
+    expect(find.text('Frigo Pro'), findsNothing);
+    expect(find.byTooltip('Open recipe'), findsNothing);
     expect(
       tester.widget<TextField>(field).decoration?.labelText,
       'On this device',

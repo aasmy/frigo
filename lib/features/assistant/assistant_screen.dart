@@ -190,7 +190,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 ),
               ),
             )
-          else
+          else if (available ||
+              ent.isPro ||
+              ref.watch(
+                billingProvider.select((billing) => billing.configured),
+              ))
             TextButton(
               onPressed: () => PaywallScreen.show(
                 context,
@@ -199,6 +203,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     : PaywallReason.browse,
               ),
               child: const Text('Frigo Pro'),
+            )
+          else if (!first && messages.last.meal != null)
+            _OpenRecipe(
+              meal: messages.last.meal!,
+              onReturn: _resumeReading,
+              compact: true,
             ),
           if (!first)
             IconButton(
@@ -363,9 +373,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 }
 
 class _OpenRecipe extends ConsumerWidget {
-  const _OpenRecipe({required this.meal, required this.onReturn});
+  const _OpenRecipe({
+    required this.meal,
+    required this.onReturn,
+    this.compact = false,
+  });
   final MealRequest meal;
   final VoidCallback onReturn;
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -374,16 +389,25 @@ class _OpenRecipe extends ConsumerWidget {
       ref.watch(preferencesProvider),
     );
     if (recipe == null) return const SizedBox.shrink();
+    Future<void> open() async {
+      FocusScope.of(context).unfocus();
+      await context.push(Routes.recipeDetails(recipe.id), extra: recipe);
+      if (context.mounted) onReturn();
+    }
+
+    if (compact) {
+      return IconButton(
+        tooltip: context.strings.openRecipe,
+        icon: const Icon(CupertinoIcons.book),
+        onPressed: open,
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: OutlinedButton.icon(
         icon: const Icon(CupertinoIcons.book, size: 18),
         label: Text(context.strings.openRecipe),
-        onPressed: () async {
-          FocusScope.of(context).unfocus();
-          await context.push(Routes.recipeDetails(recipe.id), extra: recipe);
-          if (context.mounted) onReturn();
-        },
+        onPressed: open,
       ),
     );
   }
