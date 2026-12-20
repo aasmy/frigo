@@ -3,6 +3,17 @@ import '../core/services/recipes/recipe_steps.dart';
 import 'strings.dart';
 
 extension RecipeLabels on AppLocalizations {
+  // Let the line wrap between the two counts, keeping each count with its label.
+  String groupedIngredientCounts(int have, int need) => ingredientCounts(
+    have,
+    need,
+  ).replaceAllMapped(RegExp(r'([^,، ]) '), (part) => '${part[1]}\u00a0');
+
+  String coverSummary(Recipe recipe) => [
+    shortMinutes(recipe.cookingMinutes),
+    ...recipe.tags.where((tag) => tag != 'Under 15 min').take(2).map(recipeTag),
+  ].join('   ·   ');
+
   // Fixed FoodSafety.gov reference values for the matching cooking step.
   // https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures
   // Keep these out of chat, generated recipes and imported instructions.
@@ -10,9 +21,9 @@ extension RecipeLabels on AppLocalizations {
     final temperature = switch ((recipe.id, index)) {
       ('local-chicken-avocado-rice-bowl', 1) ||
       ('local-creamy-chicken-pasta', 1) ||
-      ('local-one-pan-chicken-vegetables', 3) => '74°C / 165°F',
-      ('local-vegetable-omelette', 3) => '71°C / 160°F',
-      ('local-salmon-rice-bowl', 1) => '63°C / 145°F',
+      ('local-one-pan-chicken-vegetables', 3) => '74°C\u00a0/\u00a0165°F',
+      ('local-vegetable-omelette', 3) => '71°C\u00a0/\u00a0160°F',
+      ('local-salmon-rice-bowl', 1) => '63°C\u00a0/\u00a0145°F',
       _ => null,
     };
     final step = recipeText(instruction);

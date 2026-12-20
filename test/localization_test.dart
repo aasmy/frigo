@@ -72,6 +72,35 @@ void main() {
       },
     );
 
+    test(
+      'recipe labels wrap between counts and avoid repeating time in $code',
+      () async {
+        final strings = await AppLocalizations.delegate.load(Locale(code));
+        final grouped = strings.groupedIngredientCounts(2, 1);
+        expect(
+          grouped.replaceAll('\u00a0', ' '),
+          strings.ingredientCounts(2, 1),
+        );
+        expect(grouped.split(' '), hasLength(2));
+        const recipe = Recipe(
+          id: 'local-avocado-egg-toast',
+          title: 'Avocado Egg Toast',
+          cookingMinutes: 8,
+          ingredients: [],
+          steps: [],
+          tags: ['Under 15 min', 'Breakfast', 'Vegetarian'],
+        );
+        expect(
+          strings.coverSummary(recipe),
+          [
+            strings.shortMinutes(8),
+            strings.breakfastDish,
+            strings.vegetarian,
+          ].join('   ·   '),
+        );
+      },
+    );
+
     test('offline recipes retain every step and ingredient in $code', () async {
       final strings = await AppLocalizations.delegate.load(Locale(code));
       for (final t in kRecipeTemplates) {
@@ -93,11 +122,11 @@ void main() {
           (s) => s.contains(strings.minimumInternal),
         );
         if (recipe.id.contains('chicken')) {
-          expect(checks.single, contains('74°C / 165°F'));
+          expect(checks.single, contains('74°C\u00a0/\u00a0165°F'));
         } else if (recipe.id.contains('omelette')) {
-          expect(checks.single, contains('71°C / 160°F'));
+          expect(checks.single, contains('71°C\u00a0/\u00a0160°F'));
         } else if (recipe.id.contains('salmon')) {
-          expect(checks.single, contains('63°C / 145°F'));
+          expect(checks.single, contains('63°C\u00a0/\u00a0145°F'));
         } else {
           expect(checks, isEmpty);
         }

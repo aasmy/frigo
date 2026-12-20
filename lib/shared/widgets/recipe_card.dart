@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/recipe_strings.dart';
 import '../../l10n/strings.dart';
 import '../../core/services/images/image_resolver.dart';
 import '../../core/services/images/recipe_photo_url.dart';
@@ -132,7 +133,7 @@ class RecipeHeroCard extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              '${context.strings.shortMinutes(recipe.cookingMinutes)}   ·   ${need == 0 ? context.strings.allOnHand : context.strings.ingredientCounts(have, need)}',
+                              '${context.strings.shortMinutes(recipe.cookingMinutes)}   ·   ${need == 0 ? context.strings.allOnHand : context.strings.groupedIngredientCounts(have, need)}',
                               style: text.labelMedium?.copyWith(
                                 color: AppColors.onInk,
                               ),
@@ -214,7 +215,7 @@ class RecipeCard extends StatelessWidget {
                   Text(
                     need == 0
                         ? context.strings.everythingOnHand
-                        : context.strings.ingredientCounts(
+                        : context.strings.groupedIngredientCounts(
                             recipe.availableIngredients.length,
                             need,
                           ),

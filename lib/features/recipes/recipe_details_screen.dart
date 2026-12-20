@@ -337,10 +337,7 @@ class _Cover extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Text(
-                [
-                  context.strings.shortMinutes(recipe.cookingMinutes),
-                  ...recipe.tags.take(2).map(context.strings.recipeTag),
-                ].join('   ·   '),
+                context.strings.coverSummary(recipe),
                 style: text.titleSmall?.copyWith(color: AppColors.butter),
               ),
             ],
