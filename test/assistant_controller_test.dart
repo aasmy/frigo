@@ -5956,6 +5956,66 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  testWidgets(
+    'all six offline shortcuts work with large type and no reply allowance',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final reference = await tester.runAsync(Nutrition.load);
+      const limit = AppConfig.freeAssistantRepliesPerDay;
+      await setup(online: false, spent: limit, reference: reference!);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.5),
+                disableAnimations: true,
+              ),
+              child: child!,
+            ),
+            home: const AssistantScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final label in [
+        'What can I cook tonight?',
+        'What’s expiring soon?',
+        'What should I buy?',
+        'Find a grocery',
+        'Check nutrition',
+        'Give me a 3-day dinner plan',
+      ]) {
+        final shortcut = find.text(label);
+        await tester.ensureVisible(shortcut);
+        await tester.pumpAndSettle();
+        await tester.tap(shortcut);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text(label),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull, reason: label);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsNothing);
+        expect(container.read(assistantProvider), isEmpty);
+        expect(used(), limit);
+        expect(requests, isEmpty);
+      }
+    },
+  );
+
   testWidgets('grocery lookup tracks one lot and only open shopping needs', (
     tester,
   ) async {
