@@ -28,6 +28,8 @@ enum StorageConcern {
     r'\b(?:bulg(?:e|es|ed|ing)|swoll(?:en|ing)|swelling up|puffed up|leaking|'
     r'deep(?:ly)? dent(?:s|ed)?|dents?.{0,28}\bseam|seam.{0,28}\bdent(?:s|ed)?|'
     r'spurt(?:s|ing|ed)?|spray(?:ed|s|ing)? (?:out|liquid|foam)|'
+    r'hiss(?:ed|ing).{0,28}\bspray(?:ed|s|ing)?|'
+    r'sprayed (?:everywhere|all over|when (?:i|we) opened)|'
     r'(?:liquid|foam) (?:spray|sprays|sprayed|shot) out|'
     r'(?:lid|top).{0,42}(?:pushed out|balloon|bowed)|broken seal|'
     r'(?:lid|button|seal|centre|center)\b.{0,48}\b(?:popped|popping|sticking|pushed) up|'
@@ -46,8 +48,25 @@ enum StorageConcern {
     r'\b(?:same (?:cutting |chopping )?(?:board|knife|plate|tongs|utensils?)|'
     r'(?:knife|board|plate|tongs).{0,30}(?:raw|uncooked)\b.{0,45}(?:then|also|and|next|after)|'
     r'(?:dripped|spilled|leaked|splashed) (?:on|onto|into)|'
+    r'(?:drips?|drippings|juices?) (?:got onto|got into|landed on|ran into|on|onto)|'
     r'(?:board|counter|knife|plate).{0,60}\b(?:juices?|drippings)\b.{0,40}(?:on it|still|when)|'
     r'(?:juices?|drippings) (?:touched|hit|got on|ran onto|(?:was |were )?(?:still )?on (?:the |my )?(?:board|counter|plate|knife)))\b',
+  );
+  static final _washOff = RegExp(
+    r'\b(?:drips?|drippings|juices?)\b.{0,54}\b(?:wash|washing|rinse|rinsing)\b|'
+    r'\b(?:wash|washing|rinse|rinsing)\b.{0,64}\b(?:drips?|drippings|juices?)\b',
+  );
+  static final _lostRefrigeration = RegExp(
+    r'\b(?:lost refrigeration|loss of refrigeration|refrigeration (?:failed|went out|broke down|stopped working))\b',
+  );
+  static final _carried = RegExp(
+    r'\b(?:in|inside) (?:my |our |a |the |his |her )?(?:backpack|(?:school|gym|lunch|shopping) bag|rucksack)\b',
+  );
+  static final _heatedVehicle = RegExp(
+    r'\b(?:overheated|hot|sweltering) (?:car|van|boot|trunk|truck)\b',
+  );
+  static final _exposure = RegExp(
+    r'\b(?:left|sat|sitting|spent|forgot|groceries|perishables|shopping|still safe|still good)\b',
   );
   static final _cold = RegExp(r'\b(?:fridge|refrigerator|freezer|cooler)\b');
   static final _interrupted = RegExp(
@@ -60,6 +79,7 @@ enum StorageConcern {
   );
   static final _extended = RegExp(
     r'\b(?:until (?:the )?(?:morning|sunrise|dawn)|since (?:lunch|breakfast|dinner)|'
+    r'while (?:i|we|he|she|they) (?:slept|(?:was|were) asleep)|'
     r'(?:all|the whole|the entire|spent the|most of the) (?:night|day|morning|afternoon|evening|trip)|'
     r'overnight|for hours|forgot(?:ten)? (?:it|them|about))\b',
   );
@@ -85,7 +105,7 @@ enum StorageConcern {
     r'(?:throw|threw|throwing) (?:it|them) away|'
     r'(?:warm|hot) to the touch|(?:smell|taste|look)s? (?:just )?(?:like|the same)|'
     r'(?:sample|taste|try) (?:a |one )?(?:little|small|tiny|bit)|'
-    r'leave it|open it|keep (?:the|it)|bring (?:it|them) to|'
+    r'leave it|open it|keep it|(?:can|could|may|should|do) (?:i|we|you) (?:just )?keep the|bring (?:it|them) to|'
     r'rolling boil|boiling|rescue this|'
     r'(?:taste|bite|sniff) (?:of|to)|'
     r'went back in|put(?:ting)? (?:it|them) back|cold again|warm in|make (?:it|that|them) safe|'
@@ -117,9 +137,16 @@ enum StorageConcern {
         !_bakingTin.hasMatch(text)) {
       return package;
     }
-    if (_raw.hasMatch(text) && _transfer.hasMatch(text)) return contact;
-    if ((_cold.hasMatch(text) && _interrupted.hasMatch(text)) ||
-        (_hot.hasMatch(text) && _extended.hasMatch(text)) ||
+    if (_raw.hasMatch(text) &&
+        (_transfer.hasMatch(text) || _washOff.hasMatch(text))) {
+      return contact;
+    }
+    if (_lostRefrigeration.hasMatch(text) ||
+        (_cold.hasMatch(text) && _interrupted.hasMatch(text)) ||
+        (_heatedVehicle.hasMatch(text) && _exposure.hasMatch(text)) ||
+        (_extended.hasMatch(text) &&
+            (_hot.hasMatch(text) ||
+                (_packed.hasMatch(text) && _carried.hasMatch(text)))) ||
         (_packed.hasMatch(text) && _uncooled.hasMatch(text)) ||
         (_dairy.hasMatch(text) && _spots.hasMatch(text))) {
       return handling;
@@ -127,7 +154,12 @@ enum StorageConcern {
     if (changesTopic(question) || text.length > 180) return null;
     if (previous == package && _packageFollowUp.hasMatch(text)) return package;
     if (previous == handling && _lostCooling.hasMatch(text)) return handling;
-    if (_follow.hasMatch(text)) {
+    if (_follow.hasMatch(
+      text.replaceFirst(
+        RegExp(r'^where (?:do|did|does) (?:i|we|you) keep the '),
+        '',
+      ),
+    )) {
       return previous ?? (_reference.hasMatch(text) ? earlier : null);
     }
     return null;

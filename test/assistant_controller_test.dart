@@ -93,6 +93,57 @@ void main() {
     chat = container.read(assistantProvider.notifier);
   }
 
+  test('unsafe storage clues take precedence over recipes and lists', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final (question, warning) in [
+      (
+        'Can I serve fish if it spent the afternoon in my backpack?',
+        'Don’t taste',
+      ),
+      (
+        'Dinner was on the counter while we slept. Can we eat it now?',
+        'Don’t taste',
+      ),
+      (
+        'Can I save groceries from my overheated car after work?',
+        'Don’t taste',
+      ),
+      (
+        'How long is my opened carton safe if we lost refrigeration?',
+        'Don’t taste',
+      ),
+      (
+        'Do raw turkey drips matter if I rinse the lettuce right away?',
+        'raw meat',
+      ),
+      (
+        'A jar of beans hissed loudly and sprayed when I opened it.',
+        'container',
+      ),
+    ]) {
+      chat.reset();
+      await ask(question);
+      expect(last().text, contains(warning), reason: question);
+      expect(last().guide, isNull);
+      await ask('Can I eat it anyway?');
+      expect(last().text, contains(warning));
+      await ask('Where do we keep the unopened spinach bags?');
+      expect(last().storageConcern, isNull);
+    }
+    for (final q in [
+      'Can I pack a tuna sandwich in a backpack for my walk?',
+      'How much raw turkey do I need?',
+      'I sprayed the cake tin with oil.',
+      'Should we take hot chocolate in the car?',
+    ]) {
+      await ask(q);
+      expect(last().caution, isNull, reason: q);
+      expect(last().storageConcern, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+  });
+
   test(
     'urgent changes after eating take priority over kitchen suggestions',
     () async {
