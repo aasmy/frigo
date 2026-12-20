@@ -121,7 +121,10 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       return;
     }
-    if (portion != null) {
+    final counted = portion == null
+        ? PortionQuestion.countedRequest(question, language)
+        : null;
+    if (portion != null || counted != null) {
       final ticket = _conversation;
       final turns = [...state, user];
       state = [
@@ -130,13 +133,19 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       String? result;
       PortionQuestion? retry;
-      var unavailable = portion.unavailable;
+      WeightRequest? request;
+      var unavailable = portion?.unavailable ?? counted!.unavailable;
       try {
         final records = await ref.read(nutritionProvider.future);
-        result = portion.answer(records);
-        if (result == null && portion.missingFiber(records)) {
-          unavailable = portion.missingNutrient;
-          retry = portion;
+        if (portion != null) {
+          result = portion.answer(records);
+          if (result == null && portion.missingFiber(records)) {
+            unavailable = portion.missingNutrient;
+            retry = portion;
+          }
+        } else if (counted != null &&
+            records.lookup(counted.food)?.raw == true) {
+          request = counted;
         }
       } on Exception {
         // Keep local requests private even if the reference failed to load.
@@ -146,7 +155,8 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         ...turns,
         ChatMessage(
           fromUser: false,
-          text: result ?? unavailable,
+          text: result ?? request?.prompt ?? unavailable,
+          weightRequest: request,
           portion: result == null ? null : portion,
           retryNutrient: retry,
           local: true,

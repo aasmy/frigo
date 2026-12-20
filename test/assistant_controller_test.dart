@@ -985,6 +985,73 @@ void main() {
     },
   );
 
+  test('a counted first request waits for an explicit edible weight', () async {
+    const limit = AppConfig.freeAssistantRepliesPerDay;
+    await setup(spent: limit);
+    for (final (ask, food, grams, expected) in [
+      ('كم سعرة في تفاحة؟', 'تفاحة', '١٥٠ غ', '78 سعرة'),
+      ('How many calories in one banana?', 'banana', '120 g', '106.8 kcal'),
+      ('¿Cuántas calorías en una manzana?', 'manzana', '150 g', '78 kcal'),
+      ('كم بروتين في حبة تفاح؟', 'تفاح', '١٥٠ غ', '0.39 غ'),
+    ]) {
+      chat.reset();
+      await chat.send(ask, localHelp: 'fallback');
+      expect(last().weightRequest?.food, food, reason: ask);
+      expect(last().text, contains(food));
+      expect(last().local, isTrue);
+      await chat.send('0 g');
+      expect(last().weightRequest?.food, food);
+      await chat.send(grams);
+      expect(last().text, contains(expected), reason: ask);
+      expect(last().text, contains('USDA FDC'));
+    }
+    expect(requests, isEmpty);
+    expect(used(), limit);
+  });
+
+  test(
+    'a counted request replaces the old food and nutrient together',
+    () async {
+      await setup();
+      await chat.send('Calories in 200 g banana');
+      await chat.send('Protein and fiber in an apple?');
+      expect(last().weightRequest?.food, 'apple');
+      expect(last().portion, isNull);
+      await chat.send('100g');
+      expect(last().text, contains('0.26 g'));
+      expect(last().text, contains('2.4 g'));
+      expect(last().text, isNot(contains('kcal')));
+      expect(requests, isEmpty);
+    },
+  );
+
+  test('unsupported counts never supply a guessed weight', () async {
+    await setup(online: false);
+    for (final ask in [
+      'Calories in one apple pie?',
+      'Calories in 0 apples?',
+      'Iron in a banana?',
+      'Calories in 2 g?',
+      'How much protein in two apples and a banana?',
+    ]) {
+      chat.reset();
+      await chat.send(ask, localHelp: 'fallback');
+      expect(last().weightRequest, isNull, reason: ask);
+      expect(last().portion, isNull);
+      await chat.send('100g');
+      expect(last().portion, isNull);
+    }
+  });
+
+  test('reset drops an unfinished first weight lookup', () async {
+    await setup();
+    final pending = chat.send('Calories in one apple?');
+    chat.reset();
+    await pending;
+    expect(container.read(assistantProvider), isEmpty);
+    expect(requests, isEmpty);
+  });
+
   test('paired nutrients share a source and follow weight changes', () async {
     await setup();
     await chat.send('كم بروتين ودهون في ١٠٠ غ مانغا؟');

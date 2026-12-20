@@ -20,6 +20,9 @@ class WeightRequest {
   String get prompt =>
       lookupAppLocalizations(Locale(language)).askEdibleWeight(food);
 
+  String get unavailable =>
+      lookupAppLocalizations(Locale(language)).portionUnknown;
+
   PortionQuestion? complete(String input) {
     final text = PortionQuestion._fold(PortionQuestion._clean(input));
     final match = PortionQuestion._weight.firstMatch(
@@ -144,7 +147,7 @@ class PortionQuestion {
     caseSensitive: false,
   );
   static final _count = RegExp(
-    r'^(?:an?|one|two|un[ao]?|dos|[0-9]+|حبة) (.+)$|^(.+?) (?:واحدة|وحدة|واحد)$|^(موزة|تفاحة)$',
+    r'^(?:an?|one|two|un[ao]?|dos|[1-9][0-9]*|حبة) (.+)$|^(.+?) (?:واحدة|وحدة|واحد)$|^(موزة|تفاحة)$',
   );
   static final _raw = RegExp(r'^raw | (?:raw|crud[oa]s?|ني|نيء|نية|نيئة)$');
 
@@ -178,17 +181,45 @@ class PortionQuestion {
     return query != null && query[2] == null;
   }
 
+  static String? _countedName(String text) {
+    final count = _count.firstMatch(text);
+    return count?[1] ?? count?[2] ?? count?[3];
+  }
+
+  // A count can start a conversation. The controller checks the raw-food
+  // reference before asking for the edible weight, including on a cold start.
+  static WeightRequest? countedRequest(String input, String locale) {
+    final cleaned = _clean(input);
+    final text = _fold(cleaned);
+    final query = _request.firstMatch(text);
+    final subject = query?[2];
+    if (query == null || subject == null || _measure.hasMatch(subject)) {
+      return null;
+    }
+    final names = query[1]!.split(_separator);
+    if (names.any(_unsupported.contains)) return null;
+    final counted = _countedName(subject);
+    if (counted == null) return null;
+    final words = cleaned.split(' ');
+    final start = words.length - subject.split(' ').length;
+    if (start < 0) return null;
+    final original = words.sublist(start).join(' ');
+    return WeightRequest._(
+      _countedName(original) ?? counted,
+      List.unmodifiable(names.map((name) => _byName[name]!).toSet()),
+      _language(text, null, locale),
+    );
+  }
+
   WeightRequest? countedFood(String input, Nutrition? reference) {
     final text = _fold(_clean(input));
     final change = _change.firstMatch(text)?[1];
-    final count = change == null ? null : _count.firstMatch(change);
-    final counted = count?[1] ?? count?[2] ?? count?[3];
+    final counted = change == null ? null : _countedName(change);
     if (counted == null || reference?.lookup(counted)?.raw != true) return null;
     final original = _clean(input);
-    final match = _count.firstMatch(
-      _change.firstMatch(original.toLowerCase())?[1] ?? '',
-    );
-    final food = match?[1] ?? match?[2] ?? match?[3] ?? counted;
+    final food =
+        _countedName(_change.firstMatch(original.toLowerCase())?[1] ?? '') ??
+        counted;
     return WeightRequest._(food, nutrients, _language(text, this, language));
   }
 
