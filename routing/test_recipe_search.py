@@ -24,6 +24,18 @@ class RecipeSearchTest(unittest.TestCase):
                   "salmon? no lemon", "how many grams of salmon", "salmon" * 50, None]:
             self.assertEqual(self.catalog.search(q, self.weights), [], q)
 
+    def test_conversational_searches_still_require_every_ingredient(self):
+        for prefix in ("I’d love", "We're craving", "I'm looking for",
+                       "I'd like to cook", "What can we make using",
+                       "Could you find us", "How do we prepare"):
+            prompt = prefix + " a salmon dish with lemon"
+            self.assertCountEqual(self.catalog.search(prompt, self.weights), ["a", "b"])
+            for extra in [" but no potatoes", " without lemon", " with rice", " or pork",
+                          " for my allergy", " that's vegan", " and 100 g butter"]:
+                self.assertEqual(self.catalog.search(prompt + extra, self.weights), [])
+        for prefix in ("I wouldn't like", "We're not craving", "I can't have"):
+            self.assertEqual(self.catalog.search(prefix + " salmon", self.weights), [])
+
     def test_pairwise_fit_prefers_the_training_target(self):
         query = request_terms("salmon")
         a = self.catalog.features(query, "a")

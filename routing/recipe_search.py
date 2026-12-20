@@ -32,6 +32,15 @@ _BLOCK = re.compile(
     r"health\w*|pregnan\w*|grams?|ounces?|cups?|weight|minutes?|hours?|"
     r"order|delivery|buy|photo|picture|shopping|inventory)\b"
 )
+_INTRO = re.compile(
+    r"^(?:please )?(?:(?:can|could|would) you )?"
+    r"(?:(?:suggest|show|give|find|recommend|share)(?: me| us)? |"
+    r"(?:i|we)(?:'d| would) (?:like|love) (?:to (?:cook|make|prepare) )?|"
+    r"(?:i|we) (?:want|need) |"
+    r"(?:i'm|i am|we're|we are) (?:craving|looking for) |"
+    r"how (?:do|can) (?:i|we) (?:cook|make|prepare) |"
+    r"what (?:can|could) (?:i|we) (?:cook|make|prepare) (?:with|using) )"
+)
 
 
 def _word(word):
@@ -52,16 +61,15 @@ def request_terms(text):
     """Accept only short, affirmative English searches in this trial."""
     if not isinstance(text, str) or len(text) > 180:
         return ()
-    text = " ".join(text.lower().split())
-    if not re.fullmatch(r"[a-z ,&-]+[.!?]?", text) or _BLOCK.search(text):
+    text = " ".join(text.lower().replace("’", "'").split())
+    if _BLOCK.search(text):
         return ()
-    text = re.sub(
-        r"^(?:please )?(?:(?:could|can|would) you )?"
-        r"(?:(?:suggest|show|give|find|recommend|share)(?: me)? |"
-        r"i (?:want|need|would like) |how (?:do|can) i (?:cook|make|prepare) )?",
-        "", text,
-    )
-    text = re.sub(r"\b(?:using|please)\b", " ", text)
+    # Expand only a known affirmative opening. Reject other apostrophes
+    # instead of losing negation or accepting an ambiguous follow-up.
+    text = _INTRO.sub("", text)
+    if not re.fullmatch(r"[a-z ,&-]+[.!?]?", text):
+        return ()
+    text = re.sub(r"\b(?:dish|using|please)\b", " ", text)
     return terms(text)
 
 
