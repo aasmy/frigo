@@ -1192,3 +1192,18 @@ Keep the raw answers and report. Check completed source IDs separately
 from exact quantities and abstentions. A number in an unsupported
 answer requires inspection. The presence of digits alone does not
 establish the nature of the error.
+
+Train the independent request classifier on deduplicated practice
+wording. The three outputs describe the row, nutrient and whether a
+single measurement is requested. Only question words enter the network.
+The final lookup requires exactly one displayed match.
+
+```
+python -B training/request_fit.py CARDS AUDIT NEW_DIR
+```
+
+The reported development scores reuse question templates on different
+foods. They measure record selection under familiar wording. Exclusions
+and unseen wording need a separate check. Preserve the report digest,
+settings, distinct requests and weights together. Unknown words contribute
+zero embedding, so an unseen negation can be missed. Keep this trial offline.
