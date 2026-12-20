@@ -35,7 +35,14 @@ asynchronous exception, confirm both records and check that no error text
 arrives. The app keeps the default error handlers. Reports are best effort.
 For native process crashes, check the store crash dashboards separately.
 
-## 2. BLOCKER — swap in your own AdMob IDs
+## 2. Configure advertising if included in this release
+
+The default release runs without ad requests. If either placement is missing,
+malformed, a sample unit or shared with the other placement, the app skips
+the ad consent and loading flow. Both placements must use the same publisher.
+This check does not validate the native application ID or remove the SDK
+from the package. Review the packaged SDK and privacy disclosures even for a
+build with placements disabled.
 
 The defaults use Google's [adaptive banner](https://developers.google.com/admob/flutter/banner)
 and [rewarded](https://developers.google.com/admob/flutter/rewarded) samples.
@@ -60,7 +67,7 @@ flutter build ipa --release \
   --dart-define=ADMOB_IOS_REWARDED=ca-app-pub-XXXXXXXX/BBBBBBBB
 ```
 
-Profile shows **Test ads** when either placement on the current platform
+In development, Profile shows **Test ads** when either placement on the current platform
 still uses a sample unit. Check the native app IDs and verify both placements
 on a test device separately. The warning only checks unit IDs.
 
@@ -192,7 +199,7 @@ Check how each service handles retention and sharing before submitting.
 ## 11. Pre-submission checklist
 
 - [ ] Hosted routes verified in the release build, or on-device mode confirmed
-- [ ] Real AdMob app IDs and unit IDs in place
+- [ ] Confirm ads are disabled or verify native application IDs and both placements
 - [ ] Release build installed and exercised on a physical device
 - [ ] Keystore created and **backed up**
 - [ ] `version:` bumped

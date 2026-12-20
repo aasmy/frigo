@@ -42,6 +42,41 @@ void main() {
     ads.dispose();
     AdsConfig.enabled = enabled;
   });
+  test('release ads require two distinct configured placements', () {
+    const banner = 'ca-app-pub-1234567890123456/0123456789';
+    const rewarded = 'ca-app-pub-1234567890123456/1234567890';
+    expect(
+      AdsConfig.releasePlacementsReady(banner: banner, rewarded: rewarded),
+      isTrue,
+    );
+    for (final invalid in [
+      '',
+      'ca-app-pub-3940256099942544/9214589741',
+      'ca-app-pub-1234567890123456~0123456789',
+      'ca-app-pub-1234567890123456/123',
+      'ca-app-pub-6543210987654321/0123456789',
+      rewarded,
+    ]) {
+      expect(
+        AdsConfig.releasePlacementsReady(banner: invalid, rewarded: rewarded),
+        isFalse,
+      );
+      expect(
+        AdsConfig.releasePlacementsReady(banner: rewarded, rewarded: invalid),
+        isFalse,
+      );
+    }
+  });
+
+  test('disabled placements skip consent and ad initialization', () async {
+    AdsConfig.enabled = false;
+    platform.permission = true;
+    await ads.init();
+    expect(platform.starts, 0);
+    expect(ads.canRequestAds, isFalse);
+    expect(ads.privacyOptionsRequired, isFalse);
+  });
+
   test('either sample placement keeps the profile warning visible', () {
     const banner = 'ca-app-pub-owner/banner';
     const rewarded = 'ca-app-pub-owner/rewarded';

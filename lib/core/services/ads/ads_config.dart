@@ -5,12 +5,30 @@ import 'package:flutter/foundation.dart';
 class AdsConfig {
   const AdsConfig._();
 
-  /// Master switch. Off for tests and anywhere the plugin has no platform
-  /// implementation (web, desktop).
+  /// Sample placements belong in development builds only. Gate the entire
+  /// consent and request path before any placement can start loading.
   static bool enabled =
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+          defaultTargetPlatform == TargetPlatform.iOS) &&
+      (!kReleaseMode ||
+          releasePlacementsReady(
+            banner: bannerUnitId,
+            rewarded: rewardedUnitId,
+          ));
+
+  static bool releasePlacementsReady({
+    required String banner,
+    required String rewarded,
+  }) {
+    if (banner == rewarded ||
+        hasSamplePlacement(banner: banner, rewarded: rewarded)) {
+      return false;
+    }
+    final unit = RegExp(r'^ca-app-pub-([0-9]{16})/[0-9]{10}$');
+    final owner = unit.firstMatch(banner)?[1];
+    return owner != null && owner == unit.firstMatch(rewarded)?[1];
+  }
 
   // Google's published test units — safe to run in debug forever.
   static const _testBannerAndroid = 'ca-app-pub-3940256099942544/9214589741';
