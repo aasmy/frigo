@@ -1,8 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/providers/service_providers.dart';
+import '../../core/repositories/preferences_repository.dart';
+import '../../core/repositories/recipe_repository.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -16,6 +19,7 @@ import '../../l10n/strings.dart';
 import '../../shared/widgets/route_back_button.dart';
 import 'assistant_controller.dart';
 import 'kitchen_answers.dart';
+import 'meal_answer.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
   const AssistantScreen({super.key});
@@ -255,6 +259,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   if ((localOnly && showOptions) ||
                       (!first && messages.last.failed))
                     _Welcome(showIntro: first && (!available || !blocked)),
+                  if (!first && messages.last.meal != null)
+                    _OpenRecipe(meal: messages.last.meal!),
                   if (!first && messages.last.local)
                     Align(
                       alignment: AlignmentDirectional.centerStart,
@@ -334,6 +340,31 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _OpenRecipe extends ConsumerWidget {
+  const _OpenRecipe({required this.meal});
+  final MealRequest meal;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final recipe = meal.current(
+      ref.watch(kitchenChatMealsProvider(true)),
+      ref.watch(preferencesProvider),
+    );
+    if (recipe == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: OutlinedButton.icon(
+        icon: const Icon(CupertinoIcons.book, size: 18),
+        label: Text(context.strings.openRecipe),
+        onPressed: () {
+          FocusScope.of(context).unfocus();
+          context.push(Routes.recipeDetails(recipe.id), extra: recipe);
+        },
       ),
     );
   }

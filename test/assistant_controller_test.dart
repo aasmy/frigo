@@ -4,6 +4,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:pantry_ai/core/models/recipe.dart';
+import 'package:pantry_ai/core/routing/route_names.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pantry_ai/core/config/app_config.dart';
@@ -2322,6 +2325,75 @@ void main() {
     expect(requests, isEmpty);
     expect(used(), 0);
   });
+
+  testWidgets(
+    'chat opens the same recipe with live matches and respects exclusions',
+    (tester) async {
+      await setup(online: false);
+      await chat.send('Recipe with spinach and eggs', localHelp: 'offline');
+      final id = last().meal!.shown.last;
+      Recipe? opened;
+      final router = GoRouter(
+        initialLocation: Routes.assistant,
+        routes: [
+          GoRoute(
+            path: Routes.assistant,
+            builder: (_, _) => const AssistantScreen(),
+          ),
+          GoRoute(
+            path: Routes.recipeDetailsPattern,
+            builder: (_, state) {
+              opened = state.extra as Recipe;
+              return Scaffold(body: Text(state.pathParameters['id']!));
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final button = find.text('Open recipe');
+      container
+          .read(inventoryProvider.notifier)
+          .addItem(
+            DemoData.inventory().first.copyWith(
+              normalizedName: 'Eggs',
+              manualStatus: FreshnessStatus.fresh,
+            ),
+          );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text(id), findsOneWidget);
+      expect(opened?.id, id);
+      expect(
+        opened!.availableIngredients.map((i) => i.name.toLowerCase()),
+        contains('eggs'),
+      );
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(button, findsOneWidget);
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(excludedIngredients: ['eggs']));
+      await tester.pumpAndSettle();
+      expect(button, findsNothing);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
 
   testWidgets('offline chat shows both stock and nutrition help', (
     tester,
