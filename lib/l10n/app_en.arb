@@ -952,6 +952,7 @@
   "seeFrigoPro": "See Frigo Pro",
   "chatHint": "Ask about your kitchen…",
   "localFoodLabel": "Nutrition on this device",
+  "edibleWeightHint": "Edible weight in grams",
   "localFoodExample": "Calories in 150 g of apple",
   "portionMissingFiber": "This food has no recorded fiber value. Check the nutrition label.",
   "portionNutrientHelp": "I don’t have that nutrient in my local data. I can check calories, protein, carbs, fat, fiber or sodium. For other values, check the nutrition label.",

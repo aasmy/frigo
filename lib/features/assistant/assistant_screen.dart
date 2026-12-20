@@ -302,7 +302,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                               ? context.strings.onDevice
                               : context.strings.localFoodLabel,
                           floatingLabelBehavior: FloatingLabelBehavior.always,
-                          hintText: localOnly
+                          hintText:
+                              !first && messages.last.weightRequest != null
+                              ? context.strings.edibleWeightHint
+                              : localOnly
                               ? context.strings.localFoodExample
                               : preview
                               ? context.strings.tipsHint

@@ -23,6 +23,7 @@ import 'package:pantry_ai/core/services/ai/proxy_client.dart';
 import 'package:pantry_ai/core/services/ai/recipe_templates.dart';
 import 'package:pantry_ai/core/services/frigo_api.dart';
 import 'package:pantry_ai/core/services/local_store.dart';
+import 'package:pantry_ai/core/services/nutrition.dart';
 import 'package:pantry_ai/features/assistant/assistant_controller.dart';
 import 'package:pantry_ai/features/assistant/assistant_screen.dart';
 import 'package:pantry_ai/features/assistant/kitchen_caution.dart';
@@ -45,6 +46,7 @@ void main() {
   Future<void> setup({
     bool online = true,
     int spent = 0,
+    Nutrition? reference,
     bool preview = false,
     IntentLookup? router,
   }) async {
@@ -78,6 +80,7 @@ void main() {
           ),
         ],
         localStoreProvider.overrideWithValue(store),
+        if (reference != null) nutritionProvider.overrideWith((_) => reference),
         llmClientProvider.overrideWithValue(
           online ? ProxyClient(api, AiProvider.gemini) : null,
         ),
@@ -286,6 +289,38 @@ void main() {
       expect(last().text, contains('one raw ingredient'));
       expect(last().portion, isNull);
       expect(last().text, isNot(contains('USDA FDC')));
+    },
+  );
+
+  test(
+    'reported weights and corrections require one explicit edible amount',
+    () async {
+      await setup(online: false);
+      await chat.send('I’d like the macros for a raw apple.');
+      expect(last().weightRequest?.food, 'apple');
+      for (final reply in [
+        'My portion is 132',
+        'I weighed it at 140 g or 150 g',
+        'It weighs 130 g including the container',
+        'My portion was 180 lb',
+        'It weighed 134g plus the packaging',
+      ]) {
+        await chat.send(reply, localHelp: 'offline');
+        expect(last().portion, isNull, reason: reply);
+        expect(last().weightRequest?.food, 'apple', reason: reply);
+        expect(last().text, isNot(matches(RegExp(r'\d'))));
+      }
+      await chat.send('I weighed it at 137 grams.');
+      expect(last().text, contains('USDA FDC 171688'));
+      expect(last().text, contains('Fat ≈'));
+      await chat.send('Can you calculate the calories too?');
+      expect(last().text, contains('71.24 kcal'));
+      await chat.send('Sorry, I meant 143 g.');
+      expect(last().text, contains('74.36 kcal'));
+      await chat.send('Actually calculate protein in 145 g of raw broccoli.');
+      expect(last().text, contains('4.09 g'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
     },
   );
 
@@ -2239,7 +2274,8 @@ void main() {
   testWidgets('offline chat shows both stock and nutrition help', (
     tester,
   ) async {
-    await setup(online: false);
+    final reference = await tester.runAsync(Nutrition.load);
+    await setup(online: false, reference: reference!);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -2267,6 +2303,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(last().text, contains('protein'));
     expect(last().text, contains('Do I have eggs?'));
+    await tester.enterText(field, 'Macros for an apple?');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(last().pending, isFalse);
+    expect(
+      tester.widget<TextField>(field).decoration?.hintText,
+      'Edible weight in grams',
+    );
+    await tester.enterText(field, 'My portion is 132 g.');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(last().text, contains('USDA FDC 171688'));
+    expect(
+      tester.widget<TextField>(field).decoration?.hintText,
+      'Calories in 150 g of apple',
+    );
     expect(used(), 0);
     expect(requests, isEmpty);
   });

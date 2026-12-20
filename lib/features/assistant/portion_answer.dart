@@ -228,11 +228,11 @@ class PortionQuestion {
   static final _politeStart = RegExp(
     r'^(?:(?:please|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:(?:can|could|would) you (?:please )?)?'
     r'(?:tell me(?: about)?|check|calculate|work out)|i (?:want|need)(?: to know)?|'
-    r"what(?: is| are|['’]s)(?= (?:the )?[a-z])) (?:the )?)?",
+    r"i['’]d like|what(?: is| are|['’]s)(?= (?:the )?[a-z])) (?:the )?)?",
     caseSensitive: false,
   );
   static final _politeEnd = RegExp(
-    r'[,،]? (?:please|لو سمحت|من فضلك)$',
+    r'[,،]? (?:please|for me|لو سمحت|من فضلك)$',
     caseSensitive: false,
   );
 
@@ -251,6 +251,10 @@ class PortionQuestion {
     r'^(?:the )?(?:macros|macronutrients)(?= (?:in|for) |$)',
     caseSensitive: false,
   );
+  static final _also = RegExp(
+    '^(?:(?:what|how) about (?:the )?)?($_field|macros|macronutrients) (?:too|as well)\$',
+    caseSensitive: false,
+  );
 
   static String _clean(String input) => input
       .trim()
@@ -258,8 +262,13 @@ class PortionQuestion {
       .replaceFirst(RegExp(r'[?؟.]+$'), '')
       .trim()
       .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceFirst(
+        RegExp(r'^actually,? (?=calculate |check )', caseSensitive: false),
+        '',
+      )
       .replaceFirst(_politeStart, '')
       .replaceFirst(_politeEnd, '')
+      .replaceFirstMapped(_also, (m) => m[1]!)
       .replaceFirstMapped(_ate, (m) => '${m[2]} in ${m[1]}')
       .replaceFirstMapped(_from, (m) => '${m[1]} in ${m[2]}')
       .replaceFirst(_macros, 'protein, carbs and fat')
@@ -349,12 +358,13 @@ class PortionQuestion {
   // A correction is valid only when the entire message unambiguously
   // replaces the previous measurement. A rejected number is never a value.
   static final _replace = RegExp(
-    r'^(?:(?:no|لا)[,،]?\s+)?(?:actually|correction|i meant|make that|قصدي|اقصد|تصحيح|الصحيح|الصح|'
+    r'^(?:(?:no|sorry|لا)[,،]?\s+)?(?:actually|correction|i meant|make that|قصدي|اقصد|تصحيح|الصحيح|الصح|'
+    r'(?:(?:my|the) (?:portion|edible weight)|the weight) (?:is|was)|i weighed it(?: at)?|it (?:weighs|weighed)|'
     r'quise decir|correccion|en realidad)[,:،]?\s+',
   );
   static final _remove = RegExp(
     r'^(?:that|this|it|the weight) (?:includes?|included|was with) (?:the )?(?:stalks?|stems?)\b|'
-    r'^(?:ignore|discard|forget|scratch|withdraw|remove) (?:that|the|my|previous) (?:weight|reading|measurement|estimate)\b|'
+    r'^(?:ignore|discard|forget|scratch|withdraw|remove) (?:(?:that|the|my) )?(?:previous |last )?(?:weight|reading|measurement|estimate)\b|'
     r'^(?:that|this|it|the weight) (?:includes?|included|was with) (?:the )?(?:packaging|box|bag|container)\b|'
     r'^(?:that|this|it|the weight) was (?:only |just )?(?:a guess|an estimate)\b|'
     r'^(?:شيل|الغي|تجاهل|انس[ىا]|احذف|اشطب) (?:هالوزن|الوزن|هالرقم|الرقم)|'

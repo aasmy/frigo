@@ -480,6 +480,7 @@
   "seeFrigoPro": "Ver Frigo Pro",
   "chatHint": "Pregunta sobre tu cocina…",
   "localFoodLabel": "Nutrición en el dispositivo",
+  "edibleWeightHint": "Peso comestible en gramos",
   "localFoodExample": "Calorías en 150 g de manzana",
   "portionMissingFiber": "No tengo un valor de fibra registrado para este alimento. Consulta la etiqueta nutricional.",
   "portionNutrientHelp": "No tengo ese dato en el dispositivo. Puedo calcular calorías, proteínas, carbohidratos, grasas, fibra o sodio. Para otros valores, consulta la etiqueta nutricional.",
