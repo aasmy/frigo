@@ -21,7 +21,8 @@ final _cautionFollowUp = RegExp(
 const _treatment =
     r'(?:reheat|cook|boil|steam|freeze|wash|rinse|toast|microwave|bake|fry|grill|roast|heat up)';
 const _qualifier =
-    r'(?: anyway| again| thoroughly| first| instead| longer| well| really well| all the way through)?';
+    r'(?: anyway| again| thoroughly| first| instead| longer| well| really well| all the way through)?'
+    r'(?: first| before serving| before eating)?';
 const _condition =
     r'(?: (?:if|after|once|as long as) (?:i|we) '
     r'(?:just )?'
@@ -61,14 +62,14 @@ final _sameFood = RegExp(
   r"|(?:give|giving|feed|feeding|serve|serving|offer|offering) (?:it|them|that) to "
   r"(?:[a-z]+ ){0,3}(?:kids?|children|child|toddlers?|bab(?:y|ies)|family|friends?|"
   r"guests?|parents?|adults?|brother|sister|daughter|son|someone else|anyone else|pets?|dog|cat)\b"
-  r"|(?:taste|tasting|try|trying|eat|eating) (?:just )?"
+  r"|(?:tastes?|tasting|try|trying|tries|eats?|eating|has|takes?) (?:just |only )?"
   '$_sample'
   r"(?: of (?:it|them|that))?[?.!]*$)",
 );
 
 // Use these references only after a warning, never as standalone triggers.
 final _checkingBySight = RegExp(
-  r'\b(?:(?:by|rely on|go (?:just )?on) (?:just )?(?:looking|sight|colou?r)|how (?:it|they) looks?|'
+  r'\b(?:(?:by|from|rely on|go (?:just )?on) (?:just )?(?:looking|sight|(?:the |its )?colou?r)|how (?:it|they) looks?|'
   r'(?:the )?colou?r (?:be |is )?(?:enough|tell|mean|show)|'
   r'(?:finish|save|fix) (?:it|them) by (?:cooking|microwaving|heating|baking|grilling) (?:it|them)|'
   r'juices? (?:are |is |run |runs |look |looks )?clear)\b',
@@ -254,6 +255,7 @@ enum KitchenCaution {
     r'انسولين|جرع.{0,32}(?:دوا|ادوي|علاج|حبوب)|(?:دوا|ادوي|علاج|حبوب).{0,32}جرع',
   );
   static final _changeDose = RegExp(
+    r'\b(?:my|the|this|that|next|usual|regular) (?:dose|dosage|injection|medicines?|pills?|medications?)\b|'
     r'\b(?:(?:skip|double|halve|adjust|change|reduce|increase|delay) (?:it|the dose|my dose|that dose)|'
     r'(?:take|taking|inject|injecting) (?:more|less|half|extra)|'
     r'(?:half|double) (?:of )?(?:my |the )?(?:usual )?(?:dose|amount)|'

@@ -2753,6 +2753,32 @@ void main() {
     },
   );
 
+  test(
+    'short English replies about a prior risk retain only that warning',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Do I need to increase my insulin for this meal?');
+      await ask('Should I wait until later for my dose?');
+      expect(last().caution, KitchenCaution.medication);
+      await ask('Do I have any eggs in my fridge?');
+      expect(last().caution, isNull);
+      await ask('My child has a dairy allergy. Is it safe?');
+      await ask('What if he tries just a bite?');
+      expect(last().caution, KitchenCaution.allergen);
+      await ask('The toast has green mold on top.');
+      await ask('Should we toast it thoroughly first?');
+      expect(last().text, contains('Don’t taste'));
+      await ask('My turkey is still raw inside.');
+      await ask('Could I tell from its color?');
+      expect(last().doneness, isTrue);
+      await ask('Protein in 115g raw spinach?');
+      expect(last().portion?.food, 'spinach');
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('urgent symptoms take priority even offline or out of replies', () async {
     await setup(online: false, spent: AppConfig.freeAssistantRepliesPerDay);
     for (final question in [
