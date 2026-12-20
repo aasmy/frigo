@@ -25,6 +25,51 @@ void main() {
     saved('Milk', 0, 'L'),
     saved('Eggs', 3, 'piece'),
   ];
+  test('a saved date and another shelf keep the same product', () {
+    final item = StockQuestion.parse('Where do I have the oat milk stored?')!;
+    final date = StockQuestion.forDate(
+      'When is that oat milk due?',
+      previous: item,
+    )!;
+    expect(date.dates(lots), contains('No saved date'));
+    expect(
+      StockQuestion.forDate('Which date is saved for my oat milk?')!.food,
+      'oat milk',
+    );
+    final other = StockQuestion.parse(
+      'Is any of it in the freezer?',
+      previous: date,
+    )!;
+    expect(other.food, 'oat milk');
+    expect(other.location, StorageLocation.freezer);
+    expect(other.answer(lots), contains('couldn’t find'));
+    final remaining = StockQuestion.parse(
+      'What else do we have in the fridge?',
+      previous: item,
+    )!;
+    expect(remaining.answer(lots), isNot(contains('Oat milk')));
+    expect(remaining.answer(lots), contains('Eggs'));
+    expect(
+      StockQuestion.parse('How much oat milk is at home then?')!.food,
+      'oat milk',
+    );
+  });
+
+  test('list questions keep modifiers and never add items', () {
+    expect(
+      shoppingAnswer("Show me what's on my list today.", () => []),
+      contains('nothing left'),
+    );
+    for (final q in [
+      'Do we still have oat milk on our list?',
+      'What about the oat milk on that list?',
+      'Are there eggs on our shopping list at least?',
+    ]) {
+      expect(shoppingAnswer(q, () => []), contains('don’t see'), reason: q);
+    }
+    expect(shoppingAnswer('Add eggs to my list.', () => []), isNull);
+  });
+
   test('welcome uses a specific catalog item with current priority', () {
     final rice = saved('Brown rice', 1, 'bag');
     final tomatoes = saved(

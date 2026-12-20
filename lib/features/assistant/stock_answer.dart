@@ -183,6 +183,14 @@ class StockQuestion {
         .replaceFirst(RegExp(r'^wait, '), '')
         .replaceFirst(RegExp(r' (?:again|for me|anyway|this time)$'), '')
         .replaceFirst(
+          RegExp(r'^what else do (?:i|we) have (?=in |on )'),
+          'what else is ',
+        )
+        .replaceFirstMapped(
+          RegExp(r'^where do (?:i|we) have (.+?) (?:stored|kept)$'),
+          (m) => 'where is ${m[1]}',
+        )
+        .replaceFirst(
           RegExp(r'^(?:can|could|would|will) you see (?=where )'),
           '',
         )
@@ -212,8 +220,13 @@ class StockQuestion {
           '',
         )
         .replaceFirst(RegExp(r' (?:right now|now|today|at the moment)$'), '')
+        .replaceFirst(RegExp(r' at home (?:yet|then)$'), ' at home')
         .replaceFirstMapped(
-          RegExp(' (in|on)$_placeName already\$'),
+          RegExp(r'^how (much|many) (.+?) (?:is|are) at home$'),
+          (m) => 'how ${m[1]} ${m[2]} do we have',
+        )
+        .replaceFirstMapped(
+          RegExp(' (in|on)$_placeName (?:already|yet|then)\$'),
           (m) => ' ${m[1]} the ${m[2]}',
         )
         .replaceFirst(
@@ -572,6 +585,10 @@ final _dateSource = RegExp(
   r'(?:label|package|pack|packet|carton)(?: or (?:is it (?:a guess|an estimate)|did you estimate it))?)$',
 );
 final _dates = [
+  RegExp(r"^when(?:'s| is| are) (?:my |our |the )?(.+?) due$"),
+  RegExp(
+    r'^(?:what|which) date is (?:saved|recorded|entered) (?:on|for) (?:the |my |our )?(.+)$',
+  ),
   RegExp(
     r'^(?:(?:how|what) about|(?:can|could|may) (?:i|we) see|show me) the date (?:you|we|i) (?:have )?(?:saved|recorded|entered) for (.+)$',
   ),
@@ -734,7 +751,7 @@ final _showShopping = RegExp(
   r"what(?: else)? (?:am i|are we) supposed to (?:get|buy|pick up))$",
 );
 final _checkShopping = RegExp(
-  r'^(?:(?:is|are) (?:there )?(?:any )?|do (?:i|we) (?:already |also )?have |have (?:i|we) (?:already )?got |'
+  r'^(?:(?:is|are) (?:there )?(?:any )?|do (?:i|we) (?:already |also |still )?have |have (?:i|we) (?:already )?got |'
   r'(?:did|have) (?:i|we) (?:already )?put (?:any |some )?)'
   r'(.+?) (?:still |already |left )?(?:listed )?on (?:my |the |our |that )?(?:(?:grocery|shopping) )?list(?: already| yet)?$',
 );
@@ -808,7 +825,8 @@ String? shoppingAnswer(
 }) {
   if (question.length > 160) return null;
   final text = _clean(question)
-      .replaceFirst(RegExp(r' or not$'), '')
+      .replaceFirst(RegExp(r' (?:or not|at least)$'), '')
+      .replaceFirst(RegExp(r"^show (?:me )?(?=what(?:'s| is) on )"), '')
       .replaceFirst(
         RegExp(r'^(?:(?:could|can|would) you )?check to see if '),
         'check if ',
@@ -831,6 +849,12 @@ String? shoppingAnswer(
         '',
       )
       .replaceFirst(RegExp(r'^(?:and |so,? )'), '')
+      .replaceFirstMapped(
+        RegExp(
+          r'^(?:what|how) about (.+?) on (?:that |my |our |the (?:same )?)?(?:grocery |shopping )?list$',
+        ),
+        (m) => 'are ${m[1]} on the list',
+      )
       .replaceFirstMapped(
         RegExp(
           r'^(?:(?:can|could|would) you )?(?:check|see|tell me) (?:if|whether) (i|we) (?:already )?have ',
