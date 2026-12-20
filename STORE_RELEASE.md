@@ -14,7 +14,7 @@ Keep all provider credentials on the server. Replace credentials previously
 distributed with any build and review the old keys' usage.
 
 Without a valid HTTPS origin the app uses on-device receipt parsing.
-Check the four on-device answers in Ask Frigo and verify that the reply
+Check the six on-device shortcuts in Ask Frigo and verify that the reply
 allowance stays unchanged. Test free-form chat separately with hosting enabled.
 
 For subscriptions, configure [store verification](worker/README.md) first.
@@ -195,6 +195,22 @@ then repeat after an upgrade with the same local data.
 Track both correct replies and conversations that pass every turn. Treat
 generic help as a miss. Keep the original failures and label repeat runs.
 Use new questions to measure how well improvements carry over.
+
+### Kitchen questions on Android
+
+With networking off, use a new test profile and a separate profile upgraded
+in place. Keep the original data. Record each of the six shortcuts separately
+from typed chat. Use a kitchen with duplicate groceries, a missing quantity
+and a date from a package for the second pass.
+
+| Shortcut | Empty kitchen | After upgrade |
+| --- | --- | --- |
+| Dinner tonight | Expand all recipes and open one. Every ingredient should be under To buy. | Compare the suggested recipe with Kitchen. Open another and jump to the method. The system clock must stay clear. |
+| Expiring soon | Check that no groceries are invented. | Check due items against their dates and distinguish printed dates from estimates. |
+| What to buy | Follow the link to the empty shopping list. | Compare open entries and confirm completed items stay off the list. |
+| Find a grocery | Open manual entry. Cancel without saving. | Open the lot with no recorded amount. Compare the item, location and date. |
+| Check nutrition | Choose a raw food. Enter weighed grams and check the reference. | Repeat for another food. A new selection must not inherit the previous weight. |
+| Dinner plan | Check for an invitation to add groceries. | Check that each dinner has its own ingredients and respects saved filters. |
 
 ## 4. BLOCKER — you need a Mac for the iOS build
 
