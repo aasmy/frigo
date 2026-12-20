@@ -1,6 +1,8 @@
 import '../../core/models/enums.dart';
 import '../../core/models/inventory_item.dart';
+import '../../core/models/shopping_list_item.dart';
 import '../../core/services/recipes/ingredients.dart';
+import '../../core/utils/formatting.dart';
 
 /// Read only saved lots. A missing entry never proves a food has run out.
 class StockQuestion {
@@ -34,14 +36,13 @@ class StockQuestion {
     r'nutrition|recipe|shopping|list|can|should|would|i|we|it|there|any|in|on|at)\b',
   );
 
+  static bool _validFood(String food) =>
+      RegExp(r'^[a-z-]+(?: [a-z-]+){0,4}$').hasMatch(food) &&
+      !_otherIntent.hasMatch(food);
+
   static StockQuestion? parse(String question) {
     if (question.length > 160) return null;
-    var text = question
-        .trim()
-        .toLowerCase()
-        .replaceAll('’', "'")
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .replaceFirst(RegExp(r'[?.!]+$'), '')
+    var text = _clean(question)
         .replaceFirst(
           RegExp(
             r"^(?:please |(?:can|could) you (?:check|see) (?:if|whether) )",
@@ -66,9 +67,7 @@ class StockQuestion {
     };
     for (final pattern in _asks) {
       final food = pattern.firstMatch(text)?[1];
-      if (food != null &&
-          RegExp(r'^[a-z-]+(?: [a-z-]+){0,4}$').hasMatch(food) &&
-          !_otherIntent.hasMatch(food)) {
+      if (food != null && _validFood(food)) {
         return StockQuestion._(food, location);
       }
     }
@@ -106,4 +105,95 @@ class StockQuestion {
     if (lots.length > 6) lines.add('See Kitchen for the remaining entries.');
     return lines.join('\n');
   }
+}
+
+String _clean(String question) => question
+    .trim()
+    .toLowerCase()
+    .replaceAll('’', "'")
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .replaceFirst(RegExp(r'[?.!]+$'), '');
+
+final _dates = [
+  RegExp(r'^when (?:does|do|will) (?:my |our |the )?(.+?) expire$'),
+  RegExp(
+    r"^(?:what is|what's|when is|when's) (?:the )?(?:saved )?(?:expiry|expiration|use[- ]by|best before) date (?:on|for|of) (?:my |our |the )?(.+)$",
+  ),
+  RegExp(
+    r'^what (?:expiry |expiration )?date did i (?:save|enter|log) for (?:my |the )?(.+)$',
+  ),
+];
+
+/// Dates describe the saved source only. They never establish safety.
+String? savedDateAnswer(String question, List<InventoryItem> Function() items) {
+  if (question.length > 160) return null;
+  final text = _clean(question);
+  for (final pattern in _dates) {
+    final food = pattern.firstMatch(text)?[1];
+    if (food == null || !StockQuestion._validFood(food)) continue;
+    final key = StockQuestion._key(food);
+    final matches = items().where(
+      (lot) =>
+          StockQuestion._key(lot.displayName) == key &&
+          lot.quantity.isFinite &&
+          lot.quantity > 0,
+    );
+    if (matches.isEmpty) {
+      return 'I couldn’t find a saved date for that item. Check the name in Kitchen.';
+    }
+    final lines = <String>[];
+    for (final lot in matches.take(6)) {
+      final date = lot.trackedDate;
+      final source = lot.packageDate != null
+          ? 'Package date'
+          : 'Estimated date';
+      final details = date == null
+          ? 'No saved date'
+          : '$source · ${Fmt.date(date)}';
+      lines.add('${lot.displayName} · ${lot.storageLocation.label}\n$details');
+    }
+    if (matches.length > 6) {
+      lines.add('Open Kitchen for the remaining entries.');
+    }
+    lines.add('A date alone can’t tell you whether food is safe to eat.');
+    return lines.join('\n\n');
+  }
+  return null;
+}
+
+final _showShopping = RegExp(
+  r"^(?:what(?:'s| is) (?:still |left )?on|(?:show|read)(?: me)?) (?:my |the |our )?(?:grocery|shopping) list$",
+);
+final _checkShopping = RegExp(
+  r'^(?:is|are) (.+?) (?:still |already )?on (?:my |the |our )?(?:grocery|shopping) list$',
+);
+
+String? shoppingAnswer(
+  String question,
+  List<ShoppingListItem> Function() readOpen,
+) {
+  if (question.length > 160) return null;
+  final text = _clean(question);
+  final food = _checkShopping.firstMatch(text)?[1];
+  if (food == null && !_showShopping.hasMatch(text)) return null;
+  if (food != null && !StockQuestion._validFood(food)) return null;
+  final open = readOpen();
+  final matches = food == null
+      ? open
+      : open.where(
+          (it) => StockQuestion._key(it.name) == StockQuestion._key(food),
+        );
+  if (matches.isEmpty) {
+    return food == null
+        ? 'There’s nothing left to check off on your shopping list.'
+        : 'I don’t see that item on your open shopping list.';
+  }
+  return [
+    'Still on your shopping list',
+    for (final row in matches.take(10))
+      row.quantityLabel == null
+          ? row.name
+          : '${row.name} · ${row.quantityLabel}',
+    if (matches.length > 10) 'See Shopping for the remaining items.',
+  ].join('\n');
 }

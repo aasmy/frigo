@@ -111,16 +111,15 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       return;
     }
-    final stock = StockQuestion.parse(question);
-    if (stock != null) {
+    final saved =
+        StockQuestion.parse(question)?.answer(ref.read(inventoryProvider)) ??
+        savedDateAnswer(question, () => ref.read(inventoryProvider)) ??
+        shoppingAnswer(question, () => ref.read(openShoppingItemsProvider));
+    if (saved != null) {
       state = [
         ...state,
         user,
-        ChatMessage(
-          fromUser: false,
-          text: stock.answer(ref.read(inventoryProvider)),
-          local: true,
-        ),
+        ChatMessage(fromUser: false, text: saved, local: true),
       ];
       return;
     }

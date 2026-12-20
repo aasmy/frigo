@@ -199,6 +199,79 @@ void main() {
     },
   );
 
+  test(
+    'shopping questions read open needs with no edits or allowance use',
+    () async {
+      await setup();
+      final list = container.read(shoppingListProvider.notifier);
+      list.addSuggestion('Cabbage', 'A suggestion');
+      list.addNeed('Basil', recipeMeasure: '½ cup');
+      list.addNeed('Eggs', quantity: 6, unit: 'piece');
+      final eggs = container.read(openShoppingItemsProvider).first;
+      await chat.send('What’s on my grocery list?');
+      expect(last().text, contains('Basil · ½ cup'));
+      expect(last().text, contains('Eggs · 6 pieces'));
+      expect(last().text, isNot(contains('Cabbage')));
+      await chat.send('Are eggs already on our shopping list?');
+      expect(last().text, contains('Eggs · 6 pieces'));
+      expect(last().text, isNot(contains('Basil')));
+      list.toggleComplete(eggs.id);
+      await chat.send('Is egg still on my shopping list?');
+      expect(last().text, contains('don’t see'));
+      expect(container.read(openShoppingItemsProvider).single.name, 'Basil');
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test('the saved date source stays clear for each lot', () async {
+    await setup(online: false);
+    final kitchen = container.read(inventoryProvider.notifier);
+    InventoryItem milk(String id, {DateTime? package, DateTime? estimate}) =>
+        InventoryItem(
+          id: id,
+          name: 'Milk',
+          category: FoodCategory.values.first,
+          quantity: 1,
+          unit: 'L',
+          purchaseDate: DateTime(2026, 1, 1),
+          packageDate: package,
+          estimatedExpirationDate: estimate,
+          storageLocation: StorageLocation.fridge,
+          imageUrl: 'local',
+        );
+    kitchen.addItem(
+      milk('a', package: DateTime(2026, 1, 5), estimate: DateTime(2026, 1, 6)),
+    );
+    kitchen.addItem(milk('b', estimate: DateTime(2026, 1, 7)));
+    kitchen.addItem(milk('c'));
+    for (final prompt in [
+      'When does my milk expire?',
+      'What date did I save for the milk?',
+      'What’s the best before date on my milk?',
+    ]) {
+      await chat.send(prompt, localHelp: 'offline');
+      expect(
+        last().text,
+        contains('Package date · Jan 5, 2026'),
+        reason: prompt,
+      );
+      expect(last().text, isNot(contains('Jan 6')));
+      expect(last().text, contains('Estimated date · Jan 7, 2026'));
+      expect(last().text, contains('No saved date'));
+      expect(last().text, contains('A date alone'));
+    }
+    await chat.send('When will my oat milk expire?', localHelp: 'offline');
+    expect(last().text, contains('couldn’t find'));
+    await chat.send(
+      'When does milk expire and is it safe?',
+      localHelp: 'offline',
+    );
+    expect(last().text, 'offline');
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('urgent symptoms override specialist follow-ups', () async {
     var calls = 0;
     await setup(
