@@ -1956,6 +1956,42 @@ void main() {
     },
   );
 
+  test(
+    'location and date follow-ups keep the source and exclude prior food',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      final kitchen = container.read(inventoryProvider.notifier);
+      kitchen.addItem(
+        InventoryItem(
+          id: 'bunch',
+          name: 'Scallions',
+          quantity: 27,
+          unit: 'g',
+          category: FoodCategory.produce,
+          storageLocation: StorageLocation.fridge,
+          purchaseDate: DateTime.now(),
+          estimatedExpirationDate: DateTime.now().add(const Duration(days: 2)),
+          imageUrl: 'local',
+        ),
+      );
+      await ask('Can you see where I put the green onions this time?');
+      expect(last().text, contains('Scallions · 27 g'));
+      await ask('When do they expire according to the package?');
+      expect(last().text, contains('Estimated date'));
+      expect(last().text, isNot(contains('Package date')));
+      await ask('Is that the printed date or an estimate?');
+      expect(last().text, contains('Estimated date'));
+      await ask('What else is stored in the fridge right now?');
+      expect(last().text, contains('other saved groceries'));
+      expect(last().text, isNot(contains('Scallions')));
+      kitchen.removeItem('bunch');
+      await ask('Any spring onions in the fridge already?');
+      expect(last().text, contains('couldn’t find'));
+      expect(requests, isEmpty);
+    },
+  );
+
   test('asking about past additions never edits the shopping list', () async {
     await setup(online: false);
     final list = container.read(shoppingListProvider.notifier);

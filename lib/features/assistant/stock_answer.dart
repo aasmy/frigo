@@ -172,7 +172,15 @@ class StockQuestion {
     previous = previous?.followUp;
     var text = _clean(question)
         .replaceFirst(RegExp(r'^wait, '), '')
-        .replaceFirst(RegExp(r' (?:again|for me|anyway)$'), '')
+        .replaceFirst(RegExp(r' (?:again|for me|anyway|this time)$'), '')
+        .replaceFirst(
+          RegExp(r'^(?:can|could|would|will) you see (?=where )'),
+          '',
+        )
+        .replaceFirst(
+          RegExp(r'^what else is (?:stored|kept) (?=in |on )'),
+          'what else is ',
+        )
         .replaceFirst(
           RegExp(r'^(?:can|could|would) you check for '),
           'do i have ',
@@ -195,6 +203,10 @@ class StockQuestion {
           '',
         )
         .replaceFirst(RegExp(r' (?:right now|now|today|at the moment)$'), '')
+        .replaceFirstMapped(
+          RegExp(' (in|on)$_placeName already\$'),
+          (m) => ' ${m[1]} the ${m[2]}',
+        )
         .replaceFirst(
           RegExp(r' (?:at home|at (?:my|our) place|at all|on hand)$'),
           '',
@@ -406,6 +418,12 @@ class StockQuestion {
     previous = previous?.followUp;
     final text = _clean(question)
         .replaceFirst(RegExp(r'^and '), '')
+        .replaceFirst(
+          RegExp(
+            r' according to (?:the date on )?(?:the |my |our )?(?:label|package|carton|pack|bag|box)$',
+          ),
+          '',
+        )
         .replaceFirstMapped(
           RegExp(
             r"^(?:(?:can|could|would) you )?(?:check|see) (?:if|whether) (we|i)(?:'ve| have) ",
@@ -520,6 +538,7 @@ String _clean(String question) => englishRequest(question)
 const _dateType =
     r'(?:expiry|expiration|use[- ]by|best[- ]before|sell[- ]by|package)';
 final _dateSource = RegExp(
+  r'^(?:is|was) (?:that|this|it) (?:the |a )?printed date or (?:is it )?an estimate$|'
   r'^(?:is|was) (?:that|this|it) the date (?:printed )?on (?:the |a )?(?:pack|carton|label|package|box|bag)$|'
   r'^(?:has (?:that|this|it)(?: date)? been|was (?:that|this|it)(?: date)?) (?:copied|read|taken) '
   r'(?:off|from) (?:the |a )?(?:package|pack|carton|box|label|bag)$|'
@@ -534,6 +553,9 @@ final _dateSource = RegExp(
   r'(?:label|package|pack|packet|carton)(?: or (?:is it (?:a guess|an estimate)|did you estimate it))?)$',
 );
 final _dates = [
+  RegExp(
+    r'^(?:(?:how|what) about|(?:can|could|may) (?:i|we) see|show me) the date (?:you|we|i) (?:have )?(?:saved|recorded|entered) for (.+)$',
+  ),
   RegExp(r'^when do (?:i|we) (?:need|have) to use (.+?) by$'),
   RegExp(
     '^(?:has|have) (?:my |our |the )?(.+?) got (?:an? |the )?(?:$_dateType )?date(?: on (?:it|them))?\$',
@@ -583,7 +605,7 @@ final _dates = [
     '^(?:does|do) (?:my |our |the )?(.+?) have (?:an? |the )?(?:$_dateType )?date(?: on (?:it|them)| saved| recorded| entered)?\$',
   ),
   RegExp(
-    '^did (?:i|we) (?:ever |already )?(?:save|enter|log) (?:an? |the )?(?:$_dateType )?date for (?:my |our |the )?(.+)\$',
+    '^did (?:i|we|you) (?:ever |already )?(?:save|enter|log|record) (?:an? |the )?(?:$_dateType )?date for (?:my |our |the )?(.+)\$',
   ),
   RegExp(
     r'^when (?:(?:does|do|will) )?(?:my |our |the )?(.+?) (?:expires?|go(?:es)? (?:off|bad))$',
