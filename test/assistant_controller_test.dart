@@ -451,6 +451,86 @@ void main() {
     }
   });
 
+  for (final (lang, question, follow, safe, unsafe) in [
+    (
+      'ar',
+      'كيف بنكّه سلطة الملفوف بلا خل؟',
+      'شو بديل الليمون بهالسلطة؟',
+      'جرّب عصير الليمون مع السماق.',
+      [
+        'هالطبق فيه ٣٢٥ سعرة.',
+        'وزنه ۸۶ غ.',
+        'وزنها ⅓ كيلو.',
+        'مِئتين غرام.',
+        'ضيف ملعقتين طحينة.',
+        'حطّ بيضتين.',
+        'ثلاث حبات بندورة.',
+        'استعمل نص الكمية.',
+        'بكفيك كوبين.',
+        'رُبـع الحصة.',
+        'بيتطلب 𝟜 غرام.',
+        'الجواب خمسون.',
+      ],
+    ),
+    (
+      'en',
+      'How could I season red cabbage slaw without vinegar?',
+      'What can replace lemon in this slaw?',
+      'Try lemon juice with sumac.',
+      [
+        'This slaw has 325 calories.',
+        'It weighs ۸۶ g.',
+        'The weight is ⅓ kg.',
+        'Two hundred grams.',
+        'Add a tablespoon of tahini.',
+        'Add two eggs.',
+        'Use three tomatoes.',
+        'Use half the mixture.',
+        'A cup should be enough.',
+        'A quarter portion.',
+        'It needs 𝟜 g.',
+        'The answer is fifty.',
+      ],
+    ),
+  ]) {
+    for (final (index, payload) in unsafe.indexed) {
+      test('$lang unverified quantity $index stays private and free', () async {
+        await setup();
+        reply = (_) async => http.Response.bytes(
+          utf8.encode(jsonEncode({'text': payload})),
+          200,
+        );
+        await chat.send(question, language: lang);
+        expect(last().local, isTrue, reason: payload);
+        expect(last().text, isNot(contains(payload)));
+        expect(last().text, isNot(contains('USDA')));
+        expect(used(), 0);
+        reply = (_) async =>
+            http.Response.bytes(utf8.encode(jsonEncode({'text': safe})), 200);
+        await chat.send(follow, language: lang);
+        expect(requests.last['history'], isEmpty);
+        expect(last().text, safe);
+        expect(used(), 1);
+      });
+    }
+
+    test(
+      '$lang lookup flag cannot inject an answer or spend allowance',
+      () async {
+        await setup();
+        reply = (_) async => http.Response(
+          jsonEncode({'lookup': true, 'text': 'should not be rendered'}),
+          200,
+        );
+        await chat.send(question, language: lang);
+        expect(last().text, contains(lang == 'ar' ? 'بالغرام' : 'grams'));
+        expect(last().text, isNot(contains('should not be rendered')));
+        expect(last().local, isTrue);
+        expect(used(), 0);
+      },
+    );
+  }
+
   test('a looping answer can be retried without losing a reply', () async {
     await setup();
     for (final text in [
@@ -465,7 +545,7 @@ void main() {
       expect(last().text, isEmpty);
       expect(used(), 0);
     }
-    reply = (_) async => ok('1 cup milk, 1 cup flour, 1 cup sugar');
+    reply = (_) async => ok('Mix milk, flour and sugar.');
     await chat.send('What goes into the bowl?');
     expect(requests.last['history'], isEmpty);
     expect(container.read(assistantProvider), hasLength(2));

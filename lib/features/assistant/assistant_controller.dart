@@ -10,9 +10,11 @@ import '../../core/repositories/preferences_repository.dart';
 import '../../core/repositories/recipe_repository.dart';
 import '../../core/repositories/shopping_repository.dart';
 import '../../core/services/ai/ai_health.dart';
+import '../../core/services/ai/llm_client.dart';
 import '../../core/services/nutrition.dart';
 import 'kitchen_caution.dart';
 import 'portion_answer.dart';
+import 'qualitative_reply.dart';
 
 @immutable
 class ChatMessage {
@@ -246,6 +248,18 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         timeout: const Duration(seconds: 40),
       )).trim();
       if (reply.isEmpty) throw const FormatException('Empty reply.');
+      if (hasUnverifiedQuantity(reply)) throw const LocalLookupRequired();
+    } on LocalLookupRequired {
+      if (conversation != _conversation) return;
+      state = [
+        ...turns,
+        ChatMessage(
+          fromUser: false,
+          local: true,
+          text: localLookupPrompt(question, language),
+        ),
+      ];
+      return;
     } catch (e) {
       if (conversation != _conversation) return;
       AiHealth.instance.recordFailure(AiTask.assistant, e);
@@ -288,12 +302,16 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     return '''
 You are Frigo, a warm, practical kitchen assistant living inside a food-inventory
 app. Keep answers short and useful (a few sentences or a tight list). When asked
-what to cook, give 1–3 concrete ideas that mostly use what the user already has,
+what to cook, give concrete ideas that mostly use what the user already has,
 and say which key items are missing. Respect the user's diet and allergies.
 Only the current inventory below counts as on hand, even if earlier messages
 mention other food. Never recommend using past-date food. If the user has almost nothing,
 say so and suggest what to buy. Reply in the user's language. For short or
 ambiguous questions, use $locale unless the user asks for another language.
+
+Reply in qualitative terms. Never supply amounts, measurements, or nutrition
+figures, including numbers written as words. Request an edible weight for a
+nutrition calculation. Avoid numbered lists.
 
 CURRENT KITCHEN
 $context''';

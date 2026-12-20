@@ -26,6 +26,9 @@ class ProxyClient implements LlmClient {
     if (result['complete'] == false) {
       throw const LlmException('Incomplete reply.');
     }
+    if (body['format'] == 'text' && result['lookup'] == true) {
+      throw const LocalLookupRequired();
+    }
     final text = result['text'];
     if (text is! String || text.trim().isEmpty) {
       throw const LlmException('Empty reply.');

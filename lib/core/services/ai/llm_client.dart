@@ -26,6 +26,11 @@ abstract interface class LlmClient {
   });
 }
 
+/// The server classified a measurement request. Render only local guidance.
+class LocalLookupRequired implements Exception {
+  const LocalLookupRequired();
+}
+
 /// Raised for transport / quota / shape problems. Callers fall back offline.
 class LlmException implements Exception {
   const LlmException(this.message);
