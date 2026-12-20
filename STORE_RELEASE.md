@@ -24,6 +24,17 @@ and server. Keep sandbox credentials and flags out of production. Apple
 subscriptions require StoreKit 2. Verify each store's privacy disclosures
 include purchase history where applicable.
 
+Use the [recipe library setup](worker/README.md#recipe-library) before
+enabling online discovery. Keep the development key out of mobile requests.
+Check production rights for recipe and ingredient pictures separately,
+including direct image requests when the online library is off.
+
+On a dedicated test account, check a device restore after saving a receipt.
+Confirm the app tolerates restored receipt history without the original
+picture. Compare the disclosures with current
+[Android backup behavior](https://developer.android.com/identity/data/autobackup)
+and [iCloud Backup](https://support.apple.com/en-us/108770).
+
 ### Optional crash reports
 
 Configure the [diagnostics dataset](worker/README.md#optional-crash-reports)

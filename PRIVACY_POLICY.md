@@ -25,33 +25,42 @@ waste. This policy explains exactly what happens to your data.
 
 ---
 
-## What stays on your device
+## What Frigo saves on your device
 
-Stored locally using your device's standard app storage, and removed when you
-uninstall Frigo:
+Frigo keeps these records in your device's app storage.
 
 - Items in your kitchen, with quantities, storage location and freshness dates
 - Saved receipts, including a private copy of the selected photo when
   storage is available
 - Your shopping list and the names you save for product barcodes
-- Your preferences: display name, diet, cooking time, excluded ingredients,
+- Cooking history, food names used to look up pictures and cached pictures
+- Your display name, diet, cooking time, excluded ingredients,
   reminder settings, and which AI provider you selected
 
 On Android, Frigo stores daily counts and up to three food names per day
 on your device for the optional Use soon widget. Adding it to your home
 screen makes these details visible to anyone who can see that screen.
 
-Frigo does not back up or sync this data between devices. Some features
-use parts of it to process a request as described below.
+Frigo does not run a backup or sync service. Your device may back up or
+transfer app records, including preferences and saved receipts, depending
+on your settings. A restore may also bring back a saved installation
+identifier. Deleting local records does not erase earlier device backups.
+See [Android backup](https://support.google.com/android/answer/2819582)
+or [iCloud Backup](https://support.apple.com/en-us/108770) for controls.
+
+Frigo asks the system to exclude its private receipt photo folder from
+backup. A restored receipt may have its item list without its picture.
+Original photos in your photo library follow your own photo backup settings.
 
 ## What leaves your device
 
 ### 1. Receipt understanding (only when you scan)
 
 When you scan a receipt, Frigo first reads it **on your device** using on-device
-text recognition. It then sends the recognised text — and, when the text is too
-unclear to use, the receipt image itself — to the AI provider selected in
-Profile:
+text recognition. In on-device mode the scan ends there for you to review.
+If you select a hosted reader, Frigo can send the recognised text and,
+with a compatible reader, a photo when the text is unclear. Receipt text
+or photos may contain personal details printed by the store.
 
 | Provider | Operated by | What is sent |
 |---|---|---|
@@ -59,7 +68,6 @@ Profile:
 | Hugging Face | Hugging Face and its inference partners | Receipt text only |
 | On-device only | nobody — stays on your device | nothing |
 
-In on-device mode the built-in parser processes your receipt locally.
 For hosted features our service runs on Cloudflare. It uses a random app
 installation identifier and the network address to limit repeated requests.
 Our service keeps the identifier separate from the request it forwards to
@@ -88,8 +96,14 @@ item details and relevant dietary preferences to the selected provider.
 
 ### 3. Recipe images and ingredient photos
 
-Frigo fetches food and recipe pictures from TheMealDB and Wikipedia. These are
-requests that can include food or recipe names.
+Frigo can look up pictures when you open your kitchen, even when scans
+and chat are local. Requests to TheMealDB and Wikipedia can include
+food or dish names. Image hosts receive your network address.
+
+In versions with online recipe discovery, Frigo sends ingredient names
+or meal requests through our service to TheMealDB. Our service uses the
+installation identifier and network address to limit requests. It does
+not forward the identifier to the recipe library.
 
 ### 4. Advertising
 
@@ -146,9 +160,12 @@ Sample scans are excluded.
 | Camera | To photograph a receipt or product barcode when you choose to scan. |
 | Photo library | To pick a receipt photo you already took. |
 | Notifications | For the two reminders you switch on in Profile. |
-| Internet | AI requests, food images and ads. |
+| Internet | Pictures, recipe lookups and any enabled online services, including chat, scans, purchases, reports and ads. |
 
-Each one is optional. Refusing any of them leaves the rest of the app working.
+The system may let you choose a photo or use a camera app without giving
+Frigo general access to your library or camera. You can enter groceries by
+hand and leave reminders off. Internet access may be automatic. Without a
+connection you can still use the kitchen, shopping list and local answers.
 
 ## Children
 
