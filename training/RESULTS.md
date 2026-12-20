@@ -414,3 +414,16 @@ The larger reader solved six of 36 pairs. It missed all 24 reversals of
 shopping choices and copied numbers in five of six missing-weight cases.
 In both languages it sometimes selected a nearby ingredient's weight
 even when the user had explicitly corrected the requested amount.
+
+## Withholding numbers on low confidence
+
+We fixed a score cutoff per reader using only absent weights in
+development. A numeric copy had to outrank every different answer by
+more than the largest margin observed on those errors. A withheld reply
+earned no credit.
+
+On the shopping test the smaller reader lost every numeric response.
+The larger one kept 114 of 340 numbers, including 15 errors. Numbers
+on absent weights fell from 40 to 14, while correct visible weights
+fell from 269 to 99. On the close-name set two of the three numbers
+retained were wrong. The margin cannot verify the source of a number.
