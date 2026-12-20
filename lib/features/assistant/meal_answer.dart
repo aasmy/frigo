@@ -57,6 +57,11 @@ class MealRequest {
   final bool dinner;
   final Set<String> shown;
 
+  static String? titleId(String name) => _titles[_titleKey(name)];
+
+  factory MealRequest.selected(String id, MealFilters filters) =>
+      MealRequest._([], false, {id}, dishId: id, filters: filters);
+
   bool get checksDoneness =>
       shown.isNotEmpty &&
       conversationRecipes.any(
@@ -264,7 +269,7 @@ class MealRequest {
     r' (?:require|need) (?:any )?cooking)$',
   );
   static final _steps = RegExp(
-    r"^how (?:do|can|should) (?:i|we) (?:(?:make|cook|prepare) (?:it|this|that)|put (?:it|this) together)(?: again)?$",
+    r"^(?:how (?:do|can|should) (?:i|we)|(?:show|tell) (?:me|us) how to) (?:(?:make|cook|prepare) (?:it|this|that)|put (?:it|this) together)(?: again)?$",
   );
   static final _ingredients = RegExp(
     r"^(?:list )?(?:what(?:'s in| is in| goes (?:in|into))|(?:what|which) ingredients go (?:in|into)) (?:it|this|that|these|those|the)"
@@ -533,6 +538,8 @@ class MealRequest {
     if (subject != null &&
         !' ${_titleKey(recipe.title)} '.contains(' ${_titleKey(subject)} ') &&
         !(subject == 'breakfast' && MealFilters.canServeForBreakfast(recipe)) &&
+        !(subject == 'dip' &&
+            const {'chat-guacamole', 'chat-hummus'}.contains(recipe.id)) &&
         !_satisfies(subject, recipeStock(names), recipe.id)) {
       return 'I don’t see that in the selected recipe. Which dish do you mean?';
     }

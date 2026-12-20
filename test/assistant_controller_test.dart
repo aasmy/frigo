@@ -5030,6 +5030,66 @@ void main() {
     expect(used(), 0);
   });
 
+  test('a side is a separate suggestion with its own method', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final main in conversationRecipes) {
+      chat.reset();
+      await ask('What would go well with ${main.title}?');
+      final side = last().side?.shown.single;
+      expect(side, isNotNull, reason: main.id);
+      expect(side, isNot(main.id));
+      expect(last().meal, isNull);
+      expect(last().text, isNot(contains('You’ll need')));
+      expect(last().text, isNot(matches(RegExp(r'[0-9]'))));
+      final example = last().example!;
+      await ask('How do I make it?');
+      expect(last().meal?.shown.single, side, reason: main.id);
+      expect(
+        last().text,
+        englishDish(side, const UserPreferences())!.split('\n\n').last,
+      );
+      chat.reset();
+      await ask(example);
+      expect(last().meal?.shown.single, side, reason: example);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
+  test('side suggestions keep preferences and skip mixed requests', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    final prefs = container.read(preferencesProvider.notifier);
+    await ask('Recipe for vegan tomato soup');
+    expect(last().meal?.filters.diet, DietPreference.vegan);
+    await ask('What should I serve with it?');
+    expect(last().side?.shown.single, 'chat-chickpea-salad');
+    prefs.update((p) => p.copyWith(excludedIngredients: ['chickpeas']));
+    await ask('How do I make it?');
+    expect(last().text, contains('no longer matches'));
+    chat.reset();
+    prefs.update((p) => p.copyWith(diet: DietPreference.vegan));
+    await ask('What goes nicely with tomato soup?');
+    expect(last().side, isNull);
+    expect(last().example, isNull);
+    expect(last().text, contains('couldn’t find a side'));
+    for (final q in [
+      'What should I serve with it?',
+      'What would go well with guacamole without garlic?',
+      'What would go well with tomato soup and order it for me?',
+      'What goes well with chickpea salad and hummus?',
+      'What goes with hummus if I have an allergy to sesame?',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().side, isNull, reason: q);
+      expect(last().meal, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('indirect cooking requests preserve the named dish', () async {
     await setup(online: false);
     for (final dish in conversationRecipes) {

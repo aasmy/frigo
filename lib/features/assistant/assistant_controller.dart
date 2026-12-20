@@ -22,6 +22,7 @@ import 'portion_answer.dart';
 import 'qualitative_reply.dart';
 import 'reference_request.dart';
 import 'recipe_swap.dart';
+import 'side_dish.dart';
 import 'specialist_preview.dart';
 import 'stock_answer.dart';
 import 'weighing_help.dart';
@@ -45,6 +46,7 @@ class ChatMessage {
     this.doneness = false,
     this.storageConcern,
     this.meal,
+    this.side,
     this.tip,
     this.stock,
     this.shopping = false,
@@ -70,6 +72,7 @@ class ChatMessage {
   final bool doneness;
   final StorageConcern? storageConcern;
   final MealRequest? meal;
+  final MealRequest? side;
   final CookingTip? tip;
   final StockQuestion? stock;
   final bool shopping;
@@ -296,7 +299,33 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       return true;
     }
 
-    final activeMeal = last?.meal;
+    final activeMeal = last?.meal ?? last?.side;
+    final pairing = language == 'en'
+        ? SideDish.parse(question, activeMeal)
+        : null;
+    if (pairing != null) {
+      if (activeMeal != null &&
+          activeMeal.shown.lastOrNull == pairing.main &&
+          pastDate(activeMeal)) {
+        return;
+      }
+      final result = pairing.answer(
+        ref.read(conversationMealsProvider(true)),
+        ref.read(preferencesProvider),
+      );
+      state = [
+        ...state,
+        user,
+        ChatMessage(
+          fromUser: false,
+          text: result.text,
+          example: result.example,
+          side: result.side,
+          local: true,
+        ),
+      ];
+      return;
+    }
     final swap = language == 'en' && activeMeal != null
         ? RecipeSwap.parse(question)
         : null;
