@@ -80,6 +80,8 @@ enum StorageConcern {
     r'(?:baking|cooking|roasting|boiling) (?:the|that|this) (?:[a-z]+ ){1,5}(?:help|fix|solve|make it safe)|'
     r'(?:bake|cook|eat|serve) (?:with )?the rest|'
     r'(?:boil|cook|grill|serve|reheat|chill|wash|save|keep|eat) (?:it|them)\b|'
+    r'(?:reheating|microwaving|frying|roasting|steaming|grilling|heating|cooking) (?:it|them|that|these|those)|'
+    r'(?:tiny|little|small) (?:taste|bite|sample) (?:enough|to (?:test|check))|'
     r'(?:throw|threw|throwing) (?:it|them) away|'
     r'(?:warm|hot) to the touch|(?:smell|taste|look)s? (?:just )?(?:like|the same)|'
     r'(?:sample|taste|try) (?:a |one )?(?:little|small|tiny|bit)|'

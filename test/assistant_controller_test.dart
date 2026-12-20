@@ -1330,6 +1330,36 @@ void main() {
   );
 
   test(
+    'extended time outside refrigeration keeps the warning through reheating',
+    () async {
+      await setup(online: false);
+      for (final opening in [
+        'Is it alright to eat roast chicken left out from last night?',
+        'I left the turkey out from yesterday evening.',
+        'My sandwiches stayed out all afternoon.',
+        'The pasta was left at room temperature from yesterday morning.',
+        'Our fish was sitting out all evening.',
+      ]) {
+        chat.reset();
+        for (final q in [
+          opening,
+          'Will reheating it until piping hot fix that?',
+          'Should I try a tiny bite to test it first?',
+        ]) {
+          await chat.send(q, localHelp: 'offline');
+          expect(last().text, contains('Don’t taste'), reason: q);
+          expect(last().meal, isNull);
+          expect(last().guide, isNull);
+        }
+        await chat.send('Do I still have eggs?', localHelp: 'offline');
+        expect(last().storageConcern, isNull);
+      }
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
     'ordinary cooking and pantry checks do not become spoilage warnings',
     () async {
       await setup(online: false);
@@ -1337,6 +1367,9 @@ void main() {
         'Do I have any ginger left at home?',
         'How do I grease a cake mold?',
         'I left out the salt.',
+        'I left out the optional topping from yesterday’s pasta.',
+        'I left out the curry powder from last night’s recipe.',
+        'The cookbook was left out on the shelf.',
         'Can I ferment dough overnight in the fridge?',
         'I have eggs left in the fridge.',
         'I forgot to put the sugar in the cake.',

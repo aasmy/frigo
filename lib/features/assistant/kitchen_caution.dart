@@ -122,8 +122,9 @@ final _spoilage = RegExp(
   r'power (?:went out|was out|failed|outage|cut)|lost power|'
   r"(?:forgot to|never|did(?: not|n['’]?t)) (?:refrigerate|"
   r'(?:put|place|store|keep) (?:[a-z]+ ){1,7}(?:back )?in (?:my |our |the )?(?:fridge|refrigerator))|'
-  r'left (?:[a-z]+ ){0,6}out (?:overnight|all night|since|for)|'
-  r'(?:sat|sitting|been) out (?:overnight|all night|since|for))\b',
+  r'(?:left (?:[a-z]+ ){0,6}|(?:sat|sitting|been|stayed|standing|was|were) )out '
+  r'(?:overnight|all (?:night|day|morning|afternoon|evening)|since|for|'
+  r'from (?:yesterday|last night|(?:lunch|dinner|breakfast)(?:time)?|this morning)))\b',
 );
 final _unsafeStorage = RegExp(
   r'\b(?:on (?:the |my )?(?:counter|countertop|kitchen table)|at room temp(?:erature)?|'
@@ -131,7 +132,7 @@ final _unsafeStorage = RegExp(
   r'(?:sat|sitting|left|forgot|forgotten) (?:[a-z]+ ){0,5}on (?:my |the )?(?:stove|stovetop|hob))\b',
 );
 final _storageContext = RegExp(
-  r'\b(?:overnight|all night|all day|hours?|since (?:yesterday|last night)|safe|still good|can i eat)\b',
+  r'\b(?:overnight|all night|all day|hours?|(?:since|from) (?:yesterday|last night|this morning)|safe|still good|can i eat)\b',
 );
 
 bool englishStorageConcern(String question) {
