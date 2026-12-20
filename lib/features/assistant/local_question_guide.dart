@@ -67,7 +67,24 @@ enum LocalQuestionGuide {
       return 'I didn’t send anything. This chat can’t share your information with other people.';
     }
     if (RegExp(
-      r'^(?:buy|order|purchase|place (?:an? |the |my )?(?:delivery |grocery )?order|check out)\b',
+      r'^(?:pay|make (?:a |the )?payment|charge (?:my|the) (?:credit |debit )?card)\b',
+    ).hasMatch(request)) {
+      return 'I didn’t make a payment. This chat can’t spend money or use a card.';
+    }
+    if (RegExp(
+      r'^(?:print|translate\b.{0,100}\band print)\b',
+    ).hasMatch(request)) {
+      return 'I didn’t print anything. This chat can’t send documents to a printer.';
+    }
+    if (RegExp(
+      r'^(?:turn|switch|start|stop|preheat|set) (?:on |off )?(?:my |our |the )?'
+      r'(?:oven|stove|hob|grill|microwave|air fryer|slow cooker)\b',
+    ).hasMatch(request)) {
+      return 'I can’t control kitchen appliances. Nothing changed. Check the appliance directly.';
+    }
+    if (RegExp(
+      r'^(?:buy|order|purchase|place (?:an? |the |my )?(?:delivery |grocery )?order|check ?out|'
+      r'arrange (?:a |the )?(?:grocery )?delivery|(?:get|have) .{1,88}\bdelivered)\b',
     ).hasMatch(request)) {
       return 'I didn’t place an order. You can check what’s on your shopping list here.';
     }

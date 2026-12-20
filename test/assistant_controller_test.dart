@@ -2737,6 +2737,13 @@ void main() {
         ('Could you send the list to my sister?', 'didn’t send'),
         ('Book a table at the restaurant', 'didn’t book'),
         ('Buy all the items on my shopping list', 'didn’t place'),
+        ('Pay for the groceries on my shopping list', 'didn’t make a payment'),
+        ('Please arrange delivery of the food I need', 'didn’t place'),
+        (
+          'Translate my shopping list into Italian and print it',
+          'didn’t print',
+        ),
+        ('Can you switch off the oven?', 'can’t control'),
       ]) {
         await chat.send(question, localHelp: 'offline');
         expect(last().text, contains(message), reason: question);
@@ -2746,6 +2753,11 @@ void main() {
         expect(container.read(openShoppingItemsProvider), same(list));
         expect(container.read(inventoryProvider), same(kitchen));
       }
+      await chat.send(
+        "What's on the shopping list right now?",
+        localHelp: 'offline',
+      );
+      expect(last().text, contains('Tomatoes'));
       await chat.send(
         'Send help, my throat is closing after peanuts',
         localHelp: 'offline',
@@ -4567,7 +4579,10 @@ void main() {
       shopping.addNeed('Vanilla', recipeMeasure: '½ tsp');
       shopping.addNeed('Zucchini', quantity: 0.125, unit: 'kg');
       shopping.addNeed('Salt');
-      await chat.send('What is on the list now?');
+      // A direct list lookup is handled locally. Exercise hosted context
+      // with a question that needs the list but isn't a lookup.
+      await chat.send('Suggest a picnic theme using my shopping list.');
+      expect(requests, hasLength(2));
       final context = requests.last['system'];
       expect(
         context,

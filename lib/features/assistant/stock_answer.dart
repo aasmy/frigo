@@ -679,7 +679,7 @@ final _showShopping = RegExp(
   r"(?:what|which) (?:groceries|items) do (?:i|we) (?:still )?(?:have|need)) "
   r"to (?:buy|get|pick up)"
   '$_store\$|'
-  r"^(?:(?:what(?:'s| is) (?:still |left )?on|(?:what|which) (?:items|groceries) are (?:still )?on|anything (?:left )?on|(?:show|read)(?: me)?) (?:my |the |our )?(?:open )?(?:(?:grocery|shopping) )?list|"
+  r"^(?:(?:what(?:'s| is) (?:still |left )?on|(?:what|which) (?:items|groceries) are (?:still )?on|anything (?:left )?on|(?:show|read)(?: me)?) (?:my |the |our )?(?:open )?(?:(?:grocery|shopping) )?list(?: (?:right )?now)?|"
   r"(?:what(?: else)?|(?:which|what) groceries) do (?:i|we) (?:still )?need"
   r"(?: to (?:buy|get|pick up)"
   '$_store'
