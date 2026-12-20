@@ -24,7 +24,7 @@ _alias = {
     "avocados": "avocado",
 }
 _filler = set("""
-a an the some of for i me my we our could can would you please give find make making
+a an the some of for i am me my we our could can would you please give share find make making
 prepare cook need like love want looking craving have get suggest recommend show
 teach tell how do to what about using use with and in on from at today tonight
 this morning dish dishes idea ideas dinner supper lunch breakfast brunch snack
@@ -71,9 +71,24 @@ def train(features, targets):
     return dict(weights=w, bias=one_hot.mean(0) - mean @ w, labels=labels)
 
 
+class Eligibility:
+    """A separate veto for requests that resemble dishes but ask for something else."""
+    def __init__(self, path):
+        with np.load(path, allow_pickle=False) as data:
+            self.w, self.bias = data["weights"], data["bias"]
+        if (self.w.shape != (384,) or self.bias.shape != ()
+                or not np.isfinite(self.w).all() or not np.isfinite(self.bias)):
+            raise ValueError("Invalid eligibility classifier")
+
+    def allows(self, vector):
+        score = vector @ self.w + self.bias
+        return bool(np.isfinite(score) and score >= 0)
+
+
 class Chef:
-    def __init__(self, encoder, path):
+    def __init__(self, encoder, path, eligibility=None):
         self.encoder = encoder
+        self.eligibility = eligibility
         with np.load(path, allow_pickle=False) as model:
             self.w, self.bias = model["weights"], model["bias"]
             self.labels = tuple(model["labels"].tolist())
@@ -89,6 +104,8 @@ class Chef:
         if dish is None:
             return None
         vector = self.encoder([text])[0]
+        if self.eligibility is not None and not self.eligibility.allows(vector):
+            return None
         scores = vector @ self.w + self.bias
         best = int(scores.argmax())
         if (not np.isfinite(scores).all() or self.labels[best] != dish

@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 from routing.intent import IntentRouter
-from routing.chef import Chef
+from routing.chef import Chef, Eligibility
 
 ORIGIN = "http://127.0.0.1:8481"
 
@@ -80,7 +80,9 @@ if __name__ == "__main__":
     engine = IntentRouter(directory / "base", directory / "second-head.npz")
     with HTTPServer(("127.0.0.1", 8484), Handler) as server:
         server.router = engine
-        if sys.argv[2:] == ["--chef"]:
-            server.chef = Chef(engine.encode, directory / "chef.npz")
+        mode = sys.argv[2:]
+        if mode in (["--chef"], ["--chef-filter-trial"]):
+            veto = Eligibility(directory / "eligibility.npz") if mode == ["--chef-filter-trial"] else None
+            server.chef = Chef(engine.encode, directory / "chef.npz", veto)
         print("ready", flush=True)
         server.serve_forever()

@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from routing.chef import Chef, DISHES, candidate, train
+from routing.chef import Chef, DISHES, Eligibility, candidate, train
 
 
 class ChefTest(unittest.TestCase):
@@ -38,3 +38,26 @@ class ChefTest(unittest.TestCase):
     def test_reject_unknown_labels(self):
         with self.assertRaises(ValueError):
             train(np.ones((1, 384)), ["unknown"])
+
+    def test_second_classifier_only_has_veto_power(self):
+        labels = [*DISHES, "other"]
+        features = np.eye(len(labels), 384)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "recipes.npz"
+            np.savez(path, **train(features, labels))
+            for value in [-1., 1.]:
+                f = Path(folder) / f"filter-{value}.npz"
+                np.savez(f, weights=np.zeros(384), bias=value)
+                chef = Chef(lambda _: features[:1], path, Eligibility(f))
+                for prompt in ("I am looking for chicken avocado rice",
+                               "Share a chicken avocado rice recipe"):
+                    self.assertEqual(chef.select(prompt), labels[0] if value > 0 else None)
+                self.assertIsNone(chef.select("Chicken avocado rice but hold the chicken"))
+                self.assertIsNone(chef.select("Salmon rice recipe"))
+
+    def test_reject_bad_filter(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "filter.npz"
+            np.savez(path, weights=np.zeros(384), bias=np.nan)
+            with self.assertRaises(ValueError):
+                Eligibility(path)
