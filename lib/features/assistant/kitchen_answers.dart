@@ -12,17 +12,28 @@ import '../../core/theme/app_typography.dart';
 import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/recipe_card.dart';
+import 'nutrition_lookup.dart';
 
 enum KitchenQuestion {
   dinner,
   soon,
   shopping,
+  nutrition,
   plan;
+
+  static List<KitchenQuestion> available(AppLocalizations strings) => [
+    dinner,
+    soon,
+    shopping,
+    if (strings.localeName == 'en') nutrition,
+    plan,
+  ];
 
   String prompt(AppLocalizations strings) => switch (this) {
     dinner => strings.askDinner,
     soon => strings.askSoon,
     shopping => strings.askShopping,
+    nutrition => strings.checkNutrition,
     plan => strings.askPlan,
   };
 }
@@ -40,22 +51,24 @@ Future<void> showKitchenAnswer(
     sheetAnimationStyle: reduceMotion(context)
         ? AnimationStyle.noAnimation
         : null,
-    builder: (sheet) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              question.prompt(sheet.strings),
-              style: AppTypography.display(30),
+    builder: (sheet) => question == KitchenQuestion.nutrition
+        ? const NutritionLookup()
+        : SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    question.prompt(sheet.strings),
+                    style: AppTypography.display(30),
+                  ),
+                  const SizedBox(height: 16),
+                  _Answer(question),
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-            _Answer(question),
-          ],
-        ),
-      ),
-    ),
+          ),
   );
   if (context.mounted && destination != null) {
     context.push(destination.$1, extra: destination.$2);

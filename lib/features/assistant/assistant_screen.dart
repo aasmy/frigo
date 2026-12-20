@@ -558,6 +558,7 @@ class _Welcome extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final strings = context.strings;
+    final choices = KitchenQuestion.available(strings);
     final prompts = preview
         ? [
             strings.tipsMilk,
@@ -565,7 +566,7 @@ class _Welcome extends StatelessWidget {
             strings.tipsToast,
             strings.tipsPepper,
           ]
-        : [for (final q in KitchenQuestion.values) q.prompt(strings)];
+        : [for (final q in choices) q.prompt(strings)];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -609,9 +610,9 @@ class _Welcome extends StatelessWidget {
               if (onSend != null) {
                 onSend!(prompt);
               } else if (onPick != null) {
-                onPick!(KitchenQuestion.values[index]);
+                onPick!(choices[index]);
               } else {
-                showKitchenAnswer(context, KitchenQuestion.values[index]);
+                showKitchenAnswer(context, choices[index]);
               }
             },
             child: Padding(
