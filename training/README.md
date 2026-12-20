@@ -1248,3 +1248,18 @@ match, then checks the source record. Each checked reader additionally
 requires agreement with that lookup. Keep the individual decisions to
 audit changes in coverage. The grammar was written after the questions.
 Use another independent evaluation before relying on it.
+
+Audit short answer spans on the paired kitchen training subset before
+extractive fitting. Supply the exact independent base vocabulary.
+
+```
+python -B training/answer_spans.py COURSE TOKENIZER NEW_JSON
+```
+
+Enumerate up to four complete words within one uninterrupted passage of
+user text or kitchen data. Exclude fixed instructions and assistant replies.
+Preserve word boundaries and diacritics using offsets into the original
+message. Compare exact answer text only after building the options. A
+repeated answer can have several valid spans. Hold out the same eight
+kitchens as the earlier next-token comparison. These are internal practice
+partitions, separate from the sealed conversation audits.
