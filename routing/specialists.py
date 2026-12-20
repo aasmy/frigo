@@ -15,10 +15,12 @@ TOPICS = {
 }
 
 _STORAGE = re.compile(
-    r"\b(?:left out|sat out|sitting out|power (?:failed|outage|went out)|"
-    r"(?:mold|mould)(?:y)?|fuzzy (?:spot|patch)|sour smelling|smells? (?:off|sour|bad)|"
+    r"\b(?:sat out|sitting out|power (?:failed|outage|went out|cut)|lost power|"
+    r"left .{0,50}out (?:all|for|since|overnight)|"
+    r"mou?ldy|mou?ld (?:on|growing)|fuzzy (?:spot|patch)|sour smelling|smells? (?:off|sour|bad)|"
     r"gone bad|spoiled|unrefrigerated|room temperature overnight|out all night)\b"
 )
+_TRACK = re.compile(r"\b(?:track|log|count|portion|macros?|calories)\b")
 
 
 def fit(features, targets, topic):
@@ -94,6 +96,8 @@ class Specialists:
             return self.heads["nutrition"].predict(vector)
         if routes == {"pantry"}:
             return self.heads["pantry"].predict(vector)
+        if routes == {"cook"} and _TRACK.search(text):
+            return self.heads["nutrition"].predict(vector)
         if routes == {"other"}:
             found = [self.heads[k].predict(vector) for k in ("nutrition", "pantry")]
             if found.count(None) == 1:

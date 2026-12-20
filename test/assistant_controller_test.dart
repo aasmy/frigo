@@ -87,6 +87,59 @@ void main() {
     chat = container.read(assistantProvider.notifier);
   }
 
+  test('storage cautions persist until the topic changes', () async {
+    var calls = 0;
+    await setup(
+      preview: true,
+      router: (_) async {
+        calls++;
+        return (
+          intents: {calls == 1 ? Specialty.storage : Specialty.stock},
+          dish: null,
+        );
+      },
+    );
+    await chat.send('My soup sat out overnight. Is it safe?');
+    final caution = last().text;
+    expect(caution, contains('Don’t taste'));
+    for (final q in [
+      'What if I reheat it?',
+      'Even a little?',
+      'Is that safe now?',
+    ]) {
+      await chat.send(q);
+      expect(last().text, caution);
+      expect(last().local, isTrue);
+    }
+    expect(calls, 1);
+    await chat.send('Is there any pasta in the cupboard?');
+    expect(last().text, contains('saved quantity'));
+    expect(last().previewCaution, isNull);
+    expect(calls, 2);
+    expect(requests, isEmpty);
+  });
+
+  test('urgent symptoms override specialist follow-ups', () async {
+    var calls = 0;
+    await setup(
+      preview: true,
+      router: (_) async {
+        calls++;
+        return (intents: {Specialty.health}, dish: null);
+      },
+    );
+    await chat.send('Can this interfere with my prescription?');
+    await chat.send('Could I try a bite?');
+    expect(calls, 1);
+    await chat.send('My lips are swelling and I cannot breathe');
+    expect(last().caution, KitchenCaution.urgent);
+    expect(calls, 1);
+    chat.reset();
+    await chat.send('Is it safe?');
+    expect(calls, 2);
+    expect(requests, isEmpty);
+  });
+
   test('every preview recipe includes ingredients and a complete method', () {
     for (final item in kRecipeTemplates) {
       final text = englishDish(item.id, const UserPreferences());

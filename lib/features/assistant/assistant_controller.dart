@@ -31,6 +31,7 @@ class ChatMessage {
     this.weightRequest,
     this.fruitChoice,
     this.caution,
+    this.previewCaution,
     this.local = false,
   });
 
@@ -44,6 +45,7 @@ class ChatMessage {
   final WeightRequest? weightRequest;
   final PortionQuestion? fruitChoice;
   final KitchenCaution? caution;
+  final Specialty? previewCaution;
   final bool local;
 
   /// Rendered with an upgrade affordance rather than as a failure.
@@ -210,6 +212,20 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     final localPreview = ref.read(localChatPreviewProvider);
     final lookup = localPreview ? ref.read(intentLookupProvider) : null;
     if (lookup != null) {
+      final continued = followUpCaution(last?.previewCaution, question);
+      if (continued != null) {
+        state = [
+          ...state,
+          user,
+          ChatMessage(
+            fromUser: false,
+            text: specialistGuidance({continued}, question, language)!,
+            previewCaution: continued,
+            local: true,
+          ),
+        ];
+        return;
+      }
       final ticket = _conversation;
       final before = state;
       state = [
@@ -218,6 +234,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         const ChatMessage(fromUser: false, text: '', pending: true),
       ];
       String? help;
+      Specialty? previewCaution;
       try {
         final decision = await lookup(question);
         if (ticket != _conversation) return;
@@ -230,6 +247,16 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           help = englishDish(decision.dish, ref.read(preferencesProvider));
         }
         help ??= specialistGuidance(decision.intents, question, language);
+        for (final risk in const [
+          Specialty.health,
+          Specialty.allergen,
+          Specialty.storage,
+        ]) {
+          if (decision.intents.contains(risk)) {
+            previewCaution = risk;
+            break;
+          }
+        }
       } on Exception {
         if (ticket != _conversation) return;
         // Do not forward a failed private lookup to another service.
@@ -250,7 +277,12 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         state = [
           ...before,
           user,
-          ChatMessage(fromUser: false, text: help, local: true),
+          ChatMessage(
+            fromUser: false,
+            text: help,
+            previewCaution: previewCaution,
+            local: true,
+          ),
         ];
         return;
       }

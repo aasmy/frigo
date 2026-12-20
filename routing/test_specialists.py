@@ -53,6 +53,11 @@ class SpecialistTest(unittest.TestCase):
         experts = Specialists.__new__(Specialists)
         experts.heads = {}
         for q in ("Is soup that sat out safe?", "A fuzzy patch on the jam",
+                  "The fridge lost power overnight, can I eat the fish?",
                   "The power failed last night", "This milk smells sour"):
             self.assertEqual(experts.choose(q, None, {"cook"}), "storage")
         self.assertIsNone(experts.choose("Allergy to mold", None, {"health"}))
+        experts.heads = {"safety": Mock()}
+        experts.heads["safety"].predict.return_value = None
+        for q in ("How do I grease a cake mold?", "I left out salt when making bread"):
+            self.assertIsNone(experts.choose(q, None, {"cook"}))
