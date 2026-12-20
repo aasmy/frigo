@@ -146,7 +146,20 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         ref.watch(assistantAvailableProvider) &&
         (!preview || const {'ar', 'en'}.contains(context.strings.localeName));
     final messages = ref.watch(assistantProvider);
-    ref.listen(assistantProvider, (_, _) => _follow());
+    ref.listen(assistantProvider, (_, messages) {
+      final reply = messages.lastOrNull;
+      // Make room for actions on short screens. Keep the keyboard for an
+      // expected weight, and never interrupt a new draft.
+      if (reply != null &&
+          reply.local &&
+          (reply.meal != null || reply.canRephrase) &&
+          reply.weightRequest == null &&
+          _food.text.isEmpty &&
+          _input.text.isEmpty) {
+        _focus.unfocus();
+      }
+      _follow();
+    });
     final ent = ref.watch(entitlementProvider).rolled();
     final left = ent.assistantRepliesLeft;
     final text = Theme.of(context).textTheme;
@@ -310,7 +323,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                 onPressed: () =>
                                     _rephrase(messages.last.example!),
                                 icon: const Icon(Icons.edit_outlined, size: 18),
-                                label: Text(messages.last.example!),
+                                label: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 9,
+                                  ),
+                                  child: Text(messages.last.example!),
+                                ),
                               ),
                             ),
                     ),

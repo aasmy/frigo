@@ -4020,7 +4020,8 @@ void main() {
   testWidgets('local examples are editable and protect the current draft', (
     tester,
   ) async {
-    await setup(online: false);
+    final reference = await tester.runAsync(Nutrition.load);
+    await setup(online: false, reference: reference!);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -4035,8 +4036,10 @@ void main() {
     await tester.pumpAndSettle();
     final field = find.byType(TextField);
     await tester.enterText(field, 'Can you group my recipes by price?');
-    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send'));
     await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isFalse);
     final before = container.read(assistantProvider);
     final example = find.text('What can I make with spinach and tomatoes?');
     await tester.ensureVisible(example);
@@ -4044,12 +4047,25 @@ void main() {
     await tester.tap(example);
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(field).controller!.text, last().example);
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
     expect(container.read(assistantProvider), same(before));
     await tester.enterText(field, 'Keep this');
     await tester.pumpAndSettle();
     expect(example, findsNothing);
     expect(find.text('Edit question'), findsNothing);
     expect(tester.widget<TextField>(field).controller!.text, 'Keep this');
+    await tester.enterText(field, 'Vegetable omelette');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isFalse);
+    expect(find.byTooltip('Open recipe'), findsOneWidget);
+    await tester.enterText(field, 'Protein in spinach?');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pumpAndSettle();
+    expect(last().weightRequest, isNotNull);
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
     expect(used(), 0);
     expect(requests, isEmpty);
   });
