@@ -214,6 +214,35 @@ void main() {
     },
   );
 
+  test(
+    'unsafe storage takes priority and carries only explicit references across an interruption',
+    () async {
+      await setup(online: false, reference: await Nutrition.load());
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('The lid on my jar of beans is bulging.');
+      expect(last().text, contains('Don’t open'));
+      await ask('Should I open it for a sniff to be sure?');
+      expect(last().text, contains('Don’t open'));
+      await ask('Calories in raw apple at 70 g');
+      expect(last().portion, isNotNull);
+      await ask('Is it okay to open a new bag of flour?');
+      expect(last().storageConcern, isNull);
+      await ask('I used the same board for raw chicken and salad.');
+      expect(last().text, contains('soapy water'));
+      await ask('Where did I put the eggs?');
+      expect(last().stock, isNotNull);
+      await ask('Will rinsing those slices be enough?');
+      expect(last().text, contains('soapy water'));
+      await ask('My salad was packed without an ice pack.');
+      await ask('What if I put it back in the fridge?');
+      expect(last().text, contains('Don’t taste'));
+      await ask('My cake tin is leaking batter during baking.');
+      expect(last().storageConcern, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('storage cautions persist until the topic changes', () async {
     var calls = 0;
     await setup(

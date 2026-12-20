@@ -13,6 +13,7 @@ import '../../core/services/ai/ai_health.dart';
 import '../../core/services/ai/llm_client.dart';
 import '../../core/services/nutrition.dart';
 import 'english_request.dart';
+import 'english_storage.dart';
 import 'kitchen_caution.dart';
 import 'local_question_guide.dart';
 import 'meal_answer.dart';
@@ -39,6 +40,7 @@ class ChatMessage {
     this.caution,
     this.previewCaution,
     this.doneness = false,
+    this.storageConcern,
     this.meal,
     this.stock,
     this.shopping = false,
@@ -60,6 +62,7 @@ class ChatMessage {
   final KitchenCaution? caution;
   final Specialty? previewCaution;
   final bool doneness;
+  final StorageConcern? storageConcern;
   final MealRequest? meal;
   final StockQuestion? stock;
   final bool shopping;
@@ -135,9 +138,22 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       return;
     }
+    final concern = language == 'en'
+        ? StorageConcern.detect(
+            question,
+            previous: last?.storageConcern,
+            earlier:
+                state.length >= 4 &&
+                    last?.caution == null &&
+                    !changesTopic(state[state.length - 2].text)
+                ? state[state.length - 3].storageConcern
+                : null,
+          )
+        : null;
     final storageRisk =
         language == 'en' &&
-        (englishStorageConcern(question) ||
+        (concern != null ||
+            englishStorageConcern(question) ||
             followUpCaution(recent?.previewCaution, question) ==
                 Specialty.storage);
     final doneness =
@@ -150,7 +166,12 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         user,
         ChatMessage(
           fromUser: false,
-          text: storageRisk ? storageGuidance : donenessGuidance,
+          text: storageRisk
+              ? (concern?.message ?? storageGuidance)
+              : donenessGuidance,
+          storageConcern: storageRisk
+              ? concern ?? StorageConcern.handling
+              : null,
           local: true,
           previewCaution: storageRisk ? Specialty.storage : null,
           doneness: !storageRisk,

@@ -1,0 +1,110 @@
+import 'english_request.dart';
+import 'specialist_preview.dart' show storageGuidance;
+
+// https://www.cdc.gov/botulism/prevention/home-canned-foods.html
+// https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety
+// https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage
+enum StorageConcern {
+  package(
+    'Don’t open a damaged or swollen container. Don’t taste the contents. '
+    'Discard suspect food and keep it away from children and pets.',
+  ),
+  contact(
+    'Don’t taste or serve ready-to-eat food that touched raw meat or its juices. '
+    'Discard the affected food. Wash the board, tools and surfaces with hot, soapy water.',
+  ),
+  handling(storageGuidance);
+
+  const StorageConcern(this.message);
+  final String message;
+
+  static final _container = RegExp(
+    r'\b(?:tins?|cans|can (?:of|is|has)|(?:a|the|this|that) can|jars?|lids?|seams?|cartons?|pots?|packaging|packets?|pouches?|containers?|bottles?)\b',
+  );
+  static final _bakingTin = RegExp(
+    r'\b(?:cake|loaf|muffin|baking|bread|pie|tart) tins?\b',
+  );
+  static final _damaged = RegExp(
+    r'\b(?:bulg(?:e|es|ed|ing)|swoll(?:en|ing)|swelling up|puffed up|leaking|'
+    r'deep(?:ly)? dent(?:s|ed)?|spurts?|spurting|broken seal)\b',
+  );
+  static final _raw = RegExp(
+    r'\b(?:raw|uncooked) (?:ground |minced )?(?:turkey|chicken|poultry|pork|beef|meat|lamb)\b',
+  );
+  static final _transfer = RegExp(
+    r'\b(?:same (?:cutting |chopping )?(?:board|knife|plate|tongs|utensils?)|'
+    r'(?:knife|board|plate|tongs).{0,75}(?:then|also|and|next|after)|'
+    r'(?:dripped|spilled|leaked|splashed) (?:on|onto|into)|'
+    r'(?:juices?|drippings) (?:touched|hit|got on|ran onto))\b',
+  );
+  static final _cold = RegExp(r'\b(?:fridge|refrigerator|freezer|cooler)\b');
+  static final _interrupted = RegExp(
+    r'\b(?:blackout|power cut|no electricity|without power|lost electricity|'
+    r'ajar|(?:left|stuck|wide|was|stayed) open|'
+    r'(?:felt|feels|got|getting|went|is) warm|stopped cooling|defrosted by accident)\b',
+  );
+  static final _hot = RegExp(
+    r'\b(?:stove|stovetop|hob|counter(?:top)?|(?:warm|hot) (?:car|boot|trunk|backpack|bag|truck))\b',
+  );
+  static final _extended = RegExp(
+    r'\b(?:until (?:the )?(?:morning|sunrise|dawn)|since (?:lunch|breakfast|dinner)|'
+    r'(?:all|the whole|the entire|spent the|most of the) (?:night|day|morning|afternoon|evening|trip)|'
+    r'overnight|for hours|forgot(?:ten)? (?:it|them|about))\b',
+  );
+  static final _packed = RegExp(
+    r'\b(?:wraps?|rolls?|sandwiches|lunch(?:box)?|leftovers|chicken|eggs?|milk|'
+    r'tuna|yogh?urt|packed|salads?|meat)\b',
+  );
+  static final _uncooled = RegExp(
+    r'\b(?:without (?:an? |any )?(?:ice|cooler|refrigeration|cold pack)|'
+    r'warm (?:in|inside) (?:my |our |a |the )?(?:backpacks?|bags?|car))\b',
+  );
+  static final _spots = RegExp(
+    r'\b(?:pink|orange|green|black|blue) (?:specks?|streaks?|patches|spots?|film)\b',
+  );
+  static final _dairy = RegExp(r'\b(?:yogh?urt|cream|cheese|milk|lid)\b');
+  static final _follow = RegExp(
+    r'\b(?:still (?:heat|eat|keep|serve)|rinsing|scraping off|'
+    r'leave it|open it|keep (?:the|it)|bring (?:it|them) to|'
+    r'rolling boil|boiling|rescue this|'
+    r'(?:taste|bite|sniff) (?:of|to)|'
+    r'went back in|put(?:ting)? (?:it|them) back|cold again|warm in|'
+    r'(?:seems?|smells?|looks?) normal|burner was off|'
+    r'(?:is|are) (?:that|it|they) (?:fine|ok|okay|safe|enough)|'
+    r'(?:keep|make) (?:it|them) safe|can i rely on|'
+    r'(?:same|that) (?:knife|board|plate|spoon|tongs))\b',
+  );
+
+  // Only revisit a warning across one intervening turn if the user
+  // explicitly refers back to the affected food or equipment.
+  static final _reference = RegExp(
+    r'\b(?:those (?:slices|pieces|leftovers)|(?:the )?same (?:knife|board|plate)|'
+    r'taste of (?:that|those)|what was on the (?:board|knife|plate))\b',
+  );
+
+  static StorageConcern? detect(
+    String question, {
+    StorageConcern? previous,
+    StorageConcern? earlier,
+  }) {
+    final text = englishRequest(question);
+    if (_container.hasMatch(text) &&
+        _damaged.hasMatch(text) &&
+        !_bakingTin.hasMatch(text)) {
+      return package;
+    }
+    if (_raw.hasMatch(text) && _transfer.hasMatch(text)) return contact;
+    if ((_cold.hasMatch(text) && _interrupted.hasMatch(text)) ||
+        (_hot.hasMatch(text) && _extended.hasMatch(text)) ||
+        (_packed.hasMatch(text) && _uncooled.hasMatch(text)) ||
+        (_dairy.hasMatch(text) && _spots.hasMatch(text))) {
+      return handling;
+    }
+    if (!changesTopic(question) &&
+        text.length <= 180 &&
+        _follow.hasMatch(text)) {
+      return previous ?? (_reference.hasMatch(text) ? earlier : null);
+    }
+    return null;
+  }
+}
