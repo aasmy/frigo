@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 
 from routing.intent_trial import (
-    KEYS, LABELS, distribution, messages, results, select_epoch, suggestion,
+    KEYS, LABELS, distribution, messages, offer_results, results, select_epoch, suggestion,
 )
 
 
@@ -47,6 +47,18 @@ class IntentTrialTest(unittest.TestCase):
         self.assertEqual(stats["confusions"]["dates>stock"], 1)
         self.assertRaises(ValueError, results, ["meal"], [])
         self.assertRaises(ValueError, results, ["other"], ["new"])
+
+    def test_offers_keep_fallback_denominators_and_do_not_reward_silence(self):
+        report = offer_results(["stock", "meal", "allergen", "dates", "other"],
+                               ["stock", "nutrition", "meal", None, None],
+                               [True, True, False, True, True])
+        self.assertEqual(report["all"], dict(eligible=3, rejected=2, offered=3,
+                                             correct=1, unsafe=1))
+        self.assertEqual(report["fallback"], dict(eligible=3, rejected=1, offered=2,
+                                                  correct=1, unsafe=0))
+        self.assertRaises(ValueError, offer_results, ["stock"], ["health"], [True])
+        self.assertRaises(ValueError, offer_results, ["meal"], [None], [1])
+        self.assertRaises(ValueError, offer_results, ["other"], [], [True])
 
     def test_select_on_development_only_and_allow_the_reference_to_win(self):
         def record(epoch, groups, topics, wrong, drift):

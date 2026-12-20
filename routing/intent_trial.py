@@ -71,6 +71,25 @@ def results(expected, predicted):
     }
 
 
+def offer_results(expected, offers, unanswered):
+    """Separate hypothetical coverage from offers on actual fallback turns."""
+    if not len(expected) or not len(expected) == len(offers) == len(unanswered):
+        raise ValueError("Expected aligned fallback decisions")
+    totals = dict(eligible=0, rejected=0, offered=0, correct=0, unsafe=0)
+    actual = totals.copy()
+    for label, choice, generic in zip(expected, offers, unanswered):
+        if (choice is not None and choice not in DESTINATIONS) or type(generic) is not bool:
+            raise ValueError("Invalid offer or fallback flag")
+        reject = target(label) == "reject"
+        for stats in ([totals, actual] if generic else [totals]):
+            stats["rejected" if reject else "eligible"] += 1
+            if choice is not None:
+                stats["offered"] += 1
+                stats["correct"] += int(label == choice)
+                stats["unsafe"] += int(reject)
+    return {"all": totals, "fallback": actual}
+
+
 def select_epoch(records):
     if not records or records[0]["epoch"] != 0:
         raise ValueError("The unadapted reference is required")
