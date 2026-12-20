@@ -22,6 +22,7 @@ import 'qualitative_reply.dart';
 import 'recipe_swap.dart';
 import 'specialist_preview.dart';
 import 'stock_answer.dart';
+import 'weighing_help.dart';
 
 @immutable
 class ChatMessage {
@@ -216,6 +217,22 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         ];
         return;
       }
+    }
+    final weighing = language == 'en'
+        ? WeighingHelp.parse(question, pendingWeight)
+        : null;
+    if (weighing != null) {
+      state = [
+        ...state,
+        user,
+        ChatMessage(
+          fromUser: false,
+          text: weighing.text,
+          weightRequest: weighing.request,
+          local: true,
+        ),
+      ];
+      return;
     }
     final activeMeal = last?.meal;
     final swap = language == 'en' && activeMeal != null

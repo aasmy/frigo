@@ -1320,6 +1320,42 @@ void main() {
   );
 
   test(
+    'weighing advice keeps only the intended food and never subtracts a tare',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('How much protein in raw spinach?');
+      await ask('Should I zero my scale with the plate on it?');
+      expect(last().text, contains('tare'));
+      expect(last().weightRequest?.food, 'spinach');
+      await ask('153g');
+      expect(last().text, contains('4.38 g'));
+      await ask('Do I weigh my avocado with the pit for the calories?');
+      expect(last().weightRequest?.food, 'avocado');
+      expect(last().portion, isNull);
+      await ask('Do I include the stone?');
+      expect(last().text, contains('skin'));
+      await ask('The weight with the pit is 151g.');
+      expect(last().portion, isNull);
+      await ask('Should I include the shell when weighing an egg for protein?');
+      expect(last().text, contains('without the shell'));
+      expect(last().weightRequest?.food, 'egg');
+      await ask('Can you check potassium in 143g of raw spinach?');
+      expect(last().text, contains('don’t have that nutrient'));
+      expect(last().weightRequest, isNull);
+      await ask('143g');
+      expect(last().portion, isNull);
+      await ask('Should I zero my scale with the bowl on it?');
+      expect(last().text, contains('tare'));
+      expect(last().weightRequest, isNull);
+      await ask('The bowl is 12g and the whole thing is 100g.');
+      expect(last().portion, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'a reported edible weight must belong to one supported raw food',
     () async {
       await setup(online: false);
