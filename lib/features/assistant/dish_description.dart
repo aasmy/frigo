@@ -162,7 +162,24 @@ final _lead = RegExp(
 // Only remove a request to explain a preparation. Keep the complete dish,
 // including any extra product or restriction, for the normal recipe checks.
 const _newCook =
-    r'(?:a (?:beginner|novice|first[- ]time cook)|someone (?:who is )?new to cooking)';
+    r'(?:a (?:beginner|novice|new cook|first[- ]time cook)|someone (?:who is )?new to cooking)';
+const _want = r"(?:i|we)(?:'d like| would like| want| need)";
+final _instruction = RegExp(
+  '^(?:(?:guide|take|lead|walk|talk) $_newCook through |'
+  '(?:$_want you to )?explain how (?:to|you|(?:i|we) (?:should|could|can)) |'
+  '$_want (?:clear |simple )?(?:directions|instructions|steps) (?:on how to|for|to) |'
+  r'(?:(?:give|show) (?:me|us) |lay out )(?:(?:a|the|your) )?(?:clear |simple )?'
+  r'(?:method|steps|instructions|directions) (?:for|on how to|to) |'
+  r'(?:do you know|is there) (?:a |an )?(?:easy|simple|straightforward) way to )'
+  r'(?=(?:cook|make|prepare|cooking|making|preparing|put(?: [a-z &-]+)? together)\b)',
+);
+// A two-sentence request is safe to join only when the second sentence
+// is entirely a reference back to the first. Preserve every other clause.
+final _ready = RegExp(
+  r"^(?:(?:i'm|we're|we are|i am) ready to (?:try )?|(?:i|we) want to try )"
+  r"((?:mak(?:e|ing)|prepar(?:e|ing)|cook(?:ing)?) [a-z &,-]+)[.!] "
+  r"(?:(?:can|could|would) you show (?:me|us) how|how (?:do|can) (?:i|we) do (?:it|that))$",
+);
 final _learner = RegExp(
   '^(?:how (?:would|could|can|should|does) $_newCook (?:go about )?|'
   '(?:what|which) steps (?:can|should|could|does|would) (?:i|we|$_newCook) follow to |'
@@ -279,6 +296,8 @@ String? describedDish(String input) {
   }
   final request = input
       .replaceFirst(_lead, '')
+      .replaceFirstMapped(_ready, (m) => 'show me ${m[1]}')
+      .replaceFirst(_instruction, 'show me ')
       .replaceFirst(_learner, 'show me ')
       .replaceFirst(_overview, 'show me ')
       .replaceFirst(
@@ -344,6 +363,7 @@ String? describedDish(String input) {
       .replaceFirst(RegExp(r' (?:i|we) can put together$'), '')
       .replaceFirst(RegExp(r",? what(?:'s| is) your method$"), '')
       .replaceFirst(RegExp(r' sounds good$'), '')
+      .replaceFirst(RegExp(r' from start to finish$'), '')
       .replaceFirst(
         RegExp(
           r' for (?:my|our) (?:lunch|dinner|supper|breakfast|brunch)(?: tonight| today| tomorrow)?$',

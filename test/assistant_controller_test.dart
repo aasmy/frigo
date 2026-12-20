@@ -5885,6 +5885,40 @@ void main() {
     expect(used(), 0);
   });
 
+  test(
+    'a second sentence can request the whole method without losing context',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      for (final recipe in conversationRecipes) {
+        chat.reset();
+        await ask(
+          "We're ready to try making ${recipe.title}. Could you show us how?",
+        );
+        expect(last().meal?.shown.single, recipe.id, reason: recipe.id);
+      }
+      chat.reset();
+      await ask(
+        'Do you know a simple way to put avocado egg toast together with avocado?',
+      );
+      expect(last().meal?.shown.single, 'local-avocado-egg-toast');
+      for (final q in [
+        'I want to try making hummus. Could you show me how to store it?',
+        "We're ready to make guacamole with avocado oil. Can you show us how?",
+        'I want to try making chicken curry without chicken. How do I do it?',
+        'Can you walk a novice through freezing tuna sandwich?',
+        'I am ready to make tomato soup. No garlic. Can you show me how?',
+        'I need clear instructions on how to prepare egg fried rice with old rice left out overnight.',
+      ]) {
+        chat.reset();
+        await ask(q);
+        expect(last().meal, isNull, reason: q);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('a quick explanation can describe a slow recipe', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
