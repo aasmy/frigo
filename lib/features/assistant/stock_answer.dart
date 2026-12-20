@@ -3,6 +3,7 @@ import '../../core/models/inventory_item.dart';
 import '../../core/models/shopping_list_item.dart';
 import '../../core/services/recipes/ingredients.dart';
 import '../../core/utils/formatting.dart';
+import 'english_request.dart';
 
 /// Read only saved lots. A missing entry never proves a food has run out.
 class StockQuestion {
@@ -21,15 +22,18 @@ class StockQuestion {
     _ => null,
   };
   static final _sameFood = RegExp(
-    r'^(?:(?:is|are) |(?:do (?:we|i) have|have (?:we|i) got) )'
-    r'(?:(?:any|some) of )?(?:it|them|that|those)(?: left)?$',
+    r'^(?:(?:is|are) (?:there )?|(?:do (?:we|i) have|have (?:we|i) got) )'
+    r'(?:(?:any|some)(?: of (?:it|them|that|those))?|it|them|that|those)(?: left)?$',
+  );
+  static final _withinShelf = RegExp(
+    r'^(?:does (?:that|it)|do (?:any of )?(?:those|these|them)) (?:include|contain) (?:any )?(.+)$',
   );
   static final _asks = [
     RegExp(
       r'^(?:(?:are we|am i) (?:all )?|(?:did|have) (?:i|we) run )out of (.+)$',
     ),
     RegExp(
-      r'^where (?:(?:did |have )?(?:i|we) (?:put|store|keep|stored|kept)|is|are) (?:the |my |our )?(.+?)(?: stored| kept)?$',
+      r'^where (?:(?:did |do |have )?(?:i|we) (?:put|store|keep|stored|kept)|is|are) (?:the |my |our )?(.+?)(?: stored| kept)?$',
     ),
     RegExp(
       r'^do (?:we|i) need (?:more )?(.+?) or do (?:we|i) (?:still )?have (?:any|some)(?: left)?$',
@@ -76,7 +80,7 @@ class StockQuestion {
     var text = _clean(question)
         .replaceFirstMapped(
           RegExp(
-            r'^(?:can|could|would) you (?:check|see) (?:if|whether) (i|we) (?:still )?have ',
+            r'^(?:(?:can|could|would) you (?:please )?)?(?:check|see) (?:if|whether) (i|we) (?:still )?have ',
           ),
           (m) => 'do ${m[1]} have ',
         )
@@ -86,6 +90,14 @@ class StockQuestion {
         )
         .replaceFirst(RegExp(r' (?:right now|now|today|at the moment)$'), '')
         .replaceFirst(RegExp(r' (?:at home|at all|on hand)$'), '');
+    if (previous != null &&
+        previous.food == null &&
+        previous.location != null) {
+      final name = _withinShelf.firstMatch(text)?[1];
+      if (name != null && _validFood(name)) {
+        return StockQuestion._(name, previous.location);
+      }
+    }
     final other = previous == null ? null : _otherShelf.firstMatch(text);
     final place = _place.firstMatch(text);
     final shelf = other?[1] ?? place?[1];
@@ -180,7 +192,9 @@ class StockQuestion {
     final text = _clean(question)
         .replaceFirst(RegExp(r'^and '), '')
         .replaceFirst(
-          RegExp(r'^(?:(?:can|could|would) you )?(?:check|tell me) (?=when )'),
+          RegExp(
+            r'^(?:(?:(?:can|could|would) you )?(?:check|tell me)|do (?:we|you) know) (?=when )',
+          ),
           '',
         );
     for (final pattern in _dates) {
@@ -225,14 +239,7 @@ class StockQuestion {
   }
 }
 
-String _clean(String question) => question
-    .trim()
-    .toLowerCase()
-    .replaceAll('’', "'")
-    .replaceAll(RegExp(r'\s+'), ' ')
-    .replaceFirst(RegExp(r'[?.!]+$'), '')
-    .replaceFirst(RegExp(r'^please,? '), '')
-    .replaceFirst(RegExp(r',? please$'), '')
+String _clean(String question) => englishRequest(question)
     .replaceFirst(RegExp(r',? (?:though|according to (?:my|our) kitchen)$'), '')
     .replaceFirst(
       RegExp(
@@ -262,7 +269,7 @@ final _dates = [
   ),
   RegExp(r'^how long (?:does|do|will) (?:the |my |our )?(.+?) (?:keep|last)$'),
   RegExp(
-    r'^(?:(?:can|could|would|will) you )?(?:check|look up|show me) (?:the )?(?:saved )?date (?:for|on) (?:the |my |our )?(.+)$',
+    '^(?:(?:can|could|would|will) you )?(?:check|look up|show(?: me)?|read(?: me)?) (?:the )?(?:saved )?(?:$_dateType )?date (?:for|on) (?:the |my |our )?(.+)\$',
   ),
   RegExp(
     r'^how long (?:(?:do (?:i|we) have|is it) )?(?:before|until|till) (?:my |our |the )?(.+?) expires?$',
@@ -284,7 +291,7 @@ final _dates = [
     "^(?:what is|what's|when is|when's) (?:the )?(?:saved )?(?:$_dateType )?date (?:on|for|of) (?:my |our |the )?(.+)\$",
   ),
   RegExp(
-    r'^(?:what|which) (?:expiry |expiration )?date did i (?:save|enter|log) for (?:my |the )?(.+)$',
+    r'^(?:what|which) (?:expiry |expiration )?date did (?:i|we) (?:save|enter|log) for (?:my |the |our )?(.+)$',
   ),
 ];
 final _dateOverview = RegExp(
@@ -352,6 +359,7 @@ final _showShopping = RegExp(
   r"(?:what(?: else)?|(?:which|what) groceries) do (?:i|we) (?:still )?need"
   r"(?: to (?:buy|get|pick up)| from (?:the )?(?:store|shop|supermarket))|"
   r"what(?:'s| is) (?:there |still )?left to (?:buy|get|pick up)|"
+  r"(?:show|read|list)(?: me)? (?:the )?(?:items|groceries) (?:still )?left to (?:buy|get|pick up)|"
   r"what (?:am i|are we) supposed to (?:get|buy|pick up))$",
 );
 final _checkShopping = RegExp(

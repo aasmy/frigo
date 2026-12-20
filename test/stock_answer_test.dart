@@ -61,6 +61,8 @@ void main() {
       'Are we out of eggs?',
       'Where did I put the eggs?',
       'Where are my eggs stored?',
+      'Hi Frigo, where do we keep the eggs?',
+      'Please check if we have eggs.',
       'Could you check whether we still have eggs?',
       'How many eggs do I have on hand?',
       'Do I need more eggs or do I have any left?',
@@ -75,6 +77,39 @@ void main() {
       StockQuestion.parse('Am I out of butter?')!.answer(lots),
       contains('couldn’t find'),
     );
+  });
+
+  test('an overview scopes the next named item and never assumes a food', () {
+    final overview = StockQuestion.parse('Hi, what is in my freezer?');
+    final q = StockQuestion.parse(
+      'Does that include eggs?',
+      previous: overview,
+    );
+    expect(q?.answer(lots), contains('couldn’t find'));
+    expect(
+      StockQuestion.parse(
+        'Do we have any in our fridge?',
+        previous: q,
+      )?.answer(lots),
+      contains('Eggs · 3 pieces'),
+    );
+    expect(
+      StockQuestion.parse('Is there any in the fridge?', previous: overview),
+      isNull,
+    );
+    expect(StockQuestion.parse('Does that include eggs?'), isNull);
+    expect(
+      StockQuestion.parse(
+        'Do those include milk and eggs?',
+        previous: overview,
+      ),
+      isNull,
+    );
+    expect(
+      StockQuestion.forDate('Do we know when they expire?', previous: q),
+      same(q),
+    );
+    expect(StockQuestion.forDate('Read the use-by date on them.'), isNull);
   });
 
   test(

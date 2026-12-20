@@ -2,6 +2,7 @@ import '../../core/models/recipe.dart';
 import '../../core/models/user_preferences.dart';
 import '../../core/services/ai/recipe_templates.dart';
 import '../../core/services/recipes/ingredients.dart';
+import 'english_request.dart';
 import 'meal_filters.dart';
 import 'qualitative_reply.dart';
 import 'recipe_swap.dart';
@@ -103,14 +104,6 @@ class MealRequest {
     r'(?:need(?: to (?:buy|get|pick up))?|have to (?:buy|get|pick up)) for (?:it|(?:this|that)(?: dish| recipe| meal)?)$',
   );
 
-  static String _clean(String question) => question
-      .trim()
-      .toLowerCase()
-      .replaceAll('’', "'")
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .replaceFirst(RegExp(r'[?.!]+$'), '')
-      .replaceFirst(RegExp(r',? please$'), '');
-
   static final _listed = RegExp(
     r"^(?:which (?:of (?:those|them|these)(?: items| ingredients)?|ingredients(?: for (?:it|this|that)(?: recipe| dish)?)?|items) are|what(?:'s| is)) "
     r"(?:already )?on (?:my|our|the) (?:(?:shopping|grocery) )?list(?: for (?:it|this|that|this recipe))?$",
@@ -149,7 +142,7 @@ class MealRequest {
 
   static MealDetail? followUp(String question) {
     if (question.length > 160) return null;
-    final text = _clean(
+    final text = englishRequest(
       question,
     ).replaceFirst(RegExp(r'^(?:(?:can|could|would) you |please )'), '');
     if (_check.hasMatch(text) || _shoppingForMeal.hasMatch(text)) {
@@ -271,7 +264,7 @@ class MealRequest {
     String? stockFood,
   }) {
     if (question.length > 160) return null;
-    var text = _clean(question).replaceFirst(
+    var text = englishRequest(question).replaceFirst(
       RegExp(
         r'^(?:(?:could|can|would) you (?:please )?|(?:could|can) (?:i|we) (?:get|have) |please )',
       ),

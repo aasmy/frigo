@@ -6,6 +6,7 @@ import '../../core/services/nutrition.dart';
 import '../../core/services/recipes/ingredients.dart';
 import '../../core/utils/search_key.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'english_request.dart';
 
 enum Nutrient { energy, protein, carbs, fat, fiber, sodium }
 
@@ -332,12 +333,10 @@ class PortionQuestion {
     caseSensitive: false,
   );
 
-  static String _clean(String input) => input
-      .trim()
+  static String _clean(String input) => requestText(input)
       .replaceFirst(RegExp(r'^[¿]'), '')
       .replaceFirst(RegExp(r'[?؟.]+$'), '')
       .trim()
-      .replaceAll(RegExp(r'\s+'), ' ')
       .replaceFirst(
         RegExp(r'^actually,? (?=calculate |check )', caseSensitive: false),
         '',
