@@ -1349,6 +1349,41 @@ void main() {
     expect(used(), 0);
   });
 
+  test('a mixed weight cannot become raw through a bare correction', () async {
+    await setup(online: false, reference: await Nutrition.load());
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final conflict in [
+      'I have 120 grams of spinach with butter.',
+      'Make that 88 grams of spinach with cheese.',
+      'The cooked spinach weighs 77g.',
+      'I weighed the frozen spinach at 144 g.',
+    ]) {
+      chat.reset();
+      await ask('Protein in raw spinach?');
+      await ask(conflict);
+      expect(last().text, contains('separately'), reason: conflict);
+      for (final follow in [
+        '92g',
+        'It weighs 91g.',
+        'My scale reads 96 grams.',
+        'I meant 113g.',
+      ]) {
+        await ask(follow);
+        expect(last().text, contains('separately'), reason: follow);
+        expect(last().portion, isNull);
+        expect(last().text, isNot(contains('USDA')));
+      }
+      await ask('The raw spinach weighs 109 g.');
+      expect(last().text, contains('3.12 g'));
+      expect(last().text, contains('USDA FDC 168462'));
+    }
+    await ask('I have 165 grams of spinach with cream.');
+    await ask('Calories in 95g raw apple?');
+    expect(last().text, contains('49.4 kcal'));
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('stock questions and replies stay out of hosted history', () async {
     await setup();
     await chat.send('Do I have green onions left in my fridge?');

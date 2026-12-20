@@ -106,21 +106,25 @@ class WeightRequest {
     this.nutrients,
     this.language, {
     this.counted = true,
+    this.separate = false,
   });
 
   final bool counted;
+  final bool separate;
 
   final String food;
   final List<Nutrient> nutrients;
   final String language;
 
-  String get prompt =>
-      lookupAppLocalizations(Locale(language)).askEdibleWeight(food);
+  String get prompt => separate
+      ? 'Weigh the edible portion of $food separately. Send the raw ingredient name and its weight in grams together.'
+      : lookupAppLocalizations(Locale(language)).askEdibleWeight(food);
 
   String get unavailable =>
       lookupAppLocalizations(Locale(language)).unverifiedNutritionHelp;
 
   PortionQuestion? complete(String input) {
+    if (separate) return null;
     final text = PortionQuestion._fold(PortionQuestion._clean(input));
     final match = PortionQuestion._weight.firstMatch(
       text.replaceFirst(PortionQuestion._again, ''),
@@ -152,8 +156,9 @@ class WeightRequest {
     ).hasMatch(text);
   }
 
-  String get measurementHelp =>
-      lookupAppLocalizations(Locale(language)).askMeasuredWeight(food);
+  String get measurementHelp => separate
+      ? prompt
+      : lookupAppLocalizations(Locale(language)).askMeasuredWeight(food);
 
   bool needsCorrection(String input) {
     final text = PortionQuestion._fold(PortionQuestion._clean(input));
@@ -783,6 +788,51 @@ class PortionQuestion {
     }
     final target = _fold(request.food);
     final namedWeight = _namedWeight.firstMatch(text);
+    // A mass after a mixture or a different preparation may still refer to
+    // that food. Resume only with a named, separately measured raw ingredient.
+    if (request.separate) {
+      final report = _reportedAmount.firstMatch(text);
+      final weighed = _iWeighed.firstMatch(text);
+      final name = namedWeight?[3] ?? report?[1] ?? weighed?[1];
+      if (name != null) {
+        final avocadoFlesh =
+            const {'avocado', 'avocados'}.contains(target) &&
+            const {'flesh', 'flesh alone', 'flesh by itself'}.contains(name);
+        if (report?[4] != null ||
+            (!avocadoFlesh && _fold(_foodName(name)) != target)) {
+          return ask;
+        }
+        final next = WeightRequest._(
+          request.food,
+          request.nutrients,
+          request.language,
+        );
+        final reading = namedWeight?[1] ?? report?[2] ?? weighed![2]!;
+        final portion = next.complete(reading);
+        if (portion == null) return ask;
+        return (request: next, value: portion);
+      }
+      if (_request.hasMatch(text)) return null;
+      if (_scaleReading.hasMatch(text) ||
+          _weighedFood.hasMatch(text) ||
+          _replace.hasMatch(text) ||
+          _weight.hasMatch(text) ||
+          request.needsCorrection(input)) {
+        return ask;
+      }
+      return null;
+    }
+    ({WeightRequest request, PortionQuestion? value}) clarify() => (
+      request: request.language == 'en'
+          ? WeightRequest._(
+              request.food,
+              request.nutrients,
+              request.language,
+              separate: true,
+            )
+          : request,
+      value: null,
+    );
     if (namedWeight != null) {
       final food = namedWeight[3]!;
       if (!_sameEdiblePart(food, target, null)) {
@@ -790,7 +840,7 @@ class PortionQuestion {
         if (previous == null ||
             reference?.lookup(replacement)?.raw != true ||
             !RegExp(r'\b(?:make that|i meant) ').hasMatch(text)) {
-          return ask;
+          return clarify();
         }
         final next = WeightRequest._(
           replacement,
@@ -872,7 +922,7 @@ class PortionQuestion {
         return (request: next, value: next.complete(reported[2]!));
       }
       if (!_sameEdiblePart(reported[1]!, _fold(request.food), reported[4])) {
-        return ask;
+        return clarify();
       }
       return (request: request, value: request.complete(reported[2]!));
     }
@@ -890,7 +940,7 @@ class PortionQuestion {
       if (named != null) {
         // A weight belongs to the named food only. Do not carry a weight
         // between different preparations, even when the base food matches.
-        if (_fold(_foodName(named[1]!)) != _fold(request.food)) return ask;
+        if (_fold(_foodName(named[1]!)) != target) return clarify();
         return (request: request, value: request.complete(named[2]!));
       }
     }
