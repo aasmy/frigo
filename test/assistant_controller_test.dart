@@ -382,6 +382,35 @@ void main() {
     },
   );
 
+  test('container and cooling follow-ups require a related concern', () async {
+    await setup(online: false);
+    Future<void> ask(String text) => chat.send(text, localHelp: 'offline');
+    await ask('The vacuum button on this jar of pickles has popped up.');
+    expect(last().text, contains('Don’t open'));
+    await ask('One end looks swollen.');
+    expect(last().text, contains('Don’t open'));
+    await ask('Could opening the jar to smell it help?');
+    expect(last().text, contains('Don’t open'));
+    await ask('We packed chicken wraps without any cold packs.');
+    expect(last().text, contains('Don’t taste'));
+    await ask('The ice packs were already warm.');
+    expect(last().text, contains('Don’t taste'));
+    await ask('Would roasting the chicken help?');
+    expect(last().text, contains('Don’t taste'));
+    expect(last().meal, isNull);
+    for (final q in [
+      'Is the mustard on our shopping list?',
+      'The ice is all gone.',
+      'Can I bake a cake with a raised top?',
+      'How do I open the jar to check the label?',
+    ]) {
+      await ask(q);
+      expect(last().storageConcern, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('storage cautions persist until the topic changes', () async {
     var calls = 0;
     await setup(

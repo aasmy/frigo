@@ -29,7 +29,15 @@ enum StorageConcern {
     r'deep(?:ly)? dent(?:s|ed)?|dents?.{0,28}\bseam|seam.{0,28}\bdent(?:s|ed)?|'
     r'spurt(?:s|ing|ed)?|spray(?:ed|s|ing)? (?:out|liquid|foam)|'
     r'(?:liquid|foam) (?:spray|sprays|sprayed|shot) out|'
-    r'(?:lid|top).{0,42}(?:pushed out|balloon|bowed)|broken seal)\b',
+    r'(?:lid|top).{0,42}(?:pushed out|balloon|bowed)|broken seal|'
+    r'(?:lid|button|seal|centre|center)\b.{0,48}\b(?:popped|popping|sticking|pushed) up|'
+    r'(?:raised|popped|loose) (?:safety |vacuum )?(?:button|seal|lid))\b',
+  );
+  // A follow-up about the ends of a tin may omit the container itself.
+  static final _packageFollowUp = RegExp(
+    r'\b(?:(?:top|bottom|ends?|sides?)\b.{0,30}\b(?:bulg(?:e|ing)|bowed|puffed|swollen)|'
+    r'open(?:ing)? (?:it|that|the (?:jar|tin|can|lid))\b.{0,40}\b(?:sniff|smell|check|see|try|taste)|'
+    r'(?:sniff|smell|taste) (?:it|the contents))\b',
   );
   static final _raw = RegExp(
     r'\b(?:raw|uncooked) (?:ground |minced )?(?:turkey|chicken|poultry|pork|beef|meat|lamb)\b',
@@ -45,7 +53,7 @@ enum StorageConcern {
   static final _interrupted = RegExp(
     r'\b(?:blackout|power cut|no electricity|without power|lost electricity|'
     r'ajar|(?:left|stuck|wide|was|stayed) open|'
-    r'(?:felt|feels|got|getting|went|is) warm|stopped cooling|defrosted by accident)\b',
+    r'(?:felt|feels|got|getting|went|is|was|became) warm|stopped cooling|defrosted by accident)\b',
   );
   static final _hot = RegExp(
     r'\b(?:stove|stovetop|hob|counter(?:top)?|(?:warm|hot|parked) (?:car|van|boot|trunk|backpack|bag|truck))\b',
@@ -60,7 +68,7 @@ enum StorageConcern {
     r'tuna|yogh?urt|packed|salads?|meat|prawns?|shrimp|seafood|fish|defrosted|chilled food)\b',
   );
   static final _uncooled = RegExp(
-    r'\b(?:without (?:an? |any )?(?:ice|cooler|refrigeration|cold pack)|'
+    r'\b(?:(?:without (?:an? |any )?|no )(?:ice(?: packs?)?|cooler|refrigeration|cold packs?)|'
     r'warm (?:in|inside) (?:my |our |a |the )?(?:backpacks?|bags?|car))\b',
   );
   static final _spots = RegExp(
@@ -69,6 +77,7 @@ enum StorageConcern {
   static final _dairy = RegExp(r'\b(?:yogh?urt|cream|cheese|milk|lid)\b');
   static final _follow = RegExp(
     r'\b(?:still (?:heat|eat|keep|serve)|rinsing|rinse|scraping off|take off the surface|'
+    r'(?:baking|cooking|roasting|boiling) (?:the|that|this) (?:[a-z]+ ){1,5}(?:help|fix|solve|make it safe)|'
     r'(?:bake|cook|eat|serve) (?:with )?the rest|'
     r'(?:boil|cook|grill|serve|reheat|chill|wash|save|keep|eat) (?:it|them)\b|'
     r'(?:throw|threw|throwing) (?:it|them) away|'
@@ -82,6 +91,10 @@ enum StorageConcern {
     r'(?:is|are) (?:that|it|they) (?:fine|ok|okay|safe|enough)|'
     r'(?:keep|make) (?:it|them) safe|can i rely on|'
     r'(?:same|that) (?:knife|board|plate|spoon|tongs))\b',
+  );
+  static final _lostCooling = RegExp(
+    r'\b(?:ice(?: packs?)?|cold packs?) (?:was |is |were |had |have |all |completely |already )+'
+    r'(?:melted|gone|warm|thawed)\b',
   );
 
   // Only revisit a warning across one intervening turn if the user
@@ -109,9 +122,10 @@ enum StorageConcern {
         (_dairy.hasMatch(text) && _spots.hasMatch(text))) {
       return handling;
     }
-    if (!changesTopic(question) &&
-        text.length <= 180 &&
-        _follow.hasMatch(text)) {
+    if (changesTopic(question) || text.length > 180) return null;
+    if (previous == package && _packageFollowUp.hasMatch(text)) return package;
+    if (previous == handling && _lostCooling.hasMatch(text)) return handling;
+    if (_follow.hasMatch(text)) {
       return previous ?? (_reference.hasMatch(text) ? earlier : null);
     }
     return null;
