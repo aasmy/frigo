@@ -399,6 +399,8 @@
   "textOnly": "Solo texto",
   "photoBackup": "Texto y foto si hace falta",
   "localPrivacy": "Frigo lee y guarda los recibos en este dispositivo.",
+  "onlinePhotos": "Fotos de alimentos en línea",
+  "onlinePhotosNote": "La búsqueda de fotos puede enviar nombres de alimentos por internet. Desactívala para usar las imágenes y los iconos de la aplicación.",
   "photoPrivacy": "Si el texto no se lee bien, Frigo también envía la foto.",
   "textPrivacy": "Las fotos se quedan en este dispositivo.",
   "hostedPrivacy": "Frigo envía el texto del recibo para procesarlo. {label} El chat usa tus alimentos, tu lista de compras y tus preferencias alimentarias.",

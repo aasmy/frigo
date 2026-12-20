@@ -19,6 +19,11 @@ class LocalStore {
   static const kPreferences = 'user_preferences';
   static const kRecipeHistory = 'recipes_history';
   static const kImageCache = 'image_url_cache';
+  static const _onlinePhotos = 'online_food_photos';
+
+  bool get onlinePhotos => _prefs.getBool(_onlinePhotos) ?? true;
+  Future<void> setOnlinePhotos(bool value) =>
+      _prefs.setBool(_onlinePhotos, value);
   static const kEntitlements = 'entitlements';
   static const _pendingReceipt = 'pending_receipt_source';
 

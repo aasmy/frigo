@@ -8,6 +8,7 @@ import '../../core/providers/service_providers.dart';
 import '../../core/services/ads/ads_config.dart';
 import '../../core/services/ads/ads_service.dart';
 import '../../core/services/ai/llm_client.dart';
+import '../../core/services/images/image_resolver.dart';
 import '../../core/repositories/entitlement_repository.dart';
 import '../paywall/paywall_screen.dart';
 import '../../core/repositories/inventory_repository.dart';
@@ -246,6 +247,20 @@ class SettingsScreen extends ConsumerWidget {
             _Section(context.strings.reminders.toUpperCase()),
             const ReminderControls(),
             _Section(context.strings.privacyData.toUpperCase()),
+            ValueListenableBuilder<bool>(
+              valueListenable: ImageResolver.instance.online,
+              builder: (context, enabled, _) => SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(
+                  CupertinoIcons.photo,
+                  color: AppColors.textSecondary,
+                ),
+                title: Text(context.strings.onlinePhotos),
+                subtitle: Text(context.strings.onlinePhotosNote),
+                value: enabled,
+                onChanged: ImageResolver.instance.setOnline,
+              ),
+            ),
             if (hasHostedProvider)
               _Link(
                 icon: CupertinoIcons.doc_text_viewfinder,

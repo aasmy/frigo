@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 
 import '../motion/motion.dart';
 
-import '../../core/config/app_config.dart';
 import '../../core/models/enums.dart';
 import '../../core/services/images/image_resolver.dart';
 import '../../core/theme/app_colors.dart';
@@ -46,7 +45,16 @@ class _FoodImageState extends State<FoodImage> {
   @override
   void initState() {
     super.initState();
+    ImageResolver.instance.online.addListener(_onlineChanged);
     _resolve();
+  }
+
+  void _onlineChanged() => setState(_resolve);
+
+  @override
+  void dispose() {
+    ImageResolver.instance.online.removeListener(_onlineChanged);
+    super.dispose();
   }
 
   @override
@@ -64,7 +72,7 @@ class _FoodImageState extends State<FoodImage> {
     _resolved = widget.imageUrl ?? ImageResolver.instance.quick(name);
     if (_resolved != null ||
         widget.photoPath != null ||
-        !AppConfig.networkImagesEnabled) {
+        !ImageResolver.instance.enabled) {
       return;
     }
     ImageResolver.instance.resolve(name).then((url) {
@@ -94,7 +102,7 @@ class _FoodImageState extends State<FoodImage> {
         cacheWidth: pixels,
         errorBuilder: (_, __, ___) => fallback,
       );
-    } else if (_resolved != null && AppConfig.networkImagesEnabled) {
+    } else if (_resolved != null && ImageResolver.instance.enabled) {
       content = Padding(
         padding: EdgeInsets.all(widget.framed ? s * 0.1 : 0),
         child: CachedNetworkImage(

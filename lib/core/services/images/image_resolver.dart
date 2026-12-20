@@ -25,8 +25,21 @@ class ImageResolver {
   final Map<String, Future<String?>> _inFlight = {};
   final _http = http.Client();
   LocalStore? _store;
-  bool _diskLoaded = false;
+  final _online = ValueNotifier<bool>(true);
+  ValueListenable<bool> get online => _online;
+  bool get enabled => _online.value && AppConfig.networkImagesEnabled;
   int _generation = 0;
+
+  /// Keep this device-level privacy choice across kitchen and profile resets.
+  Future<void> setOnline(bool value) async {
+    if (value == _online.value) return;
+    _online.value = value;
+    final store = _store;
+    await Future.wait([
+      if (store != null) store.setOnlinePhotos(value),
+      if (!value) clearLookups(),
+    ]);
+  }
 
   /// A request started before a reset must never restore a removed food name.
   Future<void> clearLookups() async {
@@ -38,9 +51,13 @@ class ImageResolver {
 
   /// Called once from `main()` so resolutions survive restarts.
   void attachStore(LocalStore store) {
+    if (identical(_store, store)) return;
+    _generation++;
+    _inFlight.clear();
+    _memory.clear();
     _store = store;
-    if (_diskLoaded) return;
-    _diskLoaded = true;
+    _online.value = store.onlinePhotos;
+    if (!_online.value) return;
     final saved = store.readMap(LocalStore.kImageCache);
     if (saved != null) {
       saved.forEach((k, v) => _memory[k] = v is String ? v : null);
@@ -52,14 +69,14 @@ class ImageResolver {
 
   /// Instant, offline answer from the bundled catalog — used for first paint.
   String? quick(String rawName) {
-    if (!AppConfig.networkImagesEnabled) return null;
+    if (!enabled) return null;
     final key = _key(rawName);
     if (_memory.containsKey(key)) return _memory[key];
     return IngredientCatalog.instance.imageUrl(rawName);
   }
 
   Future<String?> resolve(String rawName) {
-    if (!AppConfig.networkImagesEnabled) return Future.value(null);
+    if (!enabled) return Future.value(null);
     final key = _key(rawName);
     if (key.isEmpty) return Future.value(null);
     if (_memory.containsKey(key)) return Future.value(_memory[key]);

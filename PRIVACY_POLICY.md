@@ -100,6 +100,12 @@ Frigo can look up pictures when you open your kitchen, even when scans
 and chat are local. Requests to TheMealDB and Wikipedia can include
 food or dish names. Image hosts receive your network address.
 
+Turn off **Profile → Privacy & data → Online food photos** to stop new
+picture lookups and use built-in illustrations and icons. This also clears
+the saved table of food names used for image lookups. Requests already sent
+may finish. Cached pictures and links on saved items may remain. Your
+choice survives a profile reset. This switch only affects pictures.
+
 In versions with online recipe discovery, Frigo sends ingredient names
 or meal requests through our service to TheMealDB. Our service uses the
 installation identifier and network address to limit requests. It does

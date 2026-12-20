@@ -2,7 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/strings.dart';
-import '../../core/config/app_config.dart';
+import '../../core/services/images/image_resolver.dart';
 import '../../core/models/recipe.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -41,7 +41,7 @@ class RecipePhoto extends StatelessWidget {
       alignment: local ? Alignment.center : Alignment.topRight,
       excludeFromSemantics: true,
     );
-    final url = AppConfig.networkImagesEnabled ? recipe.imageUrl : null;
+    final url = recipe.imageUrl;
     return ClipRRect(
       borderRadius: radius,
       child: SizedBox(
@@ -49,16 +49,21 @@ class RecipePhoto extends StatelessWidget {
         width: width,
         child: url == null
             ? fallback
-            : CachedNetworkImage(
-                imageUrl: url,
-                fit: BoxFit.cover,
-                fadeInDuration: reduceMotion(context)
-                    ? Duration.zero
-                    : AppMotion.base,
-                fadeOutDuration: Duration.zero,
-                memCacheWidth: pixels,
-                placeholder: (_, __) => fallback,
-                errorWidget: (_, __, ___) => fallback,
+            : ListenableBuilder(
+                listenable: ImageResolver.instance.online,
+                builder: (context, _) => !ImageResolver.instance.enabled
+                    ? fallback
+                    : CachedNetworkImage(
+                        imageUrl: url,
+                        fit: BoxFit.cover,
+                        fadeInDuration: reduceMotion(context)
+                            ? Duration.zero
+                            : AppMotion.base,
+                        fadeOutDuration: Duration.zero,
+                        memCacheWidth: pixels,
+                        placeholder: (_, __) => fallback,
+                        errorWidget: (_, __, ___) => fallback,
+                      ),
               ),
       ),
     );
