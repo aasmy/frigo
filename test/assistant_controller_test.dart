@@ -4522,6 +4522,54 @@ void main() {
     expect(used(), 0);
   });
 
+  test('named grains matter for recipes and live stock questions', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    final kitchen = container.read(inventoryProvider.notifier);
+    for (final name in [
+      'Rice',
+      'Basmati rice',
+      'Penne',
+      'Pasta',
+      'Vegetable stock',
+    ]) {
+      kitchen.addItem(
+        InventoryItem(
+          id: name,
+          name: name,
+          quantity: 200,
+          unit: 'g',
+          category: FoodCategory.produce,
+          storageLocation: StorageLocation.pantry,
+          purchaseDate: DateTime.now(),
+          imageUrl: 'local',
+        ),
+      );
+    }
+    await ask('Can we make mushroom risotto?');
+    expect(last().text, contains('In your kitchen · vegetable broth'));
+    expect(last().text, contains('Check before you start · arborio rice'));
+    await ask('Do we have enough rice for the risotto?');
+    expect(last().text, contains('saved amount for arborio rice'));
+    await ask('I want spaghetti aglio e olio for dinner');
+    expect(last().meal?.shown.single, 'chat-garlic-spaghetti');
+    expect(last().text, contains('Check before you start · spaghetti'));
+    await ask('Show me the spaghetti steps');
+    expect(last().text, contains('reserved water'));
+    for (final q in [
+      'Mushroom risotto with basmati rice',
+      'Garlic spaghetti with penne',
+      'Garlic spaghetti without pasta',
+      'Mushroom risotto without rice',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().meal, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('packaged lunch ingredients stay distinct through follow-ups', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
@@ -4900,6 +4948,10 @@ void main() {
     await ask('A quick meal with pasta.');
     expect(last().meal, isNull);
     await ask('Suggest a meatless recipe with pasta without spinach.');
+    expect(last().meal?.shown.single, 'chat-garlic-spaghetti');
+    await ask(
+      'Suggest a meatless recipe with pasta without spinach or garlic.',
+    );
     expect(last().meal, isNull);
     await ask('I have chicken. What should I cook with it and rice?');
     expect(last().meal?.shown.last, 'local-chicken-avocado-rice-bowl');
@@ -5145,8 +5197,10 @@ void main() {
       expect(last().meal?.filters.diet, DietPreference.vegetarian);
       await ask('What’s an easy meal that includes pasta, no dairy?');
       expect(last().meal?.shown.last, 'local-tomato-spinach-pasta');
+      await ask('A dish that uses pasta with no tomatoes or cheese');
+      expect(last().meal?.shown.single, 'chat-garlic-spaghetti');
       for (final question in [
-        'A dish that uses pasta with no tomatoes or cheese',
+        'A dish that uses pasta with no tomatoes or cheese or garlic',
         'Any dinner I can make with salmon and rice without lime?',
         'Any recipe that contains chicken and chocolate?',
         'A breakfast idea with eggs and a mystery ingredient',
@@ -5178,6 +5232,8 @@ void main() {
           'local-tomato-spinach-pasta',
           reason: q,
         );
+        await ask('Another one');
+        expect(last().meal?.shown.last, 'chat-garlic-spaghetti', reason: q);
         await ask('Another one');
         expect(last().meal, isNull, reason: q);
       }

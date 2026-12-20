@@ -184,6 +184,31 @@ void main() {
     }
   });
 
+  test('pasta shapes and rice varieties only supply broader recipes', () {
+    final pantry = recipeStock(['Penne pasta', 'Espaguetis', 'Arborio']);
+    expect(
+      pantry,
+      containsAll(['penne', 'pasta', 'spaghetti', 'arborio rice', 'rice']),
+    );
+    for (final item in [
+      'Rice',
+      'white rice',
+      'jasmine rice',
+      'brown rice',
+      'basmati rice',
+    ]) {
+      expect(recipeStock([item]), contains('rice'));
+      expect(recipeStock([item]), isNot(contains('arborio rice')));
+    }
+    expect(recipeStock(['penne', 'pasta']), isNot(contains('spaghetti')));
+    expect(recipeFoodKey('organic spaghetti pasta'), 'spaghetti');
+    expect(shoppingKey('vegetable stock'), 'vegetable stock');
+    expect(recipeStock(['vegetable stock']), contains('vegetable broth'));
+    expect(recipeFoodKey('chicken stock'), isNot('vegetable broth'));
+    expect(containsExcludedIngredient('Spaghetti', ['pasta']), isTrue);
+    expect(containsExcludedIngredient('Arborio', ['rice']), isTrue);
+  });
+
   test('different foods and cuts never supply a recipe by substring', () {
     final stock = recipeStock([
       'Eggplant',

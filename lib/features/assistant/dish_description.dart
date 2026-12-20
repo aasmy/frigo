@@ -58,6 +58,13 @@ const _alternatives = <String, List<Set<String>>>{
   'chat-tuna-sandwich': [
     {'canned', 'tuna', 'bread'},
   ],
+  'chat-garlic-spaghetti': [
+    {'spaghetti', 'garlic'},
+    {'pasta', 'garlic', 'olive', 'oil'},
+  ],
+  'chat-mushroom-risotto': [
+    {'mushroom', 'arborio'},
+  ],
   'chat-guacamole': [
     {'avocado', 'dip'},
     {'avocado', 'cilantro'},
@@ -66,6 +73,7 @@ const _alternatives = <String, List<Set<String>>>{
 
 const _forms = {
   'tacos': 'taco',
+  'mushrooms': 'mushroom',
   'beans': 'bean',
   'tortillas': 'tortilla',
   'sandwiches': 'sandwich',
@@ -113,6 +121,8 @@ final _allowed = {
       if (recipe.id == 'chat-hummus' || recipe.id == 'chat-guacamole') 'dip',
       if (recipe.title.endsWith('Salad')) 'dressing',
       if (recipe.id == 'chat-cheese-quesadilla') 'folded',
+      if (recipe.id == 'chat-garlic-spaghetti') ...{'pasta', 'sauce'},
+      if (recipe.id == 'chat-mushroom-risotto') ...{'creamy', 'browned'},
       if (recipe.id == 'local-vegetable-omelette') ...{'folded', 'wilted'},
       if (recipe.id == 'local-avocado-egg-toast') 'fried',
       if (recipe.id == 'local-one-pan-chicken-vegetables') ...{
@@ -147,7 +157,7 @@ final _opening = RegExp(
   r"let's (?:make|cook|try)|(?:can|could|may) (?:i|we) (?:get|have|try|see|do)|"
   r"what can (?:i|we) (?:make|cook|put together)(?: from)?|"
   r"how (?:do|can) (?:i|we)(?= roast )|(?:teach|show) (?:me|us) to(?= roast )|"
-  r"is there a way (?:(?:i|we) (?:can|could)|to) (?:make|prepare|cook)|"
+  r"is there (?:a |a simple |a good |an easy )way (?:(?:i|we) (?:can|could)|to) (?:make|prepare|cook)|"
   r"(?:share|help (?:me|us)|teach (?:me|us) how to)|"
   r"mind (?:showing (?:me|us)|sharing|finding)|looking (?:for|to)|"
   r"(?:show|tell) (?:me|us)(?: how (?:to|you))?|give (?:me|us)|bring (?:up|back)|"
@@ -218,6 +228,12 @@ String? describedDish(String input) {
       .replaceFirst(_closing, '')
       .replaceAll(RegExp(r'\bgarbanzo beans?\b'), 'chickpea')
       .replaceAll(RegExp(r'\bsesame paste\b'), 'tahini')
+      .replaceAll(RegExp(r'\bblack pepper\b'), 'pepper')
+      .replaceAll(RegExp(r'\bvegetable stock\b'), 'vegetable broth')
+      .replaceAll(
+        RegExp(r'\b(?:spaghetti )?aglio e olio\b'),
+        'garlic olive oil spaghetti',
+      )
       .replaceAll(RegExp(r'\blemon juice\b'), 'lemon')
       .replaceAll(
         RegExp(

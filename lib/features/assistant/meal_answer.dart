@@ -701,12 +701,10 @@ class MealRequest {
     ).hasMatch(description)) {
       return null;
     }
+    final opening = RegExp(r'^(?:could|can|may) (?:i|we) (?:get|have|see) ');
     var text = description
         .replaceFirst(RegExp(r'^just (?=show |find |give |open )'), '')
-        .replaceFirst(
-          RegExp(r'^(?:could|can|may) (?:i|we) (?:get|have|see) '),
-          '',
-        );
+        .replaceFirst(opening, '');
     if (_next.hasMatch(text)) return last;
     text = text
         .replaceFirst(
@@ -854,7 +852,11 @@ class MealRequest {
     }
     final described =
         describedDish(description) ??
-        (filters.specific ? describedDish(parsed.text) : null);
+        (filters.specific
+            ? describedDish(
+                (opening.stringMatch(description) ?? '') + parsed.text,
+              )
+            : null);
     if (described != null) {
       return MealRequest._(
         [],

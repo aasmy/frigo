@@ -219,6 +219,8 @@ const _plainNames = <String, List<String>>{
   'canned black beans': ['tinned black beans'],
   'tortillas': ['tortilla'],
   'celery': ['celery stalk', 'celery stalks'],
+  'vegetable broth': ['veggie broth'],
+  'vegetable stock': ['veggie stock'],
   'canned chickpeas': [
     'tinned chickpeas',
     'canned garbanzo beans',
@@ -459,6 +461,7 @@ const _varieties = <String, List<List<String>>>{
     ['brown rice', 'arroz integral', 'أرز بني'],
     ['basmati rice', 'arroz basmati', 'أرز بسمتي', 'رز بسمتي'],
     ['jasmine rice'],
+    ['arborio rice', 'arborio'],
   ],
   'onion': [
     ['yellow onion', 'yellow onions', 'cebolla amarilla', 'بصل أصفر'],
@@ -467,7 +470,7 @@ const _varieties = <String, List<List<String>>>{
   ],
   'pasta': [
     ['penne', 'penne pasta'],
-    ['spaghetti', 'espaguetis', 'سباغيتي'],
+    ['spaghetti', 'spaghetti pasta', 'espaguetis', 'سباغيتي'],
   ],
   'cheese': [
     ['cheddar', 'cheddar cheese', 'queso cheddar', 'جبن شيدر'],
@@ -553,14 +556,26 @@ const _modifiers = {
   'كبير',
 };
 
+// A specific grain or pasta shape can supply a generic recipe. Keep its own
+// key as well so a request for risotto cannot consume an unrelated rice lot.
+final _specificGrains = {
+  for (final base in ['rice', 'pasta'])
+    for (final names in _varieties[base]!) names.first: base,
+};
+
+String _recipeKey(String name) {
+  final exact = shoppingKey(name);
+  return _specificGrains.containsKey(exact) ? exact : ingredientKey(name);
+}
+
 String recipeFoodKey(String name) {
-  final direct = ingredientKey(name);
+  final direct = _recipeKey(name);
   if (_names.containsKey(direct)) return direct;
   final base = direct
       .split(RegExp(r'\s+'))
       .where((word) => !_modifiers.contains(word))
       .join(' ');
-  return base.isEmpty ? direct : ingredientKey(base);
+  return base.isEmpty ? direct : _recipeKey(base);
 }
 
 const _translatedProducts = <String, String>{
@@ -578,6 +593,7 @@ const _supplies = <String, String>{
   ..._translatedProducts,
   'canned chickpeas': 'chickpeas',
   'canned black beans': 'black beans',
+  'vegetable stock': 'vegetable broth',
   'red lentils': 'lentils',
   'fish fillet': 'fish',
   'tuna steak': 'tuna',
@@ -670,7 +686,7 @@ Iterable<String> suppliedIngredients(String grocery) sync* {
   final key = recipeFoodKey(grocery);
   if (key.isEmpty) return;
   yield key;
-  final broader = _supplies[key];
+  final broader = _supplies[key] ?? _specificGrains[key];
   if (broader != null) yield broader;
 }
 

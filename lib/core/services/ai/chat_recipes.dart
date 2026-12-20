@@ -172,6 +172,40 @@ const chatMethods = [
       'Spread the tuna mixture on bread and close the sandwich. Serve immediately or refrigerate promptly.',
     ],
   ),
+  RecipeTemplate(
+    id: 'chat-garlic-spaghetti',
+    title: 'Garlic & Olive Oil Spaghetti',
+    emoji: '🍝',
+    description: 'Spaghetti coated in a silky garlic and olive oil sauce.',
+    minutes: 0,
+    coreIngredients: ['spaghetti', 'garlic', 'olive oil'],
+    pantryIngredients: ['parsley', 'salt'],
+    diets: _plant,
+    tags: ['Vegetarian', 'Vegan'],
+    steps: [
+      '$_rinse Chop the parsley and thinly slice the peeled garlic.',
+      'Cook the spaghetti in salted boiling water as directed on the package. Save some cooking water before draining.',
+      'Gently warm the garlic in olive oil in a wide skillet. Take it off the heat when fragrant and pale gold.',
+      'Toss in the drained spaghetti. Gradually stir in the reserved water until the sauce clings to the strands. Finish with parsley and serve immediately.',
+    ],
+  ),
+  RecipeTemplate(
+    id: 'chat-mushroom-risotto',
+    title: 'Mushroom Risotto',
+    emoji: '🍄',
+    description: 'Arborio rice with browned mushrooms and vegetable broth.',
+    minutes: 0,
+    coreIngredients: ['arborio rice', 'mushrooms', 'vegetable broth'],
+    pantryIngredients: ['olive oil', 'onion', 'parsley', 'pepper'],
+    diets: _plant,
+    tags: ['Vegetarian', 'Vegan'],
+    steps: [
+      'Start with store-bought edible mushrooms. $_rinse Pat the mushrooms dry and slice them. Chop the onion and parsley.',
+      'Keep the vegetable broth hot in a saucepan. Brown the mushrooms in olive oil in a wide pan and transfer to a clean plate.',
+      'Soften the onion in the pan, then stir in the dry Arborio rice to coat the grains. Gradually stir in hot broth, letting the rice absorb it between additions.',
+      'Follow the rice package directions and cook until tender and creamy. Fold in the mushrooms, heat through and serve immediately with parsley and pepper.',
+    ],
+  ),
 ];
 
 const conversationRecipes = [...kRecipeTemplates, ...chatMethods];
