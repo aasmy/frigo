@@ -116,14 +116,14 @@ final _spoilage = RegExp(
   r'(?:fuzzy|furry|fluffy) (?:(?:green|blue|white|black|grey|gray) )?(?:patch(?:es)?|spots?|growth|stuff|film)|'
   r'(?:green|blue|white|black|grey|gray) (?:fuzz|mou?ld)|'
   r'(?:has|growing|grew|covered in) (?:some |a little )?mou?ld|'
-  r'smells? (?:really |a bit )?(?:bad|off|sour|rotten|strange)|'
-  r'(?:sour|bad|rotten|strange|off) (?:smell|odo[u]?r)|'
+  r'smells? (?:really |a bit |slightly )?(?:bad|off|sour|rotten|strange|odd|weird)|'
+  r'(?:sour|bad|rotten|strange|off|odd|weird) (?:smell|odo[u]?r)|'
   r'(?:fridge|refrigerator|freezer) (?:broke down|stopped working|lost power)|'
   r'power (?:went out|was out|failed|outage|cut)|lost power|'
   r"(?:forgot to|never|did(?: not|n['’]?t)) (?:refrigerate|"
   r'(?:put|place|store|keep) (?:[a-z]+ ){1,7}(?:back )?in (?:my |our |the )?(?:fridge|refrigerator))|'
   r'(?:left (?:[a-z]+ ){0,6}|(?:sat|sitting|been|stayed|standing|was|were) )out '
-  r'(?:overnight|all (?:night|day|morning|afternoon|evening)|since|for|'
+  r'(?:overnight|yesterday|last night|all (?:night|day|morning|afternoon|evening)|since|for|'
   r'from (?:yesterday|last night|(?:lunch|dinner|breakfast)(?:time)?|this morning)))\b',
 );
 final _unsafeStorage = RegExp(

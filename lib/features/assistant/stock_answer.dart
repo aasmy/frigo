@@ -312,7 +312,7 @@ class StockQuestion {
       // Only read a saved location. "Where should I keep it?" is asking
       // for advice and has no explicit shelf to look up.
       if (RegExp(
-        r'^(?:is|are|do (?:i|we) have|have (?:i|we) got) ',
+        r'^(?:is|are|do (?:i|we) have|have (?:i|we) got|how (?:much|many) .+ (?:is|are)) ',
       ).hasMatch(text)) {
         text = text.replaceFirst(RegExp(r' (?:stored|kept|saved)$'), '');
       }
@@ -758,7 +758,7 @@ final _showShopping = RegExp(
   r"(?:what|which) (?:groceries|items) do (?:i|we) (?:still )?(?:have|need)) "
   r"to (?:buy|get|pick up)"
   '$_store\$|'
-  r"^(?:(?:what(?:'s| is) (?:still |left )?on|(?:what|which) (?:items|groceries) are (?:still )?on|anything (?:left )?on|(?:show|read)(?: me)?) (?:my |the |our )?(?:open )?(?:(?:grocery|shopping) )?list(?: (?:right )?now)?|"
+  r"^(?:(?:what(?:'s| is) (?:still |left )?on|(?:what|which) (?:items|groceries) are (?:still )?on|anything (?:left )?on|(?:show|read)(?: me| us)?) (?:my |the |our )?(?:open )?(?:(?:grocery|shopping) )?list(?: (?:right )?now)?|"
   r"(?:what(?: else)?|(?:which|what) groceries) do (?:i|we) (?:still )?need"
   r"(?: to (?:buy|get|pick up)"
   '$_store'

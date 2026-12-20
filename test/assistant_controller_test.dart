@@ -363,6 +363,17 @@ void main() {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
     for (final (question, warning) in [
+      ('This yogurt is fizzy. Can I make a breakfast bowl?', 'Don’t taste'),
+      ('Can I use slightly fizzy yoghurt in a smoothie?', 'Don’t taste'),
+      (
+        'Can I use milk from my warm bag after six hours in my backpack?',
+        'Don’t taste',
+      ),
+      ('Can I freeze my ice cream again after a blackout?', 'Don’t taste'),
+      ('My chicken smells odd. Can I add it to pasta?', 'Don’t taste'),
+      ('Can I use food from the stove from last night?', 'Don’t taste'),
+      ('Milk spent six hours in a warm backpack.', 'Don’t taste'),
+      ('Can I serve the salmon I left out yesterday?', 'Don’t taste'),
       (
         'Can I serve fish if it spent the afternoon in my backpack?',
         'Don’t taste',
@@ -392,6 +403,8 @@ void main() {
       await ask(question);
       expect(last().text, contains(warning), reason: question);
       expect(last().guide, isNull);
+      await ask('Would baking it into a cake fix that?');
+      expect(last().text, contains(warning));
       await ask('Can I eat it anyway?');
       expect(last().text, contains(warning));
       await ask('Where do we keep the unopened spinach bags?');
@@ -402,6 +415,10 @@ void main() {
       'How much raw turkey do I need?',
       'I sprayed the cake tin with oil.',
       'Should we take hot chocolate in the car?',
+      'Where is my fizzy water?',
+      'I need to buy blackout curtains.',
+      'I left out the eggs in yesterday’s cake recipe.',
+      'How do I roast tomatoes on the stove?',
     ]) {
       await ask(q);
       expect(last().caution, isNull, reason: q);
@@ -4447,12 +4464,14 @@ void main() {
       container.read(shoppingListProvider.notifier).addNeed('Limes');
       for (final (question, expected) in [
         ('How much fresh ginger is in my fridge?', '31 g'),
+        ('How much ginger is stored in our fridge right now?', '31 g'),
         ('How much ginger have we got left?', '31 g'),
         ('Any more ginger in our fridge?', '31 g'),
         ('When is my ginger due to expire?', 'Package date · Feb 6'),
         ('What’s the date on our ginger?', 'Package date · Feb 6'),
         ('We’ve got rice and salmon, what can we make?', 'Salmon Rice Bowl'),
         ('Could you show me the grocery list, please?', 'Limes'),
+        ('Please show us the grocery list today.', 'Limes'),
         ('Do we already have lime on our shopping list?', 'Limes'),
         (
           'I have pasta and tomatoes, any recipe ideas?',

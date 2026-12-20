@@ -69,10 +69,11 @@ enum StorageConcern {
     r'\b(?:wash|washing|rinse|rinsing)\b.{0,64}\b(?:drips?|drippings|juices?)\b',
   );
   static final _lostRefrigeration = RegExp(
-    r'\b(?:lost refrigeration|loss of refrigeration|refrigeration (?:failed|went out|broke down|stopped working))\b',
+    r'\b(?:lost refrigeration|loss of refrigeration|refrigeration (?:failed|went out|broke down|stopped working)|'
+    r'(?:fridge|freezer|refrigerator)\b.{0,36}\b(?:stopped cooling|is no longer cold))\b',
   );
   static final _carried = RegExp(
-    r'\b(?:in|inside) (?:my |our |a |the |his |her )?(?:backpack|(?:school|gym|lunch|shopping) bag|rucksack)\b',
+    r'\b(?:in|inside|from) (?:my |our |a |the |his |her )?(?:(?:hot|warm) )?(?:backpack|(?:school|gym|lunch|shopping) bag|rucksack)\b',
   );
   static final _heatedVehicle = RegExp(
     r'\b(?:overheated|hot|sweltering) (?:car|van|boot|trunk|truck)\b|'
@@ -96,7 +97,9 @@ enum StorageConcern {
     r'\b(?:until (?:the )?(?:morning|sunrise|dawn|daybreak)|since (?:lunch|breakfast|dinner)|'
     r'while (?:i|we|he|she|they) (?:slept|(?:was|were) asleep)|'
     r'(?:all|the whole|the entire|spent the|most of the) (?:night|day|morning|afternoon|evening|trip)|'
-    r'overnight|for hours|forgot(?:ten)? (?:it|them|about))\b',
+    r'overnight|(?:since|from) (?:yesterday|last night)|for hours|'
+    r'(?:spent|sat|stayed|for|after) (?:[0-9]+|two|three|four|five|six|seven|eight|nine|ten|several) hours|'
+    r'forgot(?:ten)? (?:it|them|about))\b',
   );
   static final _packed = RegExp(
     r'\b(?:wraps?|rolls?|sandwiches|lunch(?:box)?|leftovers|chicken|eggs?|milk|'
@@ -110,13 +113,23 @@ enum StorageConcern {
     r'\b(?:pink|orange|green|black|blue) (?:specks?|streaks?|patches|spots?|film)\b',
   );
   static final _dairy = RegExp(r'\b(?:yogh?urt|cream|cheese|milk|lid)\b');
+  static final _unexpectedFizz = RegExp(
+    r'\b(?:milk|yogh?urt) (?:is|was|has (?:turned|gone)|seems|tastes) (?:a little |slightly )?(?:fizzy|bubbly)\b|'
+    r'\b(?:fizzy|bubbly) (?:milk|yogh?urt)\b',
+  );
+  static final _powerLoss = RegExp(
+    r'\b(?:blackout|lost electricity|without power)\b',
+  );
+  static final _thawing = RegExp(
+    r'\b(?:ice cream|frozen food|frozen meals?|defrosted|thawed|refreeze|freeze (?:it|them) again)\b',
+  );
   static final _follow = RegExp(
     r'\b(?:still (?:heat|eat|keep|serve)|rinsing|rinse|scraping off|take off the surface|'
     r'(?:baking|cooking|roasting|boiling) (?:the|that|this) (?:[a-z]+ ){1,5}(?:help|fix|solve|make it safe)|'
     r'(?:bake|cook|eat|serve) (?:with )?the rest|'
     r'(?:boil|cook|grill|serve|reheat|microwave|chill|wash|save|keep|eat|fry|toast|bake|steam|roast) '
     r'(?:it|them|(?:this|that|these|those|the same)(?! (?:other|different|new|fresh)\b))\b|'
-    r'(?:reheating|microwaving|frying|roasting|steaming|grilling|heating|cooking) (?:it|them|that|these|those)|'
+    r'(?:reheating|microwaving|frying|roasting|steaming|grilling|heating|cooking|baking) (?:it|them|that|these|those)|'
     r'(?:tiny|little|small) (?:taste|bite|sample|sip) (?:be )?(?:enough|ok(?:ay)?|safe|fine|to (?:test|check))|'
     r'(?:throw|threw|throwing) (?:it|them) away|'
     r'(?:warm|hot) to the touch|(?:smell|taste|look)s? (?:just )?(?:like|the same)|'
@@ -164,6 +177,8 @@ enum StorageConcern {
       return contact;
     }
     if (_fuzzyBread.hasMatch(text) ||
+        _unexpectedFizz.hasMatch(text) ||
+        (_powerLoss.hasMatch(text) && _thawing.hasMatch(text)) ||
         _lostRefrigeration.hasMatch(text) ||
         (_cold.hasMatch(text) && _interrupted.hasMatch(text)) ||
         (_heatedVehicle.hasMatch(text) && _exposure.hasMatch(text)) ||
