@@ -1,0 +1,44 @@
+// Local escalation only. No diagnosis or treatment instructions.
+// https://www.nhs.uk/conditions/anaphylaxis/
+// https://www.nhs.uk/symptoms/shortness-of-breath/
+const _person =
+    r"(?:he|she|they|baby|toddler|child|kid|infant|boy|girl|son|daughter|"
+    r"husband|wife|partner|friend|roommate|mum|mom|mother|dad|father|"
+    r"brother|sister|aunt|uncle|grandma|grandpa|guest|little one|youngest)";
+
+const _state =
+    r"(?:(?:is|are|feels?|seems?|looks?|getting|started|became|"
+    r"has|have|become|gone|going|suddenly|just|now|really|very|so|all|a|lot|much) ){0,5}";
+
+final _danger = RegExp(
+  r'\b(?:call|dial|send for|get) (?:me |us )?(?:an ambulance|emergency services|911|999|112)\b|'
+  // Avoid "chest freezer", a whistling kettle and food puffing up.
+  '\\b(?:lips?|tongue|mouth|throat) $_state'
+  r'(?:puff(?:ed|ing) up|puffed|huge|enlarged|bigger|too big)\b|'
+  '\\bchest $_state'
+  r'(?:tight|heavy|whistling|wheezing)\b|'
+  r'\b(?:tightness|heaviness|wheezing|whistling) in (?:my|his|her|their) chest\b|'
+  r'\b(?:lips?|tongue|face|skin) (?:turned |turning |has turned |have turned |became |becoming |going |gone |is |looks? |are |very |really |suddenly ){1,5}'
+  r'(?:blue|grey|gray|pale)\b|'
+  // A person struggling to speak because of breathing difficulty.
+  r"\b(?:can(?: ?not|['’]?t)|struggl(?:e|ing) to|can barely|unable to) "
+  r"(?:even )?(?:speak|talk|finish|say|get through|get) (?:a |one |full |whole |complete |single |my ){0,3}"
+  r"(?:sentence|words?)(?: out)? without .{0,36}\b(?:air|breath|breathing|breathe|gasping)\b|"
+  r"\b(?:can(?: ?not|['’]?t)|can barely|unable to) get (?:a |any |the |my )?words? out\b|"
+  // Lack of response requires a person rather than an appliance.
+  "\\b$_person(?:['’](?:s|re))? $_state"
+  r"(?:limp|floppy|unresponsive|barely responsive|(?:barely|hardly|not) responding|"
+  r"(?:won['’]?t|can['’]?t|cannot) wake up|isn['’]?t responding)\b|"
+  r"\b(?:can(?: ?not|['’]?t)|unable to) (?:get (?:him|her|them) to (?:wake up|respond)|wake (?:him|her|them) up)\b",
+);
+
+final _delay = RegExp(
+  r'\b(?:call|dial) (?:for )?help\b|'
+  r'\b(?:waiting|wait) (?:[a-z]+ ){0,9}(?:doctor|clinic|gp|appointment|morning|help)\b|'
+  r'\b(?:let (?:him|her|them) sleep|sleep (?:it off|through it)|'
+  r'wheez(?:e|ing)|looks? (?:very |really )?pale|barely responsive|'
+  r'breathing sounds? (?:really |very )?(?:strange|odd|different))\b',
+);
+
+bool englishEmergency(String text, {required bool afterAlert}) =>
+    _danger.hasMatch(text) || (afterAlert && _delay.hasMatch(text));

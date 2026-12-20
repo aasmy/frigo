@@ -3,6 +3,7 @@ import 'dart:ui' show Locale;
 import '../../core/services/expiration/cooked_rice.dart';
 import '../../core/utils/search_key.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'english_emergency.dart';
 
 // Only carry a caution through a short follow-up about the same food.
 // Local emergency detection and explicit new measurements take priority.
@@ -296,6 +297,7 @@ enum KitchenCaution {
         .replaceAll(RegExp(r'\s+'), ' ')
         .replaceFirst(RegExp(r'^[¿¡]+'), '');
     if (_urgent.hasMatch(text) ||
+        englishEmergency(text, afterAlert: previous == urgent) ||
         (_voice.hasMatch(text) &&
             (previous == urgent ||
                 previous == allergen ||

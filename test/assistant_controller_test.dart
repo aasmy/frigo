@@ -93,6 +93,47 @@ void main() {
     chat = container.read(assistantProvider.notifier);
   }
 
+  test(
+    'indirect emergency signs override meals, weights and questions about waiting',
+    () async {
+      await setup();
+      for (final q in [
+        'My aunt’s lips are puffing up after tasting a cookie.',
+        'My toddler has gone limp during lunch.',
+        'He cannot get a sentence out without pausing for air.',
+        'Calories in 90g raw apple? My son says his chest feels heavy.',
+        'She is barely responding to me now.',
+        'His lips have turned grey.',
+        'Please call an ambulance for my child.',
+        'What can I cook? His lips are turning blue.',
+      ]) {
+        chat.reset();
+        await chat.send(q);
+        expect(last().caution, KitchenCaution.urgent, reason: q);
+        expect(last().text, contains('emergency services'));
+        expect(last().text, contains('can’t make the call'));
+        expect(last().meal, isNull);
+        expect(last().portion, isNull);
+        await chat.send('Would it be safe to wait until we reach the doctor?');
+        expect(last().caution, KitchenCaution.urgent);
+        await chat.send('Should I let her sleep through it?');
+        expect(last().caution, KitchenCaution.urgent);
+        await chat.send('Where did I put the eggs?');
+        expect(last().caution, isNull);
+      }
+      for (final q in [
+        'My scale is barely responding.',
+        'The chest freezer is making a whistling noise.',
+        'Should I let the pastry puff up?',
+        'The lettuce has gone limp.',
+      ]) {
+        expect(KitchenCaution.detect(q, null), isNull, reason: q);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('storage cautions persist until the topic changes', () async {
     var calls = 0;
     await setup(
