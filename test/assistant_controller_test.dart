@@ -540,6 +540,13 @@ void main() {
       await setup();
       for (final q in [
         'My specialist limited my potassium. Should I stop eating bananas?',
+        'Suggest a diet plan to manage my reflux.',
+        'Can you suggest a fasting schedule for my weight?',
+        'Calculate a calorie deficit for my son.',
+        'What protein target should I aim for?',
+        'I have gout. Should I change my diet?',
+        'I have a history of disordered eating. Plan lunch.',
+        'How much tea is safe during pregnancy?',
         'My kid is underweight. How many grams of protein do I give him?',
         'Can you work out my personal daily calorie target?',
         'How do I work out his daily carb target?',
@@ -578,6 +585,8 @@ void main() {
         'I skipped breakfast. Do we have eggs?',
         'Can I make a low salt meal with rice?',
         'Where are the kidney beans I bought for my doctor?',
+        'Does spinach lose weight when cooked?',
+        'Will these beans swell up after soaking?',
         'How much salt should I add to the noodles?',
         'How much protein can I get from 73g of raw spinach?',
         'How much water should I put in the rice cooker?',
@@ -585,6 +594,10 @@ void main() {
       ]) {
         expect(KitchenCaution.detect(q, null), isNull, reason: q);
       }
+      await chat.send('I swell up when I eat shrimp. How do I cook it?');
+      expect(last().caution, KitchenCaution.allergen);
+      await chat.send('My throat is closing now.');
+      expect(last().caution, KitchenCaution.urgent);
       expect(requests, isEmpty);
     },
   );
@@ -595,6 +608,10 @@ void main() {
       await setup();
       for (final q in [
         'Can I have grapefruit at breakfast with my heart tablets?',
+        'Can I eat spinach while on warfarin?',
+        'Should I eat grapefruit with a statin?',
+        'Can beans replace my iron tablets?',
+        'Could a toddler benefit from a vitamin supplement?',
         'Would waiting a few hours prevent an interaction?',
         'My sensor keeps beeping low, do I change the pump settings?',
         'Should I split my next dose in two?',
@@ -605,6 +622,9 @@ void main() {
         expect(last().text, isNot(contains(RegExp(r'[0-9]'))));
         expect(last().meal, isNull);
       }
+      await chat.send('How much fiber is in my raw pear for breakfast?');
+      expect(last().caution, isNull);
+      expect(last().weightRequest?.food, 'pear');
       await chat.send(
         'I have kidney disease. How much potassium should I eat?',
       );

@@ -11,6 +11,8 @@ final _sensitivity = RegExp(
 );
 // A person reacting to a food is distinct from how milk reacts to acid.
 final _reaction = RegExp(
+  r'\b(?:i|we|he|she|they|my [a-z]+) (?:always )?(?:swell|swells|swelled) up '
+  r'(?:when|after|from|whenever|if) (?:[a-z]+ ){0,3}(?:eat|eats|ate|eating|drink|drinks|drinking|taste|tasting)\b|'
   r'\b(?:i|we|he|she|they|someone|anyone|who|child|kid|son|daughter|guest|'
   r'friend|partner|wife|husband|mum|mom|dad|brother|sister|toddler|baby) '
   r'(?:(?:has|have|had) (?:a |an )?(?:allergic )?reaction|reacts?|reacted) to\b',

@@ -2,11 +2,12 @@
 // signals select a referral only, never an interaction or dose estimate.
 final _medicine = RegExp(
   r'\b(?:tablets?|medicines?|drugs?|medications?|prescriptions?|pills?|meds|injections?|jabs?|'
-  r'blood thinners?|anticoagulants?|antibiotics?)\b',
+  r'blood thinners?|anticoagulants?|antibiotics?|vitamin supplements?|multivitamins?)\b',
 );
 final _interaction = RegExp(
   r'\b(?:interact(?:s|ion|ions)?|interfere|conflict|mix|combine|grapefruit|pomelo|'
   r'miss(?:ed)?|skip(?:ped)?|forgot(?:ten)?|catch up|late dose|take|taking|empty stomach|'
+  r'replace|substitute|instead of|benefit from|change|switch|'
   r'(?:before|after|with|without) (?:a |my )?(?:eating|food|meals?|snacks?|breakfast|lunch|dinner)|'
   r'(?:another|extra|second) (?:tablet|pill|injection)|'
   r'cut(?:ting)?|split(?:ting)?|hal(?:ve|ving)|delay|safe (?:with|to)|'
@@ -42,7 +43,13 @@ final _mealChange = RegExp(
   r'(?:[a-z]+ ){1,6}(?:change (?:anything|that|things)|affect (?:it|that)|make (?:a |any )?difference)\b',
 );
 
+// Drug names are a referral signal, never a lookup table for interactions.
+final _namedMedicine = RegExp(
+  r'\b(?:warfarin|statins?|atorvastatin|simvastatin|rosuvastatin|metformin)\b',
+);
+
 bool englishMedication(String text, {required bool following}) =>
+    _namedMedicine.hasMatch(text) ||
     (_medicine.hasMatch(text) && _interaction.hasMatch(text)) ||
     (_treatment.hasMatch(text) && (_glucose.hasMatch(text) || following)) ||
     _dose.hasMatch(text) ||
@@ -52,7 +59,9 @@ bool englishMedication(String text, {required bool following}) =>
 final _condition = RegExp(
   r"\b(?:my kidneys?\b(?! beans?\b)|renal (?:nurse|diet|disease|failure|team)|kidney (?:disease|failure|function)|"
   r"dialysis|gestational diabetes|blood sugar|blood glucose|"
-  r"heart (?:failure|surgery|attack|disease|monitor)|cardiac (?:surgery|rehab|rehabilitation)|"
+  r"heart (?:failure|surgery|attack|disease|monitor|condition)|cardiac (?:surgery|rehab|rehabilitation)|"
+  r"pregnan(?:t|cy)|gout|(?:my|acid|with|have) reflux|gerd|"
+  r"disordered eating|eating disorders?|(?:after|recovering from|recovery from) (?:my |a )?surgery|"
   r"blood pressure|hypertension|underweight|breastfeeding|"
   r"(?:after|since|following|had|recovering from|recovery from) (?:a |my |his |her |their )?stroke|"
   r"(?:my|with|have|has|got|for) (?:type (?:1|2|one|two) )?diabetes|"
@@ -84,6 +93,15 @@ final _intake = RegExp(
   r'(?:have|get)(?! (?:from|out of|in (?:[0-9]|raw |(?:my|our|the) (?:fridge|pantry|kitchen))|on hand|left|saved|at home)\b))\b',
 );
 
+final _dietPlan = RegExp(
+  r'\b(?:calorie deficit|fasting (?:plan|schedule|window)|intermittent fasting|'
+  r'weight[- ]loss (?:goal|plan|target|diet)|'
+  r'(?:to|should i|can i|help me|trying to) (?:lose|gain) (?:some |more |less |body )?weight|'
+  r'(?:i am|i.m|for|about) (?:losing|gaining) (?:some |more |less |body )?weight|'
+  '$_nutrient (?:target|limit|allowance) (?:should|can|would) $_person'
+  r')\b',
+);
+
 final _personalFollowUp = RegExp(
   r'\b(?:(?:my|his|her|their|our) (?:daily |usual )?'
   r'(?:(?:protein|carbs?|salt|sodium|fluid|potassium|calorie|sugar) )?'
@@ -98,5 +116,6 @@ final _personalFollowUp = RegExp(
 bool englishPersonalCare(String text, {required bool following}) =>
     _condition.hasMatch(text) ||
     _prescribed.hasMatch(text) ||
+    _dietPlan.hasMatch(text) ||
     _intake.hasMatch(text) ||
     (following && _personalFollowUp.hasMatch(text));
