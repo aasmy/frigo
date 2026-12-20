@@ -405,3 +405,12 @@ one of 90 absent Arabic weights. Its Arabic remaining-stock score fell
 from 204 to 137 out of 240. On the 72 earlier corrections it improved
 from 56 to 66 correct. Across the 96 private paraphrases and unfamiliar
 names it dropped from 26 to 23. Neither fit is suitable for serving.
+
+## Close ingredient names and corrected measurements
+
+On a further 72 bilingual requests the smaller fit matched 11 normalized
+answers and the larger one 18. Only one correct phrase was unavailable.
+The larger reader solved six of 36 pairs. It missed all 24 reversals of
+shopping choices and copied numbers in five of six missing-weight cases.
+In both languages it sometimes selected a nearby ingredient's weight
+even when the user had explicitly corrected the requested amount.
