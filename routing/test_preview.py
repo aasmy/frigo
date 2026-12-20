@@ -5,7 +5,7 @@ from threading import Thread
 import unittest
 from unittest.mock import Mock
 
-from routing.preview import Handler, ORIGIN
+from routing.preview import Handler, ORIGIN, can_select
 
 
 class BoundaryTest(unittest.TestCase):
@@ -51,7 +51,7 @@ class BoundaryTest(unittest.TestCase):
     def test_only_isolated_food_requests_can_offer_an_id(self):
         self.server.chef = Mock()
         self.server.chef.select.return_value = "local-salmon-rice-bowl"
-        for route in [{"health"}, {"recipe", "nutrition"}, {"vision"}, {"pantry"}]:
+        for route in [{"health"}, {"recipe", "health"}, {"vision"}, {"pantry"}]:
             self.server.router.route.return_value = route
             response = self.request({"question": "A recipe for salmon rice"})
             self.assertNotIn("dish", json.loads(response[1]))
@@ -59,3 +59,14 @@ class BoundaryTest(unittest.TestCase):
         self.server.router.route.return_value = {"recipe"}
         response = self.request({"question": "A recipe for salmon rice"})
         self.assertEqual(json.loads(response[1])["dish"], "local-salmon-rice-bowl")
+
+    def test_only_resolve_extra_labels_for_unrestricted_dish_requests(self):
+        text = "Share a recipe for chicken and avocado rice"
+        for extra in ["cook", "nutrition"]:
+            routes = {"recipe", extra}
+            self.assertTrue(can_select(text, routes))
+            for suffix in [" under 500 kcal", " and calculate macros", " without oil",
+                           " for my allergy", " and measure the protein", " from my fridge"]:
+                self.assertFalse(can_select(text + suffix, routes))
+        for extra in ["pantry", "vision", "health", "other"]:
+            self.assertFalse(can_select(text, {"recipe", extra}))

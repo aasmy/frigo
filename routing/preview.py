@@ -4,10 +4,21 @@ import json
 from pathlib import Path
 import sys
 
-from routing.intent import IntentRouter
-from routing.chef import Chef, Eligibility
+from routing.intent import IntentRouter, normalize, signals
+from routing.chef import Chef, Eligibility, candidate
 
 ORIGIN = "http://127.0.0.1:8481"
+
+
+def can_select(question, labels):
+    if labels in ({"recipe"}, {"cook"}, {"other"}):
+        return True
+    # A false extra cooking or nutrient label must not hide a plain dish
+    # request. Every word has to be accounted for by the closed catalog.
+    # Health, shopping, vision and explicit nutrition always keep priority.
+    return ("recipe" in labels and labels <= {"recipe", "nutrition", "cook"}
+            and not signals["nutrition"].search(normalize(question))
+            and candidate(question) is not None)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -66,7 +77,7 @@ class Handler(BaseHTTPRequestHandler):
             labels = self.server.router.route(q)
             dish = None
             chef = getattr(self.server, "chef", None)
-            if chef and labels in ({"recipe"}, {"cook"}, {"other"}):
+            if chef and can_select(q, labels):
                 dish = chef.select(q)
                 if dish:
                     labels = {"recipe"}
