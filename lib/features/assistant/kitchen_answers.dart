@@ -131,6 +131,7 @@ class _Answer extends ConsumerWidget {
         action(strings.viewShopping, Routes.shoppingList),
       ]);
     }
+    final plan = question == KitchenQuestion.plan;
     if (ref.watch(inventoryProvider).isEmpty) {
       return stack([
         note(
@@ -139,7 +140,8 @@ class _Answer extends ConsumerWidget {
               : strings.recipeHint,
         ),
         action(strings.addItem, Routes.manualAdd),
-        if (question == KitchenQuestion.dinner) const _RecipeChoices(),
+        if (question == KitchenQuestion.dinner || plan)
+          _RecipeChoices(dinnersOnly: plan),
       ]);
     }
     if (question == KitchenQuestion.soon) {
@@ -168,13 +170,12 @@ class _Answer extends ConsumerWidget {
       ]);
     }
     final recipes = ref.watch(dinnerPlanProvider);
-    final plan = question == KitchenQuestion.plan;
     return stack([
       if (recipes.isEmpty) ...[
         note(strings.noMatchingMeals),
         note(strings.adjustMeals),
         action(strings.addItem, Routes.manualAdd),
-        if (!plan) const _RecipeChoices(),
+        _RecipeChoices(dinnersOnly: plan),
       ] else ...[
         for (final (index, recipe) in recipes.take(plan ? 3 : 1).indexed) ...[
           if (plan)
@@ -188,7 +189,10 @@ class _Answer extends ConsumerWidget {
           ),
         ],
         if (plan && recipes.length < 3) note(strings.shortPlan),
-        if (!plan) _RecipeChoices(featured: recipes.first.id),
+        _RecipeChoices(
+          dinnersOnly: plan,
+          featured: {for (final meal in recipes.take(plan ? 3 : 1)) meal.id},
+        ),
       ],
     ]);
   }
@@ -248,8 +252,9 @@ class _DueItemsState extends State<_DueItems> {
 /// When no meal matches the fridge, guests can still choose a local recipe
 /// and see what to buy. Never relax the saved food or time preferences.
 class _RecipeChoices extends ConsumerStatefulWidget {
-  const _RecipeChoices({this.featured});
-  final String? featured;
+  const _RecipeChoices({required this.dinnersOnly, this.featured = const {}});
+  final bool dinnersOnly;
+  final Set<String> featured;
 
   @override
   ConsumerState<_RecipeChoices> createState() => _RecipeChoicesState();
@@ -262,7 +267,11 @@ class _RecipeChoicesState extends ConsumerState<_RecipeChoices> {
   Widget build(BuildContext context) {
     final choices = ref
         .watch(kitchenChatMealsProvider(true))
-        .where((meal) => meal.id != widget.featured);
+        .where(
+          (meal) =>
+              !widget.featured.contains(meal.id) &&
+              (!widget.dinnersOnly || !meal.tags.contains('Breakfast')),
+        );
     if (choices.isEmpty) return const SizedBox.shrink();
     final strings = context.strings;
     return Column(
@@ -273,7 +282,13 @@ class _RecipeChoicesState extends ConsumerState<_RecipeChoices> {
           child: TextButton.icon(
             onPressed: () => setState(() => _expanded = !_expanded),
             icon: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
-            label: Text(_expanded ? strings.showLess : strings.allRecipes),
+            label: Text(
+              _expanded
+                  ? strings.showLess
+                  : widget.dinnersOnly
+                  ? strings.moreIdeas
+                  : strings.allRecipes,
+            ),
           ),
         ),
         if (_expanded)

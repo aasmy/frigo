@@ -5883,7 +5883,7 @@ void main() {
     expect(find.text('Kitchen questions'), findsOneWidget);
     expect(find.textContaining('Typed questions are limited'), findsOneWidget);
     expect(
-      tester.getTopLeft(find.text('Give me a 3-day dinner plan')).dy,
+      tester.getTopLeft(find.text('Plan up to 3 dinners')).dy,
       lessThan(tester.getTopLeft(find.textContaining('Do I have eggs?')).dy),
     );
     expect(find.textContaining('medical advice'), findsOneWidget);
@@ -5991,7 +5991,7 @@ void main() {
         'What should I buy?',
         'Find a grocery',
         'Check nutrition',
-        'Give me a 3-day dinner plan',
+        'Plan up to 3 dinners',
       ]) {
         final shortcut = find.text(label);
         await tester.ensureVisible(shortcut);
@@ -6081,6 +6081,83 @@ void main() {
     expect(find.textContaining('Date on package · '), findsNWidgets(3));
     expect(requests, isEmpty);
   });
+
+  testWidgets(
+    'dinner alternatives keep filters and never repeat a planned recipe',
+    (tester) async {
+      await setup(online: false);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            locale: Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: AssistantScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> tap(String label) async {
+        final target = find.text(label);
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Plan up to 3 dinners');
+      expect(find.text('NIGHT 1'), findsNothing);
+      await tap('More ideas');
+      expect(
+        find.byKey(const ValueKey('local-salmon-rice-bowl')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('local-greek-yogurt-breakfast-bowl')),
+        findsNothing,
+      );
+      final chicken = DemoData.inventory().first.copyWith(
+        normalizedName: 'Chicken breast',
+        manualStatus: FreshnessStatus.fresh,
+      );
+      container.read(inventoryProvider.notifier).addItem(chicken);
+      await tester.pumpAndSettle();
+      expect(find.text('NIGHT 1'), findsOneWidget);
+      expect(find.text('NIGHT 2'), findsOneWidget);
+      expect(find.text('NIGHT 3'), findsNothing);
+      expect(find.textContaining('Check quantities'), findsOneWidget);
+      if (find.text('More ideas').evaluate().isNotEmpty) {
+        await tap('More ideas');
+      }
+      expect(
+        find.byKey(const ValueKey('local-salmon-rice-bowl')),
+        findsOneWidget,
+      );
+      for (final recipe in container.read(dinnerPlanProvider)) {
+        expect(find.byKey(ValueKey(recipe.id)), findsNothing);
+      }
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(diet: DietPreference.vegan));
+      await tester.pumpAndSettle();
+      expect(find.text('NIGHT 1'), findsNothing);
+      expect(find.text('No matching meals'), findsOneWidget);
+      if (find.text('More ideas').evaluate().isNotEmpty) {
+        await tap('More ideas');
+      }
+      expect(
+        find.byKey(const ValueKey('local-salmon-rice-bowl')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('local-creamy-chicken-pasta')),
+        findsNothing,
+      );
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
 
   testWidgets('grocery lookup tracks one lot and only open shopping needs', (
     tester,
