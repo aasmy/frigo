@@ -52,6 +52,48 @@ class FoodKnowledgeBase {
   // https://content.ces.ncsu.edu/kale
   static const kaleDays = 4;
 
+  // Lower end of the refrigerated range for whole fruit. Match the
+  // full label so a preserve or cherry tomato isn't treated as fresh fruit.
+  // https://publications.mgcafe.uky.edu/sites/publications.ca.uky.edu/files/fcs3595-recommended-food-storage-times.pdf#page=6
+  static const _fruit = [
+    FoodEntry('Apricots', FoodCategory.produce, 'piece',
+        StorageLocation.fridge, 3, ['apricot', 'apricots']),
+    FoodEntry('Blackberries', FoodCategory.produce, 'package',
+        StorageLocation.fridge, 2, ['blackberry', 'blackberries']),
+    FoodEntry('Cranberries', FoodCategory.produce, 'package',
+        StorageLocation.fridge, 7, ['cranberry', 'cranberries']),
+    FoodEntry('Raspberries', FoodCategory.produce, 'package',
+        StorageLocation.fridge, 2, ['raspberry', 'raspberries']),
+    FoodEntry('Cherries', FoodCategory.produce, 'package',
+        StorageLocation.fridge, 2, ['cherry', 'cherries']),
+    FoodEntry('Grapefruit', FoodCategory.produce, 'piece',
+        StorageLocation.fridge, 14, ['grapefruit', 'grapefruits']),
+    FoodEntry('Kiwifruit', FoodCategory.produce, 'piece',
+        StorageLocation.fridge, 6, ['kiwi', 'kiwis', 'kiwifruit']),
+    FoodEntry('Green Kiwifruit', FoodCategory.produce, 'piece',
+        StorageLocation.fridge, 6, ['green kiwi', 'green kiwifruit']),
+    FoodEntry('Nectarines', FoodCategory.produce, 'piece',
+        StorageLocation.fridge, 5, ['nectarine', 'nectarines']),
+    FoodEntry('Pears', FoodCategory.produce, 'piece',
+        StorageLocation.fridge, 5, ['pear', 'pears']),
+    FoodEntry('Peaches', FoodCategory.produce, 'piece',
+        StorageLocation.fridge, 2, ['peach', 'peaches']),
+    FoodEntry('Yellow Peaches', FoodCategory.produce, 'piece',
+        StorageLocation.fridge, 2, ['yellow peach', 'yellow peaches']),
+    FoodEntry('Pineapple', FoodCategory.produce, 'piece',
+        StorageLocation.fridge, 5, ['pineapple', 'pineapples']),
+    FoodEntry('Plums', FoodCategory.produce, 'piece',
+        StorageLocation.fridge, 5, ['plum', 'plums']),
+    FoodEntry('Watermelon', FoodCategory.produce, 'piece',
+        StorageLocation.fridge, 7, ['watermelon', 'watermelons']),
+  ];
+  static final _fruitByName = {
+    for (final fruit in _fruit)
+      for (final name in fruit.keywords) name: fruit,
+  };
+  static final _fruitPrefix = RegExp(r'^(?:(?:ripe|fresh|organic|whole|raw) )+');
+  static final _fruitSize = RegExp(r' \d+ ?(?:g|kg|lb|lbs|oz|ct)$');
+
   // Only use the steak estimate when the cut is explicit.
   // https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts
   static int chilledProteinDays(String? key) =>
@@ -60,6 +102,10 @@ class FoodKnowledgeBase {
   static FoodMatch? recognise(List<String> expandedTokens) {
     if (expandedTokens.isEmpty) return null;
     final label = expandedTokens.join(' ');
+    final fruit = _fruitByName[label
+        .replaceFirst(_fruitPrefix, '')
+        .replaceFirst(_fruitSize, '')];
+    if (fruit != null) return FoodMatch(fruit, 0.95);
     final canned = cannedProteinKey(label);
     if (canned != null) {
       return FoodMatch(
