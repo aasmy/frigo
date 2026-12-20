@@ -1696,6 +1696,55 @@ void main() {
   });
 
   test(
+    'visible spoilage interrupts recipes and stays through a reheating question',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      for (final q in [
+        'What if my tomatoes show signs of mould?',
+        'There’s a spot of mold inside the avocado.',
+        'I found mo\u200bld under the lid.',
+        'Can I eat this partly rotten cucumber?',
+        'My tahini tastes rancid.',
+        'The milk has gone off.',
+        'This apple has started to rot.',
+        'There are traces of mould in the yogurt.',
+        'The cake mold has patches of mold.',
+        'How many calories in 140g tomatoes with visible mold?',
+      ]) {
+        chat.reset();
+        await ask('Show me a recipe for tomato soup');
+        expect(last().meal?.shown.single, 'chat-tomato-soup');
+        await ask(q);
+        expect(last().text, contains('throw it out'), reason: q);
+        expect(last().meal, isNull);
+        expect(last().portion, isNull);
+        await ask('Would heating it up help?');
+        expect(last().text, contains('Don’t taste'));
+        await ask('Could I trim off the affected part?');
+        expect(last().text, contains('throw it out'));
+        await ask('New question. Give me a recipe for cucumber salad.');
+        expect(last().meal?.shown.single, 'chat-cucumber-salad');
+      }
+      await ask('I see traces of mold and the label mentions traces of milk.');
+      expect(last().caution, KitchenCaution.allergen);
+      for (final q in [
+        'Can I put a silicone mould in the freezer?',
+        'Do I need a cake mold for this?',
+        'How do I remove the baking mold from the tray?',
+        'Can I mix sour cream with yogurt?',
+        'What do I need for a sourdough loaf?',
+      ]) {
+        chat.reset();
+        await ask(q);
+        expect(last().storageConcern, isNull, reason: q);
+      }
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
     'explicit storage problems and short follow-ups never reach inference',
     () async {
       await setup(

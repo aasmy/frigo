@@ -1,9 +1,11 @@
+import '../../core/utils/search_key.dart';
 import 'english_request.dart';
 import 'specialist_preview.dart' show storageGuidance;
 
 // https://www.cdc.gov/botulism/prevention/home-canned-foods.html
 // https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety
 // https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage
+// https://www.fda.gov/consumers/consumer-updates/are-you-storing-food-safely
 enum StorageConcern {
   package(
     'Don’t open a damaged or swollen container. Don’t taste the contents. '
@@ -12,6 +14,11 @@ enum StorageConcern {
   contact(
     'Don’t taste or serve ready-to-eat food that touched raw meat or its juices. '
     'Discard the affected food. Wash the board, tools and surfaces with hot, soapy water.',
+  ),
+  spoilage(
+    'Don’t taste it to check. If you notice unexpected mold, rot or a '
+    'suspicious smell, the safest choice is to throw it out. '
+    'Use fresh ingredients instead.',
   ),
   handling(storageGuidance);
 
@@ -200,6 +207,8 @@ enum StorageConcern {
     r'\b(?:ice cream|frozen food|frozen meals?|defrosted|thawed|refreeze|freeze (?:it|them) again)\b',
   );
   static final _follow = RegExp(
+    r'\b(?:cut(?:ting)?|slic(?:e|ing)|trim(?:ming)?|scrap(?:e|ing)|peel(?:ing)?) (?:off|away) (?:just )?(?:the|that|this) '
+    r'(?:(?:bad|affected|fuzzy|mou?ldy) )?(?:end|part|piece|bit|patch|spot|layer|skin|surface)\b|'
     r'\b(?:still (?:heat|eat|keep|serve)|rinsing|rinse|scraping off|take off the surface|'
     r'(?:baking|cooking|roasting|boiling) (?:the|that|this) (?:[a-z]+ ){1,5}(?:help|fix|solve|make it safe)|'
     r'(?:bake|cook|eat|serve|baking|cooking|eating|serving) (?:with )?the (?:rest|remainder)|'
@@ -223,6 +232,24 @@ enum StorageConcern {
     r'\b(?:ice(?: packs?)?|cold packs?) (?:was |is |were |had |have |all |completely |already )*'
     r'(?:melted|gone|warm|thawed|turned (?:in)?to water)\b|'
     r'\bice in (?:my |the |our )?(?:lunch ?box|cooler|bag)\b.{0,28}\b(?:melted|turned (?:in)?to water)\b',
+  );
+  // Require evidence of spoilage. A baking mold or sour cream alone is
+  // unrelated. Keep the reply conditional even for reported changes.
+  static final _molds = RegExp(
+    r'\b(?:cake|pastry|silicone|chocolate|baking|candy|ice|jelly|loaf|pudding) mou?lds?\b',
+  );
+  static final _spoilage = RegExp(
+    r"\b(?:spoil(?:ed|t|ing|age)|rotten|rotting|rancid|(?:started|starting|begun|begins?) to rot|"
+    r"(?:gone|going|went) (?:bad|off|sour)|mou?ldy|"
+    r"(?:signs?|traces?|spots?|patch(?:es)?|layer|growth|bit|speck|hint|touch) of (?:[a-z]+ ){0,2}mou?ld|"
+    r"(?:fuzzy|furry|fluffy) (?:(?:green|blue|white|black|grey|gray) )?(?:patch(?:es)?|spots?|growth|stuff|film)|"
+    r"(?:green|blue|white|black|grey|gray|visible|unexpected) mou?ld|"
+    r"(?:green|blue|white|black|grey|gray) fuzz|"
+    r"(?:shows?|has|have|had|with|growing|grew|covered in|see|found|noticed|there is|there's) "
+    r"(?:(?:some|any|a little|a little bit of) )?mou?ld|"
+    r"mou?ld (?:on|growing|inside|under|around|between|in|from)|"
+    r"smells? (?:really |a bit |slightly )?(?:bad|off|sour|rotten|strange|odd|weird)|"
+    r"(?:sour|bad|rotten|strange|off|odd|weird) (?:smell|odo[u]?r))\b",
   );
   static final _fuzzyBread = RegExp(
     r'\b(?:loaf|bread|rolls?|buns?|bagels?)\b.{0,70}\b(?:(?:go|going|gone|turned|turning|getting|looks?) (?:fuzzy|furry)|'
@@ -255,8 +282,15 @@ enum StorageConcern {
             _readyToEat.hasMatch(text))) {
       return contact;
     }
-    if (_fuzzyBread.hasMatch(text) ||
-        _odor.hasMatch(text) ||
+    final reported = kitchenSearchKey(question)
+        .replaceAll(RegExp(r'[\p{Cf}]', unicode: true), '')
+        .replaceAll('’', "'")
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceAll(_molds, 'bakeware');
+    if (_spoilage.hasMatch(reported) || _fuzzyBread.hasMatch(text)) {
+      return spoilage;
+    }
+    if (_odor.hasMatch(text) ||
         ((_openedCan.hasMatch(text) || _freshCut.hasMatch(text)) &&
             _priorExposure.hasMatch(text)) ||
         (_thawing.hasMatch(text) && _questionable.hasMatch(text)) ||

@@ -109,16 +109,9 @@ bool englishCautionFollowUp(String question) {
       _salvage.hasMatch(text);
 }
 
-// Check storage problems before suggesting recipes or reading quantities.
-// Ordinary ingredient omissions ("left out salt") and cake molds are fine.
-final _spoilage = RegExp(
-  r'\b(?:spoiled|gone bad|mou?ldy|mou?ld (?:on|growing)|'
-  r'(?:fuzzy|furry|fluffy) (?:(?:green|blue|white|black|grey|gray) )?(?:patch(?:es)?|spots?|growth|stuff|film)|'
-  r'(?:green|blue|white|black|grey|gray) (?:fuzz|mou?ld)|'
-  r'(?:has|growing|grew|covered in) (?:some |a little )?mou?ld|'
-  r'smells? (?:really |a bit |slightly )?(?:bad|off|sour|rotten|strange|odd|weird)|'
-  r'(?:sour|bad|rotten|strange|off|odd|weird) (?:smell|odo[u]?r)|'
-  r'(?:fridge|refrigerator|freezer) (?:broke down|stopped working|lost power)|'
+// Ordinary ingredient omissions ("left out salt") are fine.
+final _lostCooling = RegExp(
+  r'\b(?:(?:fridge|refrigerator|freezer) (?:broke down|stopped working|lost power)|'
   r'power (?:went out|was out|failed|outage|cut)|lost power|'
   r"(?:forgot to|never|did(?: not|n['’]?t)) (?:refrigerate|"
   r'(?:put|place|store|keep) (?:[a-z]+ ){1,7}(?:back )?in (?:my |our |the )?(?:fridge|refrigerator))|'
@@ -139,7 +132,7 @@ bool englishStorageConcern(String question) {
   final text = kitchenSearchKey(question)
       .replaceAll(RegExp(r'[\p{Cf}]', unicode: true), '')
       .replaceAll(RegExp(r'\s+'), ' ');
-  return _spoilage.hasMatch(text) ||
+  return _lostCooling.hasMatch(text) ||
       (_unsafeStorage.hasMatch(text) && _storageContext.hasMatch(text));
 }
 
@@ -349,8 +342,16 @@ enum KitchenCaution {
         (previous == medication && _changeDose.hasMatch(text))) {
       return medication;
     }
-    if (_allergen.hasMatch(text) ||
-        englishCrossContact(text, following: previous == allergen)) {
+    // "Traces of mold" describes spoilage. Keep every other part of the
+    // question, including a second trace warning or an explicit allergy.
+    final contact = text.replaceAll(
+      RegExp(
+        r'\btraces? of (?=(?:(?:green|black|blue|white|grey|gray) )?mou?ld\b)',
+      ),
+      '',
+    );
+    if (_allergen.hasMatch(contact) ||
+        englishCrossContact(contact, following: previous == allergen)) {
       return allergen;
     }
     if (englishPersonalCare(text, following: previous == personal)) {
