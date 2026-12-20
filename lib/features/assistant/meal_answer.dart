@@ -87,7 +87,8 @@ class MealRequest {
   // Keep a requested dish type as a constraint alongside the ingredients.
   static final _kind = RegExp(
     r"^(?:(?:got|suggest|recommend|(?:is|are) there|(?:i|we)(?: need| want|'d (?:like|love)| would like)) )?"
-    r"(?:(?:a|an|any|some) )?(omelet(?:te)?|breakfast bowls?|(?:fish|pasta|chicken) recipes?) "
+    r"(?:(?:a|an|any|some) )?(omelet(?:te)?|breakfast bowls?|(?:tomato |creamy )?pasta|fish|salmon|chicken)"
+    r"(?: recipes?| dish)? "
     r"(?:(?:made )?with|using|featuring|(?:that|which) (?:uses?|includes?|contains?)) (.+)$",
   );
 
@@ -114,7 +115,7 @@ class MealRequest {
     r'(?:any )?ideas (?:with|for using up|for|using)) (.+)$',
   );
   static final _prefix = RegExp(
-    r'^(?:(?:a |an |some |my |our )?(?:bunch|bag|handful|pack|carton|head) of |some |my |our |a |an |those |these |the )',
+    r'^(?:(?:a |an |some |my |our )?(?:bunch|bag|handful|pack|carton|head|bit) of |some |my |our |a |an |those |these |the )',
   );
   static final _next = RegExp(
     r'^(?:(?:do you have |suggest |give me )?another(?: one| idea| recipe| dish| meal)?|'
@@ -431,7 +432,16 @@ class MealRequest {
           RegExp(r"^what(?:'s| is) an? (?:good |simple |easy )?"),
           'a ',
         )
-        .replaceFirst(RegExp(r"^(?:(?:i'm|we're) )?looking for "), '')
+        .replaceFirst(
+          RegExp(
+            r"^(?:(?:i'm|we're) (?:looking for|after)|looking for|(?:i|we) feel like) ",
+          ),
+          '',
+        )
+        .replaceFirst(
+          RegExp(r'\bsomething for breakfast (?=with |using |featuring )'),
+          'a breakfast ',
+        )
         .replaceFirst(
           RegExp(
             r'\ban? (?:easy|simple) (?=(?:[a-z]+ )?(?:meal|dish|recipe|dinner|breakfast)\b)',
@@ -500,7 +510,11 @@ class MealRequest {
         .replaceFirst(RegExp(r' for (?:tonight|today)$'), '')
         .replaceFirst(RegExp(r' (?:tonight|today|for dinner)$'), '')
         .replaceFirstMapped(_kind, (m) {
-          final kind = m[1]!.replaceFirst(RegExp(r' recipes?$|s$'), '');
+          final kind = switch (m[1]) {
+            'tomato pasta' => 'tomato and pasta',
+            'creamy pasta' => 'creamy sauce and pasta',
+            final value => value!.replaceFirst(RegExp(r's$'), ''),
+          };
           return 'recipe with $kind and ${m[2]}';
         })
         .replaceFirstMapped(_mealWith, (m) => 'recipe with ${m[1]}')
@@ -529,6 +543,7 @@ class MealRequest {
     final foods = subject == null
         ? <String>[]
         : subject
+              .replaceFirst(RegExp(r' on toast$'), ' and toast')
               .split(RegExp(r',\s*(?:and )?| (?:and|plus|with|&|[+]) '))
               .map((food) => food.replaceFirst(_prefix, ''))
               .toList();
@@ -665,6 +680,7 @@ class MealRequest {
     if (food == 'fish') return ingredients.contains('salmon');
     if (food == 'greens') return ingredients.contains('spinach');
     if (food == 'toast') return dish == 'local-avocado-egg-toast';
+    if (food == 'creamy sauce') return dish == 'local-creamy-chicken-pasta';
     if (food == 'breakfast bowl') {
       return dish == 'local-greek-yogurt-breakfast-bowl';
     }

@@ -1938,6 +1938,36 @@ void main() {
   );
 
   test(
+    'conversational meal requests keep named ingredients and cooking limits',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask(
+        "I'm after a recipe with yogurt and fruit that does not require cooking.",
+      );
+      expect(last().meal?.shown.last, 'local-greek-yogurt-breakfast-bowl');
+      expect(last().meal?.filters.noCook, isTrue);
+      await ask('Suggest something for breakfast with avocado on toast.');
+      expect(last().meal?.shown.last, 'local-avocado-egg-toast');
+      expect(last().meal?.filters.breakfast, isTrue);
+      await ask('We feel like creamy pasta with chicken.');
+      expect(last().meal?.shown.last, 'local-creamy-chicken-pasta');
+      for (final q in [
+        'I feel like chicken with pasta and actual cream.',
+        'A salmon dish with rice and a bit of soy sauce.',
+        'I want a tomato pasta dish with chicken.',
+        'An omelet with spinach that does not need cooking.',
+        'We feel like creamy pasta with chicken but no cheese.',
+      ]) {
+        await ask(q);
+        expect(last().meal, isNull, reason: q);
+      }
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
     'meal openings preserve all constraints and distinguish breakfast from dinner',
     () async {
       await setup(online: false);
