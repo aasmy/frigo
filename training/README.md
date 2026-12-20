@@ -1131,3 +1131,17 @@ unrecognized synonyms. Report the number of available fields withheld
 alongside any incorrect values accepted. Supported wording includes
 the preparation templates. Success on those patterns is a regression
 test of the restricted grammar, with no general language guarantees.
+
+Freeze a second question panel before fitting another selector.
+
+```
+python -B training/reader_panel.py CARDS AUDIT PRIVATE_FORMS NEW_PANEL
+```
+
+Provide a private JSON list of bilingual forms with a unique name,
+an action (read, alternate or decline), and English and Arabic strings
+under en and ar. For reading use {tag} and {name}, or {tag} and {alias}
+for alternate terms. Manually review decline cases. Preserve the output
+manifest digest independently. This panel changes the wording on the
+same reserved records, so it measures phrasing sensitivity. Report
+coverage on available values separately from abstentions.
