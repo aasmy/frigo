@@ -4129,6 +4129,21 @@ void main() {
       'On this device',
     );
     expect(find.textContaining('Do I have eggs?'), findsOneWidget);
+    final kitchen = container.read(inventoryProvider.notifier);
+    kitchen.addItem(
+      DemoData.inventory().first.copyWith(
+        normalizedName: 'Brown rice',
+        manualStatus: FreshnessStatus.fresh,
+      ),
+    );
+    await tester.pumpAndSettle();
+    const sample = 'Where did I put the brown rice?';
+    expect(find.text(sample), findsOneWidget);
+    await tester.tap(find.text(sample));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text, sample);
+    expect(container.read(assistantProvider), isEmpty);
+    expect(requests, isEmpty);
     await tester.enterText(field, 'Do I have eggs?');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();

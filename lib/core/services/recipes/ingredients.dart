@@ -485,6 +485,15 @@ String receiptLookupName(String name) {
   return _translatedProducts[folded] ?? shoppingKey(folded);
 }
 
+/// Only catalog labels are suitable for a suggested question. Never turn
+/// an arbitrary receipt line or a private note into a prompt.
+String? catalogShoppingName(String name) {
+  final key = shoppingKey(name);
+  return _plainNames.containsKey(key) || _shoppingNames.containsKey(key)
+      ? key
+      : null;
+}
+
 String shoppingKey(String name) {
   final folded = kitchenSearchKey(name).replaceAll(RegExp(r'\s+'), ' ');
   return _shoppingNames[folded] ?? folded;

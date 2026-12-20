@@ -25,6 +25,32 @@ void main() {
     saved('Milk', 0, 'L'),
     saved('Eggs', 3, 'piece'),
   ];
+  test('welcome uses a specific catalog item with current priority', () {
+    final rice = saved('Brown rice', 1, 'bag');
+    final tomatoes = saved(
+      'Tomates',
+      3,
+      'piece',
+    ).copyWith(manualStatus: FreshnessStatus.useSoon);
+    final unknown = saved('Order private reference', 1, 'unit');
+    expect(StockQuestion.example([unknown, lots[1], lots[3]]), isNull);
+    expect(
+      StockQuestion.example([unknown, rice]),
+      'Where did I put the brown rice?',
+    );
+    expect(
+      StockQuestion.example([rice, tomatoes]),
+      'Where did I put the tomatoes?',
+    );
+    expect(
+      StockQuestion.example([
+        rice,
+        tomatoes.copyWith(manualStatus: FreshnessStatus.expired),
+      ]),
+      'Where did I put the brown rice?',
+    );
+  });
+
   test('a location reference needs a shelf and never replaces a named one', () {
     const q = 'Do we have any eggs in there?';
     expect(StockQuestion.parse(q), isNull);

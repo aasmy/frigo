@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers/service_providers.dart';
+import '../../core/repositories/inventory_repository.dart';
 import '../../core/repositories/preferences_repository.dart';
 import '../../core/repositories/recipe_repository.dart';
 import '../../core/routing/route_names.dart';
@@ -20,6 +21,7 @@ import '../../shared/widgets/route_back_button.dart';
 import 'assistant_controller.dart';
 import 'kitchen_answers.dart';
 import 'meal_answer.dart';
+import 'stock_answer.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
   const AssistantScreen({super.key});
@@ -67,6 +69,25 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
     _focus.requestFocus();
   }
+
+  Widget _example(String question, {bool intro = false}) =>
+      ValueListenableBuilder(
+        valueListenable: _food,
+        builder: (_, value, _) {
+          if (!intro && value.text.isNotEmpty) return const SizedBox.shrink();
+          return Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              onPressed: value.text.isEmpty ? () => _rephrase(question) : null,
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                child: Text(question),
+              ),
+            ),
+          );
+        },
+      );
 
   void _send({String? preset, String? localHelp}) {
     final input = localHelp == null ? _input : _food;
@@ -181,6 +202,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final blocked = !preview && !ent.canAskAssistant;
     final canChat = available && !blocked;
     final localOnly = !canChat || _nutrition;
+    final starter = first && localOnly && context.strings.localeName == 'en'
+        ? StockQuestion.example(ref.watch(inventoryProvider))
+        : null;
     final input = localOnly ? _food : _input;
     final showOptions = first || (!busy && !messages.last.local);
     void submit() =>
@@ -319,32 +343,19 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   ],
                   if ((localOnly && showOptions) ||
                       (!first && messages.last.failed))
-                    _Welcome(showIntro: first && (!available || !blocked)),
+                    _Welcome(
+                      showIntro: first && (!available || !blocked),
+                      starter: starter == null
+                          ? null
+                          : _example(starter, intro: true),
+                    ),
                   if (!first && messages.last.meal != null)
                     _OpenRecipe(
                       meal: messages.last.meal!,
                       onReturn: _resumeReading,
                     ),
                   if (localOnly && !first && messages.last.example != null)
-                    ValueListenableBuilder(
-                      valueListenable: _food,
-                      builder: (_, value, _) => value.text.isNotEmpty
-                          ? const SizedBox.shrink()
-                          : Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: OutlinedButton.icon(
-                                onPressed: () =>
-                                    _rephrase(messages.last.example!),
-                                icon: const Icon(Icons.edit_outlined, size: 18),
-                                label: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 9,
-                                  ),
-                                  child: Text(messages.last.example!),
-                                ),
-                              ),
-                            ),
-                    ),
+                    _example(messages.last.example!),
                   if (!first && messages.last.local)
                     Wrap(
                       spacing: 4,
@@ -494,12 +505,14 @@ class _Welcome extends StatelessWidget {
   const _Welcome({
     this.onSend,
     this.onPick,
+    this.starter,
     this.showIntro = true,
     this.preview = false,
   });
   final bool preview;
   final ValueChanged<String>? onSend;
   final ValueChanged<KitchenQuestion>? onPick;
+  final Widget? starter;
   final bool showIntro;
   @override
   Widget build(BuildContext context) {
@@ -522,14 +535,17 @@ class _Welcome extends StatelessWidget {
           const SizedBox(height: 22),
           Text(context.strings.chatWelcome, style: AppTypography.display(41)),
           const SizedBox(height: 12),
-          Text(
-            onSend == null
-                ? context.strings.quickHint
-                : preview
-                ? strings.tipsContext
-                : strings.chatContext,
-            style: text.bodyLarge,
-          ),
+          if (starter != null)
+            starter!
+          else
+            Text(
+              onSend == null
+                  ? context.strings.quickHint
+                  : preview
+                  ? strings.tipsContext
+                  : strings.chatContext,
+              style: text.bodyLarge,
+            ),
           const SizedBox(height: 32),
         ],
         Text(

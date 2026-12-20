@@ -8,6 +8,30 @@ import 'english_request.dart';
 /// Read only saved lots. A missing entry never proves a food has run out.
 class StockQuestion {
   const StockQuestion._(this.food, this.location);
+  static String? example(List<InventoryItem> items) {
+    String? first;
+    for (final item in items) {
+      if (!item.quantity.isFinite ||
+          item.quantity <= 0 ||
+          item.status == FreshnessStatus.expired) {
+        continue;
+      }
+      if (first != null && item.status != FreshnessStatus.useSoon) continue;
+      final food = catalogShoppingName(item.displayName);
+      if (food == null || food.length > 26) continue;
+      final question = 'Where did I put the $food?';
+      final parsed = parse(question);
+      if (parsed == null ||
+          parsed.food == null ||
+          !parsed._lots([item]).contains(item)) {
+        continue;
+      }
+      if (item.status == FreshnessStatus.useSoon) return question;
+      first ??= question;
+    }
+    return first;
+  }
+
   final String? food;
   final StorageLocation? location;
 
