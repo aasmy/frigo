@@ -6,6 +6,14 @@ import 'meal_filters.dart';
 import 'qualitative_reply.dart';
 import 'specialist_preview.dart';
 
+enum _Detail { missing, listed, method, ingredients, ingredient }
+
+class MealDetail {
+  const MealDetail._(this._kind, [this.food]);
+  final _Detail _kind;
+  final String? food;
+}
+
 /// Remember the requested ingredients, never a snapshot of the fridge.
 class MealRequest {
   const MealRequest._(
@@ -74,7 +82,7 @@ class MealRequest {
     r"(?: for (?:it|this|that|this recipe|that recipe))?$",
   );
   static final _shoppingForMeal = RegExp(
-    r'^(?:what (?:else )?(?:do|will)|(?:is there )?anything(?: else)?) (?:i|we) (?:still )?need'
+    r'^(?:(?:what|which) (?:(?:other )?(?:groceries|ingredients) |else )?(?:do|will)|(?:is there )?anything(?: else)?) (?:i|we) (?:still )?need'
     r'(?: to (?:buy|get|pick up))? for (?:it|this|that|this recipe|that recipe)$',
   );
 
@@ -86,10 +94,46 @@ class MealRequest {
       .replaceFirst(RegExp(r'[?.!]+$'), '')
       .replaceFirst(RegExp(r',? please$'), '');
 
-  static bool checksIngredients(String question) {
-    if (question.length > 160) return false;
-    final text = _clean(question);
-    return _check.hasMatch(text) || _shoppingForMeal.hasMatch(text);
+  static final _listed = RegExp(
+    r"^(?:which (?:of (?:those|them|these)(?: items| ingredients)?|ingredients|items) are|what(?:'s| is)) "
+    r"(?:already )?on (?:my|our|the) (?:shopping|grocery) list(?: for (?:it|this|that|this recipe))?$",
+  );
+  static final _steps = RegExp(
+    r"^(?:how (?:do|can|should) (?:i|we) (?:(?:make|cook|prepare) (?:it|this|that)|put (?:it|this) together)|"
+    r"(?:show me |repeat |give me |what are )?(?:the )?(?:steps|instructions|directions|method)(?: again)?)$",
+  );
+  static final _ingredients = RegExp(
+    r"^(?:what(?:'s| is) in (?:it|this|that|this recipe)|(?:what are |list |show me )?(?:the |all the )?ingredients(?: again)?)$",
+  );
+  static final _ingredient = RegExp(
+    r'^(?:does (?:it|this|that|the recipe) (?:have|need|use|include|contain)|do (?:i|we) need) (?:any |some )?([a-z]+(?: [a-z]+){0,2}?)(?: for (?:it|that|this))?$',
+  );
+
+  static MealDetail? followUp(String question) {
+    if (question.length > 160) return null;
+    final text = _clean(
+      question,
+    ).replaceFirst(RegExp(r'^(?:(?:can|could|would) you |please )'), '');
+    if (_check.hasMatch(text) || _shoppingForMeal.hasMatch(text)) {
+      return const MealDetail._(_Detail.missing);
+    }
+    if (_listed.hasMatch(text) &&
+        RegExp(r'\b(?:those|them|these|ingredients|for)\b').hasMatch(text)) {
+      return const MealDetail._(_Detail.listed);
+    }
+    if (_steps.hasMatch(text)) return const MealDetail._(_Detail.method);
+    if (_ingredients.hasMatch(text)) {
+      return const MealDetail._(_Detail.ingredients);
+    }
+    final food = _ingredient.firstMatch(text)?[1];
+    if (food == null ||
+        (text.startsWith('do ') && !MealFilters.recognizes(food)) ||
+        RegExp(
+          r'\b(?:and|or|instead|to|anything|more|how|what|enough)\b',
+        ).hasMatch(food)) {
+      return null;
+    }
+    return MealDetail._(_Detail.ingredient, food);
   }
 
   // Reconcile the selected recipe with current groceries and preferences
@@ -103,7 +147,8 @@ class MealRequest {
         .firstOrNull;
   }
 
-  String checkIngredients(
+  String detail(
+    MealDetail request,
     List<Recipe> meals,
     UserPreferences prefs,
     Set<String> onList,
@@ -111,6 +156,30 @@ class MealRequest {
     final recipe = current(meals, prefs);
     if (recipe == null) {
       return 'That recipe no longer matches your preferences. Ask for another idea.';
+    }
+    final names = recipe.ingredients.map((i) => i.name.toLowerCase());
+    switch (request._kind) {
+      case _Detail.method:
+        return englishDish(recipe.id, prefs)!.split('\n\n').last;
+      case _Detail.ingredients:
+        return 'You’ll need ${names.join(', ')}.';
+      case _Detail.ingredient:
+        final key = shoppingKey(request.food!);
+        final matches = names.where(
+          (n) => suppliedIngredients(n).contains(key),
+        );
+        if (matches.isNotEmpty) {
+          return 'The recipe calls for ${matches.join(', ')}.';
+        }
+        return 'I don’t see it listed. Check the labels of packaged ingredients.\n\n'
+            'This recipe lists ${names.join(', ')}.';
+      case _Detail.listed:
+        final listed = names.where((n) => onList.contains(shoppingKey(n)));
+        return listed.isEmpty
+            ? 'I don’t see any of this recipe’s ingredients on your open shopping list.'
+            : 'Already on your shopping list · ${listed.join(', ')}';
+      case _Detail.missing:
+        break;
     }
     final missing = recipe.missingIngredients.map((i) => i.name.toLowerCase());
     if (missing.isEmpty) {
@@ -137,7 +206,7 @@ class MealRequest {
       '',
     );
     if (_next.hasMatch(text)) return last;
-    text = text.replaceFirst(RegExp(r'^show me '), '');
+    text = text.replaceFirst(RegExp(r'^(?:show|tell) (?:me|us) '), '');
     final parsed = MealFilters.extract(text);
     if (parsed == null) return null;
     final filters = parsed.filters;

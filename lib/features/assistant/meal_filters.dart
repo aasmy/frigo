@@ -40,6 +40,8 @@ class MealFilters {
     'fish': ['salmon'],
     'chicken': ['chicken'],
   };
+  static bool recognizes(String name) =>
+      _groups.containsKey(name) || _known.contains(ingredientKey(name));
   static final _diet = RegExp(
     r'\b(vegetarian|vegan|pescatarian|halal) (?=(?:[a-z]+ )?(?:meal|dish|recipe|dinner|breakfast|ideas?)\b)',
   );
@@ -63,7 +65,7 @@ class MealFilters {
         final group = _groups[name];
         final key = ingredientKey(name);
         // Never discard an unrecognized part of a restriction.
-        if (group == null && !_known.contains(key)) return null;
+        if (!recognizes(name)) return null;
         excluded.addAll(group ?? [key]);
       }
       text = text.substring(0, omit.start);

@@ -133,10 +133,12 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       return;
     }
     final activeMeal = last?.meal;
-    if (language == 'en' &&
-        activeMeal != null &&
-        MealRequest.checksIngredients(question)) {
-      final result = activeMeal.checkIngredients(
+    final detail = language == 'en' && activeMeal != null
+        ? MealRequest.followUp(question)
+        : null;
+    if (activeMeal != null && detail != null) {
+      final result = activeMeal.detail(
+        detail,
         ref.read(kitchenChatMealsProvider(true)),
         ref.read(preferencesProvider),
         listedIngredients(ref.read(openShoppingItemsProvider)),

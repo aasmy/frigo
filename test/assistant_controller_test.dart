@@ -733,6 +733,60 @@ void main() {
   );
 
   test(
+    'recipe follow-ups read the selected dish and only its shopping needs',
+    () async {
+      await setup(online: false);
+      final list = container.read(shoppingListProvider.notifier);
+      list.addNeed('Tomatoes');
+      list.addNeed('Limes');
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Tell us how to prepare tomato and spinach pasta');
+      await ask('Which of them are already on my shopping list?');
+      expect(last().text, 'Already on your shopping list · tomatoes');
+      await ask('Does it contain garlic?');
+      expect(last().text, 'The recipe calls for garlic.');
+      await ask('What is in it?');
+      expect(last().text, contains('tomatoes, spinach'));
+      await ask('Does the recipe use any milk?');
+      expect(last().text, contains('Check the labels'));
+      expect(last().text, isNot(contains('safe')));
+      await ask('Can you show me the steps again?');
+      expect(last().text, startsWith('Cook the pasta.'));
+      expect(last().meal?.shown.last, 'local-tomato-spinach-pasta');
+      await ask('What other groceries will we need to get for this?');
+      expect(last().text, contains('spinach'));
+      expect(last().text, isNot(contains('limes')));
+      await ask('What’s on my shopping list?');
+      expect(last().text, contains('Limes'));
+      expect(last().meal, isNull);
+      await ask('How do I cook it?');
+      expect(last().text, isNot(contains('pasta')));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'recipe steps respect changes to exclusions and avoid unverified quantities',
+    () async {
+      await setup(online: false);
+      for (final dish in kRecipeTemplates) {
+        await chat.send(dish.title, localHelp: 'offline');
+        await chat.send('How do we make it?', localHelp: 'offline');
+        expect(last().meal?.shown.last, dish.id);
+        expect(last().text, isNot(contains(RegExp(r'\d'))));
+        expect(last().text, isNot(contains('cup of')));
+      }
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(excludedIngredients: ['salmon']));
+      await chat.send('Repeat the instructions', localHelp: 'offline');
+      expect(last().text, contains('no longer matches'));
+      expect(last().text, isNot(contains('sear')));
+    },
+  );
+
+  test(
     'recipe checks distinguish missing, listed and checked-off ingredients',
     () async {
       await setup(online: false);
