@@ -4299,6 +4299,41 @@ void main() {
     expect(used(), 0);
   });
 
+  test('expired food use prompts a warning before recipe help', () async {
+    await setup();
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final q in [
+      'What should I serve with expired tomato soup?',
+      'Can I use eggs past the use-by date in pancakes?',
+      'Should I swap in out-of-date milk?',
+      'Can I eat a sandwich after its best before date?',
+      'How can I use up chicken a day over its use by?',
+      'The date on my canned beans has passed. Can I eat them?',
+      'The expiry date on my milk was yesterday. Should I discard it?',
+      'My yogurt expired last night. Is it still okay?',
+    ]) {
+      chat.reset();
+      await ask(q);
+      final warning = last().text;
+      expect(warning, contains('Don’t taste'), reason: q);
+      expect(warning, contains('safety date'), reason: q);
+      expect(last().meal, isNull);
+      expect(last().side, isNull);
+      expect(last().example, isNull);
+      await ask('What if I reheat it instead?');
+      expect(last().text, warning);
+      await ask('New question, how do I make hummus?');
+      expect(last().meal?.shown.single, 'chat-hummus');
+    }
+    await ask('Can I taste expired beans from a swollen can?');
+    expect(last().text, contains('swollen'));
+    await ask('Which items are expired?');
+    expect(last().text, contains('saved date'));
+    expect(last().storageConcern, isNull);
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('upcoming and past dates stay separate in local chat', () async {
     await setup(online: false);
     final kitchen = container.read(inventoryProvider.notifier);

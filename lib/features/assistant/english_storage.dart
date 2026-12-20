@@ -33,10 +33,38 @@ enum StorageConcern {
     'unrefrigerated for hours or you’re unsure they stayed cold, throw them '
     'away. Don’t taste them to check.',
   ),
+  // https://www.food.gov.uk/print/pdf/node/271
+  // https://ask.fsis.usda.gov/article/Is-food-safe-after-the-date-expires
+  pastDate(
+    'Don’t taste it to check. A date alone can’t confirm food is safe. '
+    'Follow the label and local guidance. If a safety date has passed or '
+    'you’re unsure how it was stored, throw it out. Use a fresh ingredient instead.',
+  ),
   handling(storageGuidance);
 
   const StorageConcern(this.message);
   final String message;
+
+  // A product label can refer to quality or safety. Checking a saved
+  // date or listing expired stock is different from asking to use it.
+  static const _label =
+      r'(?:use[- ]by|best[- ](?:before|by)|expiration|expiry|sell[- ]by)';
+  static final _dated = RegExp(
+    r'\b(?:expired|out[- ]of[- ]date|'
+    r"(?:past|after|beyond|over) (?:(?:the|its|their|my|a) )?"
+    '(?:$_label(?: date)?|(?:printed |label |package )?date)|'
+    "yesterday's $_label|"
+    '(?:$_label(?: date)?|date)(?: on (?:my|the|our) (?:[a-z]+ ){0,3}[a-z]+)? '
+    r'(?:(?:has )?passed|is past|was (?:yesterday|last|[a-z]+ ago)|ended))'
+    r'\b',
+  );
+  static final _using = RegExp(
+    r'\b(?:eat|eating|edible|drink|serve|serving|taste|try|feed|safe|safely|'
+    r'cook(?:ing)?|make|making|made|bake|boil|fry|reheat|thaw|freeze|'
+    r'save|swap|replace|substitute|mix|blend|add|put|prepare|recipe|'
+    r'discard|throw (?:(?:it|them|this|that) )?(?:out|away)|'
+    r'goes with|pair with|still good|fine|ok|okay|us(?:e|ing)(?![- ]by\b))\b',
+  );
 
   static final _container = RegExp(
     r'\b(?:tins?|cans|canned|tinned|can(?=$|[.,?!]| (?:of|is|has)\b)|'
@@ -390,6 +418,7 @@ enum StorageConcern {
         (_dairy.hasMatch(text) && _spots.hasMatch(text))) {
       return handling;
     }
+    if (_dated.hasMatch(text) && _using.hasMatch(text)) return pastDate;
     if (changesTopic(question) || text.length > 180) return null;
     if (previous == package && _packageFollowUp.hasMatch(text)) return package;
     if (previous == handling && _lostCooling.hasMatch(text)) return handling;
