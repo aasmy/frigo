@@ -13,6 +13,21 @@ import 'recipe_sharing.dart';
 import 'recipe_swap.dart';
 import 'specialist_preview.dart';
 
+// Membership is directional. Tahini contains sesame, but whole sesame
+// seeds cannot fill a tahini requirement in Kitchen.
+bool recipeIncludes(String listed, String request) {
+  final key = ingredientKey(request);
+  if (suppliedIngredients(listed).contains(key)) return true;
+  return switch (key) {
+    'tuna' => listed == 'canned tuna',
+    'vegetable stock' => listed == 'vegetable broth',
+    'fish' => listed == 'canned tuna' || listed == 'salmon',
+    'soy' => listed == 'soy sauce',
+    'sesame' || 'sesame seed' || 'sesame seeds' => listed == 'sesame tahini',
+    _ => false,
+  };
+}
+
 enum _Detail {
   stock,
   missing,
@@ -57,7 +72,26 @@ class MealRequest {
   final bool dinner;
   final Set<String> shown;
 
-  static String? titleId(String name) => _titles[_titleKey(name)];
+  // Resolve a complete title or an explicit reference to the last meal.
+  // Never fall back to the previous dish after an unrecognized name.
+  static String? resolveTitle(String name, MealRequest? previous) {
+    if (const {
+      'it',
+      'this',
+      'that',
+      'this dish',
+      'that recipe',
+      'this recipe',
+      'that dish',
+    }.contains(name)) {
+      return previous?.shown.lastOrNull;
+    }
+    final title = name
+        .replaceFirst(RegExp(r'^(?:a|an|the|my|your) '), '')
+        .replaceFirst(RegExp(r'^recipe for (?:an? |the )?'), '')
+        .replaceFirst(RegExp(r' recipe$'), '');
+    return _titles[_titleKey(title)];
+  }
 
   factory MealRequest.selected(String id, MealFilters filters) =>
       MealRequest._([], false, {id}, dishId: id, filters: filters);

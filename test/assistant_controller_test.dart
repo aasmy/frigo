@@ -5098,6 +5098,54 @@ void main() {
     expect(used(), 0);
   });
 
+  test('missing products are explained without inventing a swap', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final dish in conversationRecipes) {
+      final food = dish.coreIngredients.first;
+      chat.reset();
+      await ask('What if I have no $food for ${dish.title}?');
+      expect(last().text, contains('calls for $food.'), reason: dish.id);
+      expect(last().text, contains('without'));
+      expect(last().meal, isNull);
+      expect(last().example, isNull);
+      await ask('Recipe for ${dish.title}');
+      expect(last().meal?.shown.single, dish.id, reason: dish.id);
+      await ask("I don't have $food.");
+      expect(last().text, contains('calls for $food.'), reason: dish.id);
+      expect(last().meal, isNull);
+    }
+    for (final (q, specific) in [
+      ('Can I make hummus if I have no tahini?', 'sesame tahini'),
+      ('Can I prepare a tuna sandwich without tuna?', 'canned tuna'),
+      ('What if I have no rice for mushroom risotto?', 'arborio rice'),
+      (
+        'Can I skip chicken in one-pan chicken and vegetables?',
+        'chicken thighs',
+      ),
+      ('Would overnight oats work without oats?', 'rolled oats'),
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().text, contains('calls for $specific.'), reason: q);
+      expect(last().meal, isNull);
+    }
+    for (final q in [
+      'Can I leave out rice milk from mushroom risotto?',
+      'Can I skip the tahini in hummus and order some more?',
+      'Can I make hummus if I have a severe allergy to sesame?',
+      'Can I cook chicken curry with expired chicken?',
+      'Can I skip eggs in my own cake?',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().text, isNot(contains('calls for')), reason: q);
+      expect(last().meal, isNull);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a side is a separate suggestion with its own method', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

@@ -21,6 +21,7 @@ import 'meal_answer.dart';
 import 'portion_answer.dart';
 import 'qualitative_reply.dart';
 import 'reference_request.dart';
+import 'recipe_omission.dart';
 import 'recipe_swap.dart';
 import 'side_dish.dart';
 import 'specialist_preview.dart';
@@ -300,6 +301,17 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     }
 
     final activeMeal = last?.meal ?? last?.side;
+    final omission = language == 'en'
+        ? omissionAnswer(question, activeMeal)
+        : null;
+    if (omission != null) {
+      state = [
+        ...state,
+        user,
+        ChatMessage(fromUser: false, text: omission, local: true),
+      ];
+      return;
+    }
     final pairing = language == 'en'
         ? SideDish.parse(question, activeMeal)
         : null;

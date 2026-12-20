@@ -99,18 +99,7 @@ class SideDish {
     final match = _intro.firstMatch(text);
     if (match == null) return null;
     final target = text.substring(match.end).replaceFirst(_end, '');
-    final reference = const {
-      'it',
-      'this',
-      'that',
-      'this dish',
-      'that recipe',
-    }.contains(target);
-    final id = reference
-        ? previous?.shown.lastOrNull
-        : MealRequest.titleId(
-            target.replaceFirst(RegExp(r'^(?:a|an|the|my) '), ''),
-          );
+    final id = MealRequest.resolveTitle(target, previous);
     if (id == null) return null;
     return SideDish._(
       id,
