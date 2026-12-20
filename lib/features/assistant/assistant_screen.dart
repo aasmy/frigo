@@ -34,6 +34,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _focus = FocusNode();
   bool _nutrition = false;
   final _scroll = ScrollController();
+  final _latestReply = GlobalKey();
 
   @override
   void dispose() {
@@ -68,20 +69,32 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         .send(t, language: context.strings.localeName, localHelp: localHelp);
   }
 
-  void _follow() {
+  void _follow({bool retry = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
-      final target = _scroll.position.maxScrollExtent;
-      if (reduceMotion(context)) {
-        _scroll.jumpTo(target);
-      } else {
-        _scroll.animateTo(
-          target,
-          duration: AppMotion.base,
-          curve: AppMotion.enter,
-        );
+      final reply = _latestReply.currentContext?.findRenderObject();
+      if (reply == null || !reply.attached) {
+        // The new message may still be outside the list's layout range.
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        if (retry && ref.read(assistantProvider).isNotEmpty) {
+          _follow(retry: false);
+        }
+        return;
       }
+      // Start a long answer at its heading. Short answers still show the
+      // question and the actions below the reply.
+      _scroll.position.ensureVisible(
+        reply,
+        duration: reduceMotion(context) ? Duration.zero : AppMotion.base,
+        curve: AppMotion.enter,
+      );
     });
+  }
+
+  void _resumeReading() {
+    if (!mounted) return;
+    _focus.unfocus();
+    _follow();
   }
 
   Future<void> _quickAnswers() async {
@@ -230,6 +243,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   if (!first)
                     for (var i = 0; i < messages.length; i++)
                       _Message(
+                        key: i == messages.length - 1 ? _latestReply : null,
                         message: messages[i],
                         onRetry:
                             !busy &&
@@ -260,7 +274,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       (!first && messages.last.failed))
                     _Welcome(showIntro: first && (!available || !blocked)),
                   if (!first && messages.last.meal != null)
-                    _OpenRecipe(meal: messages.last.meal!),
+                    _OpenRecipe(
+                      meal: messages.last.meal!,
+                      onReturn: _resumeReading,
+                    ),
                   if (!first && messages.last.local)
                     Align(
                       alignment: AlignmentDirectional.centerStart,
@@ -346,8 +363,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 }
 
 class _OpenRecipe extends ConsumerWidget {
-  const _OpenRecipe({required this.meal});
+  const _OpenRecipe({required this.meal, required this.onReturn});
   final MealRequest meal;
+  final VoidCallback onReturn;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -361,9 +379,10 @@ class _OpenRecipe extends ConsumerWidget {
       child: OutlinedButton.icon(
         icon: const Icon(CupertinoIcons.book, size: 18),
         label: Text(context.strings.openRecipe),
-        onPressed: () {
+        onPressed: () async {
           FocusScope.of(context).unfocus();
-          context.push(Routes.recipeDetails(recipe.id), extra: recipe);
+          await context.push(Routes.recipeDetails(recipe.id), extra: recipe);
+          if (context.mounted) onReturn();
         },
       ),
     );
@@ -453,7 +472,7 @@ class _Welcome extends StatelessWidget {
 }
 
 class _Message extends StatelessWidget {
-  const _Message({required this.message, this.onRetry});
+  const _Message({required this.message, this.onRetry, super.key});
   final ChatMessage message;
   final VoidCallback? onRetry;
   @override

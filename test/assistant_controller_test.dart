@@ -2427,6 +2427,43 @@ void main() {
     },
   );
 
+  testWidgets('long meal replies begin at the heading on a short screen', (
+    tester,
+  ) async {
+    await setup(online: false);
+    tester.view.physicalSize = const Size(390, 490);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AssistantScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final prompt in [
+      'Recipe with eggs and cheese',
+      'Recipe with pasta and tomatoes',
+    ]) {
+      await chat.send(prompt, localHelp: 'offline');
+      await tester.pumpAndSettle();
+      final list = tester.getRect(find.byType(ListView));
+      final reply = tester.getRect(find.byType(SelectableText).last);
+      expect(reply.top, greaterThanOrEqualTo(list.top), reason: prompt);
+      expect(reply.top, lessThan(list.top + 100), reason: prompt);
+      expect(reply.bottom, greaterThan(list.bottom));
+      await tester.drag(find.byType(ListView), const Offset(0, -530));
+      await tester.pumpAndSettle();
+      expect(find.text('Open recipe').hitTestable(), findsOneWidget);
+    }
+  });
+
   testWidgets('offline chat shows both stock and nutrition help', (
     tester,
   ) async {
