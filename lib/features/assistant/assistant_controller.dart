@@ -35,6 +35,7 @@ class ChatMessage {
     this.caution,
     this.previewCaution,
     this.meal,
+    this.stock,
     this.local = false,
   });
 
@@ -50,6 +51,7 @@ class ChatMessage {
   final KitchenCaution? caution;
   final Specialty? previewCaution;
   final MealRequest? meal;
+  final StockQuestion? stock;
   final bool local;
 
   /// Rendered with an upgrade affordance rather than as a failure.
@@ -130,15 +132,28 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       return;
     }
+    final stock = StockQuestion.parse(question, previous: last?.stock);
+    final dates = stock == null
+        ? savedDateAnswer(
+            question,
+            () => ref.read(inventoryProvider),
+            previous: last?.stock,
+          )
+        : null;
     final saved =
-        StockQuestion.parse(question)?.answer(ref.read(inventoryProvider)) ??
-        savedDateAnswer(question, () => ref.read(inventoryProvider)) ??
+        stock?.answer(ref.read(inventoryProvider)) ??
+        dates?.text ??
         shoppingAnswer(question, () => ref.read(openShoppingItemsProvider));
     if (saved != null) {
       state = [
         ...state,
         user,
-        ChatMessage(fromUser: false, text: saved, local: true),
+        ChatMessage(
+          fromUser: false,
+          text: saved,
+          local: true,
+          stock: stock ?? dates?.subject,
+        ),
       ];
       return;
     }

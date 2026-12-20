@@ -345,6 +345,7 @@ void main() {
         'What else do we need from the supermarket?',
         'Which groceries do we need to pick up?',
         'What’s left to get?',
+        'Please show me our open shopping list.',
       ]) {
         await chat.send(q);
         expect(last().text, contains('Eggs · 6 pieces'), reason: q);
@@ -364,6 +365,65 @@ void main() {
       await chat.send('Is egg still on my shopping list?');
       expect(last().text, contains('don’t see'));
       expect(container.read(openShoppingItemsProvider).single.name, 'Basil');
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'a stock follow-up reads live lots, keeps the shelf and clears on reset',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      final eggs = InventoryItem(
+        id: 'eggs',
+        name: 'Eggs',
+        category: FoodCategory.dairy,
+        quantity: 4,
+        unit: 'piece',
+        purchaseDate: DateTime(2027),
+        packageDate: DateTime(2027, 1, 6),
+        storageLocation: StorageLocation.fridge,
+        imageUrl: 'local',
+      );
+      kitchen.addItem(eggs);
+      kitchen.addItem(
+        InventoryItem(
+          id: 'other',
+          name: 'Eggs',
+          category: FoodCategory.dairy,
+          quantity: 4,
+          unit: 'piece',
+          purchaseDate: DateTime(2027),
+          packageDate: DateTime(2027, 1, 19),
+          storageLocation: StorageLocation.freezer,
+          imageUrl: 'local',
+        ),
+      );
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Do I have eggs in the fridge?');
+      kitchen.updateItem(eggs.copyWith(packageDate: DateTime(2027, 1, 9)));
+      await ask('When do they expire?');
+      expect(last().text, contains('Jan 9, 2027'));
+      expect(last().text, isNot(contains('Jan 19')));
+      await ask('What about the freezer?');
+      expect(last().text, contains('Eggs · 4 pieces · Freezer'));
+      await ask('And when do they go off?');
+      expect(last().text, contains('Jan 19, 2027'));
+      kitchen.removeItem('other');
+      await ask('When do they expire?');
+      expect(last().text, contains('couldn’t find'));
+      await ask('What is in the fridge?');
+      await ask('When do they expire?');
+      expect(last().text, 'offline');
+      await ask('Do I have eggs?');
+      await ask('What is on my grocery list?');
+      await ask('When do they expire?');
+      expect(last().text, 'offline');
+      await ask('Do I have any eggs?');
+      chat.reset();
+      await ask('And when do they expire?');
+      expect(last().text, 'offline');
       expect(requests, isEmpty);
       expect(used(), 0);
     },

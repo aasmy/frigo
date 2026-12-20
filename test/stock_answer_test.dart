@@ -119,22 +119,28 @@ void main() {
         contains('couldn’t find'),
       );
       expect(
-        savedDateAnswer('When does my milk expire?', () => purchases),
+        savedDateAnswer('When does my milk expire?', () => purchases)?.text,
         contains('Whole Milk'),
       );
     },
   );
   test('no substitution or quantity guesses', () {
     expect(
-      savedDateAnswer('What’s the date on my box of oat milk?', () => lots),
+      savedDateAnswer(
+        'What’s the date on my box of oat milk?',
+        () => lots,
+      )?.text,
       contains('No saved date'),
     );
     expect(
-      savedDateAnswer('When does my carton of almond milk expire?', () => lots),
+      savedDateAnswer(
+        'When does my carton of almond milk expire?',
+        () => lots,
+      )?.text,
       contains('couldn’t find'),
     );
     expect(
-      savedDateAnswer('Is anything expiring soon?', () => lots),
+      savedDateAnswer('Is anything expiring soon?', () => lots)?.text,
       contains('No saved dates'),
     );
     for (final package in [

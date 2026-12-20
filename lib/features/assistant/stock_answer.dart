@@ -10,9 +10,9 @@ class StockQuestion {
   final String? food;
   final StorageLocation? location;
 
-  static final _place = RegExp(
-    r' (?:in|on) (?:(?:the|our|my) )?(fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen)$',
-  );
+  static const _shelf =
+      r' (?:(?:the|our|my) )?(fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen)$';
+  static final _place = RegExp(' (?:in|on)$_shelf');
   static final _asks = [
     RegExp(
       r'^(?:(?:are we|am i) (?:all )?|(?:did|have) (?:i|we) run )out of (.+)$',
@@ -53,10 +53,13 @@ class StockQuestion {
       RegExp(r'^[a-z-]+(?: [a-z-]+){0,4}$').hasMatch(food) &&
       !_otherIntent.hasMatch(food);
 
-  static StockQuestion? parse(String question) {
+  static final _otherShelf = RegExp(
+    '^(?:and|how about|what about)(?: (?:in|on))?$_shelf',
+  );
+
+  static StockQuestion? parse(String question, {StockQuestion? previous}) {
     if (question.length > 160) return null;
     var text = _clean(question)
-        .replaceFirst(RegExp(r'^please '), '')
         .replaceFirstMapped(
           RegExp(
             r'^(?:can|could|would) you (?:check|see) (?:if|whether) (i|we) (?:still )?have ',
@@ -69,14 +72,17 @@ class StockQuestion {
         )
         .replaceFirst(RegExp(r' (?:right now|now|today)$'), '')
         .replaceFirst(RegExp(r' (?:at home|at all|on hand)$'), '');
+    final other = previous == null ? null : _otherShelf.firstMatch(text);
     final place = _place.firstMatch(text);
-    final location = switch (place?[1]) {
+    final shelf = other?[1] ?? place?[1];
+    final location = switch (shelf) {
       'fridge' || 'refrigerator' => StorageLocation.fridge,
       'freezer' => StorageLocation.freezer,
       'pantry' || 'cupboard' => StorageLocation.pantry,
       'counter' => StorageLocation.counter,
       _ => null,
     };
+    if (other != null) return StockQuestion._(previous!.food, location);
     if (place != null) {
       text = text.substring(0, place.start);
       if (_contents.hasMatch(text)) return StockQuestion._(null, location);
@@ -110,20 +116,24 @@ class StockQuestion {
       _key(saved) == requested ||
       suppliedIngredients(saved).contains(requested);
 
-  String answer(List<InventoryItem> items) {
+  Iterable<InventoryItem> _lots(List<InventoryItem> items) {
     final key = food == null ? null : _key(food!);
-    final lots = items.where(
+    return items.where(
       (item) =>
           (location == null || item.storageLocation == location) &&
           (key == null || _matches(item.displayName, key)) &&
           item.quantity.isFinite &&
           item.quantity > 0,
     );
+  }
+
+  String answer(List<InventoryItem> items) {
+    final lots = _lots(items);
     if (lots.isEmpty) {
       final where = location == null
           ? ''
           : ' in the ${location!.label.toLowerCase()}';
-      if (key == null) return 'I couldn’t find any saved groceries$where.';
+      if (food == null) return 'I couldn’t find any saved groceries$where.';
       return 'I couldn’t find a saved quantity for that item$where. Check Kitchen for a different name or location.';
     }
     final lines = <String>['Saved in Kitchen'];
@@ -136,6 +146,40 @@ class StockQuestion {
     if (lots.length > 6) lines.add('See Kitchen for the remaining entries.');
     return lines.join('\n');
   }
+
+  // A named food and optional shelf are the whole context. Always fetch
+  // quantities and dates again in case the user edited or removed a lot.
+  static StockQuestion? forDate(String question, {StockQuestion? previous}) {
+    if (question.length > 160) return null;
+    final text = _clean(question)
+        .replaceFirst(RegExp(r'^and '), '')
+        .replaceFirst(
+          RegExp(r'^(?:(?:can|could|would) you )?(?:check|tell me) (?=when )'),
+          '',
+        );
+    for (final pattern in _dates) {
+      final name = pattern
+          .firstMatch(text)?[1]
+          ?.replaceFirst(
+            RegExp(r'^(?:carton|pack|bottle|bag|box|jar) of '),
+            '',
+          );
+      if (name == null) continue;
+      if (const {'it', 'they', 'them', 'that', 'those'}.contains(name)) {
+        return previous?.food == null ? null : previous;
+      }
+      if (_validFood(name)) return StockQuestion._(name, null);
+    }
+    return null;
+  }
+
+  String dates(List<InventoryItem> items) {
+    final matches = _lots(items);
+    if (matches.isEmpty) {
+      return 'I couldn’t find a saved date for that item. Check the name in Kitchen.';
+    }
+    return _dateDetails(matches);
+  }
 }
 
 String _clean(String question) => question
@@ -144,6 +188,7 @@ String _clean(String question) => question
     .replaceAll('’', "'")
     .replaceAll(RegExp(r'\s+'), ' ')
     .replaceFirst(RegExp(r'[?.!]+$'), '')
+    .replaceFirst(RegExp(r'^please,? '), '')
     .replaceFirst(RegExp(r',? please$'), '')
     .replaceFirst(
       RegExp(
@@ -202,62 +247,51 @@ String _dateDetails(Iterable<InventoryItem> matches) {
 }
 
 /// Dates describe the saved source only. They never establish safety.
-String? savedDateAnswer(String question, List<InventoryItem> Function() items) {
+({String text, StockQuestion? subject})? savedDateAnswer(
+  String question,
+  List<InventoryItem> Function() items, {
+  StockQuestion? previous,
+}) {
   if (question.length > 160) return null;
-  final text = _clean(question).replaceFirst(
-    RegExp(r'^(?:(?:can|could|would) you )?(?:check|tell me) (?=when )'),
-    '',
-  );
-  if (_dateOverview.hasMatch(text)) {
-    final soon = text.endsWith('soon');
-    final status = soon ? FreshnessStatus.useSoon : FreshnessStatus.expired;
-    final matches =
-        items()
-            .where(
-              (lot) =>
-                  lot.quantity.isFinite &&
-                  lot.quantity > 0 &&
-                  lot.trackedDate != null &&
-                  lot.status == status,
-            )
-            .toList()
-          ..sort((a, b) => a.trackedDate!.compareTo(b.trackedDate!));
-    if (matches.isEmpty) {
-      return soon
+  final text = _clean(question);
+  if (!_dateOverview.hasMatch(text)) {
+    final subject = StockQuestion.forDate(question, previous: previous);
+    if (subject == null) return null;
+    return (text: subject.dates(items()), subject: subject);
+  }
+  final soon = text.endsWith('soon');
+  final status = soon ? FreshnessStatus.useSoon : FreshnessStatus.expired;
+  final matches =
+      items()
+          .where(
+            (lot) =>
+                lot.quantity.isFinite &&
+                lot.quantity > 0 &&
+                lot.trackedDate != null &&
+                lot.status == status,
+          )
+          .toList()
+        ..sort((a, b) => a.trackedDate!.compareTo(b.trackedDate!));
+  if (matches.isEmpty) {
+    return (
+      text: soon
           ? 'No saved dates are coming up soon. Check labels for items without dates.'
-          : 'I don’t see any items past their saved date. Check labels for items without dates.';
-    }
-    return _dateDetails(matches);
-  }
-  for (final pattern in _dates) {
-    final food = pattern
-        .firstMatch(text)?[1]
-        ?.replaceFirst(RegExp(r'^(?:carton|pack|bottle|bag|box|jar) of '), '');
-    if (food == null || !StockQuestion._validFood(food)) continue;
-    final key = StockQuestion._key(food);
-    final matches = items().where(
-      (lot) =>
-          StockQuestion._matches(lot.displayName, key) &&
-          lot.quantity.isFinite &&
-          lot.quantity > 0,
+          : 'I don’t see any items past their saved date. Check labels for items without dates.',
+      subject: null,
     );
-    if (matches.isEmpty) {
-      return 'I couldn’t find a saved date for that item. Check the name in Kitchen.';
-    }
-    return _dateDetails(matches);
   }
-  return null;
+  return (text: _dateDetails(matches), subject: null);
 }
 
 final _showShopping = RegExp(
-  r"^(?:(?:what(?:'s| is) (?:still |left )?on|anything (?:left )?on|(?:show|read)(?: me)?) (?:my |the |our )?(?:(?:grocery|shopping) )?list|"
+  r"^(?:(?:what(?:'s| is) (?:still |left )?on|anything (?:left )?on|(?:show|read)(?: me)?) (?:my |the |our )?(?:open )?(?:(?:grocery|shopping) )?list|"
   r"(?:what(?: else)?|(?:which|what) groceries) do (?:i|we) (?:still )?need"
   r"(?: to (?:buy|get|pick up)| from (?:the )?(?:store|shop|supermarket))|"
   r"what(?:'s| is) (?:there |still )?left to (?:buy|get|pick up))$",
 );
 final _checkShopping = RegExp(
-  r'^(?:(?:is|are) (?:there )?(?:any )?|do (?:i|we) (?:already )?have )'
-  r'(.+?) (?:still |already )?on (?:my |the |our )?(?:(?:grocery|shopping) )?list(?: already)?$',
+  r'^(?:(?:is|are) (?:there )?(?:any )?|do (?:i|we) (?:already |also )?have )'
+  r'(.+?) (?:still |already )?on (?:my |the |our |that )?(?:(?:grocery|shopping) )?list(?: already)?$',
 );
 final _needToBuy = RegExp(
   r'^do (?:we|i) (?:still )?need to (?:buy|pick up|get) (?:any |more )?(.+)$',
