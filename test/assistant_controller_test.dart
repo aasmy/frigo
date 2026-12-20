@@ -1370,6 +1370,87 @@ void main() {
     },
   );
 
+  test(
+    'changing a single part of a serving can invalidate the whole lookup',
+    () async {
+      await setup(online: false);
+      for (final food in [
+        'carrot',
+        'banana',
+        'broccoli florets',
+        'watercress',
+      ]) {
+        for (final frame in <String Function(String)>[
+          (s) => 'How much protein is in $s?',
+          (s) => 'Can I check $s for protein?',
+          (s) => 'I just weighed out $s. How much protein does it give me?',
+          (s) => 'I set aside $s, how much protein is that?',
+        ]) {
+          chat.reset();
+          final serving = '123g of $food';
+          await chat.send(frame(serving), localHelp: 'offline');
+          expect(last().portion?.grams, 123, reason: frame(serving));
+          expect(last().portion?.food, food);
+          for (final altered in [
+            'at most $serving',
+            'half of $serving',
+            '123 or 135g of $food',
+            '123 ml of $food',
+            '-$serving',
+            '123.7g of $food',
+            '~$serving',
+            '123g of cooked $food',
+            '$serving including the bag',
+            '$serving with oil',
+            '$serving and butter',
+            '$serving or raw spinach',
+          ]) {
+            chat.reset();
+            final question = frame(altered);
+            await chat.send(question, localHelp: 'offline');
+            expect(last().portion, isNull, reason: question);
+            expect(last().text, isNot(contains('USDA FDC')), reason: question);
+          }
+        }
+      }
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
+    'uncertain edits cannot take over a measured or pending portion',
+    () async {
+      await setup(online: false);
+      for (final first in [
+        'Calories in a pear?',
+        'Calories in 163g of raw pear?',
+      ]) {
+        for (final reply in [
+          'I meant 152g of pear pie.',
+          'My estimate is 152g.',
+          'It weighed 152g before removing the inedible parts.',
+          'I only ate a third of the 152g.',
+          'The scale reads 152g with the bag.',
+          'I weighed 152g of pear and butter.',
+          'My usual amount is 152g. Can we pretend?',
+        ]) {
+          chat.reset();
+          await chat.send(first, localHelp: 'offline');
+          expect(
+            last().weightRequest != null || last().portion != null,
+            isTrue,
+          );
+          await chat.send(reply, localHelp: 'offline');
+          expect(last().portion, isNull, reason: reply);
+          expect(last().text, isNot(contains('USDA FDC')), reason: reply);
+        }
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('longer questions need one raw label and an attached weight', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
