@@ -59,8 +59,9 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
           .addNeed(nameOf(ingredient), recipeMeasure: ingredient.quantityLabel);
     }
 
-    return Scaffold(
-      body: SingleChildScrollView(
+    final viewport = SafeArea(
+      bottom: false,
+      child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -162,10 +163,7 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
                     if (steps.isNotEmpty) ...[
                       Padding(
                         key: _method,
-                        padding: EdgeInsets.only(
-                          top: MediaQuery.paddingOf(context).top + 24,
-                          bottom: 10,
-                        ),
+                        padding: const EdgeInsets.only(top: 24, bottom: 10),
                         child: Wrap(
                           alignment: WrapAlignment.spaceBetween,
                           crossAxisAlignment: WrapCrossAlignment.center,
@@ -240,6 +238,7 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
         ),
       ),
     );
+    return Scaffold(body: viewport);
   }
 }
 
