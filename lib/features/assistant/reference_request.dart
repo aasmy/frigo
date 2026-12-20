@@ -50,7 +50,7 @@ class ReferenceRequest {
   );
   static final _ask = RegExp(
     r"^(?:(?:can|could|would|may) (?:i|you|we) |do you |i (?:want|need) )?"
-    r"(?:(?:help me )?(?:check|checking|read|look up|show me|give me|tell me|see|calculate|"
+    r"(?:(?:help (?:me )?)?(?:check|checking|read|look up|show me|give me|tell me|see|calculating|calculate|"
     r"work out|track|have|get|find) )?"
     r"(?:(?:how (?:many|much)|what(?:'s| is| are| would| about| amount of)) )?(?:a |the |its )?%$",
   );
@@ -60,7 +60,7 @@ class ReferenceRequest {
   static final _foodLast = RegExp(
     r'^(.+?%) (?:in|for|from|on|of|is in|are in|are we talking for|comes? from|'
     r'(?:do|would|will|can) i get (?:from|if i eat)) @'
-    r'(?: before i cook (?:it|them)| for (?:lunch|dinner|breakfast)| for me| alone)?$',
+    r'(?: before i cook (?:it|them)| for (?:lunch|dinner|breakfast)| for me| alone| today| this (?:morning|evening))?$',
   );
   static final _weighedFirst = RegExp(
     r"^(?:(?:i(?:'ve| have)? (?:(?:only|just) )?(?:used|counted|ate|had|(?:measured|weighed)(?: out)?|put)|if i use|"
@@ -76,7 +76,7 @@ class ReferenceRequest {
   static final _reverse = RegExp(
     r'^(?:(?:can|could|would) (?:i|we|you) (?:check|look up) @ for %|'
     r"what does @ (?:contribute|provide) in %|"
-    r"how (?:much|many) % @ (?:has|contains))$",
+    r"(?:(?:can|could|would) you (?:check|look up|find|tell me|show me) )?how (?:much|many) % @ (?:has|have|contains?))$",
   );
   static final _missing = RegExp(
     r"^(?:i (?:forgot to|haven't been able to) weigh|i've got|i have) @"

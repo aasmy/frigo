@@ -689,6 +689,8 @@ class PortionQuestion {
   // replaces the previous measurement. A rejected number is never a value.
   static final _scaleReading = RegExp(
     r'^(?:(?:sorry|actually|oops|correction)[,:]? )?(?:(?:my|the) (?:kitchen )?scale (?:now )?(?:said|showed|read|says|shows|reads)|'
+    r'(?:the|my) (?:final (?:weight|(?:scale )?reading)|measurement)(?: on (?:the|my) (?:kitchen )?scale)? (?:came to|is|was)|'
+    r'after (?:re)?weighing (?:it|them)(?: again)?,? i got|'
     r'i (?:just )?(?:re)?weighed (?:it|them) and got|'
     r'i (?:got|read) (?:the |its |my )?(?:weight|measurement) wrong[.,] (?:it|that) (?:should be|was|is)|'
     r'i found (?:one|(?:a|my|the) (?:kitchen )?scale)[.,] it (?:reads|shows|says)|'
@@ -927,6 +929,9 @@ class PortionQuestion {
     r'^(?:i )?(?:just )?weighed (?!(?:it|them) )(?:the |my )?([a-z]+(?: [a-z]+){0,5})[,:] '
     '($_grams)\$',
   );
+  static final _weighedResult = RegExp(
+    r'^i got ([0-9]{1,4} *(?:grams?|g)) after (?:re)?weighing(?: (?:it|them))?(?: again)?$',
+  );
   static final _grossWeight = RegExp(
     r'\b(?:including|with) (?:the |my |its )?(?:bowl|bag|container|packaging|box|pit|core|plate|stone|shells?)\b',
   );
@@ -940,6 +945,7 @@ class PortionQuestion {
     if (previous == null && pending == null) return null;
     final text = _fold(_clean(input))
         .replaceFirst(RegExp(r', sorry$'), '')
+        .replaceFirstMapped(_weighedResult, (m) => 'the scale reads ${m[1]}')
         .replaceFirst(
           RegExp(
             r'^after peeling (?:it|them),? (?:the |my )?(?=bananas? (?:now )?(?:weighs?|weighed) )',
@@ -950,7 +956,7 @@ class PortionQuestion {
           RegExp(
             r'^((?:(?:the|my) )?[a-z]+(?: [a-z]+){0,4}) on (?:the|my) (?:kitchen )?scale (?:is|was) (?=[0-9])',
           ),
-          (m) => '${m[1]} weighs ',
+          (m) => _scaleReading.hasMatch(m.input) ? m[0]! : '${m[1]} weighs ',
         )
         .replaceFirstMapped(
           RegExp(

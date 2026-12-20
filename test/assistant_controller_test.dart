@@ -2415,6 +2415,45 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('final scale readings keep the requested food and nutrient', () async {
+    await setup(online: false);
+    Future<void> ask(String text) => chat.send(text, localHelp: 'offline');
+    await ask('Could you look up how much fiber my raw pear has?');
+    expect(last().weightRequest?.food, 'pear');
+    await ask('The final reading on my kitchen scale was 137 grams.');
+    expect(last().text, contains('4.25 g'));
+    expect(last().text, contains('169118'));
+    await ask('I got 145 grams after weighing it again.');
+    expect(last().portion?.grams, 145);
+    expect(last().text, contains('169118'));
+    await ask(
+      'I need help calculating protein in my raw cucumber this morning.',
+    );
+    expect(last().weightRequest?.food, 'cucumber');
+    await ask('The final scale reading was 3.75 kg.');
+    expect(last().portion?.grams, 3750);
+    expect(last().text, contains('24.38 g'));
+    expect(last().text, contains('168409'));
+    for (final q in [
+      'The measurement came to 75 g with the bowl.',
+      'I got 42g after weighing it with the plate.',
+      'After weighing it again I got around 98g.',
+      'I got 145 or 156g after weighing it again.',
+      'My final reading is 12.',
+      'My final weight is 80kg.',
+      'The final reading on my scale is 192g of sugar.',
+    ]) {
+      chat.reset();
+      await ask('Calories in this pear?');
+      expect(last().weightRequest?.food, 'pear');
+      await ask(q);
+      expect(last().portion, isNull, reason: q);
+      expect(last().text, isNot(contains('USDA FDC')), reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('scale reports stay with one measured edible ingredient', () async {
     await setup(online: false);
     Future<void> ask(String text) => chat.send(text, localHelp: 'offline');
