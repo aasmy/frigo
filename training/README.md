@@ -1145,3 +1145,18 @@ for alternate terms. Manually review decline cases. Preserve the output
 manifest digest independently. This panel changes the wording on the
 same reserved records, so it measures phrasing sensitivity. Report
 coverage on available values separately from abstentions.
+
+Fit a separate selector from random weights with varied wording, using
+the practice split for all updates. Run this only after freezing the
+new question panel. Do not pass the panel to the training command.
+
+```
+python -B training/reader_fit.py CARDS AUDIT NEW_RUN
+```
+
+Each original produces two further reading examples and one request
+that cannot be answered with a single copied field. This changes the
+wording, class balance, vocabulary, seed and number of updates. It is a
+comparison of complete recipes. Record the final report digest before
+opening the panel, preserve the training question inventory and check
+for wording collisions separately.
