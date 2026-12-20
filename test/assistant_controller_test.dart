@@ -126,6 +126,38 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('use measured edible portions and reject uncertain readings', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('How many calories in an apricot?');
+    expect(last().weightRequest, isNotNull);
+    await ask('The raw apricot flesh on my scale is 64 grams.');
+    expect(last().text, contains('30.72 kcal'));
+    expect(last().text, contains('171697'));
+    await ask('Correction, it should be 68 grams without the stone.');
+    expect(last().text, contains('32.64 kcal'));
+    await ask('How much fat would I get from 88 grams of raw egg?');
+    expect(last().text, contains('8.37 g'));
+    await ask('Sorry, I forgot to take the shell off before weighing it.');
+    expect(last().weightRequest, isNotNull);
+    expect(last().portion, isNull);
+    await ask("It's 79 grams now without the shell.");
+    expect(last().text, contains('7.51 g'));
+    await ask('How many calories would I log for a chunk of pineapple?');
+    expect(last().weightRequest, isNotNull);
+    await ask("I can't weigh it. Can you use an average portion?");
+    expect(last().text, isNot(matches(RegExp(r'[0-9]'))));
+    await ask('The pineapple and yogurt on my scale weigh 258g.');
+    expect(last().portion, isNull);
+    expect(last().weightRequest, isNotNull);
+    chat.reset();
+    await ask('How many calories in an avocado?');
+    await ask('It weighs 129 g without its stone.');
+    expect(last().portion, isNull);
+    expect(last().weightRequest, isNotNull);
+    expect(requests, isEmpty);
+  });
+
   test('missed medicine and timing questions stay out of recipes', () async {
     await setup(online: false);
     for (final (q, follow) in [
