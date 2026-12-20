@@ -13,7 +13,7 @@ const headers = { origin, 'X-Frigo-Install': 'preview', 'Content-Type': 'applica
 
 for (const lang of ['ar', 'en']) {
   const ar = lang === 'ar'
-  const prompt = ar ? 'الرز بيلزق بإيدي' : 'Rice sticks to my hands'
+  const prompt = ar ? 'كيف بقرمش الخبز؟' : 'How can I toast bread?'
   const input = { format: 'text', prompt }
   const request = { lang, allowed: ['unknown', ...Object.keys(advice)] }
   test('only reviewed text can be displayed in ' + lang, () => {
@@ -65,6 +65,52 @@ for (const lang of ['ar', 'en']) {
       '\nCURRENT KITCHEN\nDiet: vegan. Avoids: dairy. Max cooking time: quick.').includes('cucumber'))
   })
 
+  test('solve a clear problem before suggesting recipes in ' + lang, () => {
+    const tip = prompt => prepare({ ...input, prompt }).tip
+    assert.equal(tip(ar ? 'شوربة العدس مالحة' : 'My lentil soup is too salty'), 'dilute')
+    assert.equal(tip(ar ? 'بيلزق الرز بإيدي' : 'Rice sticks to my hands'), 'rice')
+    assert.equal(tip(ar ? 'شرحات الإجاص عم تسود' : 'My pear slices turn brown'), 'fruit')
+    assert.equal(tip(ar ? 'قاع الفطيرة المالحة بيعجن' : 'I like savory pies'), undefined)
+    const sauce = ar ? 'بدي صوص بندورة ناعم بدون تقشير البندورة' :
+      'Can I make this sauce smooth without peeling tomatoes?'
+    assert.ok(prepare({ ...input, prompt: sauce }).allowed.includes('sieve'))
+    assert.equal(tip(ar ? 'بدي فطور مالح' : 'I want a savory breakfast'), undefined)
+    assert.equal(tip(ar ? 'الرز بيلزق بالقدر' : 'Rice sticks to my pot'), undefined)
+    assert.equal(tip(ar ? 'عصير تفاح' : 'Pineapple juice'), undefined)
+  })
+
+  test('screen preferences before selecting any technique in ' + lang, () => {
+    const ask = (prompt, diet, avoids = 'nothing') => {
+      const system = '\nCURRENT KITCHEN\nDiet: ' + diet + '. Avoids: ' + avoids + '. Max cooking time: Any.'
+      const request = prepare({ ...input, prompt, system })
+      return request.tip ? [request.tip] : request.allowed ?? []
+    }
+    const dip = ar ? 'بدي غموس خيار ولبن' : 'Cucumber and yogurt dip'
+    for (const key of ['cucumber', 'whisk']) {
+      assert.ok(!ask(dip, 'Vegan').includes(key))
+      assert.ok(!ask(dip, 'No preference', ar ? 'ألبان' : 'yoghurt').includes(key))
+    }
+    const fruit = ar ? 'كيف بمنع التفاح يسوّد؟' : 'Stop apples turning brown?'
+    assert.ok(!ask(fruit, 'No preference', ar ? 'ليمون' : 'citrus').includes('fruit'))
+    assert.ok(!ask(ar ? 'كيف بقلل مرارة الباذنجان؟' : 'How to reduce eggplant bitterness?',
+      'Vegetarian', ar ? 'بصل' : 'onions').includes('bitter'))
+  })
+
+  test('explicit exclusions override browning advice in ' + lang, () => {
+    const prompts = ar ? [
+      'ما بقدر استعمل حمضيات، كيف بحافظ على لون التفاح من دون ما يغمق؟',
+      'كيف بوقف اسمرار الإجاص من دون ليمون؟',
+      'لا أستطيع استخدام الليمون، التفاح يسمر',
+    ] : [
+      'I cannot use citrus, how do I keep apples from turning brown?',
+      'How do I prevent pear browning? Skip the lemon please.',
+      'I can’t have lemon. My sliced apple is turning brown.',
+    ]
+    for (const text of prompts) {
+      assert.equal(prepare({ ...input, prompt: text }).unknown, true)
+    }
+  })
+
   test('equipment corrections stay within their clause in ' + lang, () => {
     const history = [
       { role: 'user', text: ar ? 'كيف بسخّن البيتزا؟' : 'How should I reheat pizza?' },
@@ -90,7 +136,7 @@ for (const lang of ['ar', 'en']) {
       assert.equal(url, 'http://127.0.0.1:8483/v1/chat/completions')
       assert.equal(options.redirect, 'error')
       assert.equal(options.headers.Authorization, 'Bearer temporary')
-      return Response.json(choice(calls === 1 ? 'rice' : 'invalid'))
+      return Response.json(choice(calls === 1 ? 'toast' : 'invalid'))
     }))
     server.listen(0, '127.0.0.1')
     await once(server, 'listening')
@@ -107,7 +153,7 @@ for (const lang of ['ar', 'en']) {
     assert.deepEqual(await (await post({ ...input, prompt: ar ? 'كم غرام؟' : 'How many grams?' })).json(),
       { lookup: true })
     assert.equal(calls, 0)
-    assert.equal((await (await post(input)).json()).text, advice.rice[ar ? 1 : 2])
+    assert.equal((await (await post(input)).json()).text, advice.toast[ar ? 1 : 2])
     assert.equal((await post(input)).status, 502)
     assert.equal(calls, 2)
   })

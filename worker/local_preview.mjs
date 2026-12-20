@@ -50,7 +50,7 @@ export function previewServer(infer) {
       return finish(400)
     }
     if (request.lookup) return finish(200, { lookup: true })
-    if (request.unknown) return finish(200, render(request.lang, 'unknown'))
+    if (request.tip || request.unknown) return finish(200, render(request.lang, request.tip ?? 'unknown'))
     if (pending) return finish(429)
     pending = true
     try {

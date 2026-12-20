@@ -1,4 +1,4 @@
-import { candidates, equipmentFollowUp } from './advice_topics.mjs'
+import { matchAdvice, equipmentFollowUp } from './advice_topics.mjs'
 import { advice } from './kitchen_advice.mjs'
 import { hasQuantity } from './conversation.mjs'
 import { hasReplyLoop } from './index.mjs'
@@ -30,7 +30,9 @@ export function prepare({ prompt, history = [], system = '', format }) {
 
   const kitchen = system.split('\nCURRENT KITCHEN\n')[1]?.trim()
   const preferences = kitchen?.split('\n')[0]
-  const allowed = ['unknown', ...candidates(prompt, history, preferences)]
+  const { tip, choices } = matchAdvice(prompt, history, preferences)
+  if (tip) return { lang, tip }
+  const allowed = ['unknown', ...choices]
   if (allowed.length === 1) return { lang, unknown: true }
   const menu = allowed.slice(1).map(key => key + ' = ' + advice[key][0]).join('\n')
   const grammar = 'root ::= ' + allowed.map(key => JSON.stringify(key)).join(' | ')
