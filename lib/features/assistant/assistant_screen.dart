@@ -140,6 +140,19 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     return ScaffoldMessenger(child: _chat(context));
   }
 
+  String _composerHint(ChatMessage? last, bool localOnly, bool preview) {
+    final strings = context.strings;
+    if (last?.weightRequest != null) return strings.edibleWeightHint;
+    if (!localOnly) return preview ? strings.tipsHint : strings.chatHint;
+    if (last?.meal != null) return strings.dishHint;
+    if (last?.shopping == true) return strings.listHint;
+    if (last?.stock?.food != null) return strings.itemHint;
+    if (last?.portion != null) return strings.foodHint;
+    return strings.localeName == 'en'
+        ? strings.chatHint
+        : strings.localFoodExample;
+  }
+
   Widget _chat(BuildContext context) {
     final preview = ref.watch(localChatPreviewProvider);
     final available =
@@ -402,14 +415,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                               ? context.strings.onDevice
                               : context.strings.localFoodLabel,
                           floatingLabelBehavior: FloatingLabelBehavior.always,
-                          hintText:
-                              !first && messages.last.weightRequest != null
-                              ? context.strings.edibleWeightHint
-                              : localOnly
-                              ? context.strings.localFoodExample
-                              : preview
-                              ? context.strings.tipsHint
-                              : context.strings.chatHint,
+                          hintText: _composerHint(
+                            messages.lastOrNull,
+                            localOnly,
+                            preview,
+                          ),
                         ),
                       ),
                     ),

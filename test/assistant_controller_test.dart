@@ -4090,6 +4090,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(field).focusNode!.hasFocus, isFalse);
     expect(find.byTooltip('Open recipe'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(field).decoration?.hintText,
+      'Ask about this dish',
+    );
     await tester.enterText(field, 'Protein in spinach?');
     await tester.pump();
     await tester.tap(find.byTooltip('Send'));
@@ -4129,6 +4133,17 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
     expect(last().text, contains('saved quantity'));
+    expect(
+      tester.widget<TextField>(field).decoration?.hintText,
+      'Ask about this item',
+    );
+    await tester.enterText(field, 'What is on my shopping list?');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(field).decoration?.hintText,
+      'Ask about your list',
+    );
     await tester.enterText(field, 'Something else entirely');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
@@ -4160,7 +4175,7 @@ void main() {
     expect(last().text, contains('USDA FDC 171688'));
     expect(
       tester.widget<TextField>(field).decoration?.hintText,
-      'Calories in 150 g of apple',
+      'Ask about this food',
     );
     expect(used(), 0);
     expect(requests, isEmpty);
