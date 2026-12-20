@@ -2193,6 +2193,54 @@ void main() {
   );
 
   test(
+    'meal questions keep exclusions and the identity of a named breakfast',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String prompt) =>
+          chat.send(prompt, localHelp: 'offline');
+      await ask('Make me something for breakfast with yogurt and no cooking.');
+      expect(last().meal?.shown.last, 'local-greek-yogurt-breakfast-bowl');
+      await ask('Does that breakfast need any cooking?');
+      expect(last().text, startsWith('No cooking'));
+      await ask('Does this pasta need any cooking?');
+      expect(last().text, contains('Which dish'));
+      await ask('I want a dish with salmon and rice and no cooking.');
+      expect(last().meal, isNull);
+      await ask('Salmon rice bowl');
+      await ask('Show us how to cook the fish again.');
+      expect(last().text, contains('thermometer'));
+      await ask('Can I see how to prepare this tuna?');
+      expect(last().text, contains('Which dish'));
+      await ask(
+        "I'd like an idea for dinner using chicken thighs and carrots.",
+      );
+      expect(last().meal?.shown.last, 'local-one-pan-chicken-vegetables');
+      await ask('Can I get the steps for the dish again?');
+      expect(last().text, contains('thermometer'));
+      await ask('Is the rice in my pantry enough for this dish?');
+      expect(last().text, contains('don’t see that ingredient'));
+      await ask('An idea for dinner featuring chicken but no carrots');
+      expect(
+        last().meal?.shown.last,
+        isNot('local-one-pan-chicken-vegetables'),
+      );
+      await ask(
+        'Make me something for breakfast using eggs, toast and avocado.',
+      );
+      expect(last().meal?.shown.last, 'local-avocado-egg-toast');
+      await ask('What else should we get for this?');
+      expect(last().text, contains('bread'));
+      await ask('Show us how to prepare this toast again.');
+      expect(last().text, contains('avocado'));
+      await ask(
+        'Make me something for breakfast with eggs and bread without avocado',
+      );
+      expect(last().meal, isNull);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
     'meal openings preserve all constraints and distinguish breakfast from dinner',
     () async {
       await setup(online: false);

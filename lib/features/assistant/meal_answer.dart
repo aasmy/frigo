@@ -150,7 +150,7 @@ class MealRequest {
     r'(?:it|(?:this|that)(?: dish| recipe| meal| one)?|the (?:dish|recipe|meal))$',
   );
   static final _toBuy = RegExp(
-    r'^(?:(?:what|which)(?: ingredients| groceries)? (?:should|must) (?:i|we) '
+    r'^(?:(?:what|which)(?: ingredients| groceries| else)? (?:should|must) (?:i|we) '
     r'(?:buy|get|pick up) (?:for|to make) (?:it|this|that|the)(?: dish| recipe| meal)?|'
     r'which (?:of (?:the|these|those) )?ingredients are (?:still )?missing(?: from (?:my|the|our) kitchen)?)$',
   );
@@ -159,7 +159,7 @@ class MealRequest {
     r"^(?:which (?:of (?:those|them|these)(?: items| ingredients)?|ingredients(?: for (?:it|this|that)(?: recipe| dish| meal)?)?|items) "
     r"(?:are (?:already )?on|have (?:i|we) (?:already )?(?:put on|added to))|what(?:'s| is) (?:already )?on|"
     r"(?:did|have) (?:i|we) (?:already )?(?:put|add(?:ed)?) (?:any |all )?(?:of )?(?:those|these|the) ingredients (?:on|to)) "
-    r"(?:my|our|the) (?:(?:shopping|grocery) )?list(?: for (?:it|(?:this|that)(?: recipe| dish| meal)?))?$",
+    r"(?:my|our|the) (?:(?:shopping|grocery) )?list(?: already)?(?: for (?:it|(?:this|that)(?: recipe| dish| meal)?))?$",
   );
   static final _available = RegExp(
     r'^(?:(?:what|which)(?: of (?:these|those|them))?(?: ingredients| things)?'
@@ -178,7 +178,7 @@ class MealRequest {
   static final _methodSubject = RegExp(
     r'^(?:walk (?:me|us) through (?:making|cooking|preparing)|what (?:do|should) (?:i|we) do with|'
     r'(?:(?:show|tell) (?:me|us)|(?:can|could|may) (?:i|we) see) how to (?:make|cook|prepare)) '
-    r'(?:the )?([a-z]+(?: [a-z]+){0,2}?)(?: first| from start to finish)?$',
+    r'(?:the )?([a-z]+(?: [a-z]+){0,2}?)(?: first| from start to finish| again)?$',
   );
   static final _cookIngredient = RegExp(
     r'^(?:(?:(?:tell|show) (?:me|us) )?how to|how (?:do|can|should) (?:i|we)) (?:cook|prepare|make) '
@@ -194,7 +194,7 @@ class MealRequest {
   static final _noCook = RegExp(
     r'^(?:is (?:there )?(?:any )?cooking (?:involved|needed|required)|'
     r'(?:do (?:i|we) (?:need|have) to|must (?:i|we)) cook (?:anything|any of (?:it|that|this))|'
-    r'does (?:it|the recipe|(?:this|that)(?: one| recipe)?) (?:require|need) cooking)$',
+    r'does (?:it|(?:this|that|the)(?: one| recipe| (breakfast|dish|meal|bowl|pasta|toast|omelet(?:te)?))?) (?:require|need) (?:any )?cooking)$',
   );
   static final _steps = RegExp(
     r"^how (?:do|can|should) (?:i|we) (?:(?:make|cook|prepare) (?:it|this|that)|put (?:it|this) together)(?: again)?$",
@@ -280,7 +280,10 @@ class MealRequest {
         RegExp(r'\b(?:those|them|these|ingredients|for)\b').hasMatch(text)) {
       return const MealDetail._(_Detail.listed);
     }
-    if (_noCook.hasMatch(text)) return const MealDetail._(_Detail.cooking);
+    final cooking = _noCook.firstMatch(text);
+    if (cooking != null) {
+      return MealDetail._(_Detail.cooking, dish: _namedDish(cooking[1]));
+    }
     final section = _section.firstMatch(text);
     if (section != null) {
       final named = _namedDish(section[2]);
@@ -355,7 +358,7 @@ class MealRequest {
     if (subject != null &&
         !' ${_titleKey(recipe.title)} '.contains(' ${_titleKey(subject)} ') &&
         !(subject == 'breakfast' && MealFilters.canServeForBreakfast(recipe)) &&
-        !recipeStock(names).contains(shoppingKey(subject))) {
+        !_satisfies(subject, recipeStock(names), recipe.id)) {
       return 'I don’t see that in the selected recipe. Which dish do you mean?';
     }
     switch (request._kind) {
@@ -470,7 +473,7 @@ class MealRequest {
         .replaceFirst(RegExp(r'^(?:what|how) about (?=an? |some |any )'), '')
         .replaceFirst(
           RegExp(
-            r'^(?:(?:show|tell|find) (?:me|us)|pull up|bring up|do you have) ',
+            r'^(?:(?:show|tell|find|make) (?:me|us)|pull up|bring up|do you have) ',
           ),
           '',
         )
@@ -486,7 +489,7 @@ class MealRequest {
         )
         .replaceFirstMapped(
           RegExp(
-            r'\bsomething for (breakfast|dinner) (?=with |using |featuring )',
+            r'\b(?:an idea|something) for (breakfast|dinner) (?=with |using |featuring )',
           ),
           (m) => 'a ${m[1]} ',
         )

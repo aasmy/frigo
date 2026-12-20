@@ -23,6 +23,11 @@ class MealStock {
     '$_where(?:$_forMeal)?'
     r'$',
   );
+  static final _sufficient = RegExp(
+    r'^(?:is|are) (?:the |our |my )?([a-z]+(?: [a-z]+){0,2}?)'
+    '$_where enough$_forMeal'
+    r'$',
+  );
   // A named ingredient needs a recipe reference. Plain stock questions
   // should still work for foods outside this dish.
   static final _quantity = RegExp(
@@ -50,7 +55,10 @@ class MealStock {
   );
 
   static MealStock? parse(String text) {
-    final amount = _enough.firstMatch(text) ?? _quantity.firstMatch(text);
+    final amount =
+        _enough.firstMatch(text) ??
+        _sufficient.firstMatch(text) ??
+        _quantity.firstMatch(text);
     final shelf = _shelf.firstMatch(text);
     final location = switch (amount?[2] ?? shelf?[1]) {
       'fridge' || 'refrigerator' => StorageLocation.fridge,
