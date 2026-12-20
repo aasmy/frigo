@@ -176,6 +176,64 @@ for (const lang of ['ar', 'en']) {
     assert.equal(next(ar ? 'لا مقلاية ولا فرن' : 'No pan or oven').unknown, true)
   })
 
+  test('reverse only a matching reviewed action and check restrictions again in ' + lang, () => {
+    const sauce = ar ? 'صلصة الطحينة' : 'Tahini dressing'
+    const bread = ar ? 'خبز الصاج' : 'Flatbread'
+    const correction = ar ? 'لا، قصدي العكس' : 'No, I meant the opposite'
+    const next = (last, reply, system = '') => prepare({ format: 'text', prompt: correction, system,
+      history: [{ role: 'user', text: last }, { role: 'model', text: reply }] })
+    for (const [last, before, after] of [
+      [sauce, 'sesame', 'thicken'], [sauce, 'thicken', 'sesame'],
+      [bread, 'toast', 'soften'], [bread, 'soften', 'toast'],
+    ]) {
+      const reply = render(lang, before).text
+      assert.equal(next(last, reply).tip, after)
+      assert.equal(next(last, reply + '!').unknown, true)
+      assert.equal(next(last === bread ? sauce : bread, reply).unknown, true)
+      const system = '\nCURRENT KITCHEN\nDiet: No preference. Avoids: sesame, bread. Max cooking time: Any.'
+      assert.equal(next(last, reply, system).unknown, true)
+    }
+    assert.equal(next(ar ? 'خبز بدون مقلاية' : 'Pita without a pan', render(lang, 'toast').text).unknown, true)
+    assert.equal(prepare({ ...input, prompt: correction }).unknown, true)
+  })
+
+  test('do not offer the reverse of an explicit texture request in ' + lang, () => {
+    for (const [question, correct, wrong] of [
+      [ar ? 'بدي الطحينة أكثف مو أخف' : 'I want thicker tahini, not thinner', 'thicken', 'sesame'],
+      [ar ? 'بدي الطحينة أخف مش أكثف' : 'I need thinner tahini, not thicker', 'sesame', 'thicken'],
+      [ar ? 'الطحينة أخف من المطلوب' : 'My tahini is thinner than I want', 'thicken', 'sesame'],
+      [ar ? 'طحينة أتقل من اللازم' : 'Tahini is thicker than needed', 'sesame', 'thicken'],
+      [ar ? 'كترت المي بالطحينة' : 'I over-diluted the tahini', 'thicken', 'sesame'],
+      [ar ? 'كيف بحمّص الرغيف؟' : 'How can I toast the pita?', 'toast', 'soften'],
+      [ar ? 'كيف بطرّي الخبز؟' : 'How can I soften this pita?', 'soften', 'toast'],
+    ]) {
+      const plan = prepare({ ...input, prompt: question })
+      assert.ok(plan.allowed.includes(correct))
+      assert.ok(!plan.allowed.includes(wrong))
+      assert.ok(!plan.allowed.includes('roast'))
+      assert.throws(() => validate(plan, choice(wrong)))
+      assert.equal(validate(plan, choice('unknown')).text, render(lang, 'unknown').text)
+    }
+    const cancel = ar ? 'بدي طحينة أخف، قصدي أكثف' : 'Thinner tahini, actually I meant thicker'
+    assert.equal(prepare({ ...input, prompt: cancel }).tip, 'thicken')
+    const bread = ar ? 'كيف حمّص الرغيف؟ قصدي أطرى' : 'Can I toast this pita? I meant softer'
+    assert.equal(prepare({ ...input, prompt: bread }).tip, 'soften')
+    const avoid = '\nCURRENT KITCHEN\nDiet: No preference. Avoids: sesame. Max cooking time: Any.'
+    assert.equal(prepare({ ...input, prompt: cancel, system: avoid }).unknown, true)
+    const history = [{ role: 'user', text: ar ? 'بدي حمص رغيف' : 'I want to toast pita' },
+      { role: 'model', text: render(lang, 'toast').text }]
+    const change = ar ? 'بدي أطريه' : 'Can I soften it?'
+    assert.deepEqual(prepare({ ...input, history, prompt: change }).allowed, ['unknown', 'soften'])
+    const different = ar ? 'قصدي شوربة أكثف' : 'I meant a thicker soup'
+    const changed = prepare({ ...input, history, prompt: different })
+    assert.equal(changed.tip, undefined)
+    assert.ok(!changed.allowed?.some(key => key === 'toast' || key === 'soften'))
+    const bitter = ar ? 'المرارة بالخضرة المطبوخة قوية' : 'Bitter cooked greens'
+    assert.ok(prepare({ ...input, prompt: bitter }).allowed.includes('bitter'))
+    const peas = ar ? 'خبز مع حمص مسلوق' : 'Bread with cooked chickpeas'
+    assert.ok(prepare({ ...input, prompt: peas }).allowed.includes('roast'))
+  })
+
   test('distinguish removing a flavor from running out of food in ' + lang, () => {
     const soften = ar ? 'كيف بشيل حدّة البصل المقطّع؟' : 'How do I take the bite out of onion?'
     const missing = ar ? 'ما ضل عندي بصل' : 'I am out of onions'
