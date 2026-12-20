@@ -443,3 +443,15 @@ in place of the supplied clarification. This changed 28 replies and
 introduced four unexpected numeric answers. Manual review found claims
 about a survey that had never been provided. Keep the raw generator
 offline.
+
+## Direct evidence for weights
+
+A separate rule tried to trace a number to the named food and an
+explicit gram unit. On the repeated shopping test it copied 156 of
+300 available amounts, including 115 English and 41 Arabic. It withheld
+the other 144 and returned no numbers on 180 absent entries. Across the
+two private panels it found only eight of 20 available amounts.
+
+We inspected failures and adjusted matching on these sets. The test
+harness also supplied the task category. This is a diagnostic for
+retrieval, with unknown performance on fresh requests.
