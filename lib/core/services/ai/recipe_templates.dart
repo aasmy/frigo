@@ -41,7 +41,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     emoji: '🥑',
     minutes: 22,
     description:
-        'Seared chicken and ripe avocado over rice with a squeeze of lime.',
+        'Sliced chicken and avocado over warm rice with garlic, onion and lime.',
     coreIngredients: ['chicken breast', 'avocado', 'rice'],
     pantryIngredients: [
       'onion',
@@ -54,7 +54,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     tags: ['One bowl'],
     diets: {DietPreference.none, DietPreference.halal},
     steps: [
-      'Cook the rice and set aside.',
+      'Cook the rice according to the package directions. Cover to keep it warm.',
       'Season and sear the chicken breast. Check the thickest part with a food thermometer for a safe poultry temperature before slicing.',
       'Soften the diced onion and garlic in olive oil.',
       'Top the rice with the onion, garlic, chicken and sliced avocado.',
@@ -66,8 +66,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     title: 'Creamy Chicken Pasta',
     emoji: '🍝',
     minutes: 25,
-    description:
-        'Weeknight pasta that leans on chicken and whatever cheese you have.',
+    description: 'Chicken and pasta tossed in a light garlic and cheese sauce.',
     coreIngredients: ['chicken breast', 'pasta', 'cheese'],
     pantryIngredients: [
       'garlic',
@@ -82,9 +81,9 @@ const List<RecipeTemplate> kRecipeTemplates = [
     steps: [
       'Boil the pasta until al dente. Save some cooking water before draining.',
       'Sear the diced chicken with garlic and onion in olive oil. Check the center of the thickest piece with a food thermometer.',
-      'Add milk and grated cheese, stir into a light sauce.',
-      'Toss in the pasta, loosening with pasta water as needed.',
-      'Season and serve.',
+      'Lower the heat. Stir in the milk, then add the grated cheese and stir until smooth.',
+      'Toss in the pasta. If the sauce is too thick, loosen it with the reserved pasta water.',
+      'Season the sauce with salt and pepper and serve warm.',
     ],
   ),
   RecipeTemplate(
@@ -92,7 +91,8 @@ const List<RecipeTemplate> kRecipeTemplates = [
     title: 'Vegetable Omelette',
     emoji: '🍳',
     minutes: 12,
-    description: 'An omelette with spinach, diced tomato and melted cheese.',
+    description:
+        'A folded omelette with buttery spinach, tomato and melted cheese.',
     coreIngredients: ['eggs', 'spinach', 'cheese'],
     pantryIngredients: ['onion', 'tomatoes', 'butter', 'salt', 'pepper'],
     tags: ['Under 15 min', 'Vegetarian'],
@@ -104,8 +104,8 @@ const List<RecipeTemplate> kRecipeTemplates = [
     },
     steps: [
       'Whisk the eggs with salt and pepper.',
-      'Wilt spinach and onion in butter.',
-      'Pour in the eggs, scatter cheese and diced tomato.',
+      'Soften the diced onion in butter, then stir in the spinach until it wilts.',
+      'Pour in the eggs. Scatter the cheese and diced tomato over the top.',
       'Fold the omelette and cook until the eggs are fully set throughout. Check the center with a food thermometer before serving.',
     ],
   ),
@@ -114,7 +114,8 @@ const List<RecipeTemplate> kRecipeTemplates = [
     title: 'Avocado Egg Toast',
     emoji: '🥑',
     minutes: 8,
-    description: 'The classic — good for very ripe avocados.',
+    description:
+        'Crisp toast topped with lemony mashed avocado and fried eggs.',
     coreIngredients: ['bread', 'avocado', 'eggs'],
     pantryIngredients: ['salt', 'pepper', 'lemon', 'olive oil'],
     tags: ['Under 15 min', 'Breakfast', 'Vegetarian'],
@@ -125,10 +126,10 @@ const List<RecipeTemplate> kRecipeTemplates = [
       DietPreference.pescatarian,
     },
     steps: [
-      'Toast the bread.',
-      'Mash avocado with lemon, salt and pepper.',
+      'Toast the bread until crisp.',
+      'Mash the avocado with lemon juice, salt and pepper.',
       'Fry the eggs in olive oil until the whites and yolks are firm.',
-      'Spread avocado on toast, top with egg.',
+      'Spread the mashed avocado on the toast and slide the fried eggs on top.',
     ],
   ),
   RecipeTemplate(
@@ -137,15 +138,15 @@ const List<RecipeTemplate> kRecipeTemplates = [
     emoji: '🍗',
     minutes: 35,
     description:
-        'Sheet-pan dinner that flexes around whatever vegetables need using.',
+        'Roast chicken thighs with carrots, onion and garlic, all on one pan.',
     coreIngredients: ['chicken thighs', 'carrots', 'onion'],
     pantryIngredients: ['garlic', 'olive oil', 'salt', 'pepper'],
     tags: ['Hands off', 'Family'],
     diets: {DietPreference.none, DietPreference.halal},
     steps: [
       'Heat the oven to 220°C / 425°F.',
-      'Toss chopped carrots and onion with olive oil, salt and pepper.',
-      'Nestle in the chicken thighs, scatter smashed garlic.',
+      'On a sheet pan, toss the chopped carrots and onion with olive oil, salt and pepper.',
+      'Arrange the chicken thighs between the vegetables and scatter smashed garlic over the pan.',
       'Allow about 30–35 minutes for roasting. Roast until the vegetables are tender. Check the thickest part of each thigh with a food thermometer, away from the bone.',
     ],
   ),
@@ -154,7 +155,8 @@ const List<RecipeTemplate> kRecipeTemplates = [
     title: 'Tomato & Spinach Pasta',
     emoji: '🍅',
     minutes: 20,
-    description: 'Meatless pasta built on crushed tomatoes and greens.',
+    description:
+        'Pasta tossed with a garlicky tomato sauce and wilted spinach.',
     coreIngredients: ['pasta', 'tomatoes', 'spinach'],
     pantryIngredients: ['garlic', 'onion', 'olive oil', 'salt', 'pepper'],
     tags: ['Vegetarian', 'Pantry'],
@@ -166,9 +168,9 @@ const List<RecipeTemplate> kRecipeTemplates = [
       DietPreference.pescatarian,
     },
     steps: [
-      'Cook the pasta.',
-      'Simmer garlic and onion in olive oil, add tomatoes.',
-      'Stir spinach through until wilted.',
+      'Cook the pasta. Drain it when tender but still firm to the bite.',
+      'Soften the onion and garlic in olive oil. Add chopped tomatoes and simmer until they break down into a sauce.',
+      'Stir the spinach into the sauce until wilted.',
       'Toss with the pasta and season with salt and pepper.',
     ],
   ),
@@ -177,7 +179,8 @@ const List<RecipeTemplate> kRecipeTemplates = [
     title: 'Greek Yogurt Breakfast Bowl',
     emoji: '🥣',
     minutes: 5,
-    description: 'Top Greek yogurt with sliced apple and banana.',
+    description:
+        'A no-cook breakfast of Greek yogurt, crisp apple and sliced banana.',
     coreIngredients: ['greek yogurt', 'bananas'],
     pantryIngredients: ['apples'],
     tags: ['Under 15 min', 'Breakfast', 'No cook', 'Vegetarian'],
@@ -189,7 +192,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     },
     steps: [
       'Spoon Greek yogurt into a bowl.',
-      'Top with sliced banana and apple.',
+      'Core the apple and peel the banana. Slice the fruit and arrange it over the yogurt.',
     ],
   ),
   RecipeTemplate(
@@ -197,16 +200,17 @@ const List<RecipeTemplate> kRecipeTemplates = [
     title: 'Salmon Rice Bowl',
     emoji: '🍣',
     minutes: 25,
-    description: 'Quick seared salmon over rice with a fridge-vegetable pile.',
+    description:
+        'Pan-seared salmon over rice with garlic spinach and a squeeze of lime.',
     coreIngredients: ['salmon', 'rice', 'spinach'],
     pantryIngredients: ['garlic', 'olive oil', 'salt', 'pepper', 'lime'],
     tags: ['Pescatarian'],
     diets: {DietPreference.none, DietPreference.pescatarian},
     steps: [
-      'Cook the rice.',
+      'Cook the rice according to the package directions.',
       'Season the salmon and sear it skin-side down in olive oil. Check the thickest part with a food thermometer or cook until the flesh is opaque and flakes easily with a fork.',
-      'Wilt spinach with garlic.',
-      'Plate rice, greens and salmon; finish with lime.',
+      'Soften the garlic in olive oil in a separate pan. Add the spinach and stir until wilted.',
+      'Spoon the rice into a bowl. Add the spinach and salmon, then squeeze lime over the top.',
     ],
   ),
 ];
