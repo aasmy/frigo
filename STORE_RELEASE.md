@@ -141,12 +141,21 @@ Bump `+1` on every upload; Play rejects a build number it has seen.
 ## 7. Build artefacts
 
 ```bash
-# Google Play — always the bundle, never a bare APK
-flutter build appbundle --release
+# Google Play on Windows with the next unused build number
+pwsh -File scripts/build_store.ps1 -BuildNumber 2
 
 # App Store (macOS only)
 flutter build ipa --release
 ```
+
+Use PowerShell 7 with the JDK on PATH or set JAVA_HOME. Replace the example
+build number with the next unused one for this listing. For a configured
+release, invoke the script in PowerShell and pass the build flags as an array
+such as -DartDefines @('FRIGO_API_URL=https://your-service.example').
+The script stops before building if the upload configuration is absent and
+checks the resulting bundle for an unsigned or default debug signature.
+Compare the actual certificate with the upload certificate in the console
+before submitting. A local signature check cannot establish that match.
 
 Measured local release APK sizes with [per-ABI splitting](https://docs.flutter.dev/deployment/android#build-an-apk)
 on 19 December 2026. Store download sizes depend on device configuration and compression.
