@@ -5521,6 +5521,63 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  testWidgets(
+    'unmatched questions open the relevant tool without sending a draft',
+    (tester) async {
+      final reference = await tester.runAsync(Nutrition.load);
+      await setup(online: false, reference: reference!);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            locale: Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: AssistantScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final field = find.byType(TextField);
+      for (final (request, label) in [
+        ('Chart the expiry dates.', 'What’s expiring soon?'),
+        ('Group my shopping by store.', 'What should I buy?'),
+        ('Graph weekly calories.', 'Check nutrition'),
+        ('Organize my recipes by cost.', 'What can I cook tonight?'),
+        ('Draw a map of the fridge.', 'Find a grocery'),
+      ]) {
+        await tester.enterText(field, request);
+        await tester.pump();
+        await tester.tap(find.byTooltip('Send'));
+        await tester.pumpAndSettle();
+        final before = container.read(assistantProvider);
+        await tester.enterText(field, 'Save my draft');
+        await tester.pumpAndSettle();
+        final button = find.widgetWithText(FilledButton, label);
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text(label),
+          ),
+          findsOneWidget,
+        );
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<TextField>(field).controller!.text,
+          'Save my draft',
+        );
+        expect(container.read(assistantProvider), same(before));
+      }
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
   testWidgets('local examples are editable and protect the current draft', (
     tester,
   ) async {

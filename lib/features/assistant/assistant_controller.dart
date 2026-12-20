@@ -45,6 +45,7 @@ class ChatMessage {
     this.stock,
     this.shopping = false,
     this.canRephrase = false,
+    this.guide,
     this.example,
     this.local = false,
   });
@@ -67,6 +68,7 @@ class ChatMessage {
   final StockQuestion? stock;
   final bool shopping;
   final bool canRephrase;
+  final LocalQuestionGuide? guide;
   final String? example;
   final bool local;
 
@@ -413,6 +415,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           text: guide == null
               ? action ?? guidance
               : 'I couldn’t answer that. ${guide.hint}',
+          guide: guide,
           example: guide?.example,
           local: true,
           canRephrase: guidance == localHelp,

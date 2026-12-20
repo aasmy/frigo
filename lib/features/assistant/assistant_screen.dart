@@ -20,6 +20,7 @@ import '../../l10n/strings.dart';
 import '../../shared/widgets/route_back_button.dart';
 import 'assistant_controller.dart';
 import 'kitchen_answers.dart';
+import 'local_question_guide.dart';
 import 'meal_answer.dart';
 import 'stock_answer.dart';
 
@@ -68,6 +69,30 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       selection: TextSelection.collapsed(offset: question.length),
     );
     _focus.requestFocus();
+  }
+
+  Widget _openGuide(LocalQuestionGuide guide) {
+    final question = switch (guide) {
+      LocalQuestionGuide.dates => KitchenQuestion.soon,
+      LocalQuestionGuide.shopping => KitchenQuestion.shopping,
+      LocalQuestionGuide.stock => KitchenQuestion.grocery,
+      LocalQuestionGuide.meal => KitchenQuestion.dinner,
+      LocalQuestionGuide.nutrition => KitchenQuestion.nutrition,
+    };
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: FilledButton.icon(
+        onPressed: () async {
+          _focus.unfocus();
+          await showKitchenAnswer(context, question);
+        },
+        icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+        label: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Text(question.prompt(context.strings)),
+        ),
+      ),
+    );
   }
 
   Widget _example(String question, {bool intro = false}) =>
@@ -386,6 +411,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           ? _mealQuestions()
                           : null,
                     ),
+                  if (localOnly &&
+                      !first &&
+                      context.strings.localeName == 'en' &&
+                      messages.last.guide != null)
+                    _openGuide(messages.last.guide!),
                   if (localOnly && !first && messages.last.example != null)
                     _example(messages.last.example!),
                   if (!first && messages.last.local)
