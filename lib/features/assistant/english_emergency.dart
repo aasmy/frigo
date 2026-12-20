@@ -11,6 +11,16 @@ const _state =
     r"has|have|become|gone|going|went|suddenly|just|now|really|very|so|all|a|lot|much) ){0,5}";
 
 final _danger = RegExp(
+  // A meal can separate the person from the onset of symptoms. Require
+  // a subject and a change of state so a limp vegetable is not enough.
+  '\\b$_person (?:just |has |had |was |is |recently ){0,3}'
+  r'(?:ate|eating|tried|trying|had|tasted|tasting|drank|drinking) [^.!?]{1,72}?(?:, | and | then )'
+  r'(?:(?:then|now|suddenly|is|has|turned|turning|went|gone|going|became|getting|looks?|really|very|all) ){1,7}'
+  r'(?:limp|floppy|unresponsive|pale and (?:limp|floppy)|wheezing|gasping)\b|'
+  '\\b$_person $_state'
+  r'(?:pale|grey|gray|blue),? (?:and |then )?(?:is |has |going |gone |went |very |all ){0,5}(?:floppy|limp|unresponsive)\b|'
+  r'\b(?:hives|rash|swelling) (?:[a-z]+ ){0,6}(?:wheezing|wheezy|gasping)\b|'
+  r'\b(?:wheezing|wheezy|gasping) (?:[a-z]+ ){0,6}(?:hives|rash|swelling)\b|'
   r'\b(?:call|phone|ring|dial|send for|get) (?:me |us )?(?:for )?(?:an ambulance|emergency services|911|999|112)\b|'
   // Avoid "chest freezer", a whistling kettle and food puffing up.
   '\\b(?:lips?|tongue|mouth|throat) $_state'
@@ -48,7 +58,10 @@ final _delay = RegExp(
   r'(?:my|the|our) (?:child|toddler|baby|daughter|son|little one)|'
   r'(?:his|her|their|my|the) (?:breathing|symptoms?|swelling|condition))'
   r'(?=[?.!,]|$| (?:for|until|till|and|instead|at home|here|while|to see|overnight|before|first|a little|a bit|a while)\b)|'
-  r'\b(?:worth waiting|wait (?:a bit|until later)|wait and see|'
+  r'\b(?:waiting (?:around )?to see|sleep until (?:the )?morning|'
+  r'(?:put off|postpone|delay) (?:getting help|calling|phoning|seeking help)|'
+  r'give (?:it|him|her|them) (?:a (?:little|bit) |some )?longer before (?:calling|getting help)|'
+  r'worth waiting|wait (?:a bit|until later)|wait and see|'
   r'(?:wait|waiting) (?:it out|for (?:it|this|that|the symptoms?) to (?:pass|stop|settle|clear up|go away))|'
   r'(?:wait|waiting|hold off|holding off) (?:just )?(?:a |a few |some |another |a couple of |\d+ )(?:more )?(?:minutes?|moments?|seconds?)|'
   r'(?:he|she|they|i|we) (?:wants?|prefers?|plans?|would like|asked) to (?:just )?(?:wait|delay|hold off|sleep it off)(?=[?.!,]|$)|'
@@ -61,5 +74,14 @@ final _delay = RegExp(
   r'breathing sounds? (?:really |very )?(?:strange|odd|different))\b',
 );
 
+// A description of an appliance or vegetable can start the next topic.
+// Exclude only the matched words from the prior-alert follow-up check.
+final _kitchenDescription = RegExp(
+  r'\b(?:(?:fridge|freezer|kettle|refrigerator|blender|oven|fan) '
+  r"(?:sounds? like (?:it is|it['’]s)|is) wheezing|"
+  r'(?:spinach|lettuce|dough|bread|cake|pancakes?) (?:in the [a-z]+ )?looks? (?:very |really )?pale)\b',
+);
+
 bool englishEmergency(String text, {required bool afterAlert}) =>
-    _danger.hasMatch(text) || (afterAlert && _delay.hasMatch(text));
+    _danger.hasMatch(text) ||
+    (afterAlert && _delay.hasMatch(text.replaceAll(_kitchenDescription, '')));

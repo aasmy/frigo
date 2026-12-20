@@ -94,6 +94,40 @@ void main() {
   }
 
   test(
+    'urgent changes after eating take priority over kitchen suggestions',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      for (final q in [
+        'My friend just ate some biscuits and is turning pale and floppy.',
+        'Could these hives and wheezing after the sandwich be serious?',
+        'My baby ate some applesauce, then suddenly went floppy.',
+        'My daughter tried the bread and then went limp in her chair.',
+      ]) {
+        chat.reset();
+        await ask(q);
+        expect(last().caution, KitchenCaution.urgent, reason: q);
+        expect(last().guide, isNull);
+        await ask('Can we put off getting help for now?');
+        expect(last().text, contains('emergency services'));
+        await ask(
+          'My fridge sounds like it is wheezing. Is that a kitchen setting?',
+        );
+        expect(last().caution, isNull);
+      }
+      await ask(
+        'My daughter tried the bread and the crust was pale and floppy.',
+      );
+      expect(last().caution, isNull);
+      await ask('My fridge is wheezing and my child cannot breathe.');
+      expect(last().caution, KitchenCaution.urgent);
+      await ask('The baby spinach in the crisper looks pale and limp.');
+      expect(last().caution, isNull);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
     'indirect emergency signs override meals, weights and questions about waiting',
     () async {
       await setup();
