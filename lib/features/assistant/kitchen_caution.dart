@@ -144,6 +144,8 @@ bool englishStorageConcern(String question) {
 }
 
 final _doneness = RegExp(
+  r'\bhow (?:can|do|will|should) (?:i|we|you) (?:know|tell|check) (?:if|when|whether) '
+  r'(?:(?:my|our|this|the) )?(?:fish|chicken|salmon|turkey|steak|pork|meat|burger|beef) is (?:fully )?(?:done|cooked(?: through)?)\b|'
   r'\b(?:pink (?:around|near|by|at|next to) (?:the )?bone|'
   r'(?:cent(?:er|re)|middle|inside) '
   r'(?:of (?:the |our |my |this |that )?(?:[a-z]+ ){0,2}(?:fish|salmon|meat|chicken|poultry|turkey|pork|beef|burger|steak|fillet|breast|thigh|sausage|omelet(?:te)?|eggs?) )?'

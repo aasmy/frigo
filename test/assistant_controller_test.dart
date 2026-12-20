@@ -3513,6 +3513,38 @@ void main() {
   );
 
   test(
+    'dish references keep the method and shopping checks together',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask(
+        'Could we do something with eggs and avocado on toast tonight?',
+      );
+      expect(last().text, contains('Avocado Egg Toast'));
+      await ask('Are there any eggs on my shopping list already for it?');
+      expect(last().text, contains('don’t see'));
+      container.read(shoppingListProvider.notifier).addNeed('Eggs');
+      await ask('Are there any eggs on my shopping list already for it?');
+      expect(last().text, contains('Already on your shopping list'));
+      await ask('Give me the cooking steps for this toast again.');
+      expect(last().text, contains('Fry the eggs'));
+      await ask('Can you show me your creamy chicken pasta dish?');
+      expect(last().text, contains('Creamy Chicken Pasta'));
+      await ask('Does your recipe call for any spinach?');
+      expect(last().text, contains('don’t see it listed'));
+      await ask('What do I have on hand for that salmon bowl?');
+      expect(last().text, contains('Which dish'));
+      await ask('I want to cook salmon with spinach and rice for dinner.');
+      expect(last().text, contains('Salmon Rice Bowl'));
+      await ask('Can you list what goes into this bowl without the method?');
+      expect(last().text, contains('salmon, rice, spinach'));
+      await ask('How do I know when the fish is cooked through?');
+      expect(last().text, contains('thermometer'));
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
     'recipe follow-ups read the selected dish and only its shopping needs',
     () async {
       await setup(online: false);
