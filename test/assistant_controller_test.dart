@@ -4363,10 +4363,43 @@ void main() {
       expect(last().text, isNot(contains('Pasta')));
       expect(last().text, contains('Package date'));
     }
-    await chat.send('What items are expired?', localHelp: 'offline');
-    expect(last().text, contains('Limes'));
-    expect(last().text, contains('past date'));
-    expect(last().text, isNot(contains('Bread')));
+    for (final question in [
+      'What items are expired?',
+      'What products have expired?',
+      'Do I have any expired groceries in my kitchen?',
+      'Can you list my expired ingredients?',
+      'Which items in our kitchen are past their saved date?',
+      'Are there any foods past the date?',
+      'Has anything in my kitchen expired yet?',
+    ]) {
+      chat.reset();
+      await chat.send(question, localHelp: 'offline');
+      expect(last().text, contains('Limes'), reason: question);
+      expect(last().text, contains('past date'));
+      expect(last().text, isNot(contains('Bread')));
+      expect(last().text, isNot(contains('Pasta')));
+      expect(last().storageConcern, isNull);
+    }
+    for (final q in [
+      'What use-by date did I record for bread?',
+      'What is the printed date on the bread in the pantry?',
+      'Can you read me the date we saved for bread?',
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().text, contains('Bread'), reason: q);
+      expect(last().text, contains('Package date'));
+      expect(last().text, isNot(contains('Limes')));
+    }
+    for (final q in [
+      'Show my expired items and buy more limes.',
+      'List my expired groceries in the fridge.',
+      'Which ingredients have expired and can I cook them?',
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().text, isNot(contains('Limes')), reason: q);
+    }
     expect(used(), 0);
     expect(requests, isEmpty);
   });

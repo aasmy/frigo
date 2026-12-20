@@ -183,6 +183,7 @@ class StockQuestion {
 
   static StockQuestion? parse(String question, {StockQuestion? previous}) {
     if (question.length > 160) return null;
+    if (_expiredOverview.hasMatch(_clean(question))) return null;
     previous = previous?.followUp;
     var text = savedStockRequest(_clean(question))
         .replaceFirst(_runOut, '')
@@ -636,7 +637,7 @@ String _clean(String question) => englishRequest(question)
     );
 
 const _dateType =
-    r'(?:expiry|expiration|use[- ]by|best[- ]before|sell[- ]by|package)';
+    r'(?:expiry|expiration|use[- ]by|best[- ](?:before|by)|sell[- ]by|package|printed)';
 final _dateSource = RegExp(
   r'^(?:is|was) (?:that|this|it) (?:the |a )?printed date or (?:is it )?an estimate$|'
   r'^(?:is|was) (?:that|this|it) the date (?:printed )?on (?:the |a )?(?:pack|carton|label|package|box|bag)$|'
@@ -685,7 +686,7 @@ final _dates = [
     r'^what (?:day|date) does (?:the app|it) show for (?:my |our |the )?(.+?) to expire$',
   ),
   RegExp(
-    '^(?:(?:can|could|would) you )?read (?:out|back) the (?:$_dateType|date)(?: date)? (?:i |we )?(?:saved |recorded )?(?:against|on|for) (?:this |my |our |the )?(.+)\$',
+    '^(?:(?:can|could|would) you )?read (?:out|back|me|us) the (?:$_dateType|date)(?: date)? (?:i |we )?(?:saved |recorded )?(?:against|on|for) (?:this |my |our |the )?(.+)\$',
   ),
   RegExp(
     r'^is the date (?:for|next to|on) (?:my |our |the )?(.+?) from (?:a |the )?(?:label|package)(?: or an estimate)?$',
@@ -755,7 +756,8 @@ final _dates = [
     r'^how long (?:(?:do (?:i|we) have|is it) )?(?:before|until|till) (?:my |our |the )?(.+?) expires?$',
   ),
   RegExp(
-    '^(?:does|do) (?:my |our |the )?(.+?) have (?:an? |the )?(?:$_dateType )?date(?: on (?:it|them)| saved| recorded| entered)?\$',
+    '^(?:does|do) (?:my |our |the )?(.+?) have (?:an? |the )?(?:$_dateType )?date'
+    r'(?: on (?:it|them|the (?:package|label|carton)))?(?: saved| recorded| entered)?$',
   ),
   RegExp(
     '^did (?:i|we|you) (?:ever |already )?(?:save|enter|log|record) (?:an? |the )?(?:$_dateType )?date for (?:my |our |the )?(.+)\$',
@@ -768,12 +770,27 @@ final _dates = [
   ),
   RegExp(r'^when (?:is|are) (?:my |our |the )?(.+?) (?:due|going) to expire$'),
   RegExp(
-    "^(?:what is|what's|when is|when's) (?:the )?(?:saved |estimated )?(?:$_dateType )?date (?:on|for|of) (?:my |our |the )?(.+)\$",
+    "^(?:what is|what's|when is|when's|what|which) (?:the )?(?:saved |recorded |estimated )?(?:$_dateType )?date "
+    r'(?:(?:(?:i|we|was|is) )?(?:saved|entered|recorded|logged) )?(?:on|for|of) (?:my |our |the )?(.+)$',
   ),
   RegExp(
-    r'^(?:what|which) (?:expiry |expiration )?date did (?:i|we) (?:save|enter|log) for (?:my |the |our )?(.+)$',
+    '^(?:what|which) (?:$_dateType )?date did (?:i|we) (?:save|enter|log|record) (?:for|on) (?:my |the |our )?(.+)\$',
   ),
 ];
+// An overview has no product, shelf or other task. Do not let a stock
+// lookup interpret "items past the date" as a grocery name.
+const _items = r'(?:foods?|items|products|ingredients|groceries)';
+const _kitchen = r'(?: in (?:my |our |the )?kitchen)?';
+const _past =
+    r'(?:already )?(?:expired|past (?:their |the |its )?(?:saved )?date)';
+final _expiredOverview = RegExp(
+  '^(?:(?:what|which) $_items$_kitchen (?:are|have|do (?:i|we) have) $_past|'
+  '(?:has anything|have any (?:of (?:my|our) )?$_items)$_kitchen $_past|'
+  '(?:are there|do (?:i|we) have) (?:any )?$_items $_past|'
+  '(?:are there|do (?:i|we) have|show(?: me)?|list) (?:any |my |our |the |all )?expired $_items|'
+  "(?:show(?: me)?|list) everything (?:that's|that is|that has) $_past)"
+  '$_kitchen(?: yet)?\$',
+);
 final _dateOverview = RegExp(
   r"^(?:(?:what|which)(?:'s| is| food is| items are| foods are| groceries are)|"
   r"is (?:anything|there anything)|anything) (?:expiring soon|due soon|past (?:its |the )?date|expired)$",
@@ -826,7 +843,9 @@ String _dateDetails(
         'what is past its date',
       );
   final nearest = _nearest.hasMatch(text);
-  if (!_dateOverview.hasMatch(text) && !nearest) {
+  if (!_dateOverview.hasMatch(text) &&
+      !_expiredOverview.hasMatch(text) &&
+      !nearest) {
     final subject = StockQuestion.forDate(question, previous: previous);
     if (subject == null) return null;
     final details = subject.dates(
