@@ -187,7 +187,7 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
                       for (final (index, step) in steps.indexed) ...[
                         _Step(
                           index: index + 1,
-                          step: strings.recipeText(step),
+                          step: strings.methodStep(recipe, index, step),
                           done: _done.contains(index),
                           onTap: () => setState(() {
                             if (!_done.add(index)) _done.remove(index);

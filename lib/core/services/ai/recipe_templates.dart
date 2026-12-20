@@ -80,7 +80,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     diets: {DietPreference.none, DietPreference.halal},
     steps: [
       'Boil the pasta until al dente; reserve a cup of pasta water.',
-      'Sear diced chicken in olive oil with garlic and onion until cooked through.',
+      'Sear the diced chicken with garlic and onion in olive oil. Check the center of the thickest piece with a food thermometer.',
       'Add milk and grated cheese, stir into a light sauce.',
       'Toss in the pasta, loosening with pasta water as needed.',
       'Season and serve.',
@@ -105,7 +105,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
       'Whisk the eggs with salt and pepper.',
       'Wilt spinach and onion in butter.',
       'Pour in the eggs, scatter cheese and diced tomato.',
-      'Fold the omelette and cook until the eggs are fully set throughout. Slide it onto a plate.',
+      'Fold the omelette and cook until the eggs are fully set throughout. Check the center with a food thermometer before serving.',
     ],
   ),
   RecipeTemplate(
@@ -145,7 +145,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
       'Heat the oven to 220°C / 425°F.',
       'Toss chopped carrots and onion with olive oil, salt and pepper.',
       'Nestle in the chicken thighs, scatter smashed garlic.',
-      'Roast 30–35 minutes until the chicken is cooked and vegetables caramelised.',
+      'Allow about 30–35 minutes for roasting. Roast until the vegetables are tender. Check the thickest part of each thigh with a food thermometer, away from the bone.',
     ],
   ),
   RecipeTemplate(
@@ -203,7 +203,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     diets: {DietPreference.none, DietPreference.pescatarian},
     steps: [
       'Cook the rice.',
-      'Season the salmon and sear it skin-side down in olive oil. Cook until the flesh is opaque and flakes easily with a fork.',
+      'Season the salmon and sear it skin-side down in olive oil. Check the thickest part with a food thermometer or cook until the flesh is opaque and flakes easily with a fork.',
       'Wilt spinach with garlic.',
       'Plate rice, greens and salmon; finish with lime.',
     ],

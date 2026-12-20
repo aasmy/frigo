@@ -85,6 +85,22 @@ void main() {
         );
         final steps = strings.stepsFor(recipe);
         expect(steps, hasLength(t.steps.length));
+        final instructions = [
+          for (final (index, step) in steps.indexed)
+            strings.methodStep(recipe, index, step),
+        ];
+        final checks = instructions.where(
+          (s) => s.contains(strings.minimumInternal),
+        );
+        if (recipe.id.contains('chicken')) {
+          expect(checks.single, contains('74°C / 165°F'));
+        } else if (recipe.id.contains('omelette')) {
+          expect(checks.single, contains('71°C / 160°F'));
+        } else if (recipe.id.contains('salmon')) {
+          expect(checks.single, contains('63°C / 145°F'));
+        } else {
+          expect(checks, isEmpty);
+        }
         for (final name in t.allIngredients) {
           expect(ingredientKey(strings.ingredientFor(recipe, name)), name);
         }
@@ -118,6 +134,10 @@ void main() {
         description: 'Original',
       );
       expect(strings.stepsFor(remote), remote.steps);
+      expect(
+        strings.methodStep(remote, 1, 'Chicken'),
+        strings.recipeText('Chicken'),
+      );
       expect(strings.descriptionFor(remote), remote.description);
       expect(strings.ingredientFor(remote, 'Rice'), 'Rice');
     });

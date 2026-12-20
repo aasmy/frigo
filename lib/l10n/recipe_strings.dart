@@ -3,6 +3,23 @@ import '../core/services/recipes/recipe_steps.dart';
 import 'strings.dart';
 
 extension RecipeLabels on AppLocalizations {
+  // Fixed FoodSafety.gov reference values for the matching cooking step.
+  // https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures
+  // Keep these out of chat, generated recipes and imported instructions.
+  String methodStep(Recipe recipe, int index, String instruction) {
+    final temperature = switch ((recipe.id, index)) {
+      ('local-chicken-avocado-rice-bowl', 1) ||
+      ('local-creamy-chicken-pasta', 1) ||
+      ('local-one-pan-chicken-vegetables', 3) => '74°C / 165°F',
+      ('local-vegetable-omelette', 3) => '71°C / 160°F',
+      ('local-salmon-rice-bowl', 1) => '63°C / 145°F',
+      _ => null,
+    };
+    final step = recipeText(instruction);
+    if (temperature == null) return step;
+    return '$step\n$minimumInternal · \u2066$temperature\u2069';
+  }
+
   String descriptionFor(Recipe recipe) => switch (recipe.id) {
     'local-chicken-avocado-rice-bowl' => chickenRiceDescription,
     'local-creamy-chicken-pasta' => chickenPastaDescription,
