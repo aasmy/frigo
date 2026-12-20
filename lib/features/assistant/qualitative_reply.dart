@@ -71,11 +71,14 @@ final _duration = RegExp(
   r'كم (?:دقيق|ساعة|ثاني)|قديش (?:من )?(?:وقت|دقيق|ساعة)|مدة (?:ال)?(?:طبخ|طهي|خبز|شوي|سلق)',
 );
 final _yield = RegExp(
-  r'\bhow many (?:servings|portions|people)\b|(?:كم|قديش) (?:حصة|حصص|شخص)',
+  r'\bhow many (?:servings|portions|people)\b|'
+  r'\b(?:how many (?:will|does) (?:this|it|that)|(?:will|would|does|can) (?:this|it|that)(?: recipe| dish| meal)?) (?:feed|serve)\b|'
+  r'(?:كم|قديش) (?:حصة|حصص|شخص)',
 );
 final _amount = RegExp(
   r'\bhow many (?:grams|cups|spoons|teaspoons|tablespoons|ounces|milliliters)\b|'
-  r'\bhow much .{1,50} (?:should i|do i need|to add|to use)\b|'
+  r'\bhow (?:much|many) .{1,50} (?:should (?:i|we)|do (?:i|we) need|does (?:this|it|that)(?: dish| recipe| meal)? (?:need|use)|to add|to use)\b|'
+  r'\b(?:double|halve|triple|scale) (?:all of |all )?(?:the |these |those )?(?:quantities|amounts|ingredients|recipe)\b|'
   r'(?:كم|قديش) (?:غرام|جرام|كوب|ملعق|معلق|كاسة)',
 );
 final _foodWeight = RegExp(
@@ -87,15 +90,29 @@ final _nutrition = RegExp(
   r'سعر(?:ات|ة)|بروتين|دهون|كربوهيدرات|الياف|صوديوم',
 );
 
-String? cookingMeasurementHelp(String question, String language) {
+// Keep the selected dish open only for a serving or ingredient question.
+({String text, bool keepRecipe})? cookingMeasurementHelp(
+  String question,
+  String language,
+) {
   final text = kitchenSearchKey(question);
   final strings = _strings(question, language);
-  if (_temperature.hasMatch(text)) return strings.cookingTemperatureHelp;
-  if (_duration.hasMatch(text)) return strings.cookingTimeHelp;
+  if (_temperature.hasMatch(text)) {
+    return (text: strings.cookingTemperatureHelp, keepRecipe: false);
+  }
+  if (_duration.hasMatch(text)) {
+    return (text: strings.cookingTimeHelp, keepRecipe: false);
+  }
   if (_nutrition.hasMatch(text)) return null;
-  if (_foodWeight.hasMatch(text)) return strings.edibleWeightHelp;
-  if (_yield.hasMatch(text)) return strings.cookingYieldHelp;
-  if (_amount.hasMatch(text)) return strings.cookingAmountHelp;
+  if (_foodWeight.hasMatch(text)) {
+    return (text: strings.edibleWeightHelp, keepRecipe: false);
+  }
+  if (_yield.hasMatch(text)) {
+    return (text: strings.cookingYieldHelp, keepRecipe: true);
+  }
+  if (_amount.hasMatch(text)) {
+    return (text: strings.cookingAmountHelp, keepRecipe: true);
+  }
   return null;
 }
 

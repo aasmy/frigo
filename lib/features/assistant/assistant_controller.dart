@@ -357,16 +357,18 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     final localPreview = ref.read(localChatPreviewProvider);
     final lookup = localPreview ? ref.read(intentLookupProvider) : null;
     // Honor the promise made by the composer even if connectivity changes.
-    final guidance =
+    final foodGuidance =
         (needsMeasurement
             ? pendingWeight?.measurementHelp
             : weightRequest?.prompt) ??
         PortionQuestion.measureHelp(question, previous, language) ??
         (lookup != null && language == 'en' && localHelp == null
             ? preparationGuidance(question)
-            : null) ??
-        cookingMeasurementHelp(question, language) ??
-        localHelp;
+            : null);
+    final cooking = foodGuidance == null
+        ? cookingMeasurementHelp(question, language)
+        : null;
+    final guidance = foodGuidance ?? cooking?.text ?? localHelp;
     if (guidance != null) {
       final unmatched = language == 'en' && guidance == localHelp;
       final action = unmatched
@@ -386,6 +388,9 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           example: guide?.example,
           local: true,
           canRephrase: guidance == localHelp,
+          meal: language == 'en' && cooking?.keepRecipe == true
+              ? activeMeal
+              : null,
           weightRequest: weightRequest,
           retryNutrient:
               previous != null && PortionQuestion.nutrientOnly(question)

@@ -69,7 +69,7 @@ class MealRequest {
     r"^(?:how (?:do|can|should) (?:you|i|we) |how to |help (?:me|us) (?:to )?|"
     r"(?:could|can|may) (?:i|we) |"
     r"(?:i'd like|i want|we want) to )?(?:make|cook|prepare) |"
-    r"^(?:walk (?:me|us) through|(?:i want |give me |i need )?(?:a |the )?recipe for) ",
+    r"^(?:walk (?:me|us) through|(?:i want |give (?:me|us) |i need )?(?:a |the )?recipe for) ",
   );
 
   // Parse a meal noun and the relation to its ingredients together. Keep
@@ -146,7 +146,7 @@ class MealRequest {
   static final _available = RegExp(
     r'^(?:(?:what|which)(?: of (?:these|those|them))?(?: ingredients| things)?'
     r'(?: for (?:it|this|that)(?: dish| meal| recipe)?)? '
-    r'(?:do (?:i|we) (?:already )?have|have (?:i|we) (?:already )?got(?: at home)?|(?:is|are) (?:already )?(?:in (?:my|the|our) kitchen|on hand))'
+    r'(?:do (?:i|we) (?:already )?have(?: on hand)?|have (?:i|we) (?:already )?got(?: at home)?|(?:is|are) (?:already )?(?:in (?:my|the|our) kitchen|on hand))'
     r'|is any of (?:it|that|this) on hand)(?: already| for (?:it|that|this)(?: recipe| meal| dish)?)?$',
   );
   // Steps and ingredients share the same request forms and dish references.
@@ -398,7 +398,7 @@ class MealRequest {
     text = text
         .replaceFirst(
           RegExp(
-            r' (?:at home|in (?:my|our|the) (?:own )?kitchen)(?=$| (?:without|with no|with|using|for breakfast|for dinner)\b)',
+            r' (?:at home|in (?:my|our|the) (?:own )?kitchen)(?=$| (?:without|with no|with|using|for breakfast|for dinner|tonight|today)\b)',
           ),
           '',
         )
@@ -449,7 +449,7 @@ class MealRequest {
         .replaceFirst(RegExp(r' for dinner (?:tonight|today)$'), ' for dinner')
         .replaceFirst(
           RegExp(
-            r'^(?:(?:have you got|got|suggest|recommend) )?(?:(?:some|any) )?ideas? for (?=an? )',
+            r'^(?:(?:have you got|got|suggest|recommend) )?(?:(?:some|any) )?(?:ideas?|suggestions?) for (?=an? )',
           ),
           '',
         );

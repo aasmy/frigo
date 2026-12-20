@@ -1319,6 +1319,36 @@ void main() {
     },
   );
 
+  test(
+    'unverified servings and quantities keep the selected dish without inventing numbers',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Give us a recipe for creamy chicken pasta.');
+      final dish = last().meal;
+      expect(dish?.shown.last, 'local-creamy-chicken-pasta');
+      for (final (question, expected) in [
+        ('How much pasta water should we save for the sauce?', 'amount'),
+        ('How many servings does the recipe make?', 'servings'),
+        ('Will it feed a family of five?', 'servings'),
+        ('Could you double the quantities?', 'amount'),
+      ]) {
+        await ask(question);
+        expect(last().meal, same(dish), reason: question);
+        expect(last().text, contains(expected));
+        expect(last().text, isNot(contains(RegExp(r'[0-9]'))));
+        expect(last().weightRequest, isNull);
+        expect(last().portion, isNull);
+      }
+      await ask('Could I have the cooking steps for this pasta again?');
+      expect(last().text, contains('cheese'));
+      await ask('New question, how many people will that serve?');
+      expect(last().meal, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('home cooking requests preserve names and recipe limits', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
