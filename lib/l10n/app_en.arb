@@ -783,7 +783,7 @@
   "textOnly": "Text only",
   "photoBackup": "Text with photo backup",
   "onlinePhotos": "Online food photos",
-  "onlinePhotosNote": "Photo searches can send food names online. Turn off to use built-in pictures and icons.",
+  "onlinePhotosNote": "Allow photo requests that can share food names and your network address. When off, Frigo uses built-in pictures and icons.",
   "localPrivacy": "Frigo reads receipts and answers kitchen questions on this device. Online recipe searches may use food names.",
   "photoPrivacy": "If the text is unclear, Frigo also sends the photo.",
   "textPrivacy": "Photos stay on this device.",

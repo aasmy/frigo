@@ -21,7 +21,7 @@ class LocalStore {
   static const kImageCache = 'image_url_cache';
   static const _onlinePhotos = 'online_food_photos';
 
-  bool get onlinePhotos => _prefs.getBool(_onlinePhotos) ?? true;
+  bool get onlinePhotos => _prefs.getBool(_onlinePhotos) ?? false;
   Future<void> setOnlinePhotos(bool value) =>
       _prefs.setBool(_onlinePhotos, value);
   static const kEntitlements = 'entitlements';

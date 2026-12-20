@@ -60,6 +60,7 @@ void main() {
     await store.writeMap(LocalStore.kPreferences, {'keep': true});
     await IngredientCatalog.instance.load();
     final images = ImageResolver.instance..attachStore(store);
+    await images.setOnline(true);
     AppConfig.networkImagesEnabled = true;
     addTearDown(() => AppConfig.networkImagesEnabled = false);
     expect(images.quick('old name'), isNull);

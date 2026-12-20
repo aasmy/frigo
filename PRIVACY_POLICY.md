@@ -96,8 +96,9 @@ item details and relevant dietary preferences to the selected provider.
 
 ### 3. Recipe images and ingredient photos
 
-Frigo can load pictures when you open your kitchen, even when scans
-and chat are local. It matches food names to a built-in catalog on your
+Online food photos are off unless you enable them. When enabled, Frigo
+can load pictures when you open your kitchen, even when scans and chat
+are local. It matches food names to a built-in catalog on your
 device. Ingredient photo requests to TheMealDB use the catalog name.
 Unmatched names stay on the device for this lookup. Receipt review uses
 built-in icons. Recipe pictures can identify the dish. Image hosts

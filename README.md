@@ -213,6 +213,10 @@ launch works offline. Their licenses are in `assets/fonts/`.
 
 ### Food and recipe images
 
+Online food photos start off. Enable them in **Profile → Privacy & data**.
+An explicit choice survives updates and profile resets. A saved image URL
+alone never enables network access.
+
 - **Item thumbnails** use a local photo, a match in the bundled
   `assets/data/ingredients.json` catalog or a category icon. The catalog
   prefers specific matches such as Basmati Rice over Rice. Only catalog

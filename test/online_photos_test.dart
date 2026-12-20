@@ -30,8 +30,29 @@ void main() {
   });
 
   test(
+    'a saved catalog match does not opt a kitchen into online photos',
+    () async {
+      await IngredientCatalog.instance.load();
+      const name = 'chicken breast';
+      final link = IngredientCatalog.instance.imageUrl(name);
+      expect(link, isNotNull);
+      await store.writeMap(LocalStore.kImageCache, {name: link});
+      final reopened = LocalStore(await SharedPreferences.getInstance());
+      images.attachStore(reopened);
+      expect(reopened.onlinePhotos, isFalse);
+      expect(images.quick(name), isNull);
+      expect(await images.resolve(name), isNull);
+      await images.setOnline(true);
+      images.attachStore(LocalStore(await SharedPreferences.getInstance()));
+      expect(images.enabled, isTrue);
+      expect(images.quick(name), link);
+    },
+  );
+
+  test(
     'opting out invalidates pending picture lookups and survives reopen',
     () async {
+      await images.setOnline(true);
       await IngredientCatalog.instance.load();
       expect(images.quick('Chicken Breast'), isNotNull);
       final pending = images.resolve('Chicken Breast');
@@ -49,7 +70,7 @@ void main() {
     },
   );
 
-  testWidgets('profile can turn off remote photos independently of a reset', (
+  testWidgets('profile opts into photos and keeps an opt-out across reset', (
     tester,
   ) async {
     final container = ProviderContainer(
@@ -76,6 +97,12 @@ void main() {
     );
     await tester.ensureVisible(control);
     await tester.pumpAndSettle();
+    expect(store.onlinePhotos, isFalse);
+    expect(images.enabled, isFalse);
+    await tester.tap(control);
+    await tester.pumpAndSettle();
+    expect(store.onlinePhotos, isTrue);
+    expect(images.enabled, isTrue);
     await tester.tap(control);
     await tester.pumpAndSettle();
     expect(store.onlinePhotos, isFalse);
@@ -87,6 +114,7 @@ void main() {
   });
 
   test('restored links cannot send custom names to a remote host', () async {
+    await images.setOnline(true);
     await IngredientCatalog.instance.load();
     await store.writeMap(LocalStore.kImageCache, {
       'pickup zzzz': 'https://example.org/private',
@@ -103,6 +131,7 @@ void main() {
   });
 
   testWidgets('unconfirmed receipt lines always use local art', (tester) async {
+    await images.setOnline(true);
     await IngredientCatalog.instance.load();
     expect(images.quick('Chicken Breast'), isNotNull);
     await tester.pumpWidget(
@@ -161,6 +190,7 @@ void main() {
   testWidgets(
     'old links and changed local covers stay illustrated when online',
     (tester) async {
+      await images.setOnline(true);
       expect(images.enabled, isTrue);
       for (final (id, link) in [
         ('meal-123', 'https://example.org/old.jpg'),
@@ -191,8 +221,10 @@ void main() {
     },
   );
 
-  testWidgets('stored links cannot bypass the photo setting', (tester) async {
-    await images.setOnline(false);
+  testWidgets('stored links stay offline before the first opt-in', (
+    tester,
+  ) async {
+    expect(images.enabled, isFalse);
     const link = 'https://www.themealdb.com/images/media/meals/food.webp';
     await tester.pumpWidget(
       const MaterialApp(

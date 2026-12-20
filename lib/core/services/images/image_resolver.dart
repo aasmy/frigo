@@ -21,7 +21,8 @@ class ImageResolver {
   final Map<String, String?> _memory = {};
   final Map<String, Future<String?>> _inFlight = {};
   LocalStore? _store;
-  final _online = ValueNotifier<bool>(true);
+  // Don't resolve remote pictures before the saved choice is available.
+  final _online = ValueNotifier<bool>(false);
   ValueListenable<bool> get online => _online;
   bool get enabled => _online.value && AppConfig.networkImagesEnabled;
   int _generation = 0;
