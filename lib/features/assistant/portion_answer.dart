@@ -28,7 +28,7 @@ class WeightRequest {
       lookupAppLocalizations(Locale(language)).askEdibleWeight(food);
 
   String get unavailable =>
-      lookupAppLocalizations(Locale(language)).portionUnknown;
+      lookupAppLocalizations(Locale(language)).unverifiedNutritionHelp;
 
   PortionQuestion? complete(String input) {
     final text = PortionQuestion._fold(PortionQuestion._clean(input));

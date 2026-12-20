@@ -46,7 +46,7 @@ const topics = {
   stalks: /parsley|بقدونس/,
   oats: /\boats?\b|oatmeal|شوفان/,
   popcorn: /popcorn|فشار|بوشار/,
-  beans: /beans?|dip|dressing|فاصول|غموس|تتبيل|صوص/,
+  beans: /beans?|dip|dressing|فاصول|غموس|تتبيل|(?<!خ)صوص/,
   crunch: /crunch|crisp|soggy|قرمش|تطري|تطرى/,
   fruit: /\b(?:apples?|pears?)\b|تفاح|اجاص|كمثر/,
   milk: /milk|حليب/,
@@ -84,7 +84,7 @@ const needs = {
   oats: [topics.oats, /pepper|فلفل/], onion: [topics.onion],
   spreadRice: [topics.rice], askRice: [topics.rice], grains: [topics.rice], potRice: [topics.rice],
   rice: [topics.rice], pepper: [peppers], greens: [topics.greens],
-  sieve: [topics.sieve, /sieve|strainer|مصفا/], squash: [topics.squash, /pasta|معكرون|باستا/],
+  sieve: [topics.sieve, /sieve|strainer|مصفا/], squash: [topics.squash, noodles, water],
 }
 const normalize = value => value.toLowerCase().replaceAll('’', "'").normalize('NFKD').replace(/[\p{M}ـ]/gu, '')
 const deny = /\b(?:no|without|out of|avoid|allergic|(?:don't|do not|can't|cannot|won't|can not) (?:have|use|eat|add|tolerate)|skip|excluding)\b|بلا|بدون|من (?:غير|دون)|(?:^|\s)لا (?=مقلا|طاس|فرن)|ما (?:عندي|معي|في|بدي|بقي|ضل|باكل|بستخدم|بقدر|فيني|اقدر|بستعمل)|لا (?:استطيع|اتناول|اريد|استخدم)|حساسي|ممنوع/g
@@ -99,7 +99,7 @@ function exclusions(line) {
   if (/\b(?:vegan|dairy[- ]free)\b|نباتي (?:صرف|بالكامل)|خال[ي]? من (?:ال)?البان/.test(line)) result.push('dairy')
   for (const match of line.matchAll(deny)) {
     // Removing moisture or flavor from food does not mean the ingredient ran out.
-    if (match[0] === 'out of' && /\b(?:sting|bite|heat|sharpness|bitterness|edge|burn|water|moisture|liquid|juice|seeds?|skins?|peels?)\s*$/
+    if (match[0] === 'out of' && /\b(?:sting|bite|heat|sharpness|bitterness|edge|burn|water|moisture|liquid|juice|seeds?|skins?|peels?|lumps?|clumps?)\s*$/
       .test(line.slice(0, match.index))) continue
     const tail = line.slice(match.index + match[0].length).trimStart()
     if (match[0] === 'out of' && /^(?:the |my )?(?:oven|pan|skillet)\b/.test(tail) &&
@@ -108,7 +108,7 @@ function exclusions(line) {
     if (match[0] === 'avoid' && /^(?:gluey|gummy|sticky|soggy|burning|bruising|scorching|burnt|watery|overcooking|undercooking)\b/.test(tail)) continue
     // "Without peeling tomatoes" excludes the operation, not the tomatoes.
     if (/^\s*(?:peel(?:ing)?\b|ما (?:ا|ن)?قشر|تقشير)/.test(tail)) continue
-    result.push(tail.split(boundary, 1)[0].split(/[,،]\s*(?=شو|كيف|ممكن|فيك|can |how |what )/i, 1)[0])
+    result.push(tail.split(boundary, 1)[0].split(/[,،]\s*(?=شو|كيف|ممكن|فيك|بينفع|فيني|(?:can|could|would|will|how|what) )/i, 1)[0])
   }
   for (const clause of line.split(/[.!?؟؛;،,]|\s+(?:while|because|since|if|when|but|بس|لان|اذا|بما ان|لو)\s+|\s+(?=والفرن عندي|والمقلاية عندي|and my (?:oven|pan))/)) {
     if (broken.test(clause)) {
@@ -180,7 +180,7 @@ function conflicts(target) {
 const burn = /burn|scorch|char|blacken|smok|حرق|احتر|يحتر|شياط|شيط|يسود|مسود|يلسع/
 const thin = /\bthin\b|thicken|thicker|watery|runny|soupy|too loose|more body|كثف|اتقل|تقل|سميك|اسمك|سمكها|سايل|سائل|خفيف|مائي|مثل المي|متل المي/
 const crispy = /crisp|crunch|قرمش/
-const sauces = /sauce|صوص|صلص/
+const sauces = /sauce|(?<!خ)صوص|صلص/
 const action = {
   pasta: /stick|stuck|clump|glue|لزق|لصق|معجن|ببعض|تكتل/,
   cling: /coat|cling|pool|slide|slip|sauce.*stick|يمسك|تمسك|يلزق|تلزق|ينزلق|تزحلق|بقاع/,
@@ -196,6 +196,7 @@ const action = {
   soup: thin,
   dressing: /marinad|marinat|dressing|seasoning|تتبيل|بتبل|اتبل/,
   popcorn: burn,
+  whisk: /lump|clump|smooth|whisk|تكتل|كتل|ناعم|نعمها|خفق/,
 }
 
 function matchesAction(key, text) {
@@ -262,6 +263,14 @@ function specificProblem(text) {
       !otherFood(text, ['sesame', 'beans', 'vinaigrette', 'tang', 'sumac'])) return 'askTahini'
   if (help && topics.toast.test(text) && !/dough|baking|عجين|تخمير/.test(text) &&
       !otherFood(text, ['toast']) && !conflicts(text).size) return 'askBread'
+  if (topics.lettuce.test(text) && /limp|wilt|soggy|تذبل|يذبل|يدبل|تدبل/.test(text) &&
+      /lunch|pack|salad|دوام|مدرس|سلط/.test(text) &&
+      !/already|revive|restore|صار|دبلان|ذابل/.test(text)) return 'lettuce'
+  if (topics.squash.test(text) && noodles.test(text) && sauces.test(text) &&
+      /creamy|puree|mashed|مهروس|كريمي|ناعمة/.test(text) &&
+      !/too thick|too thin|watery|split|انفصل|مائي/.test(text)) return 'squash'
+  if (topics.chives.test(text) && /dip|غموس/.test(text) &&
+      /out of (?:green onions?|scallions?)|chives (?:instead of|in place of) (?:green onions?|scallions?)|معمر بدل (?:ال)?بصل (?:ال)?اخضر/.test(text)) return 'chives'
   if (/basil|حبق|ريحان/.test(text) && /chop|cut|slice|قطي?ع|فرم/.test(text) &&
       /bruis|crush|رض|هرس|سود/.test(text)) return 'herbs'
   if (topics.acid.test(text) && /bright|bland|flat|more flavo[u]?r|انتعاش|نكهة|ناقص.{0,8}طعم/.test(text) &&
@@ -321,6 +330,7 @@ export function matchAdvice(prompt, history, preferences) {
     const topic = key === 'thicken' ? 'sesame' : key === 'soften' ? 'toast' : key
     if (!topics[topic].test(context)) return false
     if (blocked(key) || incompatible.has(key)) return false
+    if (key === 'chives' && /(?:instead of|in place of) chives|بدل (?:ال)?ثوم (?:ال)?معمر/.test(context)) return false
     // The verb حمّص and the chickpea noun share the same unvowelled spelling.
     if (key === 'roast' && topics.toast.test(context) &&
         !/chickpeas?|garbanz|(?:^|\s)(?:ال)?حمص(?!\p{L}|\s+(?:ال)?(?:رغيف|خبز))/u.test(context)) return false

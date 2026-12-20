@@ -824,6 +824,25 @@ void main() {
     });
   }
 
+  for (final (lang, question, marker) in [
+    (
+      'en',
+      'How much protein is there in a falafel sandwich?',
+      'verified nutrition',
+    ),
+    ('ar', 'كم بروتين في حبة فلافل؟', 'قيم غذائية'),
+  ]) {
+    test('$lang prepared food guidance avoids example weights', () async {
+      await setup();
+      await chat.send(question, language: lang);
+      expect(last().text, contains(marker));
+      expect(last().text, isNot(matches(RegExp(r'[0-9٠-٩]'))));
+      expect(last().weightRequest, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    });
+  }
+
   test('aliases cannot turn a prepared food into a raw ingredient', () async {
     await setup();
     for (final ask in [

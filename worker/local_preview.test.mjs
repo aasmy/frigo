@@ -16,6 +16,31 @@ for (const lang of ['ar', 'en']) {
   const prompt = ar ? 'كيف بقرمش الخبز؟' : 'How can I toast bread?'
   const input = { format: 'text', prompt }
   const request = { lang, allowed: ['unknown', ...Object.keys(advice)] }
+  test('only offer techniques for the requested action in ' + lang, () => {
+    const ask = (prompt, avoid = 'nothing') => prepare({ ...input, prompt,
+      system: '\nCURRENT KITCHEN\nDiet: No preference. Avoids: ' + avoid + '. Max cooking time: Any.' })
+    const squash = ar ? 'صوص قرع كريمي للمعكرونة' : 'Creamy pumpkin sauce for pasta'
+    const salad = ar ? 'كيف بمنع الخس يذبل بسلطة المدرسة؟' : 'Can I keep lettuce from going limp in a packed salad?'
+    assert.equal(ask(squash).tip, 'squash')
+    assert.ok(ask(squash, 'pumpkin').unknown)
+    assert.equal(ask(salad).tip, 'lettuce')
+    assert.ok(ask(salad, 'lettuce').unknown)
+    const swap = ar ? 'هل أستعمل الثوم المعمر بدل البصل الأخضر بالغموس؟' :
+      "I'm out of green onions for the dip, would chives work?"
+    assert.equal(ask(swap).tip, 'chives')
+    assert.ok(ask(swap, 'chives').unknown)
+    const reverse = ar ? 'بصل أخضر بدل الثوم المعمر بالغموس' : 'Green onions instead of chives in a dip'
+    assert.ok(!ask(reverse).allowed?.includes('chives'))
+    const dip = ar ? 'غموس خيار ولبن بلا نعنع' : 'Cucumber and yogurt dip without mint'
+    assert.ok(ask(dip).unknown)
+    const lumps = ar ? 'كيف بخفق كتل اللبن؟' : 'How can I whisk lumps out of yogurt?'
+    assert.ok(ask(lumps).allowed.includes('whisk'))
+    assert.ok(ask(lumps, 'dairy').unknown)
+    const rice = ar ? 'الرز عم يلزق' : 'My rice sticks'
+    const history = [{ role: 'user', text: rice }, { role: 'model', text: render(lang, 'askRice').text }]
+    const location = ar ? 'بقاعدة الطنجرة خصوصا' : 'Especially on the bottom of the pot'
+    assert.equal(prepare({ ...input, prompt: location, history }).tip, 'potRice')
+  })
   test('flavor and texture requests keep their direction in ' + lang, () => {
     const ask = (prompt, history = [], system = '') => prepare({ ...input, prompt, history, system })
     const basil = ar ? 'عم ينرض الحبق لما بفرمه' : 'How do I chop basil without bruising it?'
