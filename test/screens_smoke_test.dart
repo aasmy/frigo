@@ -11,6 +11,8 @@ import 'package:pantry_ai/core/providers/service_providers.dart';
 import 'package:pantry_ai/core/services/ai/ai_service.dart';
 import 'package:pantry_ai/core/services/ai/mock_ai_service.dart';
 import 'package:pantry_ai/core/services/local_store.dart';
+import 'package:pantry_ai/core/services/notifications/notification_scheduler.dart';
+import 'package:pantry_ai/core/services/notifications/notification_service.dart';
 import 'package:pantry_ai/core/theme/app_theme.dart';
 import 'package:pantry_ai/features/assistant/assistant_screen.dart';
 import 'package:pantry_ai/features/inventory/kitchen_screen.dart';
@@ -25,7 +27,24 @@ import 'package:pantry_ai/features/shopping/shopping_list_screen.dart';
 import 'package:pantry_ai/core/models/user_preferences.dart';
 import 'package:pantry_ai/core/repositories/preferences_repository.dart';
 
-Future<Widget> _host(Widget child, {List<InventoryItem>? stock}) async {
+class _Reminders implements NotificationService {
+  int requests = 0;
+
+  @override
+  Future<bool> requestPermission() async => ++requests > 1;
+
+  @override
+  Future<void> replace(
+    List<Reminder> reminders,
+    AppLocalizations strings,
+  ) async {}
+}
+
+Future<Widget> _host(
+  Widget child, {
+  List<InventoryItem>? stock,
+  NotificationService? reminders,
+}) async {
   AppConfig.networkImagesEnabled = false;
   AppConfig.notificationsEnabled = false;
   AdsConfig.enabled = false;
@@ -39,6 +58,10 @@ Future<Widget> _host(Widget child, {List<InventoryItem>? stock}) async {
   return ProviderScope(
     overrides: [
       localStoreProvider.overrideWithValue(LocalStore(prefs)),
+      if (reminders != null)
+        notificationSchedulerProvider.overrideWithValue(
+          NotificationScheduler(reminders),
+        ),
       aiServiceProvider.overrideWithValue(
         MockAiService(latency: Duration.zero) as AiService,
       ),
@@ -53,6 +76,35 @@ Future<Widget> _host(Widget child, {List<InventoryItem>? stock}) async {
 }
 
 void main() {
+  testWidgets(
+    'the home bell opens reminder choices and handles permission denial',
+    (tester) async {
+      final reminders = _Reminders();
+      await tester.pumpWidget(
+        await _host(const HomeScreen(), reminders: reminders),
+      );
+      await tester.pumpAndSettle();
+      final home = tester.element(find.byType(HomeScreen));
+      final container = ProviderScope.containerOf(home, listen: false);
+      await tester.tap(find.byTooltip('Reminder settings'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SwitchListTile), findsNWidgets(2));
+      expect(reminders.requests, 0);
+      await tester.tap(find.byType(SwitchListTile).first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Notifications are off'), findsOneWidget);
+      expect(container.read(preferencesProvider).expiryNotifications, isFalse);
+      await tester.tap(find.byType(SwitchListTile).last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Notifications are off'), findsNothing);
+      expect(container.read(preferencesProvider).dailyCookIdea, isTrue);
+      await tester.tap(find.byType(SwitchListTile).last);
+      await tester.pumpAndSettle();
+      expect(container.read(preferencesProvider).dailyCookIdea, isFalse);
+      expect(reminders.requests, 2);
+    },
+  );
+
   testWidgets('opening chat leaves the cooking undo action on home', (
     tester,
   ) async {

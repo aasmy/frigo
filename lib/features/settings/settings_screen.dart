@@ -232,28 +232,7 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => context.push(Routes.assistant),
             ),
             _Section(context.strings.reminders.toUpperCase()),
-            ReminderSwitch(
-              icon: CupertinoIcons.bell,
-              title: context.strings.useSoon,
-              subtitle: context.strings.summaryAt(
-                const TimeOfDay(hour: 17, minute: 30).format(context),
-              ),
-              value: prefs.expiryNotifications,
-              onChanged: (v) => ref
-                  .read(preferencesProvider.notifier)
-                  .update((p) => p.copyWith(expiryNotifications: v)),
-            ),
-            ReminderSwitch(
-              icon: CupertinoIcons.moon_stars,
-              title: context.strings.dinnerIdea,
-              subtitle: context.strings.kitchenAt(
-                const TimeOfDay(hour: 18, minute: 0).format(context),
-              ),
-              value: prefs.dailyCookIdea,
-              onChanged: (v) => ref
-                  .read(preferencesProvider.notifier)
-                  .update((p) => p.copyWith(dailyCookIdea: v)),
-            ),
+            const ReminderControls(),
             _Section(context.strings.privacyData.toUpperCase()),
             if (hasHostedProvider)
               _Link(

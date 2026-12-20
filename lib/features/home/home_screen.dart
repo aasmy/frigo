@@ -20,6 +20,7 @@ import '../../shared/widgets/food_image.dart';
 import '../../shared/widgets/frigo_illustration.dart';
 import '../../shared/widgets/frigo_logo.dart';
 import '../../shared/widgets/recipe_card.dart';
+import '../../shared/widgets/reminder_switch.dart';
 
 const _margin = EdgeInsets.symmetric(horizontal: 20);
 
@@ -88,7 +89,7 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     IconButton(
                       tooltip: strings.reminderSettings,
-                      onPressed: () => context.go(Routes.settings),
+                      onPressed: () => showReminders(context),
                       icon: const Icon(CupertinoIcons.bell, size: 23),
                     ),
                     IconButton(
