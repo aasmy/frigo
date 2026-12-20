@@ -9,6 +9,23 @@ const choice = (content, finish_reason = 'stop') => ({
   choices: [{ finish_reason, message: { content } }],
 })
 const origin = 'http://127.0.0.1:8481'
+test('do not recommend a missing garnish or reverse a substitution', () => {
+  for (const prompt of [
+    'I am short on chives for a dip. Can I use scallions?',
+    'Could I replace fresh chives in this dip with green onions?',
+    'We are short of chives. Which herb would work in the dip?',
+  ]) {
+    const result = prepare({ prompt, format: 'text' })
+    assert.notEqual(result.tip, 'chives')
+    assert.ok(!result.allowed?.includes('chives'))
+  }
+})
+test('separate texture problems from ingredient exclusions', () => {
+  const ask = prompt => prepare({ prompt, format: 'text' })
+  assert.ok(ask('Can I avoid a gluey texture when mashing potatoes?').allowed.includes('mash'))
+  assert.ok(ask('Can I heat pizza in a skillet?').allowed.includes('pizza'))
+  assert.ok(!ask('Can I heat pizza without a skillet or pan?').allowed?.includes('pizza'))
+})
 test('dress peppers requires the correct action and ingredients', () => {
   const ask = prompt => prepare({ prompt, format: 'text' })
   assert.equal(ask('How could I dress my roasted peppers with garlic and vinegar?').tip, 'dressing')

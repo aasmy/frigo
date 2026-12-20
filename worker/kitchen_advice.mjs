@@ -107,7 +107,7 @@ export const advice = {
     'If you have onions, brown them and serve them with the vegetables. Their sweetness can balance a bitter edge.',
   ],
   chives: [
-    'Swap green onions for chives in a dip',
+    'Use chives when green onions are missing from a dip',
     'الثوم المعمّر بينفع بدل البصل الأخضر بالغموس. افرمه ناعم وضيفه بالآخر لأن طعمته أخفّ.',
     'Chives work in place of green onions in a dip. Snip them in at the end to preserve their delicate flavor.',
   ],

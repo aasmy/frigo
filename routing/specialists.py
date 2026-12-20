@@ -4,7 +4,7 @@ import re
 
 import numpy as np
 
-from routing.intent import IntentRouter, combine, normalize, signals
+from routing.intent import IntentRouter, combine, normalize, signals, unrelated
 from routing.selector import classify
 
 
@@ -30,6 +30,53 @@ _STOCK = re.compile(
     r"\b(?:check|search|look in) (?:the |my |our )?"
     r"(?:fridge|pantry|cupboard|kitchen|freezer|inventory) for\b"
 )
+
+# Ingredient storage vocabulary also appears in ordinary technique questions.
+# Require an action and its subject. Never discard a safety condition, a
+# second operation or a request to inspect the user's inventory.
+_TECHNIQUES = (
+    (r"cilantro|parsley|fresh herbs", r"keep .{0,50}fresh|last longer|stay fresh"),
+    (r"pancakes?", r"fluff|dense|lighter|heavy"),
+    (r"chickpeas?|garbanzos?", r"crispy|crunchy|roast"),
+    (r"vinaigrette|dressing", r"split|emulsif|separat"),
+    (r"milk", r"scorch|stick|burn"),
+    (r"flatbread|pita", r"soften|pliable|fold|crisp"),
+    (r"pizza", r"(?:warm|heat|reheat).*(?:skillet|pan\b|stove)"),
+)
+_CONDITION = re.compile(
+    r"\b(?:safe\w*|unsafe|risk\w*|ill|sick|smell\w*|off|strange|weird|expired?|"
+    r"old|overnight|hours?|days?|weeks?|mou?ld\w*|contaminat\w*|spoil\w*|power|"
+    r"forgot\w*|left (?:it )?out|warm car|counter|room temp\w*|bad|rotten|"
+    r"storage|discard|throw out|shopping|inventory|stock|recipes?|check|date|"
+    r"left|since|all (?:day|night|morning|afternoon|evening)|sat|sitting|"
+    r"unplugged|room|car|danger\w*|slim\w*|fuzz\w*|tast\w*|yesterday)\b"
+)
+
+
+def technique(text, routes):
+    text = re.sub(r"\bleft over\b", "leftover", text)
+    if (not routes <= {"other", "cook", "recipe", "pantry"} or _CONDITION.search(text)
+            or unrelated.search(text)
+            or signals["nutrition"].search(text) or re.search(r"\d", text)):
+        return False
+    return any(re.search(subject, text) and re.search(action, text)
+               for subject, action in _TECHNIQUES)
+
+
+_TECHNIQUE_WORDS = frozenset("""
+a an the this that it them i we you my our to in on of from for at with when while
+if and but how why can could do does is are keep get make help me please prevent stop
+oven broken no without using use have only skillet pan pot saucepan bottom stove stovetop
+leftover pizza heat heating reheat reheating warm warming up
+milk sticks sticking stick burns burning scorch scorching
+flatbread pita cracks cracking fold folding soft softer soften softening pliable crisp
+""".split())
+
+
+def _simple_technique(text):
+    # Limit resolution of storage false alarms to ordinary technique words.
+    return (re.fullmatch(r"[a-z ,.!?]+", text) is not None
+            and set(re.findall("[a-z]+", text)) <= _TECHNIQUE_WORDS)
 
 
 def fit(features, targets, topic):
@@ -97,6 +144,8 @@ class Specialists:
         if routes & {"health", "vision"}:
             return None
         risk = self.heads["safety"].predict(vector)
+        if (risk is None or (risk == "storage" and _simple_technique(text))) and technique(text, routes):
+            return "cook"
         if risk:
             return risk
         if len(routes) != 1:

@@ -9,6 +9,26 @@ from routing.specialists import Specialist, Specialists, TOPICS, fit
 
 
 class SpecialistTest(unittest.TestCase):
+    def test_cooking_and_storage_are_separate(self):
+        experts = Specialists.__new__(Specialists)
+        experts.heads = {"safety": Mock()}
+        risk = experts.heads["safety"].predict
+        risk.return_value = "storage"
+        ask = "How can we reheat leftover pizza in a pan?"
+        self.assertEqual(experts.choose(ask, None, {"cook"}), "cook")
+        for suffix in [" It sat out all night.", " It smells odd.", " It was in a backpack.",
+                       " It was there for 6 hours.", " It looks discolored."]:
+            self.assertEqual(experts.choose(ask + suffix, None, {"cook"}), "storage")
+        for caution in ("personal", "allergen"):
+            risk.return_value = caution
+            self.assertEqual(experts.choose(ask, None, {"cook"}), caution)
+        risk.return_value = None
+        self.assertEqual(experts.choose("How do I keep parsley fresh in the fridge?",
+                                        None, {"pantry"}), "cook")
+        self.assertIsNone(experts.choose("What makes pancakes fluffier?", None, {"health"}))
+        self.assertIsNone(experts.choose("How do I cook crispy chickpeas?",
+                                         None, {"recipe", "nutrition"}))
+
     def test_independent_models_and_unknown_inputs(self):
         with TemporaryDirectory() as folder:
             x = np.eye(4, 384)

@@ -105,7 +105,7 @@ function exclusions(line) {
     if (match[0] === 'out of' && /^(?:the |my )?(?:oven|pan|skillet)\b/.test(tail) &&
         /\b(?:get|take|pull|lift|straight|fresh|coming|come)\b/.test(line.slice(0, match.index))) continue
     // Avoiding a cooking problem differs from avoiding an ingredient.
-    if (match[0] === 'avoid' && /^(?:gluey|gummy|sticky|soggy|burning|bruising|scorching|burnt|watery|overcooking|undercooking)\b/.test(tail)) continue
+    if (match[0] === 'avoid' && /^(?:an? )?(?:gluey|gummy|sticky|soggy|burning|bruising|scorching|burnt|watery|overcooking|undercooking)\b/.test(tail)) continue
     // "Without peeling tomatoes" excludes the operation, not the tomatoes.
     if (/^\s*(?:peel(?:ing)?\b|ما (?:ا|ن)?قشر|تقشير)/.test(tail)) continue
     result.push(tail.split(boundary, 1)[0].split(/[,،]\s*(?=شو|كيف|ممكن|فيك|بينفع|فيني|(?:can|could|would|will|how|what) )/i, 1)[0])
@@ -335,7 +335,7 @@ export function matchAdvice(prompt, history, preferences) {
     const topic = key === 'thicken' ? 'sesame' : key === 'soften' ? 'toast' : key
     if (!topics[topic].test(context)) return false
     if (blocked(key) || incompatible.has(key)) return false
-    if (key === 'chives' && /(?:instead of|in place of) chives|بدل (?:ال)?ثوم (?:ال)?معمر/.test(context)) return false
+    if (key === 'chives' && /(?:instead of|in place of|short on|short of|ran out of|replace|swap out) (?:fresh )?chives|بدل (?:ال)?ثوم (?:ال)?معمر/.test(context)) return false
     // The verb حمّص and the chickpea noun share the same unvowelled spelling.
     if (key === 'roast' && topics.toast.test(context) &&
         !/chickpeas?|garbanz|(?:^|\s)(?:ال)?حمص(?!\p{L}|\s+(?:ال)?(?:رغيف|خبز))/u.test(context)) return false
@@ -346,7 +346,7 @@ export function matchAdvice(prompt, history, preferences) {
         !/tang|bright|acid|lemon|citrus|vinegar|حموض|حمض|ليمون|حامض|خل /.test(context)) return false
     if (key === 'crunch' &&
         !/topping|garnish|nut|soup|porridge|oat|crouton|وجه|اضاف|مكسرات|شورب|حساء|شوفان/.test(context)) return false
-    if (key === 'pizza' && !/warm|reheat|heat up|سخن|تسخين|حمي/.test(context)) return false
+    if (key === 'pizza' && !/warm|reheat|\bheat\b|سخن|تسخين|حمي/.test(context)) return false
     if (key === 'rice' && !hands.test(context)) return false
     if (key === 'stalks' && !/stem|stalk|عيدان|سيقان/.test(context)) return false
     if (key === 'mint' && !/tomato|بندور|طماطم/.test(context)) return false
