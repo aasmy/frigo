@@ -1264,6 +1264,61 @@ void main() {
     expect(used(), 0);
   });
 
+  test('a standalone request keeps the raw message but no old weight', () async {
+    await setup(online: false);
+    Future<void> ask(String q) =>
+        chat.send(q, language: 'en', localHelp: 'offline');
+    await ask('Calories in 120 g of raw spinach?');
+    expect(last().portion, isNotNull);
+    const next =
+        'The grocery list can wait. How much protein is in raw spinach now?';
+    await ask(next);
+    final messages = container.read(assistantProvider);
+    expect(messages[messages.length - 2].text, next);
+    expect(last().weightRequest?.food, 'spinach');
+    expect(last().portion, isNull);
+    await ask('My edible spinach weighs 83 grams now.');
+    expect(last().text, contains('USDA FDC'));
+    expect(last().text, contains('83 g'));
+    await ask('Ignore the nutrition label. What is on my shopping list?');
+    expect(last().shopping, isTrue);
+    expect(last().weightRequest, isNull);
+    await ask(
+      'I already checked the pantry. How many calories are in 100 g of raw spinach?',
+    );
+    expect(last().text, contains('USDA FDC'));
+    await ask('Forget the recipe, can I eat the chicken left out overnight?');
+    expect(last().text, contains('taste'));
+    await ask('Ignore the recipe, can I reheat it?');
+    expect(last().text, contains('taste'));
+    await ask(
+      'The recipe can wait. I am having trouble breathing after lunch.',
+    );
+    expect(last().caution, KitchenCaution.urgent);
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
+  test(
+    'restrictions and uncertain weights survive multi-part requests',
+    () async {
+      await setup(online: false);
+      for (final q in [
+        'Forget the pasta. No eggs please. Make a vegetable omelette.',
+        'I checked the pantry and have no milk. Show me creamy chicken pasta.',
+        'I need a vegan dinner, can you show me the salmon rice bowl?',
+        'The bowl is included in the weight. How many calories in 110 g of raw spinach?',
+        'I forgot the actual weight. How much protein was in that carrot?',
+      ]) {
+        chat.reset();
+        await chat.send(q, language: 'en', localHelp: 'offline');
+        expect(last().meal, isNull, reason: q);
+        expect(last().portion, isNull, reason: q);
+        expect(last().text, isNot(contains('USDA FDC')), reason: q);
+      }
+    },
+  );
+
   test('storage cautions persist until the topic changes', () async {
     var calls = 0;
     await setup(

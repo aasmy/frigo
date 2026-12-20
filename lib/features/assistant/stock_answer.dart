@@ -694,7 +694,7 @@ final _dates = [
     r'^when (?:(?:does|do|will) )?(?:my |our |the )?(.+?) (?:expires?|go(?:es)? (?:off|bad))$',
   ),
   RegExp(
-    '^(?:do (?:i|we) have|is there) (?:an? )?(?:saved |printed )?(?:$_dateType )?date (?:(?:saved|marked|printed|recorded) )?(?:on|for) (?:my |our |the )?(.+)\$',
+    '^(?:do (?:i|we) have|is there) (?:an? )?(?:saved |printed |recorded )?(?:$_dateType )?date (?:(?:saved|marked|printed|recorded) )?(?:on|for) (?:my |our |the )?(.+)\$',
   ),
   RegExp(r'^when (?:is|are) (?:my |our |the )?(.+?) (?:due|going) to expire$'),
   RegExp(

@@ -605,6 +605,12 @@ class PortionQuestion {
     bool afterChange = false,
   }) {
     var cleaned = _portionInput(input, locale);
+    if (locale == 'en') {
+      cleaned = cleaned.replaceFirst(
+        RegExp(r' now$', caseSensitive: false),
+        '',
+      );
+    }
     // After a preparation change there is no usable previous portion.
     // A fresh raw lookup starts with a full request for measured grams.
     if (afterChange && locale == 'en') {
@@ -770,6 +776,10 @@ class PortionQuestion {
   // Explicit edible parts may name the same raw reference. Do not accept
   // removing just the stone of an avocado or mango as an edible reading.
   static bool _sameRawFood(String name, String target) {
+    if (name.startsWith('edible ') &&
+        _fold(_foodName(name.substring('edible '.length))) == target) {
+      return true;
+    }
     if (_fold(_foodName(name)) == target) return true;
     if (_stoneFruit.hasMatch(target) && _foodName(name) == '$target flesh') {
       return true;

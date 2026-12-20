@@ -97,14 +97,18 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     String language = "en",
     String? localHelp,
   }) async {
-    final question = raw.trim();
-    if (question.isEmpty || (state.isNotEmpty && state.last.pending)) return;
+    final original = raw.trim();
+    if (original.isEmpty || (state.isNotEmpty && state.last.pending)) return;
 
-    final user = ChatMessage(fromUser: true, text: question);
+    final user = ChatMessage(fromUser: true, text: original);
+    final standalone = language == 'en' && localHelp != null
+        ? standaloneRequest(original)
+        : null;
+    final question = standalone ?? original;
     final recent = state.isEmpty ? null : state.last;
     // A new topic has no implicit food, weight, recipe or shelf. Still check
     // the original message and recent warnings before any answer.
-    final last = changesTopic(question) ? null : recent;
+    final last = standalone != null || changesTopic(question) ? null : recent;
     final previous =
         last?.portion ??
         (PortionQuestion.nutrientOnly(question) ? last?.retryNutrient : null);
@@ -130,7 +134,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         recent?.caution == KitchenCaution.personal &&
         StockQuestion.parse(question)?.food != null;
     final caution = KitchenCaution.detect(
-      question,
+      original,
       portion != null || stockLookup ? null : recent?.caution,
     );
     if (caution != null) {
@@ -139,7 +143,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         user,
         ChatMessage(
           fromUser: false,
-          text: caution.answer(question, language),
+          text: caution.answer(original, language),
           local: true,
           caution: caution,
         ),
@@ -148,8 +152,10 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     }
     final concern = language == 'en'
         ? StorageConcern.detect(
-            question,
-            previous: last?.storageConcern,
+            original,
+            previous: standalone == null
+                ? last?.storageConcern
+                : recent?.storageConcern,
             earlier:
                 state.length >= 4 &&
                     last?.caution == null &&
@@ -161,15 +167,15 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     final storageRisk =
         language == 'en' &&
         (concern != null ||
-            englishStorageConcern(question) ||
-            followUpCaution(recent?.previewCaution, question) ==
+            englishStorageConcern(original) ||
+            followUpCaution(recent?.previewCaution, original) ==
                 Specialty.storage);
     final doneness =
         language == 'en' &&
-        (englishDonenessConcern(question) ||
+        (englishDonenessConcern(original) ||
             (last?.meal?.checksDoneness == true &&
-                englishVisualCheck(question)) ||
-            (recent?.doneness == true && englishCautionFollowUp(question)));
+                englishVisualCheck(original)) ||
+            (recent?.doneness == true && englishCautionFollowUp(original)));
     if (storageRisk || doneness) {
       state = [
         ...state,

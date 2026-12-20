@@ -20,6 +20,34 @@ String _openingRemoved(String input) =>
 bool changesTopic(String input) =>
     _topicChange.hasMatch(_openingRemoved(input));
 
+// Only a complete introductory clause about a task, never a food, a
+// quantity, a restriction or a preparation, can be set aside. The controller
+// keeps the original turn for safety checks, display and provider history.
+const _task =
+    r'(?:(?:my|the|our|a) )?(?:recipe|meal ideas?|(?:grocery|shopping) list|'
+    r'pantry|fridge|kitchen|inventory|receipt|calories|calorie count|'
+    r'nutrition (?:facts|numbers|table|label|panel)|'
+    r'(?:expiration|expiry|use[- ]by|best[- ]before)(?: date| label)?)';
+final _aside = RegExp(
+  '^(?:(?:skip|ignore|never mind|forget(?: about)?|set aside) $_task(?: for now)?|'
+  '$_task can wait|'
+  "(?:don't|do not) (?:show me|give me|look up) $_task(?: yet)?|"
+  "(?:i|we)(?:'ve| have)? (?:(?:already|just) )?(?:checked|seen|read|know) $_task(?: already)?|"
+  "(?:i'm|we're|i am|we are) (?:done checking $_task|done shopping|at (?:the )?(?:store|market|supermarket))|"
+  r"(?:i|we)(?:'ve| have) (?:already )?(?:finished|done) (?:the |my |our )?(?:grocery )?shopping)"
+  r"(?:[.!;,] |,? but )(?:now |first |just )?",
+  caseSensitive: false,
+);
+
+String? standaloneRequest(String input) {
+  if (input.length > 350) return null;
+  final text = _openingRemoved(input).replaceAll('’', "'");
+  final match = _aside.firstMatch(text);
+  if (match == null) return null;
+  final rest = text.substring(match.end);
+  return rest.isEmpty ? null : rest;
+}
+
 String requestText(String input) =>
     _openingRemoved(input).replaceFirst(_topicChange, '');
 
