@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)]
     [ValidateRange(1, 2100000000)]
     [int] $BuildNumber,
-    [string[]] $DartDefines = @()
+    [string[]] $DartDefines = @(),
+    [string] $ExpectedCertificateSha256
 )
 
 $ErrorActionPreference = 'Stop'
@@ -26,18 +27,16 @@ try {
     if ($file.LastWriteTimeUtc -lt $started.AddSeconds(-2)) {
         throw 'The build did not produce a fresh bundle.'
     }
-    $report = & $verify -J-Duser.language=en -verify $bundle 2>&1
-    if ($LASTEXITCODE -ne 0 -or $report -notcontains 'jar verified.' -or
-        ($report -match 'unsigned entries|jar is unsigned|treated as unsigned')) {
-        throw 'Bundle signature verification failed.'
+    $options = @{}
+    if ($PSBoundParameters.ContainsKey('ExpectedCertificateSha256')) {
+        $options.ExpectedCertificateSha256 = $ExpectedCertificateSha256
     }
-    $certificate = & $inspect -J-Duser.language=en -printcert -jarfile $bundle 2>&1
-    if ($LASTEXITCODE -ne 0 -or -not ($certificate -match '^Owner:') -or
-        ($certificate -match 'CN\s*=\s*Android Debug')) {
-        throw 'A valid non-debug upload certificate is required.'
+    $result = & (Join-Path $PSScriptRoot 'check_store_bundle.ps1') -Bundle $file.FullName @options
+    Write-Host "Local bundle checked for build $BuildNumber."
+    if (-not $result.ComparedWithExpectedCertificate) {
+        Write-Warning 'Compare the upload certificate with the store before submission.'
     }
-    Write-Output "Local bundle verified for build $BuildNumber. Compare the upload certificate with the store before submission."
-    Get-FileHash -LiteralPath $bundle -Algorithm SHA256
+    $result
 } finally {
     Pop-Location
 }

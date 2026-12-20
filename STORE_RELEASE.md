@@ -300,9 +300,23 @@ build number with the next unused one for this listing. For a configured
 release, invoke the script in PowerShell and pass the build flags as an array
 such as -DartDefines @('FRIGO_API_URL=https://your-service.example').
 The script stops before building if the upload configuration is absent and
-checks the resulting bundle for an unsigned or default debug signature.
-Compare the actual certificate with the upload certificate in the console
-before submitting. A local signature check cannot establish that match.
+checks the resulting bundle for a signature, a single non-debug certificate,
+the raw nutrition reference, the three supported architectures, the receipt
+reader and unexpected private files. Pass the public upload certificate
+fingerprint from the console with `-ExpectedCertificateSha256` to require
+a match. Use the upload certificate, which may differ from the app signing
+certificate. A local check alone cannot establish the store identity.
+
+To recheck an existing artifact without opening signing configuration,
+run the following from the project root. Supply the public fingerprint
+from the console in the indicated variable.
+
+```powershell
+./scripts/check_store_bundle.ps1 -Bundle build/app/outputs/bundle/release/app-release.aab -ExpectedCertificateSha256 $uploadFingerprint
+```
+
+Compare the file hash again before upload. A file left behind after a
+failed build is never a candidate for release.
 
 Measured local release APK sizes with [per-ABI splitting](https://docs.flutter.dev/deployment/android#build-an-apk)
 on 20 December 2026. Store download sizes depend on device configuration and compression.
