@@ -270,6 +270,7 @@
   "addMissing": "أضف إلى قائمة التسوق ({count})",
   "viewShopping": "عرض قائمة التسوق",
   "method": "طريقة التحضير",
+  "recipeIngredients": "المكوّنات",
   "stepsDone": "اكتمل {done} من {total}",
   "cookedThis": "حضّرت هذه الوجبة",
   "recipeStep": "الخطوة {index}",

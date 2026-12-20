@@ -270,6 +270,7 @@
   "addMissing": "Añadir a la lista ({count})",
   "viewShopping": "Ver lista de compras",
   "method": "Preparación",
+  "recipeIngredients": "Ingredientes",
   "stepsDone": "{done} de {total} listos",
   "cookedThis": "Ya lo preparé",
   "recipeStep": "Paso {index}",

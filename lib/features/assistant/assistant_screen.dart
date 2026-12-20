@@ -101,6 +101,32 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         .send(t, language: context.strings.localeName, localHelp: localHelp);
   }
 
+  Widget _mealQuestions() {
+    final strings = context.strings;
+    return ValueListenableBuilder(
+      valueListenable: _food,
+      builder: (_, value, _) {
+        if (value.text.isNotEmpty) return const SizedBox.shrink();
+        return Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 6,
+          children: [
+            for (final (label, prompt) in [
+              (strings.recipeIngredients, 'What are the ingredients?'),
+              (strings.method, 'Show me the steps.'),
+              (strings.toBuy, 'What do I need to buy for this recipe?'),
+            ])
+              TextButton(
+                onPressed: () =>
+                    _send(preset: prompt, localHelp: strings.localFoodHelp),
+                child: Text(label),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
   void _follow({bool retry = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
@@ -353,6 +379,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     _OpenRecipe(
                       meal: messages.last.meal!,
                       onReturn: _resumeReading,
+                      questions:
+                          localOnly &&
+                              messages.last.local &&
+                              context.strings.localeName == 'en'
+                          ? _mealQuestions()
+                          : null,
                     ),
                   if (localOnly && !first && messages.last.example != null)
                     _example(messages.last.example!),
@@ -464,10 +496,12 @@ class _OpenRecipe extends ConsumerWidget {
   const _OpenRecipe({
     required this.meal,
     required this.onReturn,
+    this.questions,
     this.compact = false,
   });
   final MealRequest meal;
   final VoidCallback onReturn;
+  final Widget? questions;
   final bool compact;
 
   @override
@@ -492,10 +526,16 @@ class _OpenRecipe extends ConsumerWidget {
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
-      child: OutlinedButton.icon(
-        icon: const Icon(CupertinoIcons.book, size: 18),
-        label: Text(context.strings.openRecipe),
-        onPressed: open,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OutlinedButton.icon(
+            icon: const Icon(CupertinoIcons.book, size: 18),
+            label: Text(context.strings.openRecipe),
+            onPressed: open,
+          ),
+          ?questions,
+        ],
       ),
     );
   }

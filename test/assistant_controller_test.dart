@@ -4466,6 +4466,65 @@ void main() {
     },
   );
 
+  testWidgets('meal shortcuts read live data and leave a draft alone', (
+    tester,
+  ) async {
+    await setup(online: false);
+    await chat.send('Vegetable omelette', localHelp: 'offline');
+    final id = last().meal!.shown.last;
+    tester.view.physicalSize = const Size(350, 670);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AssistantScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> pick(String label, String answer) async {
+      final button = find.text(label);
+      await tester.scrollUntilVisible(
+        button,
+        245,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(last().meal?.shown.last, id, reason: label);
+      expect(last().text, contains(answer), reason: label);
+      expect(last().local, isTrue);
+    }
+
+    await pick('Ingredients', 'spinach');
+    container.read(shoppingListProvider.notifier).addNeed('Spinach');
+    await pick('To buy', 'Already on your shopping list · spinach');
+    await pick('Method', 'thermometer');
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'Keep my next question');
+    await tester.pumpAndSettle();
+    expect(find.text('Ingredients'), findsNothing);
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      'Keep my next question',
+    );
+    expect(requests, isEmpty);
+    expect(used(), 0);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('long meal replies begin at the heading on a short screen', (
     tester,
   ) async {
