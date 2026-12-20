@@ -65,6 +65,24 @@ for (const lang of ['ar', 'en']) {
       '\nCURRENT KITCHEN\nDiet: vegan. Avoids: dairy. Max cooking time: quick.').includes('cucumber'))
   })
 
+  test('equipment corrections stay within their clause in ' + lang, () => {
+    const history = [
+      { role: 'user', text: ar ? 'كيف بسخّن البيتزا؟' : 'How should I reheat pizza?' },
+      { role: 'model', text: ar ? 'جرب الفرن.' : 'Try the oven.' },
+    ]
+    const choices = prompt => prepare({ ...input, prompt, history }).allowed ?? []
+    assert.ok(choices(ar ? 'ما عندي فرن، عندي مقلاية بس.' :
+      'No oven, but I have a skillet.').includes('pizza'))
+    for (const text of ar ? ['ما عندي فرن ولا مقلاية', 'المقلاية خربانة', 'ما معي مقلاة'] :
+      ['No oven or skillet', 'The skillet is broken', 'I don’t have a pan']) {
+      assert.ok(!choices(text).includes('pizza'))
+    }
+    const pastry = ar ? 'الفرن عطلان، كيف بخبز التارت؟' :
+      'The oven is broken. How do I bake a tart?'
+    assert.ok(!choices(pastry).includes('pastry'))
+    assert.ok(!choices(pastry).includes('pizza'))
+  })
+
   test('loopback preview serves only opted-in requests in ' + lang, async t => {
     let calls = 0
     const server = previewServer(localInference('temporary', async (url, options) => {

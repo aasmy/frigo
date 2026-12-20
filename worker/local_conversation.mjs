@@ -1,4 +1,4 @@
-import { candidates } from './advice_topics.mjs'
+import { candidates, equipmentFollowUp } from './advice_topics.mjs'
 import { advice } from './kitchen_advice.mjs'
 import { hasQuantity } from './conversation.mjs'
 import { hasReplyLoop } from './index.mjs'
@@ -34,7 +34,10 @@ export function prepare({ prompt, history = [], system = '', format }) {
   if (allowed.length === 1) return { lang, unknown: true }
   const menu = allowed.slice(1).map(key => key + ' = ' + advice[key][0]).join('\n')
   const grammar = 'root ::= ' + allowed.map(key => JSON.stringify(key)).join(' | ')
-  const data = { preferences, history: history.slice(-4), question: prompt }
+  const question = history.length && equipmentFollowUp(prompt)
+    ? history.at(-2).text + '\n' + prompt
+    : prompt
+  const data = { preferences, history: history.slice(-4), question }
   const content = JSON.stringify(data)
   if (Buffer.byteLength(content) > 2400) throw Error('Context too large')
   const messages = [{ role: 'system', content: rules + '\n' + menu }, { role: 'user', content }]

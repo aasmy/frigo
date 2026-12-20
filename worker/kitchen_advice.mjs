@@ -167,7 +167,7 @@ export const advice = {
     'Mint works well with tomato and cucumber. Chop it just before serving and toss with the vegetables and olive oil if available.',
   ],
   pizza: [
-    'Reheat pizza without an oven',
+    'Warm leftover pizza in a skillet on the stove when the oven is unavailable',
     'سخّن البيتزا بمقلاية ناشفة ع نار هادية. غطّيها ليدفى الوجه، وبعدين ارفع الغطا لتضل القاعدة مقرمشة.',
     'Warm the pizza gently in a dry skillet. Cover to heat the toppings, then uncover so the crust stays crisp.',
   ],
