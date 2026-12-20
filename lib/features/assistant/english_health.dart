@@ -98,12 +98,28 @@ final _intake = RegExp(
 
 final _dietPlan = RegExp(
   r'\b(?:calorie deficit|fasting (?:plan|schedule|window)|intermittent fasting|'
+  r'restricted (?:diet|eating plan|meal plan)|'
+  r'(?:my|his|her|their|our) (?:dietary|diet|food) restrictions?|'
   r'weight[- ]loss (?:goal|plan|target|diet)|'
-  r'(?:to|should i|can i|help me|make me|trying to) (?:lose|gain) (?:some |more |less |body )?weight|'
+  r'(?:for|with|about) (?:my )?(?:weight[- ](?:loss|gain)|(?:putting on|losing|gaining) weight)|'
+  r'(?:to|should i|can i|help me|make me|trying to) (?:lose|gain|drop|put on) (?:some |more |less |body )?weight|'
   r'daily calorie (?:goal|allowance|limit|target)|'
   r'(?:i am|i.m|for|about) (?:losing|gaining) (?:some |more |less |body )?weight|'
   '$_nutrient (?:target|limit|allowance) (?:should|can|would) $_person'
   r')\b',
+);
+
+// "My limit for sodium" and "my sodium limit" ask for the same personal
+// decision. A weight change in food during cooking has no human subject.
+final _personalAmount = RegExp(
+  r'\b(?:(?:(?:my|his|her|our|their) (?:personal |own )?(?:daily |weekly )?|daily )'
+  '(?:allowance|allowed amount|limit|target|goal|requirement) (?:of|for|on) $_nutrient|'
+  '$_nutrient (?:is|are|would be) (?:safe|allowed|right|enough|too much) for (?:me|us|him|her|them|my child)|'
+  "$_nutrient (?:i(?:'m| am)|we(?:'re| are)|(?:he|she) is) (?:allowed|supposed) (?:to|in|per|each|every)|"
+  '$_nutrient (?:am i|are we|are they|is (?:he|she)) (?:allowed|supposed|meant) to '
+  r'(?:eat|drink|consume|aim for|take in|have(?! (?:in|on hand|left|at home)\b))|'
+  '$_person (?:[a-z]+ ){0,10}and (?:still )?(?:lose|gain|drop|put on) (?:some |body )?weight)'
+  r'\b',
 );
 
 final _personalFollowUp = RegExp(
@@ -122,5 +138,6 @@ bool englishPersonalCare(String text, {required bool following}) =>
     _condition.hasMatch(text) ||
     _prescribed.hasMatch(text) ||
     _dietPlan.hasMatch(text) ||
+    _personalAmount.hasMatch(text) ||
     _intake.hasMatch(text) ||
     (following && _personalFollowUp.hasMatch(text));
