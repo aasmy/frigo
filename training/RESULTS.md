@@ -161,3 +161,25 @@ a present and a missing value. The reader selected an incorrect field
 for every missing value under shortened wording. The apparently perfect
 original result depended on the question format. Keep this component
 offline. These checks do not measure general chat performance.
+
+## Unseen wording on the same records
+
+The second selector trained on 88,320 derived requests including explicit
+negative cases. Both final weight files were fixed before opening this
+panel. Twelve new bilingual patterns yielded 4,800 checks on the prior
+100 records. Repeated records and templates limit generalization.
+
+| Decision | First reader | Second reader |
+| --- | ---: | ---: |
+| Correct slot or abstention | 705/4,800 | 3,436/4,800 |
+| Correct available fields | 665/1,200 | 825/1,200 |
+| Wrong slot when available | 531 | 0 |
+| Withheld available field | 4 | 375 |
+| Returned a value without support | 3,560/3,600 | 989/3,600 |
+| Correct among numeric outputs | 665/4,756 | 825/1,814 |
+
+A system that always declines would get 3,600 decisions right and give
+no measurements. The second reader still selected unsupported values
+too often. It missed negation, requests involving two foods and changes
+in serving size. This comparison measures raw decisions before a separate
+source check. Neither reader is approved for unrestricted questions.

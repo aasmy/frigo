@@ -1160,3 +1160,15 @@ wording, class balance, vocabulary, seed and number of updates. It is a
 comparison of complete recipes. Record the final report digest before
 opening the panel, preserve the training question inventory and check
 for wording collisions separately.
+
+Run the fixed comparison after recording both final report digests.
+
+```
+python -B training/reader_compare.py CARDS AUDIT FORMS PANEL NEW_REPORT --signature PANEL_DIGEST --previous RUN_A DIGEST_A --current RUN_B DIGEST_B
+```
+
+The comparison verifies the panel against its private source and checks
+complete normalized questions against both training sets. Separate wrong
+fields, numbers returned without support and available values withheld.
+Report both overall decisions and the fraction of numeric outputs that
+match a supported field. Use an always-decline baseline for context.
