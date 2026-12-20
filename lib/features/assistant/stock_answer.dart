@@ -4,21 +4,21 @@ import '../../core/models/shopping_list_item.dart';
 import '../../core/services/recipes/ingredients.dart';
 import '../../core/utils/formatting.dart';
 import 'english_request.dart';
+import 'stock_group.dart';
 
 enum _AmountCheck { grams, enough }
 
 /// Read only saved lots. A missing entry never proves a food has run out.
 class StockQuestion {
-  const StockQuestion._(this.food, this.location, [this._pair = const []])
-    : _alongside = null,
-      _amount = null;
-  const StockQuestion._others(this._alongside, this.location)
-    : food = null,
-      _pair = const [],
-      _amount = null;
-  const StockQuestion._check(this.food, this.location, this._amount)
-    : _alongside = null,
-      _pair = const [];
+  const StockQuestion._(
+    this.food,
+    this.location, {
+    this._pair = const [],
+    this._alongside,
+    this._amount,
+    this._group,
+  });
+
   static String? example(List<InventoryItem> items) {
     String? first;
     for (final item in items) {
@@ -48,6 +48,7 @@ class StockQuestion {
   final List<String> _pair;
   final String? _alongside;
   final _AmountCheck? _amount;
+  final StockGroup? _group;
 
   static final _enough = RegExp(
     r'^(?:do (?:i|we) have|have (?:i|we) got|is there|are there) enough (.+?)(?: left)?$',
@@ -171,7 +172,7 @@ class StockQuestion {
     final whole = food.replaceFirst(RegExp(r'^both '), '');
     final parts = whole.split(' and ');
     if (parts.length != 2 || !parts.every(_validFood)) return null;
-    return StockQuestion._(whole, location, parts);
+    return StockQuestion._(whole, location, pair: parts);
   }
 
   static final _otherShelf = RegExp(
@@ -317,13 +318,17 @@ class StockQuestion {
     if (there && place != null) return null;
     final shelf = other?[1] ?? place?[1];
     final location = there ? previous!.location : _location(shelf);
-    if (other != null) return StockQuestion._(previous!.food, location);
+    if (other != null) {
+      return StockQuestion._(previous!.food, location, group: previous._group);
+    }
+    if (place != null) {
+      text = text
+          .substring(0, place.start)
+          .replaceFirst(RegExp(r' already$'), '');
+    }
+    final group = StockGroup.parse(text);
+    if (group != null) return StockQuestion._(null, location, group: group);
     if (place != null || there) {
-      if (place != null) {
-        text = text
-            .substring(0, place.start)
-            .replaceFirst(RegExp(r' already$'), '');
-      }
       // Only read a saved location. "Where should I keep it?" is asking
       // for advice and has no explicit shelf to look up.
       if (RegExp(
@@ -337,7 +342,7 @@ class StockQuestion {
             : StockQuestion._(previous!.food, location);
       }
       if (text == 'what else is' && previous?.food != null) {
-        return StockQuestion._others(previous!.food, location);
+        return StockQuestion._(null, location, alongside: previous!.food);
       }
       if (_contents.hasMatch(text)) return StockQuestion._(null, location);
       if (previous != null && place != null) {
@@ -359,7 +364,7 @@ class StockQuestion {
     }
     final enough = _subject(_enough.firstMatch(text)?[1]);
     if (enough != null && _validFood(enough)) {
-      return StockQuestion._check(enough, location, _AmountCheck.enough);
+      return StockQuestion._(enough, location, amount: _AmountCheck.enough);
     }
     for (final pattern in _asks) {
       final food = pattern.firstMatch(text)?[1];
@@ -368,7 +373,7 @@ class StockQuestion {
             food.startsWith('grams of ')) {
           final item = _subject(food.substring('grams of '.length))!;
           return _validFood(item)
-              ? StockQuestion._check(item, location, _AmountCheck.grams)
+              ? StockQuestion._(item, location, amount: _AmountCheck.grams)
               : null;
         }
         final result = _search(food, location);
@@ -399,6 +404,7 @@ class StockQuestion {
     return items.where(
       (item) =>
           (location == null || item.storageLocation == location) &&
+          (_group?.includes(item) ?? true) &&
           (key == null || _matches(item.displayName, key)) &&
           item.quantity.isFinite &&
           item.quantity > 0,
@@ -464,6 +470,7 @@ class StockQuestion {
         StorageLocation.counter => ' on the counter',
         final place => ' in the ${place.label.toLowerCase()}',
       };
+      if (_group != null) return '${_group.empty}$where.';
       if (food == null) return 'I couldn’t find any saved groceries$where.';
       if (inPair) return 'I couldn’t find a saved quantity for $food$where.';
       return 'I couldn’t find a saved quantity for that item$where. Check Kitchen for a different name or location.';
@@ -472,7 +479,7 @@ class StockQuestion {
       final details = _dateDetails(lots, showAmounts: true);
       return inPair ? details : 'Saved in Kitchen\n$details';
     }
-    final lines = <String>[if (!inPair) 'Saved in Kitchen'];
+    final lines = <String>[if (!inPair) _group?.heading ?? 'Saved in Kitchen'];
     for (final lot in lots.take(6)) {
       final past = lot.status == FreshnessStatus.expired ? ' · past date' : '';
       lines.add(

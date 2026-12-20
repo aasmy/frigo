@@ -25,6 +25,76 @@ void main() {
     saved('Milk', 0, 'L'),
     saved('Eggs', 3, 'piece'),
   ];
+  test('produce groups use ingredient names and respect the current shelf', () {
+    final items = [
+      ...lots,
+      saved('Baby spinach', 67, 'g'),
+      saved('Apples', 4, 'piece'),
+      saved('Carrot juice', 240, 'ml'),
+      saved('Tomato sauce', 1, 'jar'),
+      saved('Rice', 1, 'bag'),
+      saved(
+        'Carrots',
+        98,
+        'g',
+      ).copyWith(storageLocation: StorageLocation.freezer),
+    ];
+    final veg = StockQuestion.parse('What vegetables are in my fridge?')!;
+    final text = veg.answer(items);
+    expect(text, contains('2 bunches'));
+    expect(text, contains('67 g'));
+    expect(text, contains('past date'));
+    for (final name in [
+      'Eggs',
+      'Rice',
+      'Apples',
+      'Carrot juice',
+      'Tomato sauce',
+      '98 g',
+    ]) {
+      expect(text, isNot(contains(name)));
+    }
+    expect(veg.recipeSubject(items), isNull);
+    expect(
+      StockQuestion.forDate('When do they expire?', previous: veg),
+      isNull,
+    );
+    final frozen = StockQuestion.parse(
+      'How about the freezer?',
+      previous: veg,
+    )!;
+    expect(frozen.answer(items), contains('98 g'));
+    expect(frozen.answer(items), isNot(contains('Scallions')));
+    expect(frozen.answer(lots), contains('couldn’t identify'));
+    final fruit = StockQuestion.parse(
+      'Which fruits do I have in there?',
+      previous: veg,
+    )!;
+    expect(fruit.answer(items), contains('Apples'));
+    expect(fruit.answer(items), isNot(contains('Eggs')));
+    expect(StockQuestion.parse('Can I cook vegetables tonight?'), isNull);
+  });
+
+  test(
+    'saved group queries use category labels without inventing quantities',
+    () {
+      final dairy = StockQuestion.parse('What dairy products do we have?')!;
+      final items = [
+        ...lots,
+        saved('Yogurt', 1, 'pot').copyWith(category: FoodCategory.dairy),
+      ];
+      expect(dairy.answer(items), contains('Yogurt'));
+      expect(dairy.answer(items), isNot(contains('Oat milk')));
+      expect(dairy.answer(lots), contains('under Dairy'));
+      expect(
+        StockQuestion.parse(
+          'Which snacks do we have in the pantry?',
+        )!.answer(lots),
+        contains('under Snacks'),
+      );
+    },
+  );
+
   test('a saved date and another shelf keep the same product', () {
     final item = StockQuestion.parse('Where do I have the oat milk stored?')!;
     final date = StockQuestion.forDate(
