@@ -83,9 +83,66 @@ void main() {
     }
   });
 
+  test(
+    'resolve whole dishes from names, pantry products and method requests',
+    () {
+      for (final (request, id) in [
+        ('help me turn cucumbers and dill into a salad', 'cucumber-salad'),
+        ('how would i prepare soup from tomatoes and garlic', 'tomato-soup'),
+        (
+          'talk us through making soup with cumin and lentils',
+          'red-lentil-soup',
+        ),
+        (
+          'share a recipe for a salad of tinned garbanzo beans',
+          'chickpea-salad',
+        ),
+        ('what recipe uses sesame paste and chickpeas', 'hummus'),
+        (
+          'i have avocados and cilantro and want to turn them into a dip',
+          'guacamole',
+        ),
+        (
+          'guide me through your method for making guacamole with lime',
+          'guacamole',
+        ),
+      ]) {
+        expect(describedDish(request), 'chat-$id', reason: request);
+      }
+      for (final q in [
+        'share the hummus recipe with the family',
+        'can you make soup from tomatoes and a can of corn',
+        'show us a salad of chickpeas and canned tomatoes',
+        'make a salad of raw chickpeas',
+        'make a cucumber and dill salad with blue cheese',
+        'could we cook a red lentil stew with cumin',
+        'i want lentil soup minus the onion',
+        'what recipe uses lime and avocado and only those',
+        'walk me through making a hummus cake',
+        'show us how to prepare hummus with dry chickpeas',
+        'make a soup with tomatoes and red lentils',
+        'give us a timer for the tomato soup',
+      ]) {
+        expect(describedDish(q), isNull, reason: q);
+      }
+    },
+  );
+
   test('do not discard constraints or change the requested action', () {
+    expect(
+      describedDish('which recipe uses lentils with cumin and onion'),
+      'chat-red-lentil-soup',
+    );
+    expect(
+      describedDish('we love dill. could we see your cucumber salad recipe'),
+      'chat-cucumber-salad',
+    );
     for (final input in [
       'we have cheese eggs and spinach but no onions. what can i make',
+      'is there hummus',
+      'we love bacon. could we see your cucumber salad recipe',
+      'do we have cucumber salad',
+      'is there any red lentil soup in the pantry',
       'a greek yoghurt bowl with passion fruit would be nice',
       'we could go for greek yogurt and bananas but no apple',
       'help us make avocado toast with fried eggs and bacon',

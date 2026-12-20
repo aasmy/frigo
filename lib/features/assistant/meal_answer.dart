@@ -779,7 +779,9 @@ class MealRequest {
         fromScratch: title.endsWith(' from scratch'),
       );
     }
-    final described = describedDish(description);
+    final described =
+        describedDish(description) ??
+        (filters.specific ? describedDish(parsed.text) : null);
     if (described != null) {
       return MealRequest._(
         [],
@@ -808,7 +810,10 @@ class MealRequest {
     }
     text = text
         .replaceFirst(RegExp(r' for (?:tonight|today)$'), '')
-        .replaceFirst(RegExp(r' (?:tonight|today|for dinner|for lunch)$'), '')
+        .replaceFirst(
+          RegExp(r' (?:tonight|today|for dinner|for lunch|for supper)$'),
+          '',
+        )
         .replaceFirst(
           RegExp(
             r"^(?:i|we)(?: want| would like|'d like) to (?:make|cook|prepare) (?=[a-z ]+ (?:with|using|featuring) )",

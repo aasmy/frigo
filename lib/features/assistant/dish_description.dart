@@ -1,8 +1,8 @@
-import '../../core/services/ai/recipe_templates.dart';
+import '../../core/services/ai/chat_recipes.dart';
 
 // Match a whole description to one reviewed dish. This vocabulary is deliberately
 // short. An unknown word may be a different ingredient, restriction or action.
-const _signatures = <String, List<Set<String>>>{
+const _alternatives = <String, List<Set<String>>>{
   'local-chicken-avocado-rice-bowl': [
     {'chicken', 'avocado', 'rice'},
   ],
@@ -22,6 +22,7 @@ const _signatures = <String, List<Set<String>>>{
   'local-one-pan-chicken-vegetables': [
     {'chicken', 'vegetables'},
     {'chicken', 'carrot', 'onion'},
+    {'chicken', 'thigh', 'carrot', 'sheet', 'pan'},
   ],
   'local-tomato-spinach-pasta': [
     {'tomato', 'spinach', 'pasta'},
@@ -32,6 +33,25 @@ const _signatures = <String, List<Set<String>>>{
   ],
   'local-salmon-rice-bowl': [
     {'salmon', 'rice'},
+  ],
+  'chat-red-lentil-soup': [
+    {'lentil', 'soup'},
+    {'lentil', 'cumin'},
+  ],
+  'chat-chickpea-salad': [
+    {'chickpea', 'cucumber'},
+    {'chickpea', 'parsley'},
+  ],
+  'chat-cucumber-salad': [
+    {'cucumber', 'dill'},
+  ],
+  'chat-hummus': [
+    {'chickpea', 'tahini'},
+    {'chickpea', 'dip'},
+  ],
+  'chat-guacamole': [
+    {'avocado', 'dip'},
+    {'avocado', 'cilantro'},
   ],
 };
 
@@ -45,6 +65,10 @@ const _forms = {
   'avocados': 'avocado',
   'breasts': 'breast',
   'thighs': 'thigh',
+  'lentils': 'lentil',
+  'chickpeas': 'chickpea',
+  'cucumbers': 'cucumber',
+  'tinned': 'canned',
   'omelet': 'omelette',
   'yoghurt': 'yogurt',
   'veggies': 'vegetables',
@@ -56,11 +80,24 @@ const _forms = {
 };
 
 final _separator = RegExp(r'[ ,&-]+');
+Set<String> _words(String text) => {
+  for (final word in text.toLowerCase().split(_separator))
+    if (word.isNotEmpty) _forms[word] ?? word,
+};
+
+// A new chat method recognizes its complete name in any word order.
+// Shorter descriptions need a distinct combination of ingredients.
+final _signatures = {
+  for (final recipe in conversationRecipes)
+    recipe.id: [_words(recipe.title), ...?_alternatives[recipe.id]],
+};
 final _allowed = {
-  for (final recipe in kRecipeTemplates)
+  for (final recipe in conversationRecipes)
     recipe.id: {
-      for (final text in [recipe.title.toLowerCase(), ...recipe.allIngredients])
-        for (final token in text.split(_separator)) _forms[token] ?? token,
+      ..._words(recipe.title),
+      for (final ingredient in recipe.allIngredients) ..._words(ingredient),
+      if (recipe.id == 'chat-hummus' || recipe.id == 'chat-guacamole') 'dip',
+      if (recipe.title.endsWith('Salad')) 'dressing',
       if (recipe.id == 'local-vegetable-omelette') ...{'folded', 'wilted'},
       if (recipe.id == 'local-avocado-egg-toast') 'fried',
       if (recipe.id == 'local-one-pan-chicken-vegetables') ...{
@@ -81,13 +118,22 @@ final _lead = RegExp(
   r'^(?:tonight|today|for (?:dinner|lunch|breakfast|brunch|supper)),? ',
 );
 final _opening = RegExp(
+  r"^(?:what(?:'s| is) (?:a |the |your )?(?:(?:good|simple|easy) )?(?:way to|recipe for|method for)|"
+  r"(?:what steps should (?:i|we) follow|teach (?:me|us)|explain how) to|"
+  r"(?:what|which) (?:recipe|dish) (?:combines|uses|features)|what do (?:i|we) do with|"
+  r"(?:what|which) (?:(?:lunch|dinner|supper|meal) )?(?:idea|recipe|dish) (?:would|could) you (?:suggest|recommend)|"
+  r"(?:do (?:i|we) have|is there)(?= (?:[a-z]+ ){0,5}(?:recipe|dish|meal|idea)\b)|"
+  r"(?:how (?:do|can|would) (?:i|we|you)|(?:can|could|may) (?:i|we)) "
+  r"(?:turn|use|prepare|make|cook|put together|toss|mix|serve|dress)|"
+  r"how (?:do|can|would) (?:i|we|you) put(?= .+ together\b)|"
+  r"(?:talk|guide|take|walk) (?:me|us) through|show(?! (?:me|us)\b)|make|cook|prepare) |"
   r"^(?:(?:i|we)(?:'d| would) (?:really )?(?:like|love)|(?:i|we) (?:want|need|fancy|feel like|could go for)|"
   r"(?:i'm|we're|i am|we are) (?:craving|in the mood for|thinking of|looking for|after)|"
   r"let's (?:make|cook|try)|(?:can|could|may) (?:i|we) (?:get|have|try|see|do)|"
-  r"what can (?:i|we) (?:make|cook|put together)(?: from)?|how (?:do|can) (?:i|we) (?:prepare|make|cook|put together)|"
-  r"how (?:do|can) (?:i|we)(?= roast )|"
+  r"what can (?:i|we) (?:make|cook|put together)(?: from)?|"
+  r"how (?:do|can) (?:i|we)(?= roast )|(?:teach|show) (?:me|us) to(?= roast )|"
   r"is there a way (?:(?:i|we) (?:can|could)|to) (?:make|prepare|cook)|"
-  r"(?:share|help (?:me|us)|walk (?:me|us) through|teach (?:me|us) how to)|"
+  r"(?:share|help (?:me|us)|teach (?:me|us) how to)|"
   r"mind (?:showing (?:me|us)|sharing|finding)|looking (?:for|to)|"
   r"(?:show|tell) (?:me|us)(?: how (?:to|you))?|give (?:me|us)|bring (?:up|back)|"
   r"find(?: me| us)?|suggest|recommend|pull up|"
@@ -99,15 +145,15 @@ final _frame = RegExp(
 // These are complete phrases. Unknown words outside the framing still have
 // to belong to one dish, including the cut of meat and cooking method.
 final _preparation = RegExp(
-  r'^(?:(?:how )?to )?(?:make|prepare|cook|serve|try|making|cooking|put together) ',
+  r'^(?:(?:how )?to )?(?:try |a go at )?(?:make|prepare|cook|serve|use|try|making|cooking|preparing|turn|mix|pair|put together) ',
 );
 final _closing = RegExp(
-  r' (?:at home|for me|for us|this morning|this evening|once more|one more time)$',
+  r' (?:at home(?: tonight)?|for me|for us|this morning|this evening|once more|one more time)$',
 );
 final _links = RegExp(
-  r'\b(?:a|an|the|that|some|any|simple|bowl|plate|with|on|and|of|in|for|using|'
+  r'\b(?:a|an|the|that|some|any|simple|classic|homemade|bowl|plate|with|on|and|of|in|for|using|featuring|involving|'
   r'over|into|alongside|through|tonight|today|again|please|topped|served|tossed|sliced|diced|'
-  r'warm|fresh|melted|mixed|slices|together)\b',
+  r'warm|fresh|melted|mixed|slices|chopped|together)\b',
 );
 
 String? describedDish(String input) {
@@ -117,9 +163,22 @@ String? describedDish(String input) {
   }
   final request = input
       .replaceFirst(_lead, '')
+      // Treat an opening preference as another requested ingredient.
       .replaceFirstMapped(
         RegExp(
-          r'^(?:i|we) have ([a-z ,&-]+)[.] what can (?:i|we) (?:make|cook|put together)$',
+          r'^(?:i|we) (?:like|love) ([a-z ]+)\. (?:can|could|may) (?:i|we) (?:see|have|get) (.+)$',
+        ),
+        (m) => 'show me ${m[2]} with ${m[1]}',
+      )
+      .replaceFirstMapped(
+        RegExp(
+          r'^(?:i|we) have ([a-z ,&-]+) and (?:want to turn them into|want|fancy) ',
+        ),
+        (m) => 'make ${m[1]} into ',
+      )
+      .replaceFirstMapped(
+        RegExp(
+          r'^(?:i|we) have ([a-z ,&-]+)[.,] (?:what can (?:i|we) (?:make|cook|put together)|(?:can|could) you suggest a (?:dish|meal|recipe))$',
         ),
         (match) => 'what can we make from ${match[1]}',
       )
@@ -128,14 +187,28 @@ String? describedDish(String input) {
         '',
       );
   final text = request.replaceFirst(_opening, '');
-  if (text == request && !_frame.hasMatch(request)) return null;
+  if (text == request &&
+      !_frame.hasMatch(request) &&
+      !request.endsWith(' sounds good')) {
+    return null;
+  }
   final subject = text
       .replaceFirst(_preparation, '')
+      .replaceFirst(RegExp(r'^(?:my|our|your) '), '')
+      .replaceFirst(RegExp(r'^(?:a )?(?:bag|pot) of '), '')
+      .replaceFirst(RegExp(r' (?:i|we) can put together$'), '')
+      .replaceFirst(RegExp(r",? what(?:'s| is) your method$"), '')
+      .replaceFirst(RegExp(r' sounds good$'), '')
       .replaceFirst(RegExp(r' (?:i|we) could (?:make|cook) at home$'), '')
       .replaceFirst(_closing, '')
+      .replaceAll(RegExp(r'\bgarbanzo beans?\b'), 'chickpea')
+      .replaceAll(RegExp(r'\bsesame paste\b'), 'tahini')
+      .replaceAll(RegExp(r'\blemon juice\b'), 'lemon')
       .replaceAll(
         RegExp(
-          r'\b(?:a squeeze of|a bed of|a bit of|made with|made using|from scratch)\b',
+          r'\b(?:a squeeze of|a bed of|a bit of|made with|made using|made from|from scratch|'
+          r'(?:method|instructions|directions|steps|recipe) for (?:making|preparing|cooking|turning)|'
+          r'ingredients and steps|to make|finished with|as a(?= soup)|from(?= [a-z]+(?: and |,|$)))\b',
         ),
         ' ',
       )
@@ -143,10 +216,12 @@ String? describedDish(String input) {
       .replaceAll(_links, ' ')
       .trim();
   if (!RegExp(r'^[a-z ,&-]+$').hasMatch(subject)) return null;
-  final parts = {
-    for (final word in subject.split(_separator))
-      if (word.isNotEmpty) _forms[word] ?? word,
-  };
+  // A canned product must match the whole ingredient. A recipe listing
+  // tomatoes and canned chickpeas cannot stand in for canned tomatoes.
+  if (RegExp(r'\b(?:canned|tinned)\b(?! chickpeas?\b)').hasMatch(subject)) {
+    return null;
+  }
+  final parts = _words(subject);
   String? result;
   for (final entry in _signatures.entries) {
     if (!entry.value.any(parts.containsAll)) continue;
