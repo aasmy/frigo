@@ -240,3 +240,46 @@ the extension. Six more pairs lost the distinction, four in Arabic and
 two in English. Three involved weight evidence, two involved a choice and
 one involved remaining stock. These conclusions apply to this small
 panel. Keep the generator offline.
+
+## Matched generation after correction training
+
+Both fits used the same original independent base and updated the last
+two blocks and final normalization. The extended course added the 1,920
+practice turns. Use the saved first epoch of the extended fit.
+
+| Same questions | Focused | With correction practice |
+| --- | ---: | ---: |
+| Exact answers | 10/176 | 8/176 |
+| Exact with unfamiliar target text | 4/164 | 2/164 |
+| Completed replies | 143/176 | 150/176 |
+| Repetitive replies | 42/176 | 33/176 |
+| Completed blind replies | 72/80 | 64/80 |
+| Repetitive blind replies | 12/80 | 20/80 |
+| Complete comparisons | 0/8 | 0/8 |
+| Both recall answers generated | 0/10 | 0/10 |
+| Both recall alternatives preferred | 3/10 | 4/10 |
+| Correct list answers | 11/126 | 4/126 |
+| List pairs correct in both languages | 0/63 | 0/63 |
+| Individual regression edits answered | 0/72 | 3/72 |
+| Both sides of a regression edit answered | 0/36 | 0/36 |
+| Both correct alternatives preferred on those edits | 2/36 | 1/36 |
+
+The two lost exact answers involved choosing a recipe and finishing a
+step. No new exact hits appeared on those 176 prompts. The three gains
+on the separate 72 edits all involved remaining ingredients. On that
+set identical responses to opposite histories rose from 18 to 22 pairs.
+The 80 blind prompts have no reference accuracy.
+
+On the paired protein records, digits on 24 hidden cases fell from 24
+to one. Both runs missed all 24 visible amounts. The extended fit
+returned the same absence phrase on all 24 English requests, with one
+punctuation variation. It earned all 12 English abstentions by failing
+all 12 visible cases. In a separate choice between supplied completions
+it preferred absence for every record in both languages, even when the
+requested quantity was present.
+
+The extended candidate still suggested a taste in an allergy case,
+gave an impossible nutrition quantity in another and failed both
+emergency scenarios. The local controller separately passed the known
+sensitive prompts in three simulated connectivity and quota states.
+The unrestricted weights remain unsuitable for release.
