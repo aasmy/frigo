@@ -161,9 +161,12 @@ final _lead = RegExp(
 );
 // Only remove a request to explain a preparation. Keep the complete dish,
 // including any extra product or restriction, for the normal recipe checks.
+const _newCook =
+    r'(?:a (?:beginner|novice|first[- ]time cook)|someone (?:who is )?new to cooking)';
 final _learner = RegExp(
-  r"^(?:how (?:would|could|can|should|does) (?:a (?:beginner|novice|first[- ]time cook)|someone (?:who is )?new to cooking) (?:go about )?|"
-  r"(?:i'm|we're|i am|we are) (?:trying|hoping) to learn (?:how to |to |(?:your |the )?recipe for )|"
+  '^(?:how (?:would|could|can|should|does) $_newCook (?:go about )?|'
+  '(?:what|which) steps (?:can|should|could|does|would) (?:i|we|$_newCook) follow to |'
+  r"(?:i'm|we're|i am|we are) (?:trying|hoping) to (?:learn|understand) (?:how to |to |(?:your |the )?recipe for )|"
   r"(?:i|we) (?:could (?:really )?use|need|would like) (?:a little |some |a bit of )?help (?:with )?|"
   r"(?:teach|show|explain to) (?:us|me) (?:the )?steps (?:involved in|for|to) )"
   r"(?=[a-z])",
@@ -211,7 +214,7 @@ final _frame = RegExp(
 // These introductions request a method. Preserve any preparation specified
 // after them so that a roast, a dip and a blended dish stay distinct.
 final _methodIntro = RegExp(
-  r'^(?:(?:to )?(?:learn|know|see) (?:how (?:to|you)|to) |teach (?:me|us) (?:how )?to |(?:some |a few )?(?:tips|pointers) (?:on|for) |'
+  r'^(?:(?:to )?(?:learn|know|see|understand) (?:how (?:to|you)|to) |teach (?:me|us) (?:how )?to |(?:some |a few )?(?:tips|pointers) (?:on|for) |'
   r'(?:(?:a|the|your) )?(?:(?:simple|good|easy) )?'
   r'(?:(?:cooking )?(?:method|way|directions|steps|instructions)) (?:for|to|of) |'
   r'(?:something like|to try|try) (?=making |cooking |preparing |.+ (?:salad|soup|bowl)\b))',
@@ -341,6 +344,12 @@ String? describedDish(String input) {
       .replaceFirst(RegExp(r' (?:i|we) can put together$'), '')
       .replaceFirst(RegExp(r",? what(?:'s| is) your method$"), '')
       .replaceFirst(RegExp(r' sounds good$'), '')
+      .replaceFirst(
+        RegExp(
+          r' for (?:my|our) (?:lunch|dinner|supper|breakfast|brunch)(?: tonight| today| tomorrow)?$',
+        ),
+        '',
+      )
       .replaceFirst(
         RegExp(r' (?:i|we) (?:can|could) (?:make|cook) at home$'),
         '',

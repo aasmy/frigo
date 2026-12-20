@@ -5850,6 +5850,41 @@ void main() {
     },
   );
 
+  test('learner requests preserve the recipe, meal and products', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final (q, id) in [
+      (
+        'Help me understand how to cook tomato soup at home.',
+        'chat-tomato-soup',
+      ),
+      (
+        'I need help making chicken avocado rice bowl for my lunch.',
+        'local-chicken-avocado-rice-bowl',
+      ),
+      (
+        'Which steps should a beginner follow to make a cheese quesadilla?',
+        'chat-cheese-quesadilla',
+      ),
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().meal?.shown.single, id);
+    }
+    for (final q in [
+      'Which steps can a beginner follow to make tomato soup with garlic powder?',
+      'Help me understand how to store tomato soup at home.',
+      'I need help making chicken avocado rice bowl for my lunch without chicken.',
+      'What steps should a novice follow to freeze a cheese quesadilla?',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().meal, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a quick explanation can describe a slow recipe', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
