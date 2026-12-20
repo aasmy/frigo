@@ -100,7 +100,7 @@ adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 adb shell am start -W -n com.frigo.app/com.pantryai.pantry_ai.MainActivity
 ```
 
-For the default ad-free Android splits, run the following on Windows with
+For the default Android splits with ads and billing off, run the following on Windows with
 a JDK and Android build tools 35 or later.
 
 ```powershell
@@ -112,6 +112,12 @@ name and signer across the splits. It also checks the receipt reader,
 manifest flags, common private filenames, ZIP alignment and the load
 segments of every ARM64 and x86-64 native library. A debug certificate
 is acceptable only for device tests.
+
+The default release excludes the store billing permission. The check also
+rejects permissions outside the reviewed set for networking, reminders,
+background work and the app's private receiver. Review the merged manifest
+again after any dependency change. A billing-enabled build needs separate
+store tests, even when ads stay disabled.
 
 On a [16 KB test device](https://developer.android.com/guide/practices/page-sizes)
 confirm that `adb shell getconf PAGE_SIZE` returns `16384`. Install the

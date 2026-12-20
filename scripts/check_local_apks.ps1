@@ -78,6 +78,22 @@ $report = foreach ($abi in $apkNames) {
     if ($manifest -match 'com\.google\.android\.gms\.(permission\.AD_ID|ads\.(MobileAdsInitProvider|APPLICATION_ID))|android\.permission\.ACCESS_ADSERVICES_') {
         throw "Unexpected advertising permissions or startup metadata in $abi."
     }
+    $permissions = & $aapt dump permissions $apk.FullName
+    if ($LASTEXITCODE -ne 0 -or -not $permissions) { throw "Unreadable permissions for $abi." }
+    $allowed = @(
+        'android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE',
+        'android.permission.WAKE_LOCK', 'android.permission.FOREGROUND_SERVICE',
+        'android.permission.POST_NOTIFICATIONS', 'android.permission.VIBRATE',
+        'android.permission.RECEIVE_BOOT_COMPLETED',
+        'com.frigo.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+    )
+    $requested = @($permissions -match '^uses-permission')
+    if (!$requested.Count) { throw "Missing local permissions for $abi." }
+    foreach ($line in $requested) {
+        if ($line -notmatch "^uses-permission: name='([^']+)'" -or $Matches[1] -cnotin $allowed) {
+            throw "Unexpected local permission for ${abi}: $line"
+        }
+    }
     if ($manifest -match 'android:(testOnly|debuggable|usesCleartextTraffic)\(.*\)=\(type 0x12\)0xffffffff') {
         throw "Unsafe release manifest flags in $abi."
     }
