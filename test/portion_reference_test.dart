@@ -5,6 +5,72 @@ import 'package:pantry_ai/features/assistant/portion_answer.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('English nutrient wording never supplies the edible weight', () async {
+    final data = await Nutrition.load();
+    for (final (q, field, id) in [
+      (
+        'How many grams of protein are in 125 g raw spinach?',
+        Nutrient.protein,
+        168462,
+      ),
+      ('How much fat in 125g avocado flesh?', Nutrient.fat, 171705),
+      (
+        'Can you give me the calorie content of 125g apple?',
+        Nutrient.energy,
+        171688,
+      ),
+      (
+        'How many cals is a peeled raw apple weighing 125g?',
+        Nutrient.energy,
+        171689,
+      ),
+      ('What’s the carb content in 125 g of broccoli?', Nutrient.carbs, 170379),
+    ]) {
+      final portion = PortionQuestion.parse(q, null, 'en')!;
+      expect(portion.grams, 125, reason: q);
+      expect(portion.nutrients.single, field, reason: q);
+      expect(portion.answer(data), contains('USDA FDC $id'), reason: q);
+      final other = PortionQuestion.parse(
+        'And carbs for the same portion?',
+        portion,
+        'en',
+      )!;
+      expect(other.food, portion.food);
+      expect(other.grams, 125);
+      expect(other.nutrients.single, Nutrient.carbs);
+    }
+    for (final q in [
+      'How many grams of fat in avocado flesh?',
+      'How many cals are in a handful of blueberries?',
+      'Please show me the calorie count of an apple.',
+    ]) {
+      expect(PortionQuestion.parse(q, null, 'en'), isNull);
+      final request = PortionQuestion.unweighedRequest(q, 'en')!;
+      expect(data.lookup(request.food)?.raw, isTrue, reason: q);
+      expect(request.prompt, isNot(matches(RegExp(r'[0-9]'))));
+    }
+  });
+
+  test(
+    'a nutrient phrase cannot turn a dish or two portions into one raw food',
+    () async {
+      final data = await Nutrition.load();
+      for (final q in [
+        'How many grams of protein are in 120g of cooked spinach?',
+        'Give me the fat content of 200g avocado flesh with oil.',
+        'What’s the carb count for 120g apple and 80g pear?',
+        'Calories in a peeled raw apple pie weighing 90g?',
+        'How many cals in a handful of 90g grapes and milk?',
+      ]) {
+        expect(
+          PortionQuestion.parse(q, null, 'en')?.answer(data),
+          isNull,
+          reason: q,
+        );
+      }
+    },
+  );
+
   test(
     'raw food lookups preserve source, nutrient and quantity across languages',
     () async {

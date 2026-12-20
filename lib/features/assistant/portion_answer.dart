@@ -164,6 +164,7 @@ class PortionQuestion {
   static const _fields = {
     Nutrient.energy: [
       'calories',
+      'cals',
       'energy',
       'kcal',
       'calorias',
@@ -277,7 +278,7 @@ class PortionQuestion {
     r'|حبت)(?:ين|ان)(?: |$)|حبة )',
   );
   static final _count = RegExp(
-    r'^(?:some|half (?:(?:of )?(?:an?|the))|an?|one|two|three|four|five|six|seven|eight|nine|ten|un[ao]?|dos|'
+    r'^(?:some|a handful of|half (?:(?:of )?(?:an?|the))|an?|one|two|three|four|five|six|seven|eight|nine|ten|un[ao]?|dos|'
     r'[1-9][0-9]*(?: حبات| حبة)?|(?:ثلاث|تلات|اربع|خمس|ست|سبع|ثمان|تسع|عشر) حبات|'
     r'حبة|حبتين|حبتان) (.+)$|^(.+?) (?:واحدة|وحدة|واحد)$|^(موزة|تفاحة)$',
   );
@@ -322,7 +323,7 @@ class PortionQuestion {
 
   static final _politeStart = RegExp(
     r'^(?:(?:please|okay|ok|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:(?:can|could|would) you (?:please )?)?'
-    r'(?:tell me(?: about)?|get(?: me)?|check|calculate|work out)|i (?:want|need)(?: to know)?|'
+    r'(?:tell me(?: about)?|get(?: me)?|show me|give me|check|calculate|work out)|i (?:want|need)(?: to know)?|'
     r"i['’]d like|what(?: is| are|['’]s)(?= (?:the )?[a-z])) (?:the )?)?",
     caseSensitive: false,
   );
@@ -362,7 +363,27 @@ class PortionQuestion {
     caseSensitive: false,
   );
   static final _repeatFor = RegExp(
-    r'^(?:(?:can|could|would) you (?:please )?)?do the same for (.+)$',
+    r'^(?:(?:and|now) )?(?:(?:can|could|would) you (?:please )?)?do (?:the same|that) for (.+)$',
+    caseSensitive: false,
+  );
+
+  // Normalize only the requested nutrient. The entire food description and
+  // every measurement still have to pass the usual reference checks.
+  static final _content = RegExp(
+    r'^(calories?|protein|fat|carbs?|carbohydrates?|fib(?:er|re)|sodium) '
+    r'(?:content|count) (?:of|in|for) ',
+    caseSensitive: false,
+  );
+  static final _gramsOfNutrient = RegExp(
+    r'^how (?:many|much) (?:grams?|g) of (?=protein|fat|carbs|carbohydrates|fib(?:er|re))',
+    caseSensitive: false,
+  );
+  static final _serving = RegExp(
+    '^(?:(?:and|how much|how many) )?($_field) (?:in|for) (?:the )?same (?:portion|serving)\$',
+    caseSensitive: false,
+  );
+  static final _article = RegExp(
+    r'^(how many (?:calories|cals)) (?:is|are) (?=an? )',
     caseSensitive: false,
   );
 
@@ -376,6 +397,17 @@ class PortionQuestion {
       )
       .replaceFirst(_politeStart, '')
       .replaceFirst(_politeEnd, '')
+      .replaceFirst(_gramsOfNutrient, 'how much ')
+      .replaceFirstMapped(_serving, (m) => m[1]!)
+      .replaceFirstMapped(_article, (m) => '${m[1]} in ')
+      .replaceFirstMapped(_content, (m) {
+        final field = switch (m[1]!.toLowerCase()) {
+          'calorie' => 'calories',
+          'carb' || 'carbohydrate' => 'carbs',
+          final name => name,
+        };
+        return '$field in ';
+      })
       .replaceFirstMapped(_samePortion, (m) => m[1]!)
       .replaceFirstMapped(_repeatFor, (m) => 'what about ${m[1]}')
       .replaceFirstMapped(_also, (m) => m[1]!)

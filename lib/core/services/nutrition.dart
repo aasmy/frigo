@@ -62,9 +62,12 @@ class Nutrition {
       return 'apple';
     }
     if (RegExp(
-      r'^(?:apples? without (?:(?:the|its) )?(?:skin|peel)|peeled apples?)$',
+      r'^(?:apples? without (?:(?:the|its) )?(?:skin|peel)|peeled (?:raw )?apples?)$',
     ).hasMatch(key)) {
       return 'apple without skin';
+    }
+    if (key == 'avocado flesh' || key == 'flesh of avocado') {
+      return 'avocado';
     }
     if (RegExp(r'^broccoli (?:florets?|flower clusters?)$').hasMatch(key)) {
       return 'broccoli florets';
