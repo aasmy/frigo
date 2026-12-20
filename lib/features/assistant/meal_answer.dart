@@ -198,7 +198,13 @@ class MealRequest {
     ].join('\n\n');
   }
 
-  static MealRequest? parse(String question, MealRequest? last) {
+  static const _pronouns = {'it', 'them', 'that', 'those', 'these', 'this'};
+
+  static MealRequest? parse(
+    String question,
+    MealRequest? last, {
+    String? stockFood,
+  }) {
     if (question.length > 160) return null;
     var text = _clean(question).replaceFirst(
       RegExp(
@@ -255,7 +261,18 @@ class MealRequest {
         foods.any((s) => !RegExp(r'^[a-z]+(?: [a-z]+){0,3}$').hasMatch(s))) {
       return null;
     }
-    return MealRequest._(foods, dinner, {}, filters: filters);
+    return MealRequest._(
+      [
+        for (final food in foods)
+          if (stockFood != null && _pronouns.contains(food))
+            stockFood
+          else
+            food,
+      ],
+      dinner,
+      {},
+      filters: filters,
+    );
   }
 
   ({String text, MealRequest? next}) alternative(
@@ -304,6 +321,13 @@ class MealRequest {
     List<Recipe> meals,
     UserPreferences prefs,
   ) {
+    if (foods.any(_pronouns.contains)) {
+      return (
+        text:
+            'Which ingredient should I use? Name a food from your kitchen so I can look for a recipe.',
+        next: null,
+      );
+    }
     for (final meal in meals) {
       if (dishId != null && meal.id != dishId) continue;
       if (!filters.permits(meal)) continue;

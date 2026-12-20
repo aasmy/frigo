@@ -269,7 +269,11 @@ class AssistantController extends Notifier<List<ChatMessage>> {
 
     if (language == 'en' &&
         (localHelp != null || !ref.read(assistantAvailableProvider))) {
-      final meal = MealRequest.parse(question, last?.meal);
+      final meal = MealRequest.parse(
+        question,
+        last?.meal,
+        stockFood: last?.stock?.recipeSubject(ref.read(inventoryProvider)),
+      );
       if (meal != null) {
         final result = meal.answer(
           ref.read(kitchenChatMealsProvider(meal.includeUnmatched)),

@@ -728,6 +728,66 @@ void main() {
   );
 
   test(
+    'a single saved ingredient can carry from stock into a recipe request',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      final now = DateTime.now();
+      void add(String id, {bool expired = false}) => kitchen.addItem(
+        InventoryItem(
+          id: id,
+          name: 'Eggs',
+          quantity: 3,
+          unit: 'piece',
+          category: FoodCategory.dairy,
+          storageLocation: StorageLocation.fridge,
+          purchaseDate: now.subtract(const Duration(days: 5)),
+          packageDate: now.add(Duration(days: expired ? -1 : 5)),
+          imageUrl: 'local',
+        ),
+      );
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      add('box');
+      add('carton');
+      await ask('Are we all out of eggs in our refrigerator?');
+      expect(last().text, contains('Eggs'));
+      await ask('Do I have eggs in the fridge?');
+      await ask('When do they expire?');
+      await ask('What can we make with them and spinach?');
+      expect(last().meal?.foods, ['eggs', 'spinach']);
+      expect(last().text, contains('Vegetable Omelette'));
+      await ask('Are there eggs in my freezer?');
+      await ask('What could I cook with those?');
+      expect(last().text, contains('Which ingredient'));
+      await ask('What’s in the fridge?');
+      await ask('What can we make with it?');
+      expect(last().meal, isNull);
+      await ask('Do I have eggs?');
+      kitchen.removeItem('box');
+      kitchen.removeItem('carton');
+      await ask('Any dinner ideas using these?');
+      expect(last().meal, isNull);
+      expect(last().text, contains('Which ingredient'));
+      add('old', expired: true);
+      await ask('Have we got eggs?');
+      await ask('What can I cook with them?');
+      expect(last().meal, isNull);
+      add('new');
+      await ask('Do we have eggs?');
+      await ask('What can I cook with them?');
+      expect(last().meal, isNull);
+      kitchen.removeItem('old');
+      await ask('Do we have eggs?');
+      await ask('What’s on my shopping list?');
+      await ask('What can I cook with them?');
+      expect(last().meal, isNull);
+      expect(last().text, contains('Which ingredient'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'meal phrasing keeps the full request and does not assume package amounts',
     () async {
       await setup(online: false);

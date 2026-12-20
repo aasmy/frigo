@@ -90,7 +90,7 @@ class StockQuestion {
         text = '$text there';
       }
       text = text.replaceFirst(RegExp(r'^any (?:more )?'), 'is there any ');
-      if (RegExp(r'^(?:is|are) (?!there )').hasMatch(text) &&
+      if (RegExp(r'^(?:is|are) (?!(?:there|we) )').hasMatch(text) &&
           !RegExp(r' (?:left|remaining|in stock)$').hasMatch(text)) {
         text = text.replaceFirst(RegExp(r'^(?:is|are) '), 'is there ');
       }
@@ -125,6 +125,19 @@ class StockQuestion {
           item.quantity.isFinite &&
           item.quantity > 0,
     );
+  }
+
+  // A pronoun can refer to one named food, never a whole shelf. Check
+  // again after any edits and keep separate varieties unambiguous.
+  String? recipeSubject(List<InventoryItem> items) {
+    if (food == null) return null;
+    final names = <String>{};
+    for (final lot in _lots(items)) {
+      if (lot.status == FreshnessStatus.expired) return null;
+      names.add(_key(lot.displayName));
+      if (names.length > 1) return null;
+    }
+    return names.isEmpty ? null : _key(food!);
   }
 
   String answer(List<InventoryItem> items) {
