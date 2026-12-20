@@ -1010,6 +1010,36 @@ void main() {
   );
 
   test(
+    'meal questions stay distinct from a full grocery or stock query',
+    () async {
+      await setup(online: false);
+      final list = container.read(shoppingListProvider.notifier);
+      list.addNeed('Tomatoes');
+      list.addNeed('Rice');
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Could you walk us through tomato and spinach pasta?');
+      await ask('Which ingredients for this dish are on our list?');
+      expect(last().text, 'Already on your shopping list · tomatoes');
+      await ask('Is there any onion in the recipe?');
+      expect(last().text, 'The recipe calls for onion.');
+      await ask('What will we have to buy for that meal?');
+      expect(last().text, contains('spinach'));
+      await ask('What is the method again?');
+      expect(last().text, startsWith('Cook the pasta.'));
+      await ask('Which items are still on our list at the moment?');
+      expect(last().text, contains('Tomatoes'));
+      expect(last().text, contains('Rice'));
+      expect(last().meal, isNull);
+      await ask('Do we actually have rice in the cupboard?');
+      expect(last().text, contains('couldn’t find'));
+      expect(last().stock?.food, 'rice');
+      expect(container.read(openShoppingItemsProvider), hasLength(2));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'recipe checks distinguish missing, listed and checked-off ingredients',
     () async {
       await setup(online: false);

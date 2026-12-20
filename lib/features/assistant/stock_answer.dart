@@ -24,7 +24,7 @@ class StockQuestion {
       r'^do (?:we|i) need (?:more )?(.+?) or do (?:we|i) (?:still )?have (?:any|some)(?: left)?$',
     ),
     RegExp(
-      r"^(?:do (?:i|we) (?:still )?have|have (?:i|we) (?:still )?got|"
+      r"^(?:do (?:i|we) (?:(?:actually|still) )?have|have (?:i|we) (?:still )?got|"
       r"(?:i've|we've) got|(?:is|are) there) (?:still )?(?:any |some )?(.+?)"
       r"(?: left| remaining| in stock)?$",
     ),
@@ -297,7 +297,7 @@ String _dateDetails(Iterable<InventoryItem> matches) {
 }
 
 final _showShopping = RegExp(
-  r"^(?:(?:what(?:'s| is) (?:still |left )?on|anything (?:left )?on|(?:show|read)(?: me)?) (?:my |the |our )?(?:open )?(?:(?:grocery|shopping) )?list|"
+  r"^(?:(?:what(?:'s| is) (?:still |left )?on|(?:what|which) (?:items|groceries) are (?:still )?on|anything (?:left )?on|(?:show|read)(?: me)?) (?:my |the |our )?(?:open )?(?:(?:grocery|shopping) )?list|"
   r"(?:what(?: else)?|(?:which|what) groceries) do (?:i|we) (?:still )?need"
   r"(?: to (?:buy|get|pick up)| from (?:the )?(?:store|shop|supermarket))|"
   r"what(?:'s| is) (?:there |still )?left to (?:buy|get|pick up))$",
@@ -320,7 +320,7 @@ String? shoppingAnswer(
   if (question.length > 160) return null;
   final text = _clean(
     question,
-  ).replaceFirst(RegExp(r' (?:for today|today|right now)$'), '');
+  ).replaceFirst(RegExp(r' (?:for today|today|right now|at the moment)$'), '');
   final food =
       _checkShopping.firstMatch(text)?[1] ??
       _needToBuy.firstMatch(text)?[1] ??

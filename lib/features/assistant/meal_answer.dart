@@ -48,7 +48,7 @@ class MealRequest {
   static final _method = RegExp(
     r"^(?:how (?:do|can|should) (?:you|i|we) |how to |"
     r"(?:i'd like|i want|we want) to )?(?:make|cook|prepare) |"
-    r"^(?:walk me through|(?:i want |give me |i need )?(?:a |the )?recipe for) ",
+    r"^(?:walk (?:me|us) through|(?:i want |give me |i need )?(?:a |the )?recipe for) ",
   );
 
   static final _suggest = RegExp(
@@ -83,8 +83,8 @@ class MealRequest {
     r"(?: for (?:it|this|that|this recipe|that recipe))?$",
   );
   static final _shoppingForMeal = RegExp(
-    r'^(?:(?:what|which) (?:(?:other )?(?:groceries|ingredients) |else )?(?:do|will)|(?:is there )?anything(?: else)?) (?:i|we) (?:still )?need'
-    r'(?: to (?:buy|get|pick up))? for (?:it|this|that|this recipe|that recipe)$',
+    r'^(?:(?:what|which) (?:(?:other )?(?:groceries|ingredients) |else )?(?:do|will)|(?:is there )?anything(?: else)?) (?:i|we) (?:still )?'
+    r'(?:need(?: to (?:buy|get|pick up))?|have to (?:buy|get|pick up)) for (?:it|(?:this|that)(?: dish| recipe| meal)?)$',
   );
 
   static String _clean(String question) => question
@@ -96,18 +96,21 @@ class MealRequest {
       .replaceFirst(RegExp(r',? please$'), '');
 
   static final _listed = RegExp(
-    r"^(?:which (?:of (?:those|them|these)(?: items| ingredients)?|ingredients|items) are|what(?:'s| is)) "
-    r"(?:already )?on (?:my|our|the) (?:shopping|grocery) list(?: for (?:it|this|that|this recipe))?$",
+    r"^(?:which (?:of (?:those|them|these)(?: items| ingredients)?|ingredients(?: for (?:it|this|that)(?: recipe| dish)?)?|items) are|what(?:'s| is)) "
+    r"(?:already )?on (?:my|our|the) (?:(?:shopping|grocery) )?list(?: for (?:it|this|that|this recipe))?$",
   );
   static final _steps = RegExp(
     r"^(?:how (?:do|can|should) (?:i|we) (?:(?:make|cook|prepare) (?:it|this|that)|put (?:it|this) together)|"
-    r"(?:show me |repeat |give me |what are )?(?:the )?(?:steps|instructions|directions|method)(?: again)?)$",
+    r"(?:show (?:me|us) |repeat |give (?:me|us) |what(?: are| is|'s) )?(?:the )?(?:steps|instructions|directions|method)(?: again)?)$",
   );
   static final _ingredients = RegExp(
     r"^(?:what(?:'s| is) in (?:it|this|that|this recipe)|(?:what are |list |show me )?(?:the |all the )?ingredients(?: again)?)$",
   );
   static final _ingredient = RegExp(
     r'^(?:does (?:it|this|that|the recipe) (?:have|need|use|include|contain)|do (?:i|we) need) (?:any |some )?([a-z]+(?: [a-z]+){0,2}?)(?: for (?:it|that|this))?$',
+  );
+  static final _inRecipe = RegExp(
+    r'^(?:is|are) (?:there )?(?:any )?([a-z]+(?: [a-z]+){0,2}) in (?:it|(?:this|that|the) (?:dish|recipe|meal))$',
   );
 
   static MealDetail? followUp(String question) {
@@ -126,7 +129,8 @@ class MealRequest {
     if (_ingredients.hasMatch(text)) {
       return const MealDetail._(_Detail.ingredients);
     }
-    final food = _ingredient.firstMatch(text)?[1];
+    final food =
+        _ingredient.firstMatch(text)?[1] ?? _inRecipe.firstMatch(text)?[1];
     if (food == null ||
         (text.startsWith('do ') && !MealFilters.recognizes(food)) ||
         RegExp(
