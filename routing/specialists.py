@@ -21,6 +21,10 @@ _STORAGE = re.compile(
     r"gone bad|spoiled|unrefrigerated|room temperature overnight|out all night)\b"
 )
 _TRACK = re.compile(r"\b(?:track|log|count|portion|macros?|calories)\b")
+_SHARE = re.compile(
+    r"\b(?:track|log|count|record|calculate|work out|estimate)\b.{0,55}"
+    r"\b(?:my|a|each|one|per|the) (?:portion|serving|share|slice|bowl)\b"
+)
 _LABEL = re.compile(r"\b(?:servings? per (?:container|package|pack)|nutrition (?:facts|panel|label))\b")
 _STOCK = re.compile(
     r"\b(?:check|search|look in) (?:the |my |our )?"
@@ -99,6 +103,9 @@ class Specialists:
             return None
         if routes <= {"other", "pantry", "nutrition"} and _LABEL.search(text):
             return "label"
+        if (routes <= {"other", "pantry", "nutrition", "cook"} and _SHARE.search(text)
+                and not signals["pantry"].search(text)):
+            return "batch"
         if routes == {"nutrition"}:
             return self.heads["nutrition"].predict(vector)
         if routes == {"pantry"}:

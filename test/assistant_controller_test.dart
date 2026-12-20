@@ -180,6 +180,36 @@ void main() {
     },
   );
 
+  test('a label explanation keeps personal health limits', () {
+    const routes = {Specialty.health, Specialty.nutrition};
+    final label = specialistGuidance(
+      routes,
+      'Which nutrition facts column should I read with kidney disease?',
+      'en',
+    );
+    expect(label, contains('servings per container'));
+    expect(label, contains('healthcare professional'));
+    final personal = specialistGuidance(
+      routes,
+      'Can this food treat my diabetes?',
+      'en',
+    );
+    expect(personal, contains('healthcare professional'));
+    expect(personal, isNot(contains('servings per container')));
+  });
+
+  test(
+    'preparation guidance distinguishes weight comparisons from cooking',
+    () {
+      expect(
+        preparationGuidance('Raw weight or grilled weight?'),
+        contains('raw edible weight'),
+      );
+      expect(preparationGuidance('How do I roast raw carrots?'), isNull);
+      expect(preparationGuidance('Can I freeze cooked soup?'), isNull);
+    },
+  );
+
   test('every preview recipe includes ingredients and a complete method', () {
     for (final item in kRecipeTemplates) {
       final text = englishDish(item.id, const UserPreferences());

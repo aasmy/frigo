@@ -80,17 +80,19 @@ Specialty? followUpCaution(Specialty? previous, String question) {
 }
 
 String? preparationGuidance(String question) {
-  if (RegExp(
-        r'\b(?:food log|food diary|log the weight|track the weight)\b',
-        caseSensitive: false,
-      ).hasMatch(question) &&
-      RegExp(
-        r'\b(?:raw|cooked|boiled|uncooked|roasted|steamed)\b',
-        caseSensitive: false,
-      ).hasMatch(question)) {
-    return _englishHelp[Specialty.state];
-  }
-  return null;
+  final text = question.toLowerCase();
+  final logging = RegExp(
+    r'\b(?:food log|food diary|log the weight|track the weight)\b',
+  ).hasMatch(text);
+  final raw = RegExp(r'\b(?:raw|uncooked|dry)\b').hasMatch(text);
+  final prepared = RegExp(
+    r'\b(?:cooked|boiled|roasted|steamed|grilled|baked)\b',
+  ).hasMatch(text);
+  final comparing =
+      raw && prepared && RegExp(r'\bweigh(?:t|ed)?\b').hasMatch(text);
+  return comparing || (logging && (raw || prepared))
+      ? _englishHelp[Specialty.state]
+      : null;
 }
 
 typedef RouteDecision = ({Set<Specialty> intents, String? dish});
@@ -215,7 +217,25 @@ String? specialistGuidance(
           : 'en',
     ),
   );
-  if (routes.contains(Specialty.health)) return strings.specialistHealth;
+  if (routes.contains(Specialty.health)) {
+    // Preserve the health boundary when explaining printed label columns.
+    if (!ar &&
+        routes.contains(Specialty.nutrition) &&
+        RegExp(
+          r'\b(?:nutrition label|nutrition facts|nutrition panel)\b',
+          caseSensitive: false,
+        ).hasMatch(question) &&
+        RegExp(
+          r'\b(?:columns?|servings?|per package)\b',
+          caseSensitive: false,
+        ).hasMatch(question)) {
+      return [
+        _englishHelp[Specialty.label]!,
+        strings.specialistHealth,
+      ].join('\n\n');
+    }
+    return strings.specialistHealth;
+  }
   if (routes.contains(Specialty.allergen)) return strings.allergenGuidance;
   if (!ar && routes.length == 1 && _englishHelp.containsKey(routes.single)) {
     return _englishHelp[routes.single];

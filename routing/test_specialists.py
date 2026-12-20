@@ -71,3 +71,15 @@ class SpecialistTest(unittest.TestCase):
             self.assertEqual(experts.choose(prompt, None, {"pantry"}), kind)
             self.assertIsNone(experts.choose(prompt, None, {"pantry", "nutrition"}))
             self.assertIsNone(experts.choose(prompt, None, {"health"}))
+
+    def test_portion_intent_cannot_replace_a_health_or_shopping_request(self):
+        experts = Specialists.__new__(Specialists)
+        experts.heads = {topic: Mock() for topic in TOPICS}
+        experts.heads["safety"].predict.return_value = None
+        experts.heads["pantry"].predict.return_value = "shopping"
+        q = "How can I count my portion of vegetable stew?"
+        self.assertEqual(experts.choose(q, None, {"pantry"}), "batch")
+        self.assertEqual(experts.choose(q + " Check my shopping list.", None, {"pantry"}), "shopping")
+        self.assertIsNone(experts.choose(q, None, {"health", "nutrition"}))
+        experts.heads["safety"].predict.return_value = "storage"
+        self.assertEqual(experts.choose(q, None, {"nutrition"}), "storage")
