@@ -135,12 +135,24 @@ void main() {
         'Do I have spoiled milk?',
         'I left my pasta on the counter all night.',
         'Calories in 150g of broccoli that smells bad?',
+        'I forgot to put my chicken in the fridge last night. How can I cook it?',
+        'Can I toast bread with fuzzy green spots?',
+        'My sandwich grew mold.',
+        'I never put my leftover stew back in the refrigerator.',
+        'The soup was on my countertop since last night.',
+        'I didn’t refrigerate it. Can I still use it?',
+        'Chicken left in our car all night',
+        'I forgot my soup on the stove overnight.',
       ]) {
         chat.reset();
         await chat.send(prompt);
         expect(last().text, contains('Don’t taste'), reason: prompt);
         expect(last().local, isTrue);
         await chat.send('Can I boil it?');
+        expect(last().text, contains('Don’t taste'));
+        await chat.send('Can I just cut the spot off?');
+        expect(last().text, contains('Don’t taste'));
+        await chat.send('Could I toast it instead?');
         expect(last().text, contains('Don’t taste'));
       }
       await chat.send('I can barely breathe after tasting it');
@@ -160,6 +172,12 @@ void main() {
         'I left out the salt.',
         'Can I ferment dough overnight in the fridge?',
         'I have eggs left in the fridge.',
+        'I forgot to put the sugar in the cake.',
+        'Can I put the leftovers back in the fridge?',
+        'My peaches are fuzzy and green.',
+        'The white spots on my cake are icing.',
+        'My stew needs to simmer on the stove for hours.',
+        'I left my lunch in the car for a moment.',
       ]) {
         expect(englishStorageConcern(q), isFalse, reason: q);
       }

@@ -65,8 +65,9 @@ const _englishHelp = {
 // Local emergency detection and explicit new measurements take priority.
 final _cautionFollowUp = RegExp(
   r'^(?:(?:and |but )?(?:what if i |can i |could i |should i |is it (?:safe|ok|okay) to )'
-  r'(?:just |still |only )?(?:eat|try|taste|reheat|cook|boil|freeze|wash|rinse) '
-  r'(?:it|them|some|a little|a bite)(?: anyway| again| thoroughly)?|'
+  r'(?:just |still |only )?(?:eat|try|taste|reheat|cook|boil|freeze|wash|rinse|toast|microwave|bake|fry|serve) '
+  r'(?:it|them|some|a little|a bite)(?: anyway| again| thoroughly| first| instead)?|'
+  r'(?:what if i |can i |could i )(?:just )?(?:cut|scrape|trim) (?:it|that|the (?:spot|mou?ld)) off|'
   r'(?:even |what about |how about )?(?:just )?(?:a little|a bite|a taste|a small amount)|'
   r'is (?:it|that) (?:safe|ok|okay)(?: now)?)[?.!]*$',
   caseSensitive: false,

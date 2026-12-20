@@ -7,18 +7,25 @@ import '../../l10n/generated/app_localizations.dart';
 // Check storage problems before suggesting recipes or reading quantities.
 // Ordinary ingredient omissions ("left out salt") and cake molds are fine.
 final _spoilage = RegExp(
-  r'\b(?:spoiled|gone bad|mou?ldy|mou?ld (?:on|growing)|fuzzy (?:patch|spots?)|'
+  r'\b(?:spoiled|gone bad|mou?ldy|mou?ld (?:on|growing)|'
+  r'(?:fuzzy|furry) (?:(?:green|blue|white|black|grey|gray) )?(?:patch(?:es)?|spots?|growth)|'
+  r'(?:green|blue|white|black|grey|gray) (?:fuzz|mou?ld)|'
+  r'(?:has|growing|grew|covered in) (?:some |a little )?mou?ld|'
   r'smells? (?:really |a bit )?(?:bad|off|sour|rotten|strange)|'
   r'(?:fridge|refrigerator|freezer) (?:broke down|stopped working|lost power)|'
   r'power (?:went out|was out|failed|outage|cut)|lost power|'
+  r"(?:forgot to|never|did(?: not|n['’]?t)) (?:refrigerate|"
+  r'(?:put|place|store|keep) (?:[a-z]+ ){1,7}(?:back )?in (?:my |our |the )?(?:fridge|refrigerator))|'
   r'left (?:[a-z]+ ){0,6}out (?:overnight|all night|since|for)|'
   r'(?:sat|sitting|been) out (?:overnight|all night|since|for))\b',
 );
 final _unsafeStorage = RegExp(
-  r'\b(?:on the counter|at room temperature|out of the fridge|unrefrigerated|in (?:a |the )?(?:hot|warm) car)\b',
+  r'\b(?:on (?:the |my )?(?:counter|countertop|kitchen table)|at room temp(?:erature)?|'
+  r'out(?:side)? of the (?:fridge|refrigerator)|unrefrigerated|in (?:(?:a|the|my|our) )?(?:(?:hot|warm) )?car|'
+  r'(?:sat|sitting|left|forgot|forgotten) (?:[a-z]+ ){0,5}on (?:my |the )?(?:stove|stovetop|hob))\b',
 );
 final _storageContext = RegExp(
-  r'\b(?:overnight|all night|all day|hours?|since yesterday|safe|still good|can i eat)\b',
+  r'\b(?:overnight|all night|all day|hours?|since (?:yesterday|last night)|safe|still good|can i eat)\b',
 );
 
 bool englishStorageConcern(String question) {
