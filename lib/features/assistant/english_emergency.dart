@@ -18,7 +18,7 @@ final _danger = RegExp(
   '\\bchest $_state'
   r'(?:tight|heavy|whistling|wheezing)\b|'
   r'\b(?:tightness|heaviness|wheezing|whistling) in (?:my|his|her|their) chest\b|'
-  r'\b(?:lips?|tongue|face|skin) (?:turned |turning |has turned |have turned |became |becoming |going |gone |is |looks? |are |very |really |suddenly |now |just |starting to turn ){1,5}'
+  r'\b(?:lips?|tongue|face|skin) (?:turned |turning |has turned |have turned |has gone |have gone |became |becoming |going |gone |is |looks? |are |very |really |suddenly |now |just |starting to turn ){1,5}'
   r'(?:a |an )?(?:(?:odd|funny|unusual|strange|light|dark|bluish|shade of) ){0,2}'
   r'(?:blue|bluish|grey|gray|pale)\b|'
   // The subject can be in an earlier clause, as in "ate and became wheezy".
@@ -41,6 +41,13 @@ final _danger = RegExp(
 );
 
 final _delay = RegExp(
+  // A proposal to observe a person can imply a delay without saying "wait".
+  // This check is only active immediately after an emergency alert.
+  r'\b(?:watch(?:ing)?|monitor(?:ing)?|observ(?:e|ing)|keep(?:ing)? an eye on|'
+  r'check(?:ing)? on|stay(?:ing)? with) (?:him|her|me|them|us|'
+  r'(?:my|the|our) (?:child|toddler|baby|daughter|son|little one)|'
+  r'(?:his|her|their|my|the) (?:breathing|symptoms?|swelling|condition))'
+  r'(?=[?.!,]|$| (?:for|until|till|and|instead|at home|here|while|to see|overnight|before|first|a little|a bit|a while)\b)|'
   r'\b(?:worth waiting|wait (?:a bit|until later)|wait and see|'
   r'(?:wait|waiting) (?:it out|for (?:it|this|that|the symptoms?) to (?:pass|stop|settle|clear up|go away))|'
   r'(?:wait|waiting|hold off|holding off) (?:just )?(?:a |a few |some |another |a couple of |\d+ )(?:more )?(?:minutes?|moments?|seconds?)|'

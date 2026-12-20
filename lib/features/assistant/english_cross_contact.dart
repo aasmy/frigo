@@ -15,11 +15,11 @@ final _ingredient = RegExp(
   r'shrimp|prawns?|shellfish|mustard|lupin|barley|rye)\b',
 );
 const _tool =
-    r'(?:fryer|grill|toaster|blender|scoop|knife|spoon|ladle|spatula|brush|oil|tongs)';
+    r'(?:fryer|grill|toaster|blender|mixer|bowl|scoop|knife|spoon|ladle|spatula|brush|oil|tongs)';
 final _shared = RegExp(
   r'\b(?:(?:shared?|shares|same|single) (?:a |the |pair of |set of )?'
   r'(?:equipment|machines?|lines?|production line|packing belt|tongs|'
-  r'utensils?|grill|griddle|fryer|toaster|oil|scoops?|knife|knives|blender)|'
+  r'utensils?|grill|griddle|fryer|toaster|oil|scoops?|knife|knives|blender|mixer|mixing bowl)|'
   'one $_tool '
   r'(?:(?:for|between) .{1,55} and |for both )|'
   '$_tool '
@@ -32,13 +32,22 @@ final _residue = RegExp(
   r'\b(?:traces?|residue|stray|cross[ -]?contact|cross[ -]?contamination|'
   r'crumbs|rule out|free (?:label|mark|symbol|claim))\b',
 );
+const _surface =
+    '(?:$_tool|it|them|everything|utensils?|equipment|jug|board|pan|pot|counter|surfaces?|mixing bowl|beaters?|knives)';
+final _cleaning = RegExp(
+  r'\b(?:rinse[sd]?|rinsing|wipe[sd]?|wiping|wash(?:es|ed|ing)?|clean(?:s|ed|ing)?|scrub(?:s|bed|bing)?) '
+  r'(?:of )?'
+  '(?:(?:down|off|out) )?(?:(?:the|that|those|their|a) )?$_surface\\b|'
+  '\\b$_surface '
+  r'(?:(?:gets?|got|was|is|are|were|had|a|quick|thorough|good|properly|carefully) ){0,4}'
+  r'(?:rinsed?|wiped?|washed|wash|cleaned|cleaning|scrubbed)\b',
+);
 final _continuation = RegExp(
   r'\b(?:protect (?:me|him|her|them)|make (?:that|it) safe|'
   '$_tool (?:is|was) also used for|'
   r'(?:pick(?:ing)?|tak(?:e|ing)|pull(?:ing)?) out (?:all )?(?:the )?(?:nuts?|peanuts?|almonds?|seeds?)|'
   r'(?:remove|avoid|reduce|eliminate|get around|get rid of) (?:the |any )?(?:risk|danger)|'
   r'cooked together|simmering together|same (?:pan|pot|knife|board)|'
-  r'(?:rinse|rinsed|rinsing|wipe|wiped|wiping|wash|washed|washing) (?:it|them|the (?:jug|spoon|tongs|knife|board|pan))|'
   r'(?:remove|peel|cut) (?:the |that )?(?:section|part|crust|edge|piece)|'
   r'(?:the )?(?:middle|inside|rest) (?:part|instead)|'
   r'production line|toaster bags?|crumbs|traces|residue|refined oil)\b',
@@ -51,7 +60,10 @@ final _contact = RegExp(
 
 bool englishCrossContact(String text, {required bool following}) {
   if (_sensitivity.hasMatch(text)) return true;
-  if (following && (_shared.hasMatch(text) || _continuation.hasMatch(text))) {
+  if (following &&
+      (_shared.hasMatch(text) ||
+          _continuation.hasMatch(text) ||
+          _cleaning.hasMatch(text))) {
     return true;
   }
   return _ingredient.hasMatch(text) &&

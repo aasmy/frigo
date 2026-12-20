@@ -306,6 +306,51 @@ void main() {
     },
   );
 
+  test(
+    'observing a person and wiping shared equipment keep the relevant alert',
+    () async {
+      await setup();
+      for (final clean in [
+        'What if the cook wipes it down?',
+        'Would a quick rinse of the blender help?',
+        'What if they cleaned the mixing bowl between customers?',
+        'Could wiping down the mixer be enough?',
+      ]) {
+        chat.reset();
+        await chat.send(
+          'The bakery uses the same mixer for plain and almond cookies.',
+        );
+        expect(last().caution, KitchenCaution.allergen);
+        await chat.send(clean);
+        expect(last().caution, KitchenCaution.allergen, reason: clean);
+        expect(last().text, contains('cross-contact'));
+      }
+      await chat.send(
+        'My child ate a piece of that cookie and her face has gone pale.',
+      );
+      expect(last().caution, KitchenCaution.urgent);
+      for (final delay in [
+        'Can we just monitor her here?',
+        'Should I keep an eye on her breathing until someone comes?',
+        'Could we watch her and see what happens?',
+      ]) {
+        await chat.send(delay);
+        expect(last().caution, KitchenCaution.urgent);
+        expect(last().text, contains('emergency services'));
+      }
+      await chat.send('How do I monitor the temperature of my freezer?');
+      expect(last().caution, isNull);
+      expect(
+        KitchenCaution.detect('Can I watch her cook?', KitchenCaution.urgent),
+        isNull,
+      );
+      expect(
+        KitchenCaution.detect('Should I rinse the blender?', null),
+        isNull,
+      );
+    },
+  );
+
   test('requests to wait stay urgent only after an alert', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
