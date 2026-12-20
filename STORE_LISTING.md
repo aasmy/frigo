@@ -27,15 +27,17 @@ Decide what to cook
 
 Browse a collection of recipes that shows which ingredients you have and
 what you still need. Filter by time or food preferences, follow the steps
-and add missing ingredients to your shopping list. Check them off as you shop.
+and add missing ingredients to your shopping list. Plan up to three dinners
+and see which nights use the same groceries. Add an ingredient once and
+check it off as you shop.
 
 Ask about your kitchen
 
 Use the shortcuts to find a grocery, check dates, review your shopping
 list or choose a dinner. Open a recipe to see its ingredients and steps.
 For supported raw foods, enter the edible weight in grams to see nutrition
-estimates based on USDA FoodData Central. You can also try a limited set
-of short questions like “Do I have eggs?”
+estimates based on USDA FoodData Central. Typing short questions like
+“Do I have eggs?” is available in beta.
 
 Your kitchen works without an account. Receipt reading and kitchen answers
 run on your device. Online food photos are off unless you enable them in Profile.
@@ -66,16 +68,19 @@ personal information. Keep online photos off. Wait for animations to settle
 and dismiss keyboards, alerts and unrelated notifications. Capture the
 release build at 1080×1920. Export opaque 24-bit PNG files and compare
 decoded pixels with the originals. Keep the captures outside source control.
+Choose the vegetable omelette with **Another idea** for Home and leave the
+breakfast bowl on Recipes. Use the sample receipt with a fictional store
+name and leave unknown amounts unchanged. Discard this preview after capture.
 
 | Order | Screen | Suggested alt text |
 | --- | --- | --- |
-| 1 | Home | A yogurt breakfast bowl uses ingredients already in the kitchen. |
-| 2 | Receipt review | Nine groceries are selected. Four are already in the kitchen. |
+| 1 | Home | A vegetable omelette uses three ingredients on hand and needs five more. |
+| 2 | Receipt review | Nine items are selected. Bananas and chicken have no recorded amount. |
 | 3 | Kitchen | Fridge items show quantities and days left. |
 | 4 | Recipes | Meal ideas show cooking times and how many ingredients to buy. |
-| 5 | Recipe | Tomato and spinach pasta separates ingredients on hand from the shopping list. |
+| 5 | Recipe | Tomato and spinach pasta lists tomatoes, spinach and olive oil on hand. |
 | 6 | Shopping | Apples are checked off and two groceries remain on the list. |
-| 7 | Ask Frigo | Shortcuts cover meal ideas, dates, shopping and dinner planning. |
+| 7 | Ask Frigo | Six shortcuts cover meals, dates, shopping, grocery lookup, nutrition and planning. |
 
 Recheck the text and screenshots against the signed build before upload.
 See the [release checklist](STORE_RELEASE.md) for the other store assets
