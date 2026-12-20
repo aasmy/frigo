@@ -164,6 +164,18 @@ then repeat after an upgrade with the same local data.
 10. Ask about a single saved food, then refer to it in a dinner request.
     Switch to an unrelated topic and try the same pronoun again. Check
     that the app no longer selects the previous food.
+11. With the keyboard open, send an unsupported question and tap Edit
+    question. Verify that the exact question is back in the editor with
+    no new message. Reword it and submit. Verify that an existing draft
+    can never be replaced and that a plain local edit uses no credit.
+12. Open a suggested dish from the answer and jump to the method. Check
+    that ingredients match the selected recipe, including items you still
+    need. Compare temperature labels with the
+    [federal cooking chart](https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures).
+    Only the relevant step of a reviewed local dish should have a label.
+13. Check saved amounts for the recipe across two locations. Include a
+    grocery with no printed quantity. Verify that the unknown amount stays
+    unknown and the app never promises you have enough.
 
 Track both correct replies and conversations that pass every turn. Treat
 generic help as a miss. Keep the original failures and label repeat runs.
