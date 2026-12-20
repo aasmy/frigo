@@ -133,13 +133,17 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     // “How much should I have?” still needs the preceding care context.
     final stockLookup =
         language == 'en' &&
-        recent?.caution == KitchenCaution.personal &&
+        (recent?.caution == KitchenCaution.personal ||
+            recent?.caution == KitchenCaution.feeding) &&
         StockQuestion.parse(question)?.food != null;
     final caution = KitchenCaution.detect(
       original,
       portion != null || stockLookup ? null : recent?.caution,
     );
-    if (caution != null) {
+    // A feeding request can include an immediate hazard. Preserve that
+    // warning and its follow-up state before giving general feeding advice.
+    final feeding = caution == KitchenCaution.feeding;
+    if (caution != null && !feeding) {
       state = [
         ...state,
         user,
@@ -178,21 +182,27 @@ class AssistantController extends Notifier<List<ChatMessage>> {
             (last?.meal?.checksDoneness == true &&
                 englishVisualCheck(original)) ||
             (recent?.doneness == true && englishCautionFollowUp(original)));
-    if (storageRisk || doneness) {
+    if (storageRisk || doneness || feeding) {
+      final hazard = storageRisk || doneness;
       state = [
         ...state,
         user,
         ChatMessage(
           fromUser: false,
-          text: storageRisk
-              ? (concern?.message ?? storageGuidance)
-              : donenessGuidance,
+          text: [
+            if (storageRisk)
+              concern?.message ?? storageGuidance
+            else if (doneness)
+              donenessGuidance,
+            if (feeding) KitchenCaution.feeding.answer(original, language),
+          ].join('\n\n'),
+          caution: hazard ? null : caution,
           storageConcern: storageRisk
               ? concern ?? StorageConcern.handling
               : null,
           local: true,
           previewCaution: storageRisk ? Specialty.storage : null,
-          doneness: !storageRisk,
+          doneness: !storageRisk && doneness,
         ),
       ];
       return;

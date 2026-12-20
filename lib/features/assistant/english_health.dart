@@ -69,6 +69,59 @@ final _condition = RegExp(
   r"(?:i['’]m|am|is|are|a|as|for) (?:a )?diabetic|diabetic (?:person|diet|patient|child|kid|son|daughter))\b",
 );
 
+// Feeding decisions depend on age and development. Keep product names
+// such as baby spinach and stock checks for formula separate.
+// https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/foods-and-drinks-to-avoid-or-limit.html
+const _monthsOld =
+    r'(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[ -]months?[ -]old';
+final _youngChild = RegExp(
+  r"\b(?:infants?|newborns?|toddlers?|babies|baby(?! (?:spinach|carrots?|corn|potatoes|potato|kale|greens|lettuce|peas|arugula|broccoli|bel[ls]?|bok choy|back ribs|shower)\b)|"
+  '(?:feed|give|offer|serve) (?:my|our|a|an|the) $_monthsOld|'
+  '(?:a|an|my|our|the|for|to) $_monthsOld'
+  r"(?! (?:cheese|cheddar|milk|eggs?|yogurt|bread|soup|leftovers|food)\b))\b",
+);
+final _feeding = RegExp(
+  r'\b(?:feed(?:ing|s)?|eat(?:ing)?|drink(?:ing)?|have|try|give|serve|offer|introduce|'
+  r'solids|safe|suitable|allowed|ready|healthy|okay|ok|should|can|could|'
+  r'salt|sodium|sugar|protein|calories?|honey|portion|servings?|'
+  r'meal|lunch|dinner|breakfast|snacks?|recipes?|food ideas|make|cook|prepare)\b',
+);
+final _babyProductStock = RegExp(
+  r'\b(?:do (?:we|i) (?:still )?have|have (?:i|we) got|in (?:my |our |the )?(?:fridge|freezer|pantry|cupboard|kitchen)|on (?:my |our |the )?(?:grocery|shopping) list)\b',
+);
+final _feedingFollowUp = RegExp(
+  r'^(?:(?:can|could|should|may) (?:i|we) (?:give|serve|offer|feed)|'
+  r'(?:can|could|should|may) (?:he|she|they) (?:eat|have|try|drink)|'
+  r'(?:is|would) (?:it|that|this) (?:be )?(?:safe|suitable|ok|okay)|'
+  r'how (?:often|much|many) (?:do|should|can|could|may) (?:i|we|he|she|they))\b',
+);
+
+bool englishFeeding(String text, {required bool following}) {
+  if (following && _feedingFollowUp.hasMatch(text)) return true;
+  if (!_youngChild.hasMatch(text) || !_feeding.hasMatch(text)) return false;
+  // Omit only a stock product name. A second mention of the child or a
+  // request to feed the product must keep the personal guidance.
+  if (_babyProductStock.hasMatch(text) &&
+      !RegExp(
+        r'\b(?:feed|give|serve|offer|drink|eat|safe|suitable|should)\b',
+      ).hasMatch(text)) {
+    return _youngChild.hasMatch(
+      text.replaceAll(
+        RegExp(r'\b(?:infant formula|baby (?:food|formula))\b'),
+        'product',
+      ),
+    );
+  }
+  return true;
+}
+
+String feedingGuidance(String text) => [
+  if (RegExp(r'\bhoney\b').hasMatch(text))
+    'Don’t give honey to an infant. It can cause infant botulism.',
+  'I can’t choose foods or portions for a young child. Check with the '
+      'child’s doctor or a pediatric dietitian about what suits their age and development.',
+].join(' ');
+
 // A prescribed limit or personal target is different from a nutrient in a
 // specific food. Keep the clinician or personal qualifier attached.
 const _nutrient =

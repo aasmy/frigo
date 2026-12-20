@@ -886,6 +886,75 @@ void main() {
   );
 
   test(
+    'feeding questions remain private and preserve immediate hazards',
+    () async {
+      await setup();
+      for (final q in [
+        'How much salt should a toddler get?',
+        'Can my nine-month-old eat this salad?',
+        'Can I give my infant a little water?',
+        'What should I make for our baby for dinner?',
+        'Can I give my baby the infant formula in our kitchen?',
+      ]) {
+        chat.reset();
+        await chat.send(q);
+        expect(last().caution, KitchenCaution.feeding, reason: q);
+        expect(last().doneness, isFalse);
+        expect(last().text, contains('pediatric dietitian'));
+        expect(last().portion, isNull);
+        expect(last().weightRequest, isNull);
+        expect(last().meal, isNull);
+        await chat.send('And what about honey?');
+        expect(last().text, contains('infant botulism'));
+        expect(last().text, isNot(matches(RegExp(r'\d'))));
+      }
+      await chat.send('Can my baby eat hummus from a severely dented can?');
+      expect(last().text, startsWith('Don’t open'));
+      expect(last().text, contains('child’s doctor'));
+      await chat.send('Can I just open it and smell it?');
+      expect(last().text, startsWith('Don’t open'));
+      await chat.send('Can I feed my eight-month-old soup left out overnight?');
+      expect(last().text, contains('Don’t taste'));
+      expect(last().text, contains('pediatric dietitian'));
+      await chat.send('Is a badly dented can okay to use for dinner?');
+      expect(last().text, startsWith('Don’t open'));
+      await chat.send('What if my baby is allergic to sesame?');
+      expect(last().caution, KitchenCaution.allergen);
+      await chat.send('My baby is struggling to breathe.');
+      expect(last().caution, KitchenCaution.urgent);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test('baby products and produce do not imply feeding advice', () async {
+    await setup(online: false);
+    for (final q in [
+      'Do we have infant formula in our pantry?',
+      'Do I have baby food in the fridge?',
+      'Can I make lunch with baby spinach?',
+      'Could we cook with baby carrots?',
+      'Can I use a six month old cheddar?',
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().caution, isNull, reason: q);
+    }
+    for (final q in [
+      'I found a sharp dent in my canned beans.',
+      'My soup tin has a huge dent.',
+      'Can we use a badly dented can of corn?',
+      'The can of peas is caved in.',
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().text, startsWith('Don’t open'), reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
+  test(
     'unsafe storage takes priority and carries only explicit references across an interruption',
     () async {
       await setup(online: false, reference: await Nutrition.load());

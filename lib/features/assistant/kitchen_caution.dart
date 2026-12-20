@@ -171,6 +171,7 @@ enum KitchenCaution {
   urgent,
   allergen,
   medication,
+  feeding,
   personal,
   rice;
 
@@ -354,13 +355,14 @@ enum KitchenCaution {
         englishCrossContact(contact, following: previous == allergen)) {
       return allergen;
     }
-    if (englishPersonalCare(text, following: previous == personal)) {
-      return personal;
-    }
     if (_overnight.hasMatch(text) &&
         _unrefrigerated.hasMatch(text) &&
         isCookedRice(text)) {
       return rice;
+    }
+    if (englishFeeding(text, following: previous == feeding)) return feeding;
+    if (englishPersonalCare(text, following: previous == personal)) {
+      return personal;
     }
     if (previous != null &&
         (previous == urgent || !_rawLookup.hasMatch(text)) &&
@@ -393,6 +395,7 @@ enum KitchenCaution {
         skinReactionGuidance,
       allergen => strings.allergenGuidance,
       medication => strings.medicationGuidance,
+      feeding => feedingGuidance(kitchenSearchKey(question)),
       personal => strings.personalCareGuidance,
       rice => strings.riceLeftOut,
     };

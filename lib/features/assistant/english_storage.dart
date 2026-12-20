@@ -3,6 +3,7 @@ import 'english_request.dart';
 import 'specialist_preview.dart' show storageGuidance;
 
 // https://www.cdc.gov/botulism/prevention/home-canned-foods.html
+// https://ask.fsis.usda.gov/article/Will-commercially-canned-foods-last-forever
 // https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety
 // https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage
 // https://www.fda.gov/consumers/consumer-updates/are-you-storing-food-safely
@@ -26,14 +27,18 @@ enum StorageConcern {
   final String message;
 
   static final _container = RegExp(
-    r'\b(?:tins?|cans|can(?=$|[.,?!]| (?:of|is|has)\b)|(?:a|the|this|that) can|jars?|lids?|seams?|cartons?|pots?|packaging|packets?|pouches?|containers?|bottles?)\b',
+    r'\b(?:tins?|cans|canned|tinned|can(?=$|[.,?!]| (?:of|is|has)\b)|'
+    r'(?:a|the|this|that|dented|crushed|swollen|bulging|damaged|leaking) can|'
+    r'jars?|lids?|seams?|cartons?|pots?|packaging|packets?|pouches?|containers?|bottles?)\b',
   );
   static final _bakingTin = RegExp(
     r'\b(?:cake|loaf|muffin|baking|bread|pie|tart) tins?\b',
   );
   static final _damaged = RegExp(
     r'\b(?:bulg(?:e|es|ed|ing)|swoll(?:en|ing)|swelling up|puffed up|leaking|'
-    r'deep(?:ly)? dent(?:s|ed)?|dents?.{0,28}\bseam|seam.{0,28}\bdent(?:s|ed)?|'
+    r'(?:deep(?:ly)?|huge|large|big|sharp|bad(?:ly)?|severe(?:ly)?|very|major|heavy|heavily) (?:dent(?:s|ed)?|crease)|'
+    r'dent(?:s|ed)?.{0,28}\b(?:seam|rim)|(?:seam|rim).{0,28}\bdent(?:s|ed)?|'
+    r'(?:bashed|caved|crushed|smashed) in|crushed (?:tin|can)|'
     r'spurt(?:s|ing|ed)?|spray(?:ed|s|ing)? (?:out|liquid|foam)|'
     r'hiss(?:ed|ing).{0,28}\bspray(?:ed|s|ing)?|'
     r'sprayed (?:everywhere|all over|when (?:i|we) opened)|'
