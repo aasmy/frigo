@@ -3841,6 +3841,60 @@ void main() {
     expect(used(), 0);
   });
 
+  test('recipe nutrition needs separate edible ingredient weights', () async {
+    await setup();
+    for (final dish in conversationRecipes) {
+      chat.reset();
+      await chat.send('How much protein is in a portion of ${dish.title}?');
+      expect(
+        last().recipeNutrition?.pending,
+        dish.allIngredients,
+        reason: dish.title,
+      );
+      expect(last().text, contains('grams'));
+      expect(last().text, contains('separately'));
+      expect(last().meal, isNull);
+      expect(last().weightRequest, isNull);
+      expect(last().portion, isNull);
+      expect(last().text, isNot(matches(RegExp(r'[0-9]'))));
+      await chat.send('The whole dish weighs 368 grams.');
+      expect(last().recipeNutrition?.pending, dish.allIngredients);
+      await chat.send('132g');
+      expect(last().recipeNutrition?.pending, dish.allIngredients);
+      expect(last().text, isNot(contains('USDA')));
+      expect(last().portion, isNull);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
+  test(
+    'a recipe reference never borrows a raw portion or unrelated dish',
+    () async {
+      await setup(online: false, reference: await Nutrition.load());
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Protein in 83g raw spinach?');
+      expect(last().portion, isNotNull);
+      await ask('Can you give me the protein in vegetable omelet?');
+      expect(last().recipeNutrition?.pending, contains('spinach'));
+      expect(last().portion, isNull);
+      expect(last().text, isNot(contains('83')));
+      await ask('What about this soup?');
+      expect(last().recipeNutrition, isNull);
+      await ask('Recipe for tomato soup');
+      await ask('What are the macros in this soup?');
+      expect(last().recipeNutrition?.dish.id, 'chat-tomato-soup');
+      await ask('How many calories in that sandwich?');
+      expect(last().recipeNutrition, isNull);
+      await ask('Nutrition facts for a banana smoothie with cream?');
+      expect(last().recipeNutrition, isNull);
+      await ask('How much protein in raw eggs?');
+      expect(last().weightRequest, isNotNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('a mixed weight cannot become raw through a bare correction', () async {
     await setup(online: false, reference: await Nutrition.load());
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

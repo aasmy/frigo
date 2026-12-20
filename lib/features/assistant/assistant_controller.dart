@@ -20,6 +20,7 @@ import 'local_question_guide.dart';
 import 'meal_answer.dart';
 import 'portion_answer.dart';
 import 'qualitative_reply.dart';
+import 'recipe_nutrition.dart';
 import 'reference_request.dart';
 import 'recipe_omission.dart';
 import 'recipe_swap.dart';
@@ -48,6 +49,7 @@ class ChatMessage {
     this.storageConcern,
     this.meal,
     this.recipeReference,
+    this.recipeNutrition,
     this.tip,
     this.stock,
     this.shopping = false,
@@ -75,6 +77,7 @@ class ChatMessage {
   final MealRequest? meal;
   // A named recipe used for a lookup or pairing, without showing its steps.
   final MealRequest? recipeReference;
+  final RecipeNutrition? recipeNutrition;
   final CookingTip? tip;
   final StockQuestion? stock;
   final bool shopping;
@@ -265,6 +268,23 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       return;
     }
+    final activeMeal = last?.meal ?? last?.recipeReference;
+    final recipeNutrition = language == 'en'
+        ? RecipeNutrition.parse(question, activeMeal, last?.recipeNutrition)
+        : null;
+    if (recipeNutrition != null) {
+      state = [
+        ...state,
+        user,
+        ChatMessage(
+          fromUser: false,
+          text: recipeNutrition.prompt,
+          recipeNutrition: recipeNutrition,
+          local: true,
+        ),
+      ];
+      return;
+    }
     if (language == 'en' && portion == null && pendingWeight == null) {
       final change = PortionChange.followUp(
         question,
@@ -318,7 +338,6 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       return true;
     }
 
-    final activeMeal = last?.meal ?? last?.recipeReference;
     final omission = language == 'en'
         ? omissionAnswer(question, activeMeal)
         : null;
