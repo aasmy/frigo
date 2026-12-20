@@ -17,7 +17,10 @@ class ProxyClient implements LlmClient {
   @override
   bool get supportsVision => _provider.supportsVision;
 
-  Future<String> _request(Map<String, Object> body, Duration? timeout) async {
+  Future<TextReply> _request(
+    Map<String, Object> body,
+    Duration? timeout,
+  ) async {
     final result = await _api.post(
       supportsVision ? '/v1/vision' : '/v1/text',
       body,
@@ -36,11 +39,11 @@ class ProxyClient implements LlmClient {
     if (body['format'] == 'text' && hasReplyLoop(text)) {
       throw const LlmException('Repetitive reply.');
     }
-    return text.trim();
+    return (text: text.trim(), metered: result['unmetered'] != true);
   }
 
   @override
-  Future<String> generateText({
+  Future<TextReply> generateText({
     required String prompt,
     String? systemInstruction,
     List<Map<String, String>> history = const [],
@@ -75,7 +78,7 @@ class ProxyClient implements LlmClient {
     String imageMime = 'image/jpeg',
     Duration? timeout,
   }) async {
-    final text = await _request({
+    final response = await _request({
       'format': 'json',
       'prompt': prompt,
       if (supportsVision && imageBytes != null) ...{
@@ -85,6 +88,7 @@ class ProxyClient implements LlmClient {
     }, timeout);
 
     // Some replies wrap the object or list in a markdown fence.
+    final text = response.text;
     final start = text.indexOf(RegExp(r'[\[{]'));
     final end = text.lastIndexOf(RegExp(r'[\]}]'));
     if (start >= 0 && end > start) {

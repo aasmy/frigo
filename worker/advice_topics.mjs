@@ -84,7 +84,7 @@ const needs = {
   oats: [topics.oats, /pepper|فلفل/], onion: [topics.onion],
   spreadRice: [topics.rice], askRice: [topics.rice], grains: [topics.rice], potRice: [topics.rice],
   rice: [topics.rice], pepper: [peppers], greens: [topics.greens],
-  sieve: [topics.sieve], squash: [topics.squash, /pasta|معكرون|باستا/],
+  sieve: [topics.sieve, /sieve|strainer|مصفا/], squash: [topics.squash, /pasta|معكرون|باستا/],
 }
 const normalize = value => value.toLowerCase().replaceAll('’', "'").normalize('NFKD').replace(/[\p{M}ـ]/gu, '')
 const deny = /\b(?:no|without|out of|avoid|allergic|(?:don't|do not|can't|cannot|won't|can not) (?:have|use|eat|add|tolerate)|skip|excluding)\b|بلا|بدون|من (?:غير|دون)|(?:^|\s)لا (?=مقلا|طاس|فرن)|ما (?:عندي|معي|في|بدي|بقي|ضل|باكل|بستخدم|بقدر|فيني|اقدر|بستعمل)|لا (?:استطيع|اتناول|اريد|استخدم)|حساسي|ممنوع/g
@@ -102,13 +102,15 @@ function exclusions(line) {
     if (match[0] === 'out of' && /\b(?:sting|bite|heat|sharpness|bitterness|edge|burn|water|moisture|liquid|juice|seeds?|skins?|peels?)\s*$/
       .test(line.slice(0, match.index))) continue
     const tail = line.slice(match.index + match[0].length).trimStart()
+    if (match[0] === 'out of' && /^(?:the |my )?(?:oven|pan|skillet)\b/.test(tail) &&
+        /\b(?:get|take|pull|lift|straight|fresh|coming|come)\b/.test(line.slice(0, match.index))) continue
     // Avoiding a cooking problem differs from avoiding an ingredient.
     if (match[0] === 'avoid' && /^(?:gluey|gummy|sticky|soggy|burning|scorching|burnt|watery|overcooking|undercooking)\b/.test(tail)) continue
     // "Without peeling tomatoes" excludes the operation, not the tomatoes.
     if (/^\s*(?:peel(?:ing)?\b|ما (?:ا|ن)?قشر|تقشير)/.test(tail)) continue
     result.push(tail.split(boundary, 1)[0].split(/[,،]\s*(?=شو|كيف|ممكن|فيك|can |how |what )/i, 1)[0])
   }
-  for (const clause of line.split(/[.!?؟؛;،,]|\s+(?:while|because|since|if|when|لان|اذا|بما ان|لو)\s+|\s+(?=والفرن عندي|والمقلاية عندي|and my (?:oven|pan))/)) {
+  for (const clause of line.split(/[.!?؟؛;،,]|\s+(?:while|because|since|if|when|but|بس|لان|اذا|بما ان|لو)\s+|\s+(?=والفرن عندي|والمقلاية عندي|and my (?:oven|pan))/)) {
     if (broken.test(clause)) {
       if (oven.test(clause)) result.push('oven')
       if (pan.test(clause)) result.push('pan')
@@ -251,11 +253,11 @@ function continuation(text, last, answer, blocked) {
 }
 
 function specificProblem(text) {
-  const help = /(?:need help with|help me (?:with|fix)|trouble with|texture is (?:off|wrong)|fix my|(?:ساعدني|مساعدة) ب|مشكلة (?:مع|ب)|قوام.{0,20}(?:غلط|مو زابط))/.test(text)
+  const help = /(?:need help with|help me (?:with|fix)|trouble with|texture is (?:off|wrong)|fix my|(?:ساعدني|مساعدة) (?:مع|ب)|مشكلة (?:مع|ب)|قوام.{0,20}(?:غلط|مو زابط))/.test(text)
   if (help && noodles.test(text) && !action.pasta.test(text) && !action.cling.test(text) &&
       !otherFood(text, ['pasta', 'cling'])) return 'askPasta'
   if (help && topics.sesame.test(text) && !/thick|runny|thin|سميك|خفيف/.test(text) &&
-      !otherFood(text, ['sesame', 'beans'])) return 'askTahini'
+      !otherFood(text, ['sesame', 'beans', 'vinaigrette'])) return 'askTahini'
   if (help && topics.toast.test(text) && !/dough|baking|عجين|تخمير/.test(text) &&
       !otherFood(text, ['toast']) && !conflicts(text).size) return 'askBread'
   if ((salty.test(text) || /(?:شورب|يخن|سلط)\S* .{0,15}مالح/.test(text)) &&
@@ -264,6 +266,12 @@ function specificProblem(text) {
   }
   if (topics.pastry.test(text) && /soggy|wet base|بتعجن|معجن|مبلل/.test(text) &&
       /bottom|base|underneath|قاع|من تحت/.test(text)) return 'pastry'
+  if (tomato.test(text) && sauces.test(text) && /remove|strain|filter|صفي|شيل|طلع/.test(text) &&
+      /skins?|seeds?|قشر|بذر|بذور|بزر/.test(text) &&
+      !/\b(?:before|keep|leave|don't|not|without)\b|قبل|بلا|بدون|ما بدي/.test(text)) return 'sieve'
+  if (topics.sesame.test(text) && /(?:تقيل|سميك)[هة]? (?:زيادة|كتير)|too thick/.test(text) &&
+      /(?:كيف|بدي).{0,18}اخف|\b(?:loosen|make it thinner)\b/.test(text) &&
+      !conflicts(text).has('sesame')) return 'sesame'
   if (topics.drain.test(text) && /tomato|lettuce|cucumber|vegetable|بندور|طماطم|خس|خيار|خضار/.test(text) &&
       /soak|soggy|damp|wet|تبلل|بتبل|بتعجن|مبلل/.test(text)) return 'drain'
   if (topics.rice.test(text) && (sticks.test(text) || riceIssue.test(text)) &&

@@ -171,7 +171,7 @@ for (const lang of ['ar', 'en']) {
 
   test('ask about the problem before choosing a technique in ' + lang, () => {
     for (const [question, clarify, a, first, b, second] of [
-      [ar ? 'مشكلة مع الطحينة' : 'Help me with my tahini', 'askTahini',
+      [ar ? 'مشكلة مع تتبيلة الطحينة' : 'Help me with my tahini dressing', 'askTahini',
         ar ? 'تقيلة' : 'Too thick', 'sesame', ar ? 'خفيفة' : 'Runny', 'thicken'],
       [ar ? 'ساعدني بالخبز' : 'I need help with bread', 'askBread',
         ar ? 'مقرمش' : 'Crispy', 'toast', ar ? 'طري' : 'Soft', 'soften'],
@@ -206,12 +206,31 @@ for (const lang of ['ar', 'en']) {
     const latte = ar ? 'هل حليب الشوفان مناسب للاتيه؟' : 'Is oat milk good for a latte?'
     assert.equal(prepare({ ...input, prompt: latte }).unknown, true)
     const strain = ar ? 'صفّي البزر من صلصة البندورة' : 'Get the skins out of tomato sauce'
-    assert.ok(menu(strain).includes('sieve'))
+    const plan = prepare({ ...input, prompt: strain })
+    assert.ok(plan.tip === 'sieve' || plan.allowed?.includes('sieve'))
     assert.ok(!menu(strain).includes('whisk'))
     const thick = ar ? 'بدي صوص طماطم أسمك' : 'Thicker tomato sauce please'
     assert.ok(menu(thick).includes('reduce') && !menu(thick).includes('sieve'))
     assert.ok(!menu(ar ? 'صنع الطحينة من سمسم خام' : 'Make tahini from sesame seeds').includes('thicken'))
     assert.ok(!menu(ar ? 'البصل بيدمّع عيني' : 'Why do onions make me cry?').includes('onion'))
+  })
+
+  test('movement out of equipment and equipment exclusions are distinct in ' + lang, () => {
+    const ask = prompt => prepare({ ...input, prompt })
+    const potato = ar ? 'كيف بطلع البطاطا مقرمشة من الفرن؟' :
+      'How can I get crisp potatoes out of my oven?'
+    assert.ok(ask(potato).allowed.includes('potatoes'))
+    const pizza = ar ? 'الفرن خربان بس عندي طاسة لتسخين البيتزا' :
+      'The oven is broken but I have a pan to reheat pizza'
+    assert.ok(ask(pizza).allowed.includes('pizza'))
+    const sauce = ar ? 'كيف بشيل القشر من صلصة البندورة؟' :
+      'How do I remove the tomato skins from sauce?'
+    assert.equal(ask(sauce).tip, 'sieve')
+    assert.equal(ask(sauce + (ar ? ' ما عندي مصفاة' : ' No sieve')).unknown, true)
+    const change = ar ? 'الطحينة تقيلة كتير كيف بخليها أخف؟' :
+      'My tahini is too thick, how can I make it thinner?'
+    assert.equal(ask(change).tip, 'sesame')
+    assert.equal(ask(change + (ar ? ' بدون مي' : ' Without water')).unknown, true)
   })
 
   test('an alternative cannot rely on excluded equipment in ' + lang, () => {

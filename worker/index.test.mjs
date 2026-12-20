@@ -21,6 +21,18 @@ for (const lang of ['ar', 'en']) {
   const prompt = ar ? 'كيف بليّن الخبز اليابس؟' : 'How do I soften dried pita?'
   const system = 'Private instructions\nCURRENT KITCHEN\nDiet: Vegan. Avoids: sesame. Max cooking time: Any.\nInventory: private stock'
   const dialog = { format: 'text', prompt, system }
+  test(lang + ' reviewed clarifications and declines preserve the reply allowance', async () => {
+    const input = request('text', { ...dialog, prompt: ar ? 'ساعدني بالخبز' : 'Help me with bread' })
+    const local = await handle(input, selector, () => { throw Error('Unexpected inference') })
+    assert.deepEqual(await local.json(), { text: render(lang, 'askBread').text, unmetered: true })
+    for (const content of ['unknown', 'soften']) {
+      const result = await handle(request('text', dialog), selector, async () =>
+        Response.json({ unmetered: true, choices: [{ finish_reason: 'stop', message: { content } }] }))
+      const expected = { text: render(lang, content).text }
+      if (content === 'unknown') expected.unmetered = true
+      assert.deepEqual(await result.json(), expected)
+    }
+  })
   test(lang + ' private selection returns reviewed advice on both client routes', async () => {
     for (const route of ['text', 'vision']) {
       let input

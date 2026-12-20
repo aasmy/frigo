@@ -244,13 +244,16 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     ];
 
     final String reply;
+    final bool metered;
     try {
-      reply = (await client.generateText(
+      final response = await client.generateText(
         prompt: question,
         systemInstruction: _system(_kitchenContext(), language),
         history: history,
         timeout: const Duration(seconds: 40),
-      )).trim();
+      );
+      reply = response.text.trim();
+      metered = response.metered;
       if (reply.isEmpty) throw const FormatException('Empty reply.');
       if (hasUnverifiedQuantity(reply)) throw const LocalLookupRequired();
     } on LocalLookupRequired {
@@ -275,7 +278,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     }
 
     if (conversation != _conversation) return;
-    if (!localPreview) {
+    if (!localPreview && metered) {
       ref.read(entitlementProvider.notifier).consumeAssistantReply();
     }
     AiHealth.instance.recordSuccess(AiTask.assistant);

@@ -111,8 +111,15 @@ function kitchenRequest({ prompt, history, system }, env) {
   if (url.pathname === '/v1/chat/completions') {
     const plan = prepare({ format: 'text', prompt, system, history: turns })
     if (plan.lookup) return { local: { lookup: true, text: lookupHelp(plan.lang) } }
-    if (!plan.body) return { local: { text: render(plan.lang, plan.tip ?? 'unknown').text } }
-    return { url: url.href, headers, body: plan.body, extract: data => validate(plan, data).text }
+    if (!plan.body) return { local: { text: render(plan.lang, plan.tip ?? 'unknown').text, unmetered: true } }
+    return {
+      url: url.href, headers, body: plan.body,
+      extract: data => {
+        const { text } = validate(plan, data)
+        // Only the gateway decides whether a reply used an allowance.
+        return data.choices[0].message.content === 'unknown' ? { text, unmetered: true } : text
+      },
+    }
   }
   if (url.pathname !== '/v1/text') return
   return {
@@ -192,6 +199,7 @@ export async function handle(request, env, send = fetch) {
     if (chat && text?.lookup) {
       return reply(200, { text: lookupHelp(text.lookup), lookup: true })
     }
+    if (chat && kitchen && text?.unmetered === true) return reply(200, text)
     if (typeof text !== 'string' || !text.trim()) return reply(502)
     if (!input.json && (hasReplyLoop(text) || hasQuantity(text))) return reply(502)
     return reply(200, { text })

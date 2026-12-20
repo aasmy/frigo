@@ -194,7 +194,25 @@ class PortionQuestion {
     r'حبة|حبتين|حبتان) (.+)$|^(.+?) (?:واحدة|وحدة|واحد)$|^(موزة|تفاحة)$',
   );
   static final _raw = RegExp(
-    r'^raw | (?:raw|crud[oa]s?|ني|نيء|نية|نيئة)$',
+    r'^raw | (?:raw|crud[oa]s?|(?:ال)?ني(?:ء|ة|ئة?)?)$',
+    caseSensitive: false,
+  );
+
+  // Match the folded modifier without changing how the food itself is shown.
+  static String _foodName(String original) {
+    final raw = _raw.firstMatch(kitchenSearchKey(original));
+    if (raw == null) return original;
+    return raw.start == 0
+        ? original.substring(original.indexOf(' ') + 1)
+        : original.substring(0, original.lastIndexOf(' '));
+  }
+
+  static final _politeStart = RegExp(
+    r'^(?:(?:please|لو سمحت|من فضلك)[,،]? )?(?:(?:can|could) you tell me |tell me )?',
+    caseSensitive: false,
+  );
+  static final _politeEnd = RegExp(
+    r'[,،]? (?:please|لو سمحت|من فضلك)$',
     caseSensitive: false,
   );
 
@@ -204,6 +222,8 @@ class PortionQuestion {
       .replaceFirst(RegExp(r'[?؟.]+$'), '')
       .trim()
       .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceFirst(_politeStart, '')
+      .replaceFirst(_politeEnd, '')
       .replaceAllMapped(
         RegExp('[٠-٩۰-۹]'),
         (m) => (m[0]!.codeUnitAt(0) % 16).toString(),
@@ -214,6 +234,13 @@ class PortionQuestion {
       .replaceFirstMapped(
         RegExp(
           r'^(how (?:much|many) .+?) (?:do|does) (.+) have$',
+          caseSensitive: false,
+        ),
+        (m) => '${m[1]} in ${m[2]}',
+      )
+      .replaceFirstMapped(
+        RegExp(
+          r'^(how (?:much|many) \w+) (.+) (?:has|have)$',
           caseSensitive: false,
         ),
         (m) => '${m[1]} in ${m[2]}',
@@ -264,7 +291,7 @@ class PortionQuestion {
     final original = words.sublist(start).join(' ');
     final food = counted == null ? original : _countedName(original) ?? counted;
     return WeightRequest._(
-      food.replaceFirst(_raw, ''),
+      _foodName(food),
       List.unmodifiable(names.map((name) => _byName[name]!).toSet()),
       _language(text, null, locale),
       counted: counted != null,
@@ -338,12 +365,12 @@ class PortionQuestion {
     final text = _fold(_clean(input));
     final change = _change.firstMatch(text)?[1];
     if (change == null) return null;
-    final name = (_countedName(change) ?? change).replaceFirst(_raw, '');
+    final name = _foodName(_countedName(change) ?? change);
     if (reference?.lookup(name)?.raw != true) return null;
     final original = _change.firstMatch(_clean(input).toLowerCase())?[1];
     final food = original == null ? name : _countedName(original) ?? original;
     return WeightRequest._(
-      food.replaceFirst(_raw, ''),
+      _foodName(food),
       nutrients,
       _language(text, this, language),
     );

@@ -1,3 +1,6 @@
+/// A clarification belongs in the conversation even when it is free.
+typedef TextReply = ({String text, bool metered});
+
 /// One LLM behind one interface, so the app can move between providers
 /// (hosted API, open model, or none at all) without touching feature code.
 abstract interface class LlmClient {
@@ -10,7 +13,7 @@ abstract interface class LlmClient {
 
   /// Conversational reply as plain text. [history] is a list of
   /// `{'role': 'user'|'model', 'text': ...}` turns, oldest first.
-  Future<String> generateText({
+  Future<TextReply> generateText({
     required String prompt,
     String? systemInstruction,
     List<Map<String, String>> history,

@@ -83,6 +83,53 @@ void main() {
   }
 
   for (final lang in ['ar', 'en']) {
+    test(
+      'a free clarification keeps the final reply and context in $lang',
+      () async {
+        const limit = AppConfig.freeAssistantRepliesPerDay;
+        await setup(spent: limit - 1);
+        final ar = lang == 'ar';
+        final prompt = ar ? 'ساعدني بالخبز' : 'Help me with bread';
+        final clarification = ar ? 'طري ولا مقرمش؟' : 'Soft or crisp?';
+        reply = (_) async => http.Response.bytes(
+          utf8.encode(jsonEncode({'text': clarification, 'unmetered': true})),
+          200,
+        );
+        await chat.send(prompt, language: lang);
+        expect(used(), limit - 1);
+        expect(last().text, clarification);
+        expect(last().local, isFalse);
+        reply = (_) async => ok('Try a dry pan.');
+        await chat.send(ar ? 'مقرمش' : 'Crisp', language: lang);
+        expect(requests.last['history'], [
+          {'role': 'user', 'text': prompt},
+          {'role': 'model', 'text': clarification},
+        ]);
+        expect(used(), limit);
+        expect(last().failed, isFalse);
+      },
+    );
+
+    test(
+      'a free answer still has to pass the quantity check in $lang',
+      () async {
+        await setup();
+        final ar = lang == 'ar';
+        final text = ar ? 'ضيف ٣ غرام ملح' : 'Add 3 g salt';
+        reply = (_) async => http.Response.bytes(
+          utf8.encode(jsonEncode({'text': text, 'unmetered': true})),
+          200,
+        );
+        await chat.send(
+          ar ? 'كيف بتبل الخضار؟' : 'Seasoning tips?',
+          language: lang,
+        );
+        expect(last().local, isTrue);
+        expect(last().text, isNot(text));
+        expect(used(), 0);
+      },
+    );
+
     testWidgets('preview offers cooking techniques in $lang', (tester) async {
       await setup(preview: true, spent: AppConfig.freeAssistantRepliesPerDay);
       await tester.pumpWidget(
@@ -691,6 +738,43 @@ void main() {
         await chat.send(lang == 'ar' ? '١٤٨ غ' : '148 g', language: lang);
         expect(last().text, contains('USDA FDC $id'), reason: ask);
         expect(last().portion?.grams, 148);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    });
+  }
+
+  for (final (lang, questions, grams) in [
+    (
+      'ar',
+      [
+        ('قديش بروتين في السبانخ النيّة؟', 'السبانخ'),
+        ('سعرات الموز النيء لو سمحت', 'الموز'),
+        ('من فضلك، كم بروتين في الخيار النيّئ؟', 'الخيار'),
+      ],
+      '١٤٢ غ',
+    ),
+    (
+      'en',
+      [
+        ('Please tell me how much protein is in raw spinach?', 'spinach'),
+        ('Calories in a raw banana, please?', 'banana'),
+        ('Could you tell me how much protein a raw cucumber has?', 'cucumber'),
+      ],
+      '142 g',
+    ),
+  ]) {
+    test('polite $lang requests remember the food until weighed', () async {
+      await setup();
+      for (final (question, food) in questions) {
+        chat.reset();
+        await chat.send(question, language: lang);
+        expect(last().weightRequest?.food, food, reason: question);
+        expect(last().text, isNot(matches(RegExp(r'[0-9٠-٩]'))));
+        await chat.send(grams, language: lang);
+        expect(last().portion?.grams, 142);
+        expect(last().portion?.food, food);
+        expect(last().text, contains('USDA FDC'));
       }
       expect(requests, isEmpty);
       expect(used(), 0);

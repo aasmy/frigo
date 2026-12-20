@@ -116,7 +116,8 @@ void main() {
       expect(body['system'], 'kitchen');
       expect(body['history'], hasLength(20));
       expect(body['history'][0]['text'], '2');
-      expect(reply, contains('café'));
+      expect(reply.text, contains('café'));
+      expect(reply.metered, isTrue);
     },
   );
 

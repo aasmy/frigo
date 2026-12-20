@@ -170,6 +170,10 @@ completion. It receives the question, preferences and up to two recent
 exchanges. The gateway filters the choices and renders the selected tip
 itself. An unrecognized or incomplete selection fails closed. Reference
 requests and direct clarifications do not require inference.
+The gateway marks direct tips, clarifications and declined requests with
+`unmetered: true`. The app retains conversational context for these replies.
+Only a locally validated answer counts toward the daily allowance. A lookup
+uses the app's separate private nutrition flow.
 
 The older /v1/text research endpoint receives the full kitchen context and
 recent turns and accepts plain replies. Keep it disabled. Confirm consent,
