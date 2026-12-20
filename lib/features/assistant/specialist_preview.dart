@@ -83,8 +83,26 @@ String? englishDish(String? id, UserPreferences preferences) {
         : item.title;
     final heading = [title, 'You’ll need $ingredients.'].join('\n\n');
     if (hasUnverifiedQuantity(heading)) return null;
-    final steps = item.steps.join(' ');
-    if (hasUnverifiedQuantity(steps)) return heading;
+    // These recipes include measurements in the full method. Use a complete
+    // reviewed alternative instead of cutting individual amounts out of it.
+    final steps = switch (id) {
+      'local-creamy-chicken-pasta' =>
+        'Cook the pasta until al dente. Save the cooking water before draining. '
+            'Sauté the onion and garlic in olive oil, then add the diced chicken. '
+            'Cook until a food thermometer confirms the chicken has reached '
+            'the safe temperature for poultry. Turn down the heat and stir in '
+            'the milk and grated cheese. Toss with the pasta, loosening the '
+            'sauce with the cooking water as needed. Season with salt and pepper.',
+      'local-one-pan-chicken-vegetables' =>
+        'Preheat the oven for roasting. Toss chopped carrots and onion with '
+            'olive oil, salt and pepper on a sheet pan. Nestle the chicken '
+            'thighs among the vegetables and scatter smashed garlic over them. '
+            'Roast until the vegetables are tender and a food thermometer '
+            'confirms the chicken has reached the safe temperature for poultry. '
+            'Check the thickest part of each thigh away from the bone.',
+      _ => item.steps.join(' '),
+    };
+    if (steps.trim().isEmpty || hasUnverifiedQuantity(steps)) return null;
     return '$heading\n\n$steps';
   }
   return null;

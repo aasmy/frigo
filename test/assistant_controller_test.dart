@@ -20,11 +20,13 @@ import 'package:pantry_ai/core/providers/service_providers.dart';
 import 'package:pantry_ai/core/repositories/entitlement_repository.dart';
 import 'package:pantry_ai/core/services/ai/llm_client.dart';
 import 'package:pantry_ai/core/services/ai/proxy_client.dart';
+import 'package:pantry_ai/core/services/ai/recipe_templates.dart';
 import 'package:pantry_ai/core/services/frigo_api.dart';
 import 'package:pantry_ai/core/services/local_store.dart';
 import 'package:pantry_ai/features/assistant/assistant_controller.dart';
 import 'package:pantry_ai/features/assistant/assistant_screen.dart';
 import 'package:pantry_ai/features/assistant/kitchen_caution.dart';
+import 'package:pantry_ai/features/assistant/qualitative_reply.dart';
 import 'package:pantry_ai/features/assistant/specialist_preview.dart';
 import 'package:pantry_ai/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -84,6 +86,27 @@ void main() {
     addTearDown(container.dispose);
     chat = container.read(assistantProvider.notifier);
   }
+
+  test('every preview recipe includes ingredients and a complete method', () {
+    for (final item in kRecipeTemplates) {
+      final text = englishDish(item.id, const UserPreferences());
+      expect(text, isNotNull, reason: item.id);
+      final parts = text!.split('\n\n');
+      expect(parts, hasLength(3), reason: item.id);
+      expect(parts[1], contains(item.allIngredients.join(', ')));
+      expect(parts.last.trim(), isNotEmpty);
+      expect(hasUnverifiedQuantity(text), isFalse, reason: item.id);
+      if (item.id == 'local-creamy-chicken-pasta') {
+        expect(parts.last, contains('Toss with the pasta'));
+        expect(parts.last, contains('food thermometer'));
+      } else if (item.id == 'local-one-pan-chicken-vegetables') {
+        expect(parts.last, contains('Roast until'));
+        expect(parts.last, contains('food thermometer'));
+      } else {
+        expect(parts.last, item.steps.join(' '));
+      }
+    }
+  });
 
   test(
     'recipe preview reads only known IDs and keeps local restrictions',
