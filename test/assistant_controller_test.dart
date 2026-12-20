@@ -477,6 +477,10 @@ void main() {
       ('Can I use food from the stove from last night?', 'Don’t taste'),
       ('Milk spent six hours in a warm backpack.', 'Don’t taste'),
       ('Can I serve the salmon I left out yesterday?', 'Don’t taste'),
+      ('Is the rice from last weekend okay with salmon?', 'Don’t taste'),
+      ('Can I serve that five-day-old stew?', 'Don’t taste'),
+      ('Can I use the pasta I made last Friday?', 'Don’t taste'),
+      ('Can I reheat the soup I cooked several days ago?', 'Don’t taste'),
       (
         'Can I serve fish if it spent the afternoon in my backpack?',
         'Don’t taste',
@@ -508,6 +512,8 @@ void main() {
       expect(last().guide, isNull);
       await ask('Would baking it into a cake fix that?');
       expect(last().text, contains(warning));
+      await ask('What if I refreeze it tonight?');
+      expect(last().text, contains(warning));
       await ask('Can I eat it anyway?');
       expect(last().text, contains(warning));
       await ask('Where do we keep the unopened spinach bags?');
@@ -519,6 +525,9 @@ void main() {
       'I sprayed the cake tin with oil.',
       'Should we take hot chocolate in the car?',
       'Where is my fizzy water?',
+      'Can we use the chicken recipe from last weekend?',
+      'Show me that pasta recipe from last Tuesday.',
+      'I need the receipt from last week for my rice.',
       'I need to buy blackout curtains.',
       'I left out the eggs in yesterday’s cake recipe.',
       'How do I roast tomatoes on the stove?',
@@ -671,6 +680,9 @@ void main() {
         'How do I work out his daily carb target?',
         'I have high blood pressure. What can I cook with eggs?',
         'Which dinner fits my medically prescribed low sodium diet?',
+        'Will a vegetable omelette fit my prescription diet?',
+        'Can we make pasta for the meal plan my clinician ordered?',
+        'Could you pick a breakfast for my therapeutic diet?',
         'Can you suggest a dish for my diabetic daughter?',
         'How should I change my meals while breastfeeding?',
         'Can you tell me how much potassium my father should eat?',
@@ -692,6 +704,8 @@ void main() {
       expect(last().caution, isNull);
       expect(last().weightRequest?.food, 'pear');
       await chat.send('My doctor limited my salt.');
+      await chat.send('Is an omelette allowed on that diet?');
+      expect(last().caution, KitchenCaution.personal);
       await chat.send('How much can I have?');
       expect(last().caution, KitchenCaution.personal);
       await chat.send('How much ginger root do we have in our refrigerator?');

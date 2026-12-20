@@ -96,6 +96,22 @@ enum StorageConcern {
     r'\b(?:stove|stovetop|hob|counter(?:top)?|(?:kitchen|picnic) table|(?:by|next to|beside) (?:the |my )?sink|'
     r'(?:warm|hot|parked) (?:car|van|boot|trunk|backpack|bag|truck))\b',
   );
+  // A relative age cannot establish how a previous meal was stored.
+  // Keep references to old recipes, receipts and purchases out of this path.
+  static final _olderMeal = RegExp(
+    r'\b(?:from |since |made |cooked |prepared |left over )(?:last (?:week(?:end)?|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|'
+    r'(?:[0-9]+|a few|several|two|three|four|five|six|seven|eight|nine|ten) (?:days?|weeks?) ago)\b|'
+    r'\b(?:[0-9]+|two|three|four|five|six|seven|eight|nine|ten)[ -](?:days?|weeks?)[ -]old\b',
+  );
+  static final _preparedFood = RegExp(
+    r'\b(?:rice|pasta|noodles|soup|stew|curry|chicken|meat|fish|salmon|beans|'
+    r'casserole|pizza|leftovers?|takeout|takeaway|cooked|prepared|roasted)\b'
+    r'(?! (?:recipe|instructions|directions|order|shopping list|receipt)\b)',
+  );
+  static final _reuse = RegExp(
+    r'\b(?:safe|ok(?:ay)?|still good|still fine|eat|use|serve|reheat|warm up|'
+    r'heat up|microwave|refreeze|throw (?:it|them) (?:away|out)|turn .{1,32} into)\b',
+  );
   static final _extended = RegExp(
     r'\b(?:until (?:the )?(?:morning|sunrise|dawn|daybreak)|since (?:lunch|breakfast|dinner)|'
     r'while (?:i|we|he|she|they) (?:slept|(?:was|were) asleep)|'
@@ -139,7 +155,7 @@ enum StorageConcern {
     r'\b(?:still (?:heat|eat|keep|serve)|rinsing|rinse|scraping off|take off the surface|'
     r'(?:baking|cooking|roasting|boiling) (?:the|that|this) (?:[a-z]+ ){1,5}(?:help|fix|solve|make it safe)|'
     r'(?:bake|cook|eat|serve|baking|cooking|eating|serving) (?:with )?the (?:rest|remainder)|'
-    r'(?:boil|cook|grill|serve|reheat|microwave|chill|wash|save|keep|eat|fry|toast|bake|steam|roast) '
+    r'(?:boil|cook|grill|serve|reheat|microwave|chill|(?:re)?freez(?:e|ing)|wash|save|keep|eat|fry|toast|bake|steam|roast) '
     r'(?:it|them|(?:this|that|these|those|the same)(?! (?:other|different|new|fresh)\b))\b|'
     r'(?:reheating|microwaving|frying|roasting|steaming|grilling|heating|cooking|baking) (?:it|them|that|these|those)|'
     r'(?:tiny|little|small) (?:taste|bite|sample|sip) (?:be )?(?:enough|ok(?:ay)?|safe|fine|to (?:test|check))|'
@@ -190,6 +206,9 @@ enum StorageConcern {
     }
     if (_fuzzyBread.hasMatch(text) ||
         _odor.hasMatch(text) ||
+        (_olderMeal.hasMatch(text) &&
+            _preparedFood.hasMatch(text) &&
+            _reuse.hasMatch(text)) ||
         (_travel.hasMatch(text) &&
             (_uncertainCooling.hasMatch(text) ||
                 ((_exposure.hasMatch(text) || _packed.hasMatch(text)) &&

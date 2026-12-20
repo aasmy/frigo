@@ -73,7 +73,9 @@ final _condition = RegExp(
 const _nutrient =
     r'(?:salt|sodium|potassium|protein|carbs?|carbohydrates?|fat|sugar|calories?|fib(?:er|re)|fluids?|water)';
 final _prescribed = RegExp(
-  r'\b(?:(?:clinician|specialist|doctor|nurse|dietitian|cardiologist)\b.{0,50}\b'
+  r'\b(?:(?:prescription|medical|therapeutic|clinician[- ]ordered) (?:diet|meal plan|nutrition plan)|'
+  r'(?:diet|meal plan|eating plan) (?:that )?(?:my |our )?(?:doctor|dietitian|clinician) (?:gave|prescribed|ordered)|'
+  r'(?:clinician|specialist|doctor|nurse|dietitian|cardiologist)\b.{0,50}\b'
   r'(?:restrict(?:ed|ing)?|limit(?:ed|ing)?|cut back|reduce|avoid|low[- ]|diet\b)|'
   r'(?:medically )?prescribed\b.{0,35}\b(?:diet|meal plan|restriction|limit)|'
   r'(?:my|his|her|their|our) (?:own |personal |daily ){0,2}'
@@ -103,7 +105,8 @@ final _dietPlan = RegExp(
 );
 
 final _personalFollowUp = RegExp(
-  r'\b(?:(?:my|his|her|their|our) (?:daily |usual )?'
+  r'\b(?:(?:fit|fits|work|allowed|okay|ok|fine) (?:on|in|with|for|under) (?:that|this|the same) (?:diet|plan|restriction)|'
+  r'(?:my|his|her|their|our) (?:daily |usual )?'
   r'(?:(?:protein|carbs?|salt|sodium|fluid|potassium|calorie|sugar) )?'
   r'(?:treatment|levels?|readings?|numbers?|diet|intake|targets?|condition|limits?|allowance)|'
   r'(?:am i|are we) allowed to (?:have|eat|drink|take)|'
