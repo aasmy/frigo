@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/models/enums.dart';
 import '../../core/models/recipe.dart';
+import '../../core/repositories/inventory_repository.dart';
+import '../../core/repositories/recipe_repository.dart';
 import '../../core/repositories/shopping_repository.dart';
 import '../../core/routing/route_names.dart';
 import '../../core/services/recipes/ingredients.dart';
@@ -31,8 +34,8 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final recipe = widget.recipe;
-    if (recipe == null) {
+    final original = widget.recipe;
+    if (original == null) {
       return Scaffold(
         appBar: AppBar(leading: const RouteBackButton(Routes.recipes)),
         body: Center(
@@ -43,6 +46,15 @@ class _RecipeDetailsState extends ConsumerState<RecipeDetailsScreen> {
         ),
       );
     }
+    final lots = recipeInventory(ref.watch(inventoryProvider)).toList();
+    final recipe = recipeWithStock(
+      original,
+      recipeStock(lots.map((item) => item.displayName)),
+      recipeStock([
+        for (final item in lots)
+          if (item.status == FreshnessStatus.useSoon) item.displayName,
+      ]),
+    );
     final strings = context.strings;
     final steps = strings.stepsFor(recipe);
     String nameOf(RecipeIngredient ingredient) =>

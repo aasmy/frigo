@@ -148,32 +148,13 @@ class RecipeApiService {
     Stopwatch elapsed,
   ) async {
     if (_lookupCache.containsKey(id)) {
-      return _reconcile(_lookupCache[id]!, available, soon);
+      return recipeWithStock(_lookupCache[id]!, available, soon);
     }
     final meals = await _meals('lookup.php?i=$id', elapsed);
     if (meals.isEmpty) return null;
     final recipe = _parseMeal(meals.first, available, soon);
     if (recipe != null) _lookupCache[id] = recipe;
     return recipe;
-  }
-
-  Recipe _reconcile(Recipe r, Set<String> available, Set<String> soon) {
-    final ings = r.ingredients.map((i) {
-      final key = recipeFoodKey(i.name);
-      final have = available.contains(key);
-      return i.copyWith(available: have, useSoon: have && soon.contains(key));
-    }).toList();
-    return Recipe(
-      id: r.id,
-      title: r.title,
-      description: r.description,
-      cookingMinutes: r.cookingMinutes,
-      heroEmoji: r.heroEmoji,
-      tags: r.tags,
-      steps: r.steps,
-      ingredients: ings,
-      imageUrl: r.imageUrl,
-    );
   }
 
   Recipe? _parseMeal(

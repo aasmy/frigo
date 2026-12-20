@@ -1,3 +1,4 @@
+import '../../models/recipe.dart';
 import '../../utils/search_key.dart';
 import '../expiration/cooked_rice.dart';
 
@@ -658,6 +659,29 @@ Iterable<String> suppliedIngredients(String grocery) sync* {
 
 Set<String> recipeStock(Iterable<String> groceries) =>
     groceries.expand(suppliedIngredients).toSet();
+
+/// A cached dish or a route can outlive the inventory that supplied it.
+Recipe recipeWithStock(Recipe recipe, Set<String> available, Set<String> soon) {
+  final ingredients = recipe.ingredients.map((ingredient) {
+    final key = recipeFoodKey(ingredient.name);
+    final have = available.contains(key);
+    return ingredient.copyWith(
+      available: have,
+      useSoon: have && soon.contains(key),
+    );
+  }).toList();
+  return Recipe(
+    id: recipe.id,
+    title: recipe.title,
+    description: recipe.description,
+    cookingMinutes: recipe.cookingMinutes,
+    heroEmoji: recipe.heroEmoji,
+    tags: recipe.tags,
+    steps: recipe.steps,
+    ingredients: ingredients,
+    imageUrl: recipe.imageUrl,
+  );
+}
 
 final _separator = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 
