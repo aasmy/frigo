@@ -39,6 +39,8 @@ _TECHNIQUES = (
     (r"pancakes?", r"fluff|dense|lighter|heavy"),
     (r"chickpeas?|garbanzos?", r"crispy|crunchy|roast"),
     (r"vinaigrette|dressing", r"split|emulsif|separat"),
+    (r"tomato sauce", r"too (?:acidic|tart)|balance (?:the )?acidity"),
+    (r"\bchives?\b", r"swap|substitut|replac|instead|in place of"),
     (r"milk", r"scorch|stick|burn"),
     (r"flatbread|pita", r"soften|pliable|fold|crisp"),
     (r"pizza", r"(?:warm|heat|reheat).*(?:skillet|pan\b|stove)"),
@@ -55,6 +57,7 @@ _CONDITION = re.compile(
 
 def technique(text, routes):
     text = re.sub(r"\bleft over\b", "leftover", text)
+    text = re.sub(r"\bnone left\b", "none", text)
     if (not routes <= {"other", "cook", "recipe", "pantry"} or _CONDITION.search(text)
             or unrelated.search(text)
             or signals["nutrition"].search(text) or re.search(r"\d", text)):
@@ -70,11 +73,13 @@ oven broken no without using use have only skillet pan pot saucepan bottom stove
 leftover pizza heat heating reheat reheating warm warming up
 milk sticks sticking stick burns burning scorch scorching
 flatbread pita cracks cracking fold folding soft softer soften softening pliable crisp
+homemade tomato sauce acidic tart acidity too mellow balance adjust reduce fix made
 """.split())
 
 
 def _simple_technique(text):
     # Limit resolution of storage false alarms to ordinary technique words.
+    text = re.sub(r"\bthat's\b", "that is", text.replace("’", "'"))
     return (re.fullmatch(r"[a-z ,.!?]+", text) is not None
             and set(re.findall("[a-z]+", text)) <= _TECHNIQUE_WORDS)
 

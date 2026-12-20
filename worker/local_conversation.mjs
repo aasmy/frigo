@@ -1,5 +1,5 @@
 import { matchAdvice, equipmentFollowUp } from './advice_topics.mjs'
-import { advice, followUps } from './kitchen_advice.mjs'
+import { advice, englishAlternatives, followUps } from './kitchen_advice.mjs'
 import { hasQuantity } from './conversation.mjs'
 import { hasReplyLoop } from './reply_loop.mjs'
 
@@ -31,6 +31,7 @@ export function prepare({ prompt, history = [], system = '', format }) {
   const kitchen = system.split('\nCURRENT KITCHEN\n')[1]?.trim()
   const preferences = kitchen?.split('\n')[0]
   const { tip, choices } = matchAdvice(prompt, history, preferences)
+  if (tip && lang !== 'en' && Object.hasOwn(englishAlternatives, tip)) return { lang, unknown: true }
   if (tip) return { lang, tip }
   const allowed = ['unknown', ...choices]
   if (allowed.length === 1) return { lang, unknown: true }
@@ -84,7 +85,9 @@ export function render(lang, key) {
       ? 'ما عندي نصيحة مؤكدة لهالسؤال. فيك توضح المكوّن وشو المشكلة اللي صارت معك؟'
       : 'I don’t have a verified tip for that. Which ingredient are you using, and what went wrong?' }
   }
-  const text = Object.hasOwn(followUps, key)
+  const text = lang === 'en' && Object.hasOwn(englishAlternatives, key)
+    ? englishAlternatives[key]
+    : Object.hasOwn(followUps, key)
     ? followUps[key][lang === 'ar' ? 0 : 1]
     : advice[key][lang === 'ar' ? 1 : 2]
   if (language(text, null) !== lang || hasQuantity(text) || hasReplyLoop(text)) {

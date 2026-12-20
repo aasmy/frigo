@@ -9,6 +9,21 @@ const choice = (content, finish_reason = 'stop') => ({
   choices: [{ finish_reason, message: { content } }],
 })
 const origin = 'http://127.0.0.1:8481'
+test('a chive substitute respects missing ingredients in both directions', () => {
+  const prompt = 'What can replace chives in my dip?'
+  const ask = (text, extra = {}) => prepare({ prompt: text, format: 'text', ...extra })
+  assert.equal(ask(prompt).tip, 'scallions')
+  assert.match(render('en', 'scallions').text, /green onions/)
+  assert.equal(ask('Could I use scallions instead of chives for a dip?').tip, 'scallions')
+  assert.equal(ask('Can I use chives instead of green onions in a dip?').tip, 'chives')
+  assert.ok(ask('Can I replace chives with parsley for my dip?').unknown)
+  assert.ok(ask(prompt + ' I have no green onions.').unknown)
+  assert.ok(ask(prompt, { system: '\nCURRENT KITCHEN\nDiet: No preference. Avoids: onions. Max cooking time: Any.' }).unknown)
+  assert.ok(ask(prompt, { history: [
+    { role: 'user', text: 'I cannot use scallions.' },
+    { role: 'model', text: 'What are you making?' },
+  ] }).unknown)
+})
 test('do not recommend a missing garnish or reverse a substitution', () => {
   for (const prompt of [
     'I am short on chives for a dip. Can I use scallions?',

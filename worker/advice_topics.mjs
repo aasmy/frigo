@@ -81,6 +81,7 @@ const needs = {
   mint: [topics.sieve, topics.cucumber, topics.mint, oil],
   mushrooms: [pan, mushroom], pastry: [oven],
   stalks: [topics.stalks, oil], chives: [topics.chives],
+  scallions: [/\b(?:onions?|scallions?|alliums?)\b/],
   oats: [topics.oats, /pepper|فلفل/], onion: [topics.onion],
   spreadRice: [topics.rice], askRice: [topics.rice], grains: [topics.rice], potRice: [topics.rice],
   rice: [topics.rice], pepper: [peppers], greens: [topics.greens],
@@ -318,6 +319,18 @@ export function matchAdvice(prompt, history, preferences) {
   if (avoids && avoids !== 'nothing') restrictions.push(normalize(avoids))
   if (/^Diet: vegan\./i.test(preferences ?? '')) restrictions.push('dairy')
   const blocked = key => needs[key]?.some(rule => restrictions.some(r => rule.test(r)))
+  if (/\bchives?\b/.test(latest) && /\bdips?\b/.test(latest) &&
+      /\b(?:short (?:on|of)|instead of|in place of|out of|replace|swap out) (?:fresh )?chives?\b/.test(latest)) {
+    // A named substitute requires its own evidence. Do not change a question
+    // about parsley into advice about scallions, or reverse the substitution.
+    const generic = /\bwhat (?:can|could|would) (?:i use to )?replace (?:fresh )?chives?\b/.test(latest)
+    const named = /\b(?:scallions?|green onions?)\b/.test(latest)
+    if ((!generic && !named) || blocked('scallions') ||
+        /\b(?:instead of|out of|short (?:on|of)|in place of|no|without) (?:green onions?|scallions?)\b/.test(latest)) {
+      return { choices: [] }
+    }
+    return { tip: 'scallions' }
+  }
   if (opposite.test(latest.trim())) {
     const key = Object.keys(reverse).find(k => advice[k].slice(1).includes(previousAnswer))
     const topic = key === 'toast' || key === 'soften' ? topics.toast : topics.sesame

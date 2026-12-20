@@ -258,6 +258,11 @@ export const advice = {
   ],
 }
 
+// These alternatives require an explicit direction in the English request.
+export const englishAlternatives = {
+  scallions: 'If you have green onions, finely slice the green tops and fold them into the dip in place of chives. Their flavor is stronger, so taste as you mix.',
+}
+
 // Short clarifications and alternatives are selected by the conversation
 // state. They are never offered to the model as independent recipe ideas.
 export const followUps = {

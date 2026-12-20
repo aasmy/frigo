@@ -29,6 +29,19 @@ class SpecialistTest(unittest.TestCase):
         self.assertIsNone(experts.choose("How do I cook crispy chickpeas?",
                                          None, {"recipe", "nutrition"}))
 
+    def test_flavor_adjustments_preserve_spoilage_concerns(self):
+        experts = Specialists.__new__(Specialists)
+        experts.heads = {"safety": Mock()}
+        experts.heads["safety"].predict.return_value = "storage"
+        question = "How do I mellow my tomato sauce that is too acidic?"
+        self.assertEqual(experts.choose(question, None, {"cook"}), "cook")
+        for extra in (" It smells bad.", " It sat out.", " The jar was open for weeks.",
+                      " I forgot to refrigerate it.", " Is it safe?"):
+            self.assertEqual(experts.choose(question + extra, None, {"cook"}), "storage")
+        experts.heads["safety"].predict.return_value = None
+        self.assertEqual(experts.choose("What can replace chives in a dip if I have none left?",
+                                        None, {"pantry"}), "cook")
+
     def test_independent_models_and_unknown_inputs(self):
         with TemporaryDirectory() as folder:
             x = np.eye(4, 384)
