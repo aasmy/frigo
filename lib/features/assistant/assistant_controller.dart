@@ -13,6 +13,7 @@ import '../../core/services/ai/ai_health.dart';
 import '../../core/services/ai/llm_client.dart';
 import '../../core/services/nutrition.dart';
 import 'kitchen_caution.dart';
+import 'meal_answer.dart';
 import 'portion_answer.dart';
 import 'qualitative_reply.dart';
 import 'specialist_preview.dart';
@@ -33,6 +34,7 @@ class ChatMessage {
     this.fruitChoice,
     this.caution,
     this.previewCaution,
+    this.meal,
     this.local = false,
   });
 
@@ -47,6 +49,7 @@ class ChatMessage {
   final PortionQuestion? fruitChoice;
   final KitchenCaution? caution;
   final Specialty? previewCaution;
+  final MealRequest? meal;
   final bool local;
 
   /// Rendered with an upgrade affordance rather than as a failure.
@@ -188,6 +191,27 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       }
     }
 
+    if (language == 'en' &&
+        (localHelp != null || !ref.read(assistantAvailableProvider))) {
+      final meal = MealRequest.parse(question, last?.meal);
+      if (meal != null) {
+        final result = meal.answer(
+          ref.read(kitchenChatMealsProvider(meal.foods.isNotEmpty)),
+          ref.read(preferencesProvider),
+        );
+        state = [
+          ...state,
+          user,
+          ChatMessage(
+            fromUser: false,
+            text: result.text,
+            meal: result.next,
+            local: true,
+          ),
+        ];
+        return;
+      }
+    }
     final needsMeasurement =
         pendingWeight?.declinesMeasurement(question) == true;
     final weightRequest =

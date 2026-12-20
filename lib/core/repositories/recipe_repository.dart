@@ -27,7 +27,12 @@ List<Recipe> _filterDiet(
 }
 
 List<RecipeRequestItem> _toRequest(List<InventoryItem> items) => items
-    .where((i) => i.status != FreshnessStatus.expired)
+    .where(
+      (i) =>
+          i.status != FreshnessStatus.expired &&
+          i.quantity.isFinite &&
+          i.quantity > 0,
+    )
     .map(
       (i) => RecipeRequestItem(
         name: i.displayName,
@@ -67,6 +72,19 @@ List<Recipe> _localMeals(
 );
 
 /// Quick answers must never start a hosted recipe request.
+final kitchenChatMealsProvider = Provider.family<List<Recipe>, bool>((
+  ref,
+  includeUnmatched,
+) {
+  final items = _toRequest(ref.watch(inventoryProvider));
+  return _localMeals(
+    items,
+    ref.watch(preferencesProvider),
+    const [],
+    includeUnmatched: includeUnmatched,
+  );
+});
+
 final dinnerPlanProvider = Provider<List<Recipe>>((ref) {
   final items = _toRequest(ref.watch(inventoryProvider));
   final prefs = ref.watch(preferencesProvider);

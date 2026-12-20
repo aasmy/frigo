@@ -272,6 +272,68 @@ void main() {
     expect(used(), 0);
   });
 
+  test(
+    'offline ideas use the actual kitchen and keep requested ingredients',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      final eggs = DemoData.inventory().first.copyWith(
+        normalizedName: 'Eggs',
+        manualStatus: FreshnessStatus.fresh,
+      );
+      kitchen.addItem(eggs);
+      await chat.send('What can I cook tonight?', localHelp: 'offline');
+      expect(last().text, contains('Vegetable Omelette'));
+      expect(last().text, contains('In your kitchen · eggs'));
+      expect(last().text, contains('Check before you start · spinach'));
+      expect(last().text, contains('Whisk the eggs'));
+      expect(last().local, isTrue);
+      await chat.send('What can I make with eggs?');
+      final first = last().text;
+      expect(first, contains('In your kitchen · eggs'));
+      kitchen.updateItem(eggs.copyWith(manualStatus: FreshnessStatus.expired));
+      await chat.send('Another idea?');
+      expect(last().text, isNot(first));
+      expect(last().text, isNot(contains('In your kitchen')));
+      expect(last().text, contains('eggs'));
+      await chat.send('What else?');
+      expect(last().text, contains('out of matching ideas'));
+      await chat.send('What can I cook tonight?');
+      expect(last().text, contains('Add groceries'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'typed meal suggestions respect new exclusions, mixed requests and quota',
+    () async {
+      const limit = AppConfig.freeAssistantRepliesPerDay;
+      await setup(spent: limit);
+      await chat.send('A recipe with eggs and spinach', localHelp: 'offline');
+      expect(last().text, contains('Vegetable Omelette'));
+      expect(last().text, isNot(contains('In your kitchen')));
+      await chat.send('Recipe with eggs', localHelp: 'offline');
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(excludedIngredients: ['eggs']));
+      await chat.send('Something else', localHelp: 'offline');
+      expect(last().text, contains('out of matching ideas'));
+      await chat.send('Recipe with eggs', localHelp: 'offline');
+      expect(last().meal, isNull);
+      for (final question in [
+        'Recipe with chicken breast and bananas',
+        'What can I make with salmon without rice?',
+        'What can I cook with pasta and moldy tomatoes?',
+      ]) {
+        await chat.send(question, localHelp: 'offline');
+        expect(last().meal, isNull, reason: question);
+      }
+      expect(requests, isEmpty);
+      expect(used(), limit);
+    },
+  );
+
   test('urgent symptoms override specialist follow-ups', () async {
     var calls = 0;
     await setup(
