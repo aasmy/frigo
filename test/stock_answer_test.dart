@@ -354,6 +354,42 @@ void main() {
       );
     },
   );
+  test('package questions distinguish the product from its container', () {
+    final milk = saved(
+      'Oat milk',
+      1,
+      'L',
+    ).copyWith(estimatedExpirationDate: DateTime(2040, 2, 14));
+    final carton = lots.last.copyWith(packageDate: DateTime(2040, 5, 4));
+    final stock = [milk, carton];
+    final egg = savedDateAnswer('What date is on my egg box?', () => stock)!;
+    expect(egg.text, contains('Package date · May 4, 2040'));
+    expect(
+      StockQuestion.forDate(
+        'Does that date come from the package?',
+        previous: egg.subject,
+      ),
+      same(egg.subject),
+    );
+    for (final q in [
+      'What date is printed on the oat milk carton?',
+      'When will our oat milk go out of date?',
+      'Do I have oat milk with a saved package date?',
+    ]) {
+      final reply = savedDateAnswer(q, () => stock);
+      expect(reply?.text, contains('Estimated date · Feb 14, 2040'), reason: q);
+      expect(reply?.text, isNot(contains('Package date')));
+    }
+    expect(
+      savedDateAnswer(
+        'What date is on my almond milk carton?',
+        () => stock,
+      )?.text,
+      contains('couldn’t find'),
+    );
+    expect(StockQuestion.forDate('Is that date from the package?'), isNull);
+  });
+
   test('no substitution or quantity guesses', () {
     expect(
       savedDateAnswer(

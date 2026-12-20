@@ -279,6 +279,12 @@ class StockQuestion {
             '',
           );
       if (name == null) continue;
+      name = _subject(name)!
+          .replaceFirst(RegExp(r'^this '), '')
+          .replaceFirst(
+            RegExp(r' (?:carton|pack|package|bottle|bag|box|jar)$'),
+            '',
+          );
       if (const {
         'it',
         'they',
@@ -341,12 +347,26 @@ String _clean(String question) => englishRequest(question)
 const _dateType =
     r'(?:expiry|expiration|use[- ]by|best[- ]before|sell[- ]by|package)';
 final _dateSource = RegExp(
+  r'^(?:(?:does|did) (?:it|that|this)(?: date)? come|is (?:that|this) a date) from (?:a |the )?'
+  r'(?:label|package|pack|box|carton)(?: or is it an estimate)?$|'
   r'^(?:(?:is|was) (?:it|that|this)(?: date)? (?:(?:estimated|an estimate)(?: or (?:a date )?from (?:the )?(?:label|package|pack|packet|carton))?|'
   r'from (?:the )?(?:label|package|pack|packet|carton)(?: or an estimate)?)|'
   r'did (?:i|we|you) (?:get|read|copy) (?:it|that) (?:off|from) (?:the )?'
   r'(?:label|package|pack|packet|carton)(?: or is it (?:a guess|an estimate))?)$',
 );
 final _dates = [
+  RegExp(
+    '^is the (?:$_dateType )?date (?:for|on) (?:my |our |the )?(.+?) (?:saved|entered|logged)\$',
+  ),
+  RegExp(
+    r'^what (?:is|was) printed on (?:my |our |the )?(?:carton|bottle|bag|box|pack|jar) of (.+)$',
+  ),
+  RegExp(
+    '^do (?:i|we) have (?:any |some )?(.+?) with (?:an? |the )?(?:saved )?(?:$_dateType )?date\$',
+  ),
+  RegExp(
+    r'^when (?:(?:does|do|will|is|are) )?(?:the |my |our )?(.+?) (?:go|goes|going) out of date$',
+  ),
   RegExp(
     r'^what (?:is|was) printed on (?:the |that |my |our )?(carton|pack|package|bottle|box|bag|jar)$',
   ),
