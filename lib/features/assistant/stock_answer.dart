@@ -209,13 +209,16 @@ class StockQuestion {
   }
 
   String answer(List<InventoryItem> items) {
-    final lots = _lots(items);
+    final lots = _lots(items).take(7).toList();
     if (lots.isEmpty) {
       final where = location == null
           ? ''
           : ' in the ${location!.label.toLowerCase()}';
       if (food == null) return 'I couldn’t find any saved groceries$where.';
       return 'I couldn’t find a saved quantity for that item$where. Check Kitchen for a different name or location.';
+    }
+    if (food != null && lots.length > 1) {
+      return 'Saved in Kitchen\n${_dateDetails(lots, showAmounts: true)}';
     }
     final lines = <String>['Saved in Kitchen'];
     for (final lot in lots.take(6)) {
@@ -278,11 +281,11 @@ class StockQuestion {
   }
 
   String dates(List<InventoryItem> items) {
-    final matches = _lots(items);
+    final matches = _lots(items).take(7).toList();
     if (matches.isEmpty) {
       return 'I couldn’t find a saved date for that item. Check the name in Kitchen.';
     }
-    return _dateDetails(matches);
+    return _dateDetails(matches, showAmounts: matches.length > 1);
   }
 }
 
@@ -365,7 +368,10 @@ final _dateOverview = RegExp(
   r"is (?:anything|there anything)|anything) (?:expiring soon|due soon|past (?:its |the )?date|expired)$",
 );
 
-String _dateDetails(Iterable<InventoryItem> matches) {
+String _dateDetails(
+  Iterable<InventoryItem> matches, {
+  bool showAmounts = false,
+}) {
   final lines = <String>[];
   for (final lot in matches.take(6)) {
     final date = lot.trackedDate;
@@ -374,8 +380,9 @@ String _dateDetails(Iterable<InventoryItem> matches) {
         ? 'No saved date'
         : '$source · ${Fmt.date(date)}';
     final past = lot.status == FreshnessStatus.expired ? ' · past date' : '';
+    final amount = showAmounts ? ' · ${lot.quantityLabel}' : '';
     lines.add(
-      '${lot.displayName} · ${lot.storageLocation.label}\n$details$past',
+      '${lot.displayName}$amount · ${lot.storageLocation.label}$past\n$details',
     );
   }
   if (matches.length > 6) lines.add('Open Kitchen for the remaining entries.');

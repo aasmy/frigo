@@ -6,7 +6,7 @@ import 'package:pantry_ai/features/assistant/stock_answer.dart';
 void main() {
   InventoryItem saved(String name, double quantity, String unit) =>
       InventoryItem(
-        id: name,
+        id: '$name-$quantity-$unit',
         name: name,
         quantity: quantity,
         unit: unit,
@@ -74,6 +74,53 @@ void main() {
     expect(reply, contains('Scallions · 2 bunches · Fridge'));
     expect(reply, contains('Green onion · 82 g · Fridge · past date'));
     expect(reply, isNot(contains('Oat milk')));
+  });
+
+  test('a repeated food pairs each amount with its own date source', () {
+    final question = StockQuestion.parse('Where did I put the tomatoes?')!;
+    final first = saved('Tomatoes', 3, 'piece').copyWith(
+      packageDate: DateTime(2040, 5, 9),
+      estimatedExpirationDate: DateTime(2040, 5, 12),
+    );
+    final second = saved(
+      'Tomatoes',
+      400,
+      'g',
+    ).copyWith(estimatedExpirationDate: DateTime(2040, 5, 7));
+    final third = saved(
+      'Tomatoes',
+      1,
+      'bag',
+    ).copyWith(quantityKnown: false, storageLocation: StorageLocation.counter);
+    final items = [first, second, third];
+    final reply = question.answer(items);
+    expect(reply, contains('3 pieces · Fridge\nPackage date · May 9, 2040'));
+    expect(reply, contains('400 g · Fridge\nEstimated date · May 7, 2040'));
+    expect(reply, contains('Amount unknown · Counter\nNo saved date'));
+    expect(reply, isNot(contains('1 bag')));
+    expect(reply, isNot(contains('May 12')));
+    expect(reply, contains('A date alone'));
+    final follow = StockQuestion.forDate(
+      'Was that estimated?',
+      previous: question,
+    )!;
+    expect(reply, endsWith(follow.dates(items)));
+    final edited = follow.dates([first.copyWith(packageDate: null), third]);
+    expect(edited, contains('Estimated date · May 12, 2040'));
+    expect(edited, isNot(contains('400 g')));
+    expect(question.answer([first]), isNot(contains('Package date')));
+  });
+
+  test('a long list of purchases stays bounded without merging units', () {
+    final q = StockQuestion.parse('How much rice is left?')!;
+    final entries = [
+      for (var n = 1; n <= 8; n++) saved('Rice', n.toDouble(), 'g'),
+    ];
+    final reply = q.answer(entries);
+    expect('No saved date'.allMatches(reply), hasLength(6));
+    expect(reply, isNot(contains('7 g')));
+    expect(reply, contains('remaining entries'));
+    expect(reply, isNot(contains('36 g')));
   });
 
   test('alternate names retain the exact saved labels and units', () {
