@@ -4860,6 +4860,46 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('conversational framing keeps the complete dish description', () async {
+    await setup(online: false);
+    for (final (question, expected) in <(String, String?)>[
+      (
+        'What do I do to roast chicken thighs and vegetables in the same pan?',
+        'local-one-pan-chicken-vegetables',
+      ),
+      (
+        'Do you know how to make a bowl of rice with salmon?',
+        'local-salmon-rice-bowl',
+      ),
+      (
+        'How can I go about making avocado toast with an egg?',
+        'local-avocado-egg-toast',
+      ),
+      (
+        'I want to blend up spinach and banana into a smoothie.',
+        'chat-spinach-banana-smoothie',
+      ),
+      (
+        'We could really go for tomato soup. How do we make it?',
+        'chat-tomato-soup',
+      ),
+      ('Do you know how to blend up chicken curry?', null),
+      (
+        'What do I do to roast chicken thighs with broccoli in the same pan?',
+        null,
+      ),
+      ('How do I go about making vegan toast with eggs?', null),
+      ('I want to blend up a green smoothie with kale and banana.', null),
+      ('I could go for tomato soup with beef. How do I make it?', null),
+    ]) {
+      chat.reset();
+      await chat.send(question, localHelp: 'offline');
+      expect(last().meal?.shown.single, expected, reason: question);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('share a recipe here keeps recipients and channels separate', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

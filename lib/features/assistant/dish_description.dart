@@ -125,8 +125,12 @@ final _allowed = {
       ..._words(recipe.title),
       for (final ingredient in recipe.allIngredients) ..._words(ingredient),
       if (recipe.id == 'chat-hummus' || recipe.id == 'chat-guacamole') 'dip',
-      if (recipe.title.endsWith('Salad')) 'dressing',
-      if (recipe.id == 'chat-cheese-quesadilla') 'folded',
+      if (recipe.title.endsWith('Salad')) ...{'dressing', 'tossing'},
+      if (recipe.id == 'chat-cheese-quesadilla') ...{
+        'folded',
+        'crispy',
+        'crisp',
+      },
       if (recipe.id == 'chat-garlic-spaghetti') ...{'pasta', 'sauce'},
       if (recipe.id == 'chat-mushroom-risotto') ...{'creamy', 'browned'},
       if (recipe.id == 'chat-spinach-banana-smoothie') ...{
@@ -157,16 +161,20 @@ final _lead = RegExp(
 );
 final _opening = RegExp(
   r"^(?:what(?:'s| is) (?:a |the |your )?(?:(?:good|simple|easy) )?(?:way to|recipe for|method for)|"
-  r"(?:what steps should (?:i|we) follow|teach (?:me|us)|explain how) to|"
+  r"(?:what steps (?:do|should) (?:i|we) follow|what do (?:i|we) do|teach (?:me|us)|explain how) to|"
+  r"how (?:do|can|would|should) (?:i|we|you) go about|"
+  r"do you know (?:how to|a (?:recipe|method) for)|"
+  r"(?:got|have you got) (?:a |any )?(?:recipe|ideas?) for|(?:any )?ideas? for|"
   r"(?:what|which) (?:recipe|dish) (?:combines|uses|features)|what do (?:i|we) do with|"
   r"(?:what|which) (?:(?:lunch|dinner|supper|meal) )?(?:idea|recipe|dish) (?:would|could) you (?:suggest|recommend)|"
   r"(?:do (?:i|we) have|is there)(?= (?:[a-z]+ ){0,5}(?:recipe|dish|meal|idea)\b)|"
   r"(?:how (?:do|can|would) (?:i|we|you)|(?:can|could|may) (?:i|we)) "
-  r"(?:turn|use|prepare|make|cook|put together|toss|mix|serve|dress)|"
+  r"(?:turn|use|prep|prepare|make|cook|put together|throw together|toss|mix|serve|dress)|"
   r"how (?:do|can|would) (?:i|we|you) put(?= .+ together\b)|"
+  r"(?:can|could|may) (?:i|we)(?= blend )|"
   r"(?:talk|guide|take|walk) (?:me|us) through|show(?! (?:me|us)\b)|make|cook|prepare) |"
-  r"^(?:(?:i|we)(?:'d| would) (?:really )?(?:like|love)|(?:i|we) (?:want|need|fancy|feel like|could go for)|"
-  r"(?:i'm|we're|i am|we are) (?:craving|in the mood for|thinking of|looking for|after)|"
+  r"^(?:(?:i|we)(?:'d| would) (?:really )?(?:like|love)|(?:i|we) (?:want|need|fancy|feel like|could (?:really )?go for)|"
+  r"(?:i'm|we're|i am|we are) (?:really )?(?:craving|in the mood for|thinking of|looking for|after)|"
   r"let's (?:make|cook|try)|(?:can|could|may) (?:i|we) (?:get|have|try|see|do)|"
   r"what can (?:i|we) (?:make|cook|put together)(?: from)?|"
   r"how (?:do|can) (?:i|we)(?= roast )|(?:teach|show) (?:me|us) to(?= roast )|"
@@ -183,10 +191,11 @@ final _frame = RegExp(
 // These are complete phrases. Unknown words outside the framing still have
 // to belong to one dish, including the cut of meat and cooking method.
 final _preparation = RegExp(
-  r'^(?:(?:how )?to )?(?:try |a go at )?(?:make|prepare|cook|serve|use|try|making|cooking|preparing|turn|mix|pair|put together) ',
+  r'^(?:how you |(?:how )?to |(?:some )?help (?:with )?)?(?:try |a go at )?'
+  r'(?:make|prep|prepare|cook|serve|use|try|making|cooking|preparing|turn(?:ing)?|mix|pair|(?:put|throw) together) ',
 );
 final _closing = RegExp(
-  r' (?:at home(?: tonight)?|for me|for us|this morning|this evening|once more|one more time)$',
+  r' (?:at home(?: tonight)?|for me|for us|this morning|this evening|(?:for )?tomorrow morning|right now|once more|one more time)$',
 );
 final _links = RegExp(
   r'\b(?:a|an|the|that|some|any|simple|classic|homemade|bowl|plate|with|on|and|of|in|for|using|featuring|involving|'
@@ -201,6 +210,12 @@ String? describedDish(String input) {
   }
   final request = input
       .replaceFirst(_lead, '')
+      .replaceFirst(
+        RegExp(
+          r'[.,] how (?:do|can|should) (?:i|we) (?:make|cook|prepare) (?:it|that|this|these|those|them)$',
+        ),
+        '',
+      )
       // Treat an opening preference as another requested ingredient.
       .replaceFirstMapped(
         RegExp(
@@ -231,13 +246,20 @@ String? describedDish(String input) {
     return null;
   }
   final subject = text
+      .replaceFirst(RegExp(r'^(?:how to )?put (?=.+ together$)'), '')
       .replaceFirst(_preparation, '')
+      // Keep the operation itself. Only a blended dish can accept it.
+      .replaceFirst(RegExp(r'^(?:to )?blend (?:up )?'), 'blend ')
+      .replaceFirst(RegExp(r'\bin the same pan\b'), 'in a single pan')
       .replaceFirst(RegExp(r'^(?:my|our|your) '), '')
       .replaceFirst(RegExp(r'^(?:a )?(?:bag|pot) of '), '')
       .replaceFirst(RegExp(r' (?:i|we) can put together$'), '')
       .replaceFirst(RegExp(r",? what(?:'s| is) your method$"), '')
       .replaceFirst(RegExp(r' sounds good$'), '')
-      .replaceFirst(RegExp(r' (?:i|we) could (?:make|cook) at home$'), '')
+      .replaceFirst(
+        RegExp(r' (?:i|we) (?:can|could) (?:make|cook) at home$'),
+        '',
+      )
       .replaceFirst(_closing, '')
       .replaceAll(RegExp(r'\bgarbanzo beans?\b'), 'chickpea')
       .replaceAll(RegExp(r'\bsesame paste\b'), 'tahini')
