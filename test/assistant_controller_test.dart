@@ -3141,6 +3141,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(last().text, contains('protein'));
     expect(last().text, contains('Do I have eggs?'));
+    final beforeEdit = container.read(assistantProvider);
+    final edit = find.text('Edit question');
+    await tester.ensureVisible(edit);
+    await tester.pumpAndSettle();
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      'Something else entirely',
+    );
+    expect(container.read(assistantProvider), same(beforeEdit));
+    expect(find.text('Edit question'), findsNothing);
     await tester.enterText(field, 'Macros for an apple?');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();

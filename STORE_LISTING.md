@@ -31,9 +31,10 @@ and add missing ingredients to your shopping list. Check them off as you shop.
 
 Ask about your kitchen
 
-Ask Frigo questions like “Do I have eggs?” or “What should I buy?” For
-supported foods, enter a weight in grams to see nutrition estimates based on
-USDA FoodData Central.
+Try a shortcut like “Do I have eggs?” or “What should I buy?” If Frigo
+doesn’t recognize your question, tap Edit question to try another wording.
+For supported raw foods, enter the edible weight in grams to see nutrition
+estimates based on USDA FoodData Central.
 
 Your kitchen works without an account. Receipt reading and kitchen answers
 run on your device. You can turn online food photos off in Profile.

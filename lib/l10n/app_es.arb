@@ -518,6 +518,7 @@
   "chatContext": "Puedo ayudarte a planificar con tus alimentos, tu lista de compras y tus preferencias.",
   "tryAsking": "Prueba a preguntar",
   "quickAnswers": "Respuestas en el dispositivo",
+  "editQuestion": "Editar pregunta",
   "quickHint": "Elige una pregunta. Frigo usa tus alimentos y preferencias para responder en este dispositivo.",
   "shortPlan": "Estas son las cenas que encajan por ahora. Añade más alimentos para ver más ideas.",
   "planNight": "Noche {number}",

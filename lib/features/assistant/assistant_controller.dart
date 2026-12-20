@@ -39,6 +39,7 @@ class ChatMessage {
     this.meal,
     this.stock,
     this.shopping = false,
+    this.canRephrase = false,
     this.local = false,
   });
 
@@ -57,6 +58,7 @@ class ChatMessage {
   final MealRequest? meal;
   final StockQuestion? stock;
   final bool shopping;
+  final bool canRephrase;
   final bool local;
 
   /// Rendered with an upgrade affordance rather than as a failure.
@@ -354,6 +356,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           fromUser: false,
           text: guidance,
           local: true,
+          canRephrase: guidance == localHelp,
           weightRequest: weightRequest,
           retryNutrient:
               previous != null && PortionQuestion.nutrientOnly(question)

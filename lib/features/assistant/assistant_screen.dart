@@ -57,6 +57,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     _focus.requestFocus();
   }
 
+  void _rephrase(String question) {
+    // Restore a local question only to the local composer. Never submit it
+    // automatically or displace a draft typed after the previous answer.
+    if (_food.text.isNotEmpty) return;
+    _food.value = TextEditingValue(
+      text: question,
+      selection: TextSelection.collapsed(offset: question.length),
+    );
+    _focus.requestFocus();
+  }
+
   void _send({String? preset, String? localHelp}) {
     final input = localHelp == null ? _input : _food;
     final t = (preset ?? input.text).trim();
@@ -289,13 +300,36 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       onReturn: _resumeReading,
                     ),
                   if (!first && messages.last.local)
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        icon: const Icon(CupertinoIcons.list_bullet, size: 18),
-                        label: Text(context.strings.quickAnswers),
-                        onPressed: _quickAnswers,
-                      ),
+                    Wrap(
+                      spacing: 4,
+                      children: [
+                        if (localOnly &&
+                            messages.length >= 2 &&
+                            messages.last.canRephrase)
+                          ValueListenableBuilder(
+                            valueListenable: _food,
+                            builder: (_, value, _) => value.text.isNotEmpty
+                                ? const SizedBox.shrink()
+                                : TextButton.icon(
+                                    icon: const Icon(
+                                      CupertinoIcons.pencil,
+                                      size: 18,
+                                    ),
+                                    label: Text(context.strings.editQuestion),
+                                    onPressed: () => _rephrase(
+                                      messages[messages.length - 2].text,
+                                    ),
+                                  ),
+                          ),
+                        TextButton.icon(
+                          icon: const Icon(
+                            CupertinoIcons.list_bullet,
+                            size: 18,
+                          ),
+                          label: Text(context.strings.quickAnswers),
+                          onPressed: _quickAnswers,
+                        ),
+                      ],
                     ),
                 ],
               ),
