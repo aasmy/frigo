@@ -1,5 +1,6 @@
 import '../../core/services/ai/chat_recipes.dart';
 import '../../core/services/ai/recipe_templates.dart';
+import '../../core/services/nutrition.dart';
 import 'english_request.dart';
 import 'meal_answer.dart';
 import 'portion_answer.dart';
@@ -7,18 +8,145 @@ import 'portion_answer.dart';
 /// A recipe gives us ingredient names, never their measurements. A serving
 /// or a weight for the whole dish cannot be assigned to one of its parts.
 class RecipeNutrition {
-  const RecipeNutrition._(this.dish, this.nutrients);
+  const RecipeNutrition._(
+    this.dish,
+    this.nutrients, [
+    this._checked = const {},
+  ]);
 
   final RecipeTemplate dish;
   final List<Nutrient> nutrients;
-  List<String> get pending => dish.allIngredients;
+  // Track names only. No prior quantity can contribute to another answer.
+  final Set<String> _checked;
+  List<String> get pending =>
+      dish.allIngredients.where((item) => !_checked.contains(item)).toList();
 
-  String get prompt =>
-      'I can’t verify a total or a serving for ${dish.title}. '
-      'What’s the edible weight of each ingredient in grams?\n\n'
-      'My recipe lists ${pending.join(', ')}.\n\n'
-      'Send a raw ingredient and its weight together. I can check supported '
-      'foods separately. For packaged ingredients, check the label.';
+  String get remaining => pending.isEmpty
+      ? 'That covers the ingredients listed for ${dish.title}.'
+      : 'Still unchecked for ${dish.title} · ${pending.join(', ')}.';
+
+  String get prompt => _checked.isNotEmpty
+      ? 'I can only check ingredients separately. $remaining\n\n'
+            'Send one raw ingredient with its edible weight in grams. '
+            'For packaged foods, use the label.'
+      : 'I can’t verify a total or a serving for ${dish.title}. '
+            'What’s the edible weight of each ingredient in grams?\n\n'
+            'My recipe lists ${pending.join(', ')}.\n\n'
+            'Send a raw ingredient and its weight together. I can check supported '
+            'foods separately. For packaged ingredients, check the label.';
+
+  static const _grams = r'([1-9][0-9]{0,3}) ?(?:g|grams?)';
+  static const _food = r'(?:the |my )?(raw [a-z]+(?: [a-z]+)*?)';
+  static final _first = RegExp(
+    '^(?:i (?:have|weighed|measured) )?$_grams (?:of )?$_food'
+    r'$',
+  );
+  static final _last = RegExp(
+    '^(?:i (?:weighed|measured) )?$_food'
+    r'(?::|,| (?:weighs?|weighed|is|was|are|were|at))? '
+    '$_grams'
+    r'$',
+  );
+
+  PortionQuestion? reading(String input) {
+    if (input.length > 150) return null;
+    final text = englishRequest(input)
+        .replaceFirst(RegExp(r'^(?:actually,? |correction[:,]? |and )'), '')
+        .replaceFirst(RegExp(r'\bpeeled raw (?=bananas?\b)'), 'raw peeled ');
+    final leading = _first.firstMatch(text);
+    final match = leading ?? _last.firstMatch(text);
+    if (match == null) return null;
+    return PortionQuestion.rawIngredient(
+      match[leading == null ? 1 : 2]!,
+      int.parse(match[leading == null ? 2 : 1]!),
+      nutrients,
+    );
+  }
+
+  ({RecipeNutrition next, String text})? check(
+    PortionQuestion reading,
+    Nutrition data,
+  ) {
+    final ref = data.lookup(reading.food);
+    if (ref == null || !ref.raw) return null;
+    final matches = dish.allIngredients.where(
+      (item) => data.lookup(item)?.id == ref.id,
+    );
+    if (matches.length != 1) return null;
+    final answer = reading.answer(data);
+    if (answer == null) return null;
+    final next = RecipeNutrition._(dish, nutrients, {
+      ..._checked.where((item) => item != matches.single),
+      matches.single,
+    });
+    return (
+      next: next,
+      text: '$answer\n\nThis covers the raw ingredient only. ${next.remaining}',
+    );
+  }
+
+  static final _undo = RegExp(
+    r"^(?:i (?:didn't (?:weigh|measure)|never weighed|forgot to weigh|(?:just )?(?:guessed|estimated))|"
+    r"forget|ignore|discard|withdraw) (?:the |my )?(?:raw )?([a-z ]+?)(?: weight| measurement)?$",
+  );
+  static final _estimate = RegExp(
+    r'^(?:the |my )?raw ([a-z ]+?) (?:weighs?|weighed|is|was|were|are) '
+    r'(?:about|around|roughly|approximately) [0-9]+ ?(?:g|grams?)$',
+  );
+
+  RecipeNutrition? withdrawal(String input) {
+    if (input.length > 150) return null;
+    final text = englishRequest(
+      input,
+    ).replaceFirst(RegExp(r'^(?:actually|sorry|correction)[:,]? '), '');
+    final String? item;
+    if (RegExp(
+      r'^(?:forget|ignore|discard) (?:all )?(?:those |the |my )?weights$',
+    ).hasMatch(text)) {
+      return RecipeNutrition._(dish, nutrients);
+    } else if (PortionQuestion.withdrawsWeight(text) ||
+        RegExp(
+          r'^i (?:just )?(?:guessed|estimated)(?: it| that)?$',
+        ).hasMatch(text)) {
+      // Insertion order is the most recent explicit reading for each item.
+      item = _checked.lastOrNull;
+    } else {
+      final name = (_undo.firstMatch(text) ?? _estimate.firstMatch(text))?[1];
+      if (name == null) return null;
+      item = dish.allIngredients
+          .where(
+            (food) => food == name || food == '${name}s' || food == '${name}es',
+          )
+          .firstOrNull;
+      if (item == null) return null;
+    }
+    return RecipeNutrition._(dish, nutrients, {..._checked}..remove(item));
+  }
+
+  static final _status = RegExp(
+    r"^(?:what(?:'s| is| are| ingredients are) (?:still )?(?:missing|left|unchecked)(?: to weigh)?|"
+    r"is there anything left to weigh|(?:and |can you give me |what(?:'s| is) )?(?:the )?total(?: now)?|"
+    r"i (?:don't have|have no|haven't got) (?:a )?(?:kitchen )?scales?)$",
+  );
+  // Only hold context on a weight statement. A new question, command
+  // or nutrient request must get a chance to start its own task.
+  static final _statement = RegExp(
+    r'^(?:(?:and|actually|about|around|roughly|approximately|correction)[:,]? )?'
+    r'(?:i (?:also )?(?:measured|weighed|have) )?'
+    r'(?:[a-z ]{1,65} )?[0-9]+(?:\.[0-9]+)? ?(?:g|grams?|kg|oz|ounces?)\b',
+  );
+  static final _different = RegExp(
+    r'\b(?:how|what|where|can|could|should|does|is there|buy|add|cook|'
+    r'make|show|give|check|recipe|need|use|instead|swap)\b|\b'
+    '$_field'
+    r'\b',
+  );
+
+  static bool _waiting(String text) =>
+      _bare.hasMatch(text) ||
+      _status.hasMatch(text) ||
+      pausesRequest(text, weighing: true) ||
+      (_statement.hasMatch(text) && !_different.hasMatch(text));
 
   static const _field =
       r'(?:calories|calorie count|energy|kcal|protein|carbs|carbohydrates|fat|'
@@ -56,7 +184,7 @@ class RecipeNutrition {
   ) {
     if (input.length > 180) return null;
     final text = englishRequest(input);
-    if (current != null && _bare.hasMatch(text)) return current;
+    if (current != null && _waiting(text)) return current;
     final body = text
         .replaceFirst(RegExp(r'^and '), '')
         .replaceFirst(_lead, '')
@@ -132,6 +260,10 @@ class RecipeNutrition {
         _ => [Nutrient.values.byName(name)],
       });
     }
-    return RecipeNutrition._(dish, List.unmodifiable(nutrients));
+    return RecipeNutrition._(
+      dish,
+      List.unmodifiable(nutrients),
+      current?.dish.id == id ? current!._checked : const {},
+    );
   }
 }

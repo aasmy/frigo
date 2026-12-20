@@ -3889,6 +3889,56 @@ void main() {
     expect(used(), 0);
   });
 
+  test('recipe ingredient readings stay separate and local', () async {
+    await setup(reference: await Nutrition.load());
+    await chat.send('Calories and protein in spinach and banana smoothie?');
+    await chat.send('The raw banana weighs 80g.');
+    expect(last().recipeNutrition?.pending, ['spinach', 'milk']);
+    expect(last().text, contains('71.2 kcal'));
+    expect(last().text, contains('0.87 g'));
+    expect(last().text, contains('USDA FDC 173944'));
+    await chat.send('Actually, the raw banana weighs 90 grams.');
+    expect(last().recipeNutrition?.pending, ['spinach', 'milk']);
+    expect(last().text, contains('80.1 kcal'));
+    expect(last().text, isNot(contains('71.2 kcal')));
+    for (final q in [
+      'The whole smoothie weighs 210 grams.',
+      '70g raw apple',
+      'About 60 grams of raw spinach.',
+      'Raw spinach and milk 102g.',
+      '95g of cooked spinach',
+      'Raw spinach weighs 0 grams.',
+      '5001g raw spinach.',
+      '50g',
+    ]) {
+      await chat.send(q);
+      expect(last().recipeNutrition?.pending, ['spinach', 'milk'], reason: q);
+      expect(last().text, isNot(contains('USDA FDC')));
+      expect(last().portion, isNull);
+    }
+    await chat.send('50g raw spinach');
+    expect(last().recipeNutrition?.pending, ['milk']);
+    expect(last().text, contains('11.5 kcal'));
+    expect(last().text, contains('1.43 g'));
+    expect(last().text, contains('USDA FDC 168462'));
+    expect(last().text, isNot(contains('80.1 kcal')));
+    await chat.send("Actually, I didn't weigh the banana.");
+    expect(last().recipeNutrition?.pending, ['bananas', 'milk']);
+    expect(last().portion, isNull);
+    await chat.send('I just guessed.');
+    expect(last().recipeNutrition?.pending, ['spinach', 'bananas', 'milk']);
+    expect(last().text, isNot(contains('USDA')));
+    await chat.send('Raw spinach weighs 21 grams.');
+    expect(last().recipeNutrition?.pending, ['bananas', 'milk']);
+    await chat.send('Forget all the weights.');
+    expect(last().recipeNutrition?.pending, ['spinach', 'bananas', 'milk']);
+    await chat.send('How much protein is in 80g raw avocado?');
+    expect(last().recipeNutrition, isNull);
+    expect(last().portion?.food, 'avocado');
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('recipe nutrition needs separate edible ingredient weights', () async {
     await setup();
     for (final dish in conversationRecipes) {

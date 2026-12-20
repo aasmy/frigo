@@ -134,9 +134,12 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         paused != null &&
         pausesRequest(question, weighing: paused.weightRequest != null);
     final last = newTopic || repeatPause ? null : paused ?? recent;
-    final previous =
-        last?.portion ??
-        (PortionQuestion.nutrientOnly(question) ? last?.retryNutrient : null);
+    final previous = last?.recipeNutrition != null
+        ? null
+        : last?.portion ??
+              (PortionQuestion.nutrientOnly(question)
+                  ? last?.retryNutrient
+                  : null);
     final reference = previous == null
         ? null
         : ref.read(nutritionProvider).asData?.value;
@@ -269,8 +272,41 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       return;
     }
     final activeMeal = last?.meal ?? last?.recipeReference;
+    final pendingRecipe = language == 'en' ? last?.recipeNutrition : null;
+    final withdrawn = pendingRecipe?.withdrawal(question);
+    final reading = withdrawn == null ? pendingRecipe?.reading(question) : null;
+    if (pendingRecipe != null && reading != null) {
+      final ticket = _conversation;
+      final turns = [...state, user];
+      state = [
+        ...turns,
+        const ChatMessage(fromUser: false, text: '', pending: true),
+      ];
+      ({RecipeNutrition next, String text})? checked;
+      try {
+        final data = await ref.read(nutritionProvider.future);
+        checked = pendingRecipe.check(reading, data);
+      } on Exception {
+        // A missing reference must never send a measurement to a provider.
+      }
+      if (ticket != _conversation) return;
+      state = [
+        ...turns,
+        ChatMessage(
+          fromUser: false,
+          text:
+              checked?.text ??
+              'I can’t verify that ingredient against this recipe.\n\n${pendingRecipe.prompt}',
+          portion: checked == null ? null : reading,
+          recipeNutrition: checked?.next ?? pendingRecipe,
+          local: true,
+        ),
+      ];
+      return;
+    }
     final recipeNutrition = language == 'en'
-        ? RecipeNutrition.parse(question, activeMeal, last?.recipeNutrition)
+        ? withdrawn ??
+              RecipeNutrition.parse(question, activeMeal, pendingRecipe)
         : null;
     if (recipeNutrition != null) {
       state = [
@@ -278,7 +314,9 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         user,
         ChatMessage(
           fromUser: false,
-          text: recipeNutrition.prompt,
+          text: withdrawn == null
+              ? recipeNutrition.prompt
+              : 'Let’s leave that out. ${recipeNutrition.prompt}',
           recipeNutrition: recipeNutrition,
           local: true,
         ),

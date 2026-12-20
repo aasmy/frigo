@@ -195,6 +195,17 @@ class WeightRequest {
 class PortionQuestion {
   const PortionQuestion._(this.food, this.grams, this.nutrients, this.language);
 
+  /// A recipe supplies the nutrient selection only. Each reading needs
+  /// its own explicit raw food, integer gram weight and reference match.
+  static PortionQuestion? rawIngredient(
+    String rawFood,
+    int grams,
+    List<Nutrient> fields,
+  ) {
+    if (!rawFood.startsWith('raw ') || grams < 1 || grams > 5000) return null;
+    return PortionQuestion._(_foodName(rawFood), grams, fields, 'en');
+  }
+
   final String food;
   final int grams;
   final List<Nutrient> nutrients;
@@ -722,6 +733,8 @@ class PortionQuestion {
     r'^(?:(?:هالوزن|الوزن|هالرقم|الرقم) )?(?:كان )?(?:تخمين|تقدير|مع (?:التغليف|العلبة|الكيس))|'
     r'^(?:olvida (?:el|ese) peso|era una estimacion|incluye el envase)',
   );
+  static bool withdrawsWeight(String text) => _remove.hasMatch(text);
+
   static final _deny = RegExp(r'^(?:not|مو|مش|ليس|no) ');
   static final _weighedFood = RegExp(
     r'^(?:(?:the|my) )?([a-z]+(?: [a-z]+){0,5}?) (?:actually )?(?:weighs?|weighed) (.+)$',
