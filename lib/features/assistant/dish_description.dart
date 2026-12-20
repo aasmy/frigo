@@ -9,6 +9,7 @@ const _signatures = <String, List<Set<String>>>{
   'local-creamy-chicken-pasta': [
     {'chicken', 'pasta', 'creamy'},
     {'chicken', 'pasta', 'cheese'},
+    {'chicken', 'pasta', 'milk', 'sauce'},
   ],
   'local-vegetable-omelette': [
     {'omelette'},
@@ -69,26 +70,43 @@ final _allowed = {
         'tray',
         'single',
       },
-      if (recipe.id == 'local-greek-yogurt-breakfast-bowl') 'plain',
+      if (recipe.id == 'local-greek-yogurt-breakfast-bowl') ...{
+        'plain',
+        'fruit',
+      },
       if (recipe.title.endsWith('Pasta')) 'sauce',
     },
 };
+final _lead = RegExp(
+  r'^(?:tonight|today|for (?:dinner|lunch|breakfast|brunch|supper)),? ',
+);
 final _opening = RegExp(
-  r"^(?:i(?:'d| would) (?:really )?(?:like|love)|i (?:want|need|fancy|feel like)|"
-  r"i'm craving|let's (?:make|cook)|(?:can|could) (?:i|we) (?:get|have|try|do)|"
-  r"what can (?:i|we) (?:make|cook|put together)|how (?:do|can) (?:i|we) (?:prepare|make|cook)|"
-  r"is there a way (?:i|we) (?:can|could) (?:make|prepare|cook)|"
-  r"share (?:an idea|a recipe) for|help me put together|walk me through|"
-  r"show (?:me|us)(?: how to(?: prepare| cook| make)?)?|give (?:me|us)|bring (?:up|back)|"
-  r"find(?: me| us)?|suggest|recommend|"
-  r"any chance of|(?:how|what) about|do you have) ",
+  r"^(?:(?:i|we)(?:'d| would) (?:really )?(?:like|love)|(?:i|we) (?:want|need|fancy|feel like|could go for)|"
+  r"(?:i'm|we're|i am|we are) (?:craving|in the mood for|thinking of|looking for|after)|"
+  r"let's (?:make|cook|try)|(?:can|could|may) (?:i|we) (?:get|have|try|see|do)|"
+  r"what can (?:i|we) (?:make|cook|put together)(?: from)?|how (?:do|can) (?:i|we) (?:prepare|make|cook|put together)|"
+  r"how (?:do|can) (?:i|we)(?= roast )|"
+  r"is there a way (?:(?:i|we) (?:can|could)|to) (?:make|prepare|cook)|"
+  r"(?:share|help (?:me|us)|walk (?:me|us) through|teach (?:me|us) how to)|"
+  r"mind (?:showing (?:me|us)|sharing|finding)|looking (?:for|to)|"
+  r"(?:show|tell) (?:me|us)(?: how (?:to|you))?|give (?:me|us)|bring (?:up|back)|"
+  r"find(?: me| us)?|suggest|recommend|pull up|"
+  r"any chance of(?: finding| getting)?|(?:how|what) about|do you have) ",
 );
 final _frame = RegExp(
-  r'\b(?:recipe|idea|dish|breakfast|brunch|lunch|dinner|supper|meal|steps)\b',
+  r'\b(?:(?:full )?recipe|ideas?|dish|breakfast|brunch|lunch|dinner|supper|meal|steps|method|instructions|directions|would be (?:great|nice)$)\b',
+);
+// These are complete phrases. Unknown words outside the framing still have
+// to belong to one dish, including the cut of meat and cooking method.
+final _preparation = RegExp(
+  r'^(?:(?:how )?to )?(?:make|prepare|cook|serve|try|making|cooking|put together) ',
+);
+final _closing = RegExp(
+  r' (?:at home|for me|for us|this morning|this evening|once more|one more time)$',
 );
 final _links = RegExp(
   r'\b(?:a|an|the|that|some|any|simple|bowl|plate|with|on|and|of|in|for|using|'
-  r'from|over|tonight|today|again|please|topped|served|tossed|sliced|diced|'
+  r'over|into|alongside|through|tonight|today|again|please|topped|served|tossed|sliced|diced|'
   r'warm|fresh|melted|mixed|slices|together)\b',
 );
 
@@ -97,13 +115,30 @@ String? describedDish(String input) {
   if (RegExp(r'\bone\b(?![ -](?:pan|more time)\b)').hasMatch(input)) {
     return null;
   }
-  final request = input.replaceFirst(RegExp(r'^(?:tonight|today),? '), '');
+  final request = input
+      .replaceFirst(_lead, '')
+      .replaceFirstMapped(
+        RegExp(
+          r'^(?:i|we) have ([a-z ,&-]+)[.] what can (?:i|we) (?:make|cook|put together)$',
+        ),
+        (match) => 'what can we make from ${match[1]}',
+      )
+      .replaceFirst(
+        RegExp(r' sounds good(?= for (?:brunch|lunch|dinner|breakfast)$)'),
+        '',
+      );
   final text = request.replaceFirst(_opening, '');
   if (text == request && !_frame.hasMatch(request)) return null;
   final subject = text
+      .replaceFirst(_preparation, '')
       .replaceFirst(RegExp(r' (?:i|we) could (?:make|cook) at home$'), '')
-      .replaceFirst(RegExp(r' (?:once more|one more time)$'), '')
-      .replaceAll(RegExp(r'\b(?:a squeeze of|a bed of|a bit of)\b'), ' ')
+      .replaceFirst(_closing, '')
+      .replaceAll(
+        RegExp(
+          r'\b(?:a squeeze of|a bed of|a bit of|made with|made using|from scratch)\b',
+        ),
+        ' ',
+      )
       .replaceAll(_frame, ' ')
       .replaceAll(_links, ' ')
       .trim();

@@ -771,6 +771,7 @@ class MealRequest {
         {},
         dishId: described,
         filters: filters,
+        fromScratch: RegExp(r'\bfrom scratch\b').hasMatch(description),
       );
     }
     // Keep a full title and its additional constraints together. A title
