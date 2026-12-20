@@ -4886,6 +4886,40 @@ void main() {
     },
   );
 
+  test('serving questions select only the requested recipe', () async {
+    await setup(online: false, reference: await Nutrition.load());
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Please show me how to make hummus.');
+    await ask('How many servings does the chicken curry recipe make?');
+    expect(last().meal, isNull);
+    expect(last().recipeReference?.shown.single, 'chat-chicken-curry');
+    expect(last().text, contains('servings'));
+    await ask('Can I get just the ingredients for it?');
+    expect(last().text, contains('curry powder'));
+    expect(last().text, isNot(contains('tahini')));
+    await ask('What are the ingredient quantities for banana pancakes?');
+    expect(last().recipeReference?.shown.single, 'chat-banana-pancakes');
+    await ask('Will your hummus or guacamole feed five guests?');
+    expect(last().recipeReference, isNull);
+    expect(last().meal, isNull);
+    await ask('What are the ingredients again?');
+    expect(last().text, isNot(contains('rolled oats')));
+    await ask('How many calories in a portion of tomato soup?');
+    await ask('I weighed 75 grams of raw tomatoes.');
+    expect(last().portion?.grams, 75);
+    await ask('Will this recipe serve three guests?');
+    expect(last().recipeReference?.shown.single, 'chat-tomato-soup');
+    expect(last().recipeNutrition, isNull);
+    expect(last().portion, isNull);
+    await ask('How many plates would lobster bisque make?');
+    expect(last().recipeReference, isNull);
+    expect(last().meal, isNull);
+    await ask('What ingredients do I need for it?');
+    expect(last().text, isNot(contains('tomatoes')));
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('home cooking requests preserve names and recipe limits', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

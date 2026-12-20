@@ -79,6 +79,71 @@ class MealRequest {
     return _titles[_titleKey(title)];
   }
 
+  static const _count =
+      r'(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)';
+  static const _guests = r'(?:people|servings?|guests?|adults?|portions?)';
+  static final _quantitySubjects = [
+    RegExp(
+      r'^how many (?:people|servings|portions|guests|adults|plates) '
+      r'(?:can|does|do|will|would|could) (.+?) (?:serve|feed|make|yield|provide)$',
+    ),
+    RegExp(
+      r'^(?:can|does|do|will|would|could) (.+?) (?:feed|serve) '
+      '(?:a (?:family|group) of )?$_count(?: $_guests)?'
+      r'$',
+    ),
+    RegExp(
+      r'^how many (?:people|servings|portions|guests|adults|plates) '
+      r'.+? (?:from|with) (.+)$',
+    ),
+    RegExp(r'^.+? (?:for|to (?:make|prepare|cook)) (.+)$'),
+  ];
+
+  /// A limitation on servings or amounts can refer to a different dish.
+  /// Retain context only for a full matching title or a clear follow-up.
+  static MealRequest? quantityTarget(String question, MealRequest? previous) {
+    if (question.length > 180) return null;
+    final text = englishRequest(question)
+        .replaceFirst(RegExp(r' (?:tonight|today|tomorrow)$'), '')
+        .replaceFirst(RegExp(r' for (?:dinner|lunch|breakfast)$'), '')
+        .replaceFirst(
+          RegExp(
+            ' for $_count $_guests'
+            r'$',
+          ),
+          '',
+        );
+    for (final pattern in _quantitySubjects) {
+      final name = pattern.firstMatch(text)?[1];
+      if (name == null) continue;
+      if (const {
+        'the recipe',
+        'the dish',
+        'the meal',
+        'the sauce',
+      }.contains(name)) {
+        return previous;
+      }
+      final id =
+          resolveTitle(name, previous) ??
+          resolveTitle(name.replaceFirst(RegExp(r'^(?:this|that) '), ''), null);
+      if (id == null) return null;
+      return previous?.shown.lastOrNull == id
+          ? previous
+          : MealRequest.selected(id, const MealFilters());
+    }
+    if (RegExp(
+      r'^(?:(?:can|could|would) you )?(?:double|halve|triple|scale) '
+      r'(?:(?:the|these|those) )?(?:recipe|ingredients|quantities|amounts)$|'
+      r'^how (?:much|many) [a-z ]{1,42} (?:should (?:i|we) (?:add|use|save)|'
+      r'do (?:i|we) need|does (?:this|that|it) (?:need|use))$|'
+      r'^how many (?:servings|portions|people|guests|plates)$',
+    ).hasMatch(text)) {
+      return previous;
+    }
+    return null;
+  }
+
   factory MealRequest.selected(String id, MealFilters filters) =>
       MealRequest._([], false, {id}, dishId: id, filters: filters);
 
@@ -223,8 +288,8 @@ class MealRequest {
   // Steps and ingredients share the same request forms and dish references.
   static final _section = RegExp(
     r"^(?:(?:show|give|tell|read)(?: me| us)? |repeat |list |walk (?:me|us) through |"
-    r"(?:(?:can|could|may) (?:i|we) )?(?:see|have|get|go back to|return to|run through|go through) |what(?: are| is|'s) )?"
-    r"(?:the |that |those |all (?:of )?the )?(ingredients|everything (?:we|i) need|"
+    r"(?:(?:can|could|may) (?:i|we) (?:just )?|let (?:me|us) )?(?:see|have|get|go back to|return to|run through|go through) |what(?: are| is|'s) )?"
+    r"(?:(?:only|just) )?(?:the |that |those |all (?:of )?the )?(ingredients|everything (?:we|i) need|"
     r"first step|(?:cooking )?(?:directions|instructions|steps|method))"
     r"(?: for (?:it|that|this|the|those|these)(?: (recipe|meal|dish|one|(?:breakfast )?bowl|breakfast|pasta|toast|"
     '$chatDishNouns'

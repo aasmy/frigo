@@ -18,6 +18,7 @@ import 'english_storage.dart';
 import 'kitchen_caution.dart';
 import 'local_question_guide.dart';
 import 'meal_answer.dart';
+import 'meal_filters.dart';
 import 'portion_answer.dart';
 import 'qualitative_reply.dart';
 import 'recipe_nutrition.dart';
@@ -668,6 +669,18 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       final guide = unmatched && action == null
           ? LocalQuestionGuide.forQuestion(question)
           : null;
+      final meal = language == 'en' && cooking?.keepRecipe == true
+          ? MealRequest.quantityTarget(
+              question,
+              activeMeal ??
+                  (pendingRecipe == null
+                      ? null
+                      : MealRequest.selected(
+                          pendingRecipe.dish.id,
+                          const MealFilters(),
+                        )),
+            )
+          : null;
       state = [
         ...state,
         user,
@@ -680,9 +693,8 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           example: guide?.example,
           local: true,
           canRephrase: guidance == localHelp,
-          meal: language == 'en' && cooking?.keepRecipe == true
-              ? activeMeal
-              : null,
+          meal: meal == last?.meal ? meal : null,
+          recipeReference: meal == last?.meal ? null : meal,
           weightRequest: weightRequest,
           retryNutrient:
               previous != null && PortionQuestion.nutrientOnly(question)

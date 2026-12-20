@@ -97,7 +97,7 @@ class MealFilters {
     r',? (?:(?:and |but )?no|without) (?:any )?cooking(?: (?:needed|required))?$',
   );
   static final _breakfast = RegExp(
-    r' (?:tonight |today |tomorrow )?for breakfast(?: today| tomorrow)?$',
+    r' (?:tonight |today |tomorrow )?for (?:my |our )?breakfast(?: today| tomorrow)?$',
   );
 
   static ({String text, MealFilters filters})? extract(String text) {
