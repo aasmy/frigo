@@ -197,6 +197,33 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('reheating a named leftover and tasting it keep the warning', () async {
+    await setup(online: false);
+    for (final action in [
+      'Should we steam those vegetables again?',
+      'Would it help to microwave that soup?',
+      'Can I roast the same potatoes?',
+    ]) {
+      chat.reset();
+      await chat.send(
+        'I left my lunch in a hot car all day.',
+        localHelp: 'offline',
+      );
+      for (final follow in [action, 'Would a tiny sample be okay?']) {
+        await chat.send(follow, localHelp: 'offline');
+        expect(last().text, contains('Don’t taste'), reason: follow);
+        expect(last().storageConcern, isNotNull);
+        expect(last().meal, isNull);
+      }
+      await chat.send(
+        'Can I roast these other potatoes?',
+        localHelp: 'offline',
+      );
+      expect(last().storageConcern, isNull);
+    }
+    expect(requests, isEmpty);
+  });
+
   test(
     'storage questions can describe what happened without saying unsafe',
     () async {
