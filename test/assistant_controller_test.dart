@@ -768,6 +768,50 @@ void main() {
     },
   );
 
+  test('scale reports stay with one measured edible ingredient', () async {
+    await setup(online: false);
+    Future<void> ask(String text) => chat.send(text, localHelp: 'offline');
+    await ask('Please work out the calorie count for this pear.');
+    expect(last().weightRequest?.food, 'pear');
+    await ask("There's 111 g of raw pear on the scale.");
+    expect(last().text, contains('63.27 kcal'));
+    await ask('Could you change the weight to 132 grams?');
+    expect(last().text, contains('75.24 kcal'));
+    await ask('What do a couple of carrots add up to in calories?');
+    expect(last().weightRequest?.food, 'carrots');
+    await ask('They are 141 grams together, all edible.');
+    expect(last().text, contains('57.81 kcal'));
+    await ask('How about the protein for that same serving?');
+    expect(last().text, contains('1.31 g'));
+    await ask('Can I get a calorie count for a bowl of raw blueberries?');
+    expect(last().portion, isNull);
+    await ask('I just weighed my raw blueberries, 113g.');
+    expect(last().text, contains('64.41 kcal'));
+    await ask('I meant 130 g of blueberries, sorry.');
+    expect(last().text, contains('74.1 kcal'));
+    await ask('Can you check the calories in this apple for me?');
+    await ask('My apple is 121 g without the core.');
+    expect(last().text, contains('62.92 kcal'));
+    expect(last().text, contains('171688'));
+    for (final q in [
+      'My banana weighs 126g without the core.',
+      'Just weighed the banana and berries, 126g.',
+      "There's 126g of raw apple on the scale.",
+      "There's 126g of banana and honey on the scale.",
+      'I just weighed the banana, 126g or maybe 150g.',
+      'It weighs 126g including the plate.',
+      'Can you change the weight to 126?',
+    ]) {
+      chat.reset();
+      await ask('Calories in a banana?');
+      await ask(q);
+      expect(last().portion, isNull, reason: q);
+      expect(last().text, isNot(contains('USDA')), reason: q);
+    }
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test(
     'a change of food, part or preparation clears the last measurement',
     () async {
