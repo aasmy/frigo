@@ -267,7 +267,7 @@ class MealRequest {
     r"^how (?:do|can|should) (?:i|we) (?:(?:make|cook|prepare) (?:it|this|that)|put (?:it|this) together)(?: again)?$",
   );
   static final _ingredients = RegExp(
-    r"^(?:list )?(?:what(?:'s in| is in| goes (?:in|into))|(?:what|which) ingredients go (?:in|into)) (?:it|this|that|the)"
+    r"^(?:list )?(?:what(?:'s in| is in| goes (?:in|into))|(?:what|which) ingredients go (?:in|into)) (?:it|this|that|these|those|the)"
     r"(?: (recipe|dish|meal|one|(?:breakfast |rice |salmon )?bowl|pasta|toast|"
     '$chatDishNouns'
     r"|omelet(?:te)?))?(?: again)?$",
@@ -863,7 +863,8 @@ class MealRequest {
     if (described != null) {
       return MealRequest._(
         [],
-        dinner || RegExp(r'\bsupper\b').hasMatch(description),
+        // A named breakfast can be prepared tonight for tomorrow.
+        RegExp(r'\b(?:dinner|supper)\b').hasMatch(description),
         {},
         dishId: described,
         filters: filters,

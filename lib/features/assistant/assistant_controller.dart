@@ -162,6 +162,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     final concern = language == 'en'
         ? StorageConcern.detect(
             original,
+            dish: last?.meal?.shown.lastOrNull,
             previous: standalone == null
                 ? last?.storageConcern
                 : recent?.storageConcern,

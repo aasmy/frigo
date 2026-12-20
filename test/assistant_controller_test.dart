@@ -378,6 +378,47 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('uncooked batter and warm breakfast follow-ups stay local', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('I want to make some banana pancakes tonight');
+    expect(last().meal?.shown.single, 'chat-banana-pancakes');
+    await ask('What goes into those pancakes?');
+    expect(last().text, contains('rolled oats'));
+    await ask('Can I just lick the whisk?');
+    expect(last().text, contains('raw batter'));
+    for (final q in [
+      'Is it safe to taste cookie dough without any eggs?',
+      'Can we eat raw flour?',
+      'Can a child sample the pancake mix?',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().text, contains('raw batter'), reason: q);
+      expect(last().meal, isNull);
+    }
+    await ask('New question, can I make overnight oats?');
+    expect(last().meal?.shown.single, 'chat-overnight-oats');
+    await ask('Can they sit on the counter until breakfast?');
+    expect(last().text, contains('Don’t taste'));
+    await ask('New question, recipe for banana spinach smoothie');
+    expect(last().meal?.shown.single, 'chat-spinach-banana-smoothie');
+    await ask('It was in my backpack all day without ice. Is it ok?');
+    expect(last().text, contains('Don’t taste'));
+    for (final q in [
+      'How do I whisk pancake batter?',
+      'Should I refrigerate my overnight oats?',
+      'How do I get the dough to rise?',
+      'I want to cook pancakes with bananas for breakfast',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().storageConcern, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('reheating a named leftover and tasting it keep the warning', () async {
     await setup(online: false);
     for (final action in [

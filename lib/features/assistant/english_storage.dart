@@ -21,6 +21,18 @@ enum StorageConcern {
     'suspicious smell, the safest choice is to throw it out. '
     'Use fresh ingredients instead.',
   ),
+  // https://www.fda.gov/food/buy-store-serve-safe-food/handling-flour-safely-what-you-need-know
+  batter(
+    'Don’t taste raw batter, dough or flour, even without eggs. Raw flour '
+    'and raw eggs can carry germs. Cook the mixture fully according to the '
+    'recipe or package. Wash hands, utensils and work surfaces afterwards.',
+  ),
+  // https://brunswick.ces.ncsu.edu/news/overnight-oatmeal-safety/
+  coldBreakfast(
+    'Keep soaked oats and perishable drinks refrigerated. If they were left '
+    'unrefrigerated for hours or you’re unsure they stayed cold, throw them '
+    'away. Don’t taste them to check.',
+  ),
   handling(storageGuidance);
 
   const StorageConcern(this.message);
@@ -273,10 +285,28 @@ enum StorageConcern {
     r'(?:warm|hot) to the touch|taste (?:a (?:little|bit) )?of (?:that|those)|what was on the (?:board|knife|plate))\b',
   );
 
+  static final _uncookedMix = RegExp(
+    r'\b(?:batter|dough|(?:cake|pancake|brownie|muffin|cookie) mix|(?:raw|uncooked) flour)\b',
+  );
+  static final _sample = RegExp(
+    r'\b(?:tast(?:e|ing)|lick(?:ing)?|sampl(?:e|ing)|eat(?:ing)?|snack on|try|bite|sip)\b',
+  );
+  static final _coldFood = RegExp(
+    r'\b(?:smoothies?|milk ?shakes?|overnight oats|soaked oats|oats (?:soaked|in milk)|milk oats)\b',
+  );
+  static final _notChilled = RegExp(
+    r'\b(?:out|counter|desk|table|backpack|unrefrigerated|room temperature|'
+    r'without (?:ice|refrigeration)|warm car|hot car)\b',
+  );
+  static final _longWait = RegExp(
+    r'\b(?:(?:until|till) (?:morning|breakfast|midnight)|(?:full|entire|whole) day|for hours)\b',
+  );
+
   static StorageConcern? detect(
     String question, {
     StorageConcern? previous,
     StorageConcern? earlier,
+    String? dish,
   }) {
     final text = englishRequest(question);
     if (_container.hasMatch(text) &&
@@ -301,6 +331,36 @@ enum StorageConcern {
         (_slime.hasMatch(reported) &&
             RegExp(r'\bmushrooms?\b').hasMatch(reported))) {
       return spoilage;
+    }
+    final refersBack = RegExp(
+      r'\b(?:it|them|these|those|they)\b',
+    ).hasMatch(text);
+    final cold =
+        _coldFood.hasMatch(text) ||
+        (refersBack &&
+            const {
+              'chat-overnight-oats',
+              'chat-spinach-banana-smoothie',
+            }.contains(dish));
+    // The word "overnight" in the dish name does not imply unsafe storage.
+    final delay = text.replaceAll('overnight oats', 'oats');
+    if (cold &&
+        _notChilled.hasMatch(text) &&
+        (_longWait.hasMatch(delay) || _extended.hasMatch(delay))) {
+      return coldBreakfast;
+    }
+    final sampling = _sample.hasMatch(text);
+    if ((_uncookedMix.hasMatch(text) &&
+            (sampling ||
+                RegExp(
+                  r'\b(?:safe to consume|safe to have|edible raw)\b',
+                ).hasMatch(text))) ||
+        (sampling &&
+            (dish == 'chat-banana-pancakes' || previous == batter) &&
+            RegExp(
+              r'\b(?:lick|before cooking|before frying|raw|uncooked|spoon|whisk)\b',
+            ).hasMatch(text))) {
+      return batter;
     }
     if (_odor.hasMatch(text) ||
         ((_openedCan.hasMatch(text) || _freshCut.hasMatch(text)) &&
