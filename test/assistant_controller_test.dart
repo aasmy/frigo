@@ -1613,6 +1613,33 @@ void main() {
     },
   );
 
+  test('shopping plans only show current open entries', () async {
+    await setup(online: false);
+    final list = container.read(shoppingListProvider.notifier);
+    list.addNeed('Tomatoes', quantity: 4, unit: 'piece');
+    list.addSuggestion('Butter', 'optional');
+    final item = container.read(openShoppingItemsProvider).single;
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('At the store, what am I picking up today?');
+    expect(last().text, contains('Tomatoes · 4 pieces'));
+    expect(last().text, isNot(contains('Butter')));
+    await ask('Can you double-check the grocery list for tomatoes and eggs?');
+    expect(last().text, contains('Tomatoes · 4 pieces'));
+    expect(last().text, contains('don’t see eggs'));
+    await ask('Are we planning to buy any butter too?');
+    expect(last().text, contains('don’t see'));
+    await ask('Would you order tomatoes for me?');
+    expect(last().text, contains('didn’t place'));
+    expect(container.read(openShoppingItemsProvider), [item]);
+    list.toggleComplete(item.id);
+    await ask('Are tomatoes on our list already or not?');
+    expect(last().text, contains('don’t see'));
+    await ask('What are we picking up from the supermarket today?');
+    expect(last().text, contains('nothing left'));
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('asking about past additions never edits the shopping list', () async {
     await setup(online: false);
     final list = container.read(shoppingListProvider.notifier);

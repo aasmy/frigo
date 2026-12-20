@@ -118,7 +118,7 @@ class StockQuestion {
       r"(?: left| remaining| in stock)?$",
     ),
     RegExp(
-      r"^how (?:much|many) (.+?) (?:(?:do )?(?:i|we) (?:(?:still|actually) )?have|have (?:i|we) got|(?:i|we)'ve got|can you (?:see|find)|(?:is|are) (?:still )?(?:there|left|remaining))(?: left)?$",
+      r"^how (?:much|many) (.+?) (?:(?:do )?(?:i|we) (?:(?:still|actually) )?have|have (?:i|we) (?:still )?got|(?:i|we)'ve got|can you (?:see|find)|(?:is|are) (?:still )?(?:there|left|remaining))(?: left)?$",
     ),
     RegExp(
       r'^(?:(?:what|how) about )?(?:(?:those|these|the) )?([a-z -]+), (?:have (?:i|we) got|do (?:i|we) have) (?:any|some)(?: left)?$',
@@ -222,7 +222,10 @@ class StockQuestion {
     if (contents != null) return StockQuestion._(null, _location(contents[1]));
     final search = _searchPlace.firstMatch(text);
     if (search != null) {
-      return _search(search[2]!, _location(search[1]));
+      return _search(
+        search[2]!.replaceFirst(RegExp(r' instead$'), ''),
+        _location(search[1]),
+      );
     }
     if (previous != null &&
         previous.food == null &&
@@ -651,6 +654,8 @@ String _dateDetails(
 const _store =
     r'(?: (?:from|at) (?:the )?(?:grocery store|store|shop|supermarket|market))?';
 final _showShopping = RegExp(
+  r'^what (?:am i|are we) (?:buying|picking up|getting(?= (?:at|from) ))'
+  '$_store\$|'
   r'^(?:read out|what have (?:we|i) got (?:written )?down on) (?:my|the|our) (?:grocery |shopping )?list$|'
   r'^(?:what have (?:i|we) (?:actually |still )?got left to (?:buy|get|pick up)|'
   r'pull up (?:my |the |our )?(?:open )?(?:shopping |grocery )?list)$|'
@@ -684,7 +689,12 @@ final _addedToList = RegExp(
   r'to (?:my|the|our|that) (?:grocery |shopping )?list(?: already| yet)?$',
 );
 final _needToBuy = RegExp(
-  r'^do (?:we|i) (?:still )?need to (?:buy|pick up|get) (?:any |more )?(.+)$',
+  r'^(?:(?:do (?:we|i) (?:still )?need|have (?:we|i) decided|(?:am i|are we) planning) to (?:buy|pick up|get)|'
+  r'will (?:we|i) be (?:buying|picking up)) (?:(?:any|some) )?(?:more )?(.+)$',
+);
+final _searchShopping = RegExp(
+  r'^(?:(?:can|could|would) you )?(?:(?:double[- ])?check|search|look (?:on|in)) '
+  r'(?:my |our |the |that )?(?:shopping |grocery )?list for (?:any |some )?(.+)$',
 );
 final _listed = RegExp(
   r'^does (?:my |our |the |that )?(?:grocery |shopping )?list (?:include|have|contain) (?:any )?(.+?)(?: on it)?$',
@@ -743,6 +753,11 @@ String? shoppingAnswer(
 }) {
   if (question.length > 160) return null;
   final text = _clean(question)
+      .replaceFirst(RegExp(r' or not$'), '')
+      .replaceFirst(
+        RegExp(r'^(?:(?:can|could|would) you )?double[- ]check (?=what)'),
+        '',
+      )
       .replaceFirst(
         RegExp(
           r"^(?:i['’]m|we['’]re|i am|we are) (?:heading out|about to go shopping|going shopping)[.,] ",
@@ -790,6 +805,7 @@ String? shoppingAnswer(
               : text,
         )?[1] ??
         _checkShopping.firstMatch(text)?[1] ??
+        _searchShopping.firstMatch(text)?[1] ??
         _needToBuy.firstMatch(text)?[1] ??
         _listed.firstMatch(text)?[1],
   );
