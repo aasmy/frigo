@@ -401,6 +401,41 @@ void main() {
     expect(restored.where((i) => i.isFood && i.included).single.id, item.id);
   });
 
+  testWidgets('review counts match the action from the first frame', (
+    tester,
+  ) async {
+    await setup(connected: false);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ScanScreen(),
+        ),
+      ),
+    );
+    final read = scan.start(ScanSource.demo);
+    await tester.pump(const Duration(milliseconds: 10));
+    await read;
+    final draft = (state() as ScanReview).draft;
+    final count = draft.items.where((row) => row.isFood).length;
+    expect(count, greaterThan(1));
+    await tester.pump();
+    void check(int selected, String action) {
+      expect(find.text('$selected of $count selected'), findsOneWidget);
+      expect(find.text(action), findsOneWidget);
+    }
+
+    check(count, 'Add $count items to kitchen');
+    await tester.tap(find.text('Deselect all'));
+    await tester.pump();
+    check(0, 'Select groceries');
+    await tester.tap(find.text('Select all'));
+    await tester.pump();
+    check(count, 'Add $count items to kitchen');
+  });
+
   testWidgets('back keeps corrections until the review is discarded', (
     tester,
   ) async {

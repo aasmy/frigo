@@ -192,10 +192,8 @@ class _ReviewState extends ConsumerState<ReceiptConfirmationScreen> {
                           context.strings.groceries,
                           style: AppTypography.display(26),
                         ),
-                        AnimatedCounter(
-                          count,
-                          format: (value) =>
-                              context.strings.selectedOf(value, food.length),
+                        Text(
+                          context.strings.selectedOf(count, food.length),
                           style: text.labelMedium,
                         ),
                       ],
