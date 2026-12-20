@@ -368,6 +368,38 @@ void main() {
     },
   );
 
+  test('small tastes and new recipients keep the specific warning', () async {
+    await setup();
+    await chat.send('Could these cookies trigger a nut allergy?');
+    for (final q in [
+      'Would it be safe to take a little bite?',
+      'Can she take one tiny bite?',
+      'What about just a little taste?',
+    ]) {
+      await chat.send(q);
+      expect(last().caution, KitchenCaution.allergen, reason: q);
+    }
+    await chat.send('My chicken is raw inside.');
+    await chat.send('Can our guests eat it if we fry it longer?');
+    expect(last().text, contains('thermometer'));
+    await chat.send('My leftovers smell bad.');
+    await chat.send('Can my kids have it if I cook it really well?');
+    expect(last().text, contains('Don’t taste'));
+    await chat.send('Do I have any eggs?');
+    expect(last().previewCaution, isNull);
+    expect(last().doneness, isFalse);
+    expect(
+      englishCautionFollowUp('Can my kids have a bite of fresh apple?'),
+      isFalse,
+    );
+    expect(
+      englishCautionFollowUp('Can she take a different medicine?'),
+      isFalse,
+    );
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test(
     'ordinary cooking and pantry checks do not become spoilage warnings',
     () async {

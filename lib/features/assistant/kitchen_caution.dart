@@ -29,11 +29,20 @@ const _condition =
     r' (?:it|them)'
     '$_qualifier'
     r')?';
+const _recipient =
+    r'(?:i|we|he|she|they|(?:my|our|the) (?:kids?|children|child|toddlers?|baby|family|guests?|daughter|son))';
+const _sample =
+    r'(?:a|one) (?:(?:small|tiny|little) )?(?:bite|piece|spoonful|sample|taste)';
 final _conditional = RegExp(
-  r"^(?:(?:but|and|so) )?(?:(?:(?:may|can|could|should) (?:i|we) |"
+  r"^(?:(?:but|and|so) )?(?:(?:(?:may|can|could|should) "
+  '$_recipient |'
   r"(?:is|would|will) (?:it|that|they) (?:be )?(?:safe|ok|okay) to )"
-  r"(?:just |still |only )?(?:eat|use|taste|serve|try|keep|have) "
-  r"(?:it|them|some|a bite|a little)(?: in (?:a recipe|soup|a stew))?"
+  r"(?:just |still |only )?(?:(?:eat|use|taste|serve|try|keep|have) "
+  r"(?:it|them|some|a little)(?: in (?:a recipe|soup|a stew))?"
+  r"|(?:take|have|eat|try|taste) (?:just )?"
+  '$_sample)'
+  r"|(?:even |what about |how about )?(?:just )?"
+  '$_sample'
   r"|(?:is|would|will) (?:it|that|they) (?:be )?(?:safe|ok|okay)(?: to eat)?"
   r"|(?:what if|could|can|should) (?:i|we) (?:just )?"
   '$_treatment'
@@ -48,12 +57,13 @@ final _sameFood = RegExp(
   r"\b(?:(?:reheat|heat|warm|cook|boil|bake|fry|microwave|steam|roast|grill)"
   r"(?:ing)? (?:it|them|that)(?: up)?"
   r"(?: until (?:it(?:'s| is)|they(?:'re| are)) (?:[a-z]+ ){0,2}(?:hot|steaming|boiling|done)"
-  r"| in (?:the |a )?(?:microwave|oven|pan|air fryer)| for (?:longer|a while|\d+ minutes?))"
+  r"| in (?:the |a )?(?:microwave|oven|pan|air fryer)| for (?:longer|a while|\d+ minutes?))\b"
   r"|(?:give|giving|feed|feeding|serve|serving|offer|offering) (?:it|them|that) to "
   r"(?:[a-z]+ ){0,3}(?:kids?|children|child|toddlers?|bab(?:y|ies)|family|friends?|"
-  r"guests?|parents?|adults?|brother|sister|daughter|son|someone else|anyone else|pets?|dog|cat)"
-  r"|(?:taste|tasting|try|trying|eat|eating) (?:just )?(?:one|a) "
-  r"(?:(?:small|tiny|little) )?(?:bite|piece|spoonful|sample))\b",
+  r"guests?|parents?|adults?|brother|sister|daughter|son|someone else|anyone else|pets?|dog|cat)\b"
+  r"|(?:taste|tasting|try|trying|eat|eating) (?:just )?"
+  '$_sample'
+  r"(?: of (?:it|them|that))?[?.!]*$)",
 );
 
 bool englishCautionFollowUp(String question) {

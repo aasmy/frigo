@@ -36,6 +36,7 @@ class ChatMessage {
     this.fruitChoice,
     this.caution,
     this.previewCaution,
+    this.doneness = false,
     this.meal,
     this.stock,
     this.shopping = false,
@@ -55,6 +56,7 @@ class ChatMessage {
   final PortionQuestion? fruitChoice;
   final KitchenCaution? caution;
   final Specialty? previewCaution;
+  final bool doneness;
   final MealRequest? meal;
   final StockQuestion? stock;
   final bool shopping;
@@ -128,7 +130,11 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         (englishStorageConcern(question) ||
             followUpCaution(last?.previewCaution, question) ==
                 Specialty.storage);
-    if (storageRisk || (language == 'en' && englishDonenessConcern(question))) {
+    final doneness =
+        language == 'en' &&
+        (englishDonenessConcern(question) ||
+            (last?.doneness == true && englishCautionFollowUp(question)));
+    if (storageRisk || doneness) {
       state = [
         ...state,
         user,
@@ -136,7 +142,8 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           fromUser: false,
           text: storageRisk ? storageGuidance : donenessGuidance,
           local: true,
-          previewCaution: Specialty.storage,
+          previewCaution: storageRisk ? Specialty.storage : null,
+          doneness: !storageRisk,
         ),
       ];
       return;
