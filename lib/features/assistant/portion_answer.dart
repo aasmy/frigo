@@ -201,7 +201,9 @@ class PortionQuestion {
   // Only treat "fresh" as a modifier of exact produce names. Preserve
   // preparation words such as juice, pie or sauce so lookup fails closed.
   static final _fresh = RegExp(
-    r'^fresh (strawberries|apples?|bananas?|oranges?|spinach|tomatoes|cucumbers?|grapes|cabbage)$|'
+    r'^fresh (strawberries|apples?|bananas?|oranges?|spinach|tomatoes|cucumbers?|grapes|cabbage|'
+    r'broccoli|cauliflower|kale|asparagus|celery|carrots?|blueberries|zucchini|pears?|onions?|'
+    r'avocados?|radish|mango|beet|pineapple|watermelon|potato)$|'
     r'^((?:ال)?(?:فراولة|فريز|تفاح|موز|برتقال|سبانخ|بندورة|طماطم|خيار|عنب|ملفوف)) (?:ال)?طازج[هة]?$',
   );
 
@@ -217,7 +219,7 @@ class PortionQuestion {
   }
 
   static final _politeStart = RegExp(
-    r'^(?:(?:please|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:can|could) you )?(?:tell me|check) )?',
+    r'^(?:(?:please|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:can|could) you )?(?:tell me|check) (?:the )?)?',
     caseSensitive: false,
   );
   static final _politeEnd = RegExp(

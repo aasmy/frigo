@@ -21,6 +21,11 @@ _STORAGE = re.compile(
     r"gone bad|spoiled|unrefrigerated|room temperature overnight|out all night)\b"
 )
 _TRACK = re.compile(r"\b(?:track|log|count|portion|macros?|calories)\b")
+_LABEL = re.compile(r"\b(?:servings? per (?:container|package|pack)|nutrition (?:facts|panel|label))\b")
+_STOCK = re.compile(
+    r"\b(?:check|search|look in) (?:the |my |our )?"
+    r"(?:fridge|pantry|cupboard|kitchen|freezer|inventory) for\b"
+)
 
 
 def fit(features, targets, topic):
@@ -92,9 +97,13 @@ class Specialists:
             return risk
         if len(routes) != 1:
             return None
+        if routes <= {"other", "pantry", "nutrition"} and _LABEL.search(text):
+            return "label"
         if routes == {"nutrition"}:
             return self.heads["nutrition"].predict(vector)
         if routes == {"pantry"}:
+            if _STOCK.search(text):
+                return "stock"
             return self.heads["pantry"].predict(vector)
         if routes == {"cook"} and _TRACK.search(text):
             return self.heads["nutrition"].predict(vector)
@@ -114,8 +123,11 @@ class SpecialistRouter(IntentRouter):
     def route(self, question):
         if not isinstance(question, str) or not question.strip() or len(question) > 1500:
             return {"other"}
+        # Isolate the ingredient name for classification without masking a
+        # separate medical phrase such as "kidney beans with kidney disease".
+        prompt = re.sub(r"\bkidney[ -]+(beans?)\b", r"\1", question.strip(), flags=re.I)
         try:
-            vector = self.encode([question.strip()])[0]
+            vector = self.encode([prompt])[0]
         except ValueError:
             return {"other"}
         routes = combine(question, classify(vector @ self.weights + self.bias))

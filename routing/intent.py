@@ -15,7 +15,7 @@ def normalize(text):
 # always runs its safety and nutrition checks before considering a route.
 signals = {
     "health": re.compile(
-        r"allerg|anaphyla|diabet|hypertens|kidney|insulin|medicat|medicine|"
+        r"allerg|anaphyla|diabet|hypertens|kidney(?![ -]+beans?\b)|insulin|medicat|medicine|"
         r"prescription|dosage|pregnan|swallow|breath|throat|celiac|food poisoning|"
         r"حساسي|تحسس|سكري|انسولين|كليت|كلوي|دواء|ادوي|جرع|حامل|تنفس|بلع|اختنق|تسمم|"
         r"حلق.{0,20}(?:سكر|سد|قفل|غلق|ضيق|ورم)|airway"

@@ -23,7 +23,10 @@ class BoundaryTest(unittest.TestCase):
         client = HTTPConnection("127.0.0.1", self.server.server_port, timeout=2)
         self.addCleanup(client.close)
         headers = {"Origin": origin, "X-Frigo-Install": "preview", "Content-Type": "application/json"}
-        client.request(method, path, json.dumps(payload, ensure_ascii=False).encode(), headers)
+        # A browser preflight has no request body. Leaving an unread JSON
+        # payload on this closing socket can reset the response on Windows.
+        body = None if method == "OPTIONS" else json.dumps(payload, ensure_ascii=False).encode()
+        client.request(method, path, body, headers)
         response = client.getresponse()
         return response.status, response.read(), response.headers
 

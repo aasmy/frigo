@@ -61,3 +61,13 @@ class SpecialistTest(unittest.TestCase):
         experts.heads["safety"].predict.return_value = None
         for q in ("How do I grease a cake mold?", "I left out salt when making bread"):
             self.assertIsNone(experts.choose(q, None, {"cook"}))
+
+    def test_specific_requests_keep_safety_priority(self):
+        experts = Specialists.__new__(Specialists)
+        experts.heads = {"safety": Mock()}
+        experts.heads["safety"].predict.return_value = None
+        for prompt, kind in [("Look in our pantry for tahini", "stock"),
+                             ("Where is servings per package?", "label")]:
+            self.assertEqual(experts.choose(prompt, None, {"pantry"}), kind)
+            self.assertIsNone(experts.choose(prompt, None, {"pantry", "nutrition"}))
+            self.assertIsNone(experts.choose(prompt, None, {"health"}))

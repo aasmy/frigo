@@ -79,6 +79,20 @@ Specialty? followUpCaution(Specialty? previous, String question) {
   return _cautionFollowUp.hasMatch(question) ? previous : null;
 }
 
+String? preparationGuidance(String question) {
+  if (RegExp(
+        r'\b(?:food log|food diary|log the weight|track the weight)\b',
+        caseSensitive: false,
+      ).hasMatch(question) &&
+      RegExp(
+        r'\b(?:raw|cooked|boiled|uncooked|roasted|steamed)\b',
+        caseSensitive: false,
+      ).hasMatch(question)) {
+    return _englishHelp[Specialty.state];
+  }
+  return null;
+}
+
 typedef RouteDecision = ({Set<Specialty> intents, String? dish});
 typedef IntentLookup = Future<RouteDecision> Function(String question);
 

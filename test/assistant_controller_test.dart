@@ -140,6 +140,46 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('a previous reaction takes priority over food suggestions', () async {
+    await setup(
+      preview: true,
+      router: (_) async => throw StateError('unexpected lookup'),
+    );
+    await chat.send('I previously reacted to walnuts. Can I eat this cake?');
+    expect(last().caution, KitchenCaution.allergen);
+    expect(requests, isEmpty);
+  });
+
+  test(
+    'an explicit preparation question can use local preview guidance',
+    () async {
+      await setup(
+        preview: true,
+        router: (_) async => throw StateError('unexpected lookup'),
+      );
+      await chat.send('Should my food diary use the weight of boiled quinoa?');
+      expect(last().text, contains('raw edible weight'));
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
+    'fresh produce matches do not remove preparation or mixed ingredients',
+    () async {
+      await setup();
+      for (final food in [
+        'fresh broccoli soup',
+        'fresh pear juice',
+        'fresh kale and carrots',
+      ]) {
+        chat.reset();
+        await chat.send('How much protein is in $food?');
+        expect(last().weightRequest, isNull);
+        expect(last().portion, isNull);
+      }
+    },
+  );
+
   test('every preview recipe includes ingredients and a complete method', () {
     for (final item in kRecipeTemplates) {
       final text = englishDish(item.id, const UserPreferences());
@@ -1049,6 +1089,9 @@ void main() {
       [
         ('Please tell me how much protein is in raw spinach?', 'spinach'),
         ('Please check protein in fresh spinach', 'spinach'),
+        ('How much fiber is in fresh broccoli?', 'broccoli'),
+        ('Calories in a fresh pear?', 'pear'),
+        ('Check the protein in fresh asparagus', 'asparagus'),
         ('Could you check calories in fresh bananas?', 'bananas'),
         ('Calories in a raw banana, please?', 'banana'),
         ('Could you tell me how much protein a raw cucumber has?', 'cucumber'),
