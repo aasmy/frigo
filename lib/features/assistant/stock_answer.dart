@@ -7,7 +7,17 @@ import 'english_request.dart';
 
 /// Read only saved lots. A missing entry never proves a food has run out.
 class StockQuestion {
-  const StockQuestion._(this.food, this.location, [this._pair = const []]);
+  const StockQuestion._(this.food, this.location, [this._pair = const []])
+    : _alongside = null,
+      _gramsRequested = false;
+  const StockQuestion._others(this._alongside, this.location)
+    : food = null,
+      _pair = const [],
+      _gramsRequested = false;
+  const StockQuestion._grams(this.food, this.location)
+    : _alongside = null,
+      _pair = const [],
+      _gramsRequested = true;
   static String? example(List<InventoryItem> items) {
     String? first;
     for (final item in items) {
@@ -35,6 +45,8 @@ class StockQuestion {
   final String? food;
   final StorageLocation? location;
   final List<String> _pair;
+  final String? _alongside;
+  final bool _gramsRequested;
 
   // A pair has no single subject for a later date, recipe or list question.
   StockQuestion? get followUp => _pair.isEmpty ? this : null;
@@ -68,6 +80,13 @@ class StockQuestion {
     r"^(?:i|we)(?: can['’]?t find| cannot find|['’]m trying to find|['’]re trying to find|['’]m looking for|['’]re looking for) "
     r"(.+?)[.,] (?:is it|are they) (?:in|on)"
     '$_shelf',
+  );
+  static final _findItem = RegExp(
+    r'^(?:i|we) (?:need|want) (?:some )?(.+?)[.,] where (?:did|do) (?:i|we) (?:put|store|keep) (?:it|them)$',
+  );
+  static final _stored = RegExp(
+    r'^(?:did (?:i|we) (?:store|put|keep)|have (?:i|we) (?:stored|put|kept)) '
+    r'(?:(?:any|some) of |any |some )?(?:that |this |those |these )?(.+)$',
   );
   static final _withinShelf = RegExp(
     r'^(?:does (?:that|it)|do (?:any of )?(?:those|these|them)) (?:include|contain) (?:any )?(.+)$',
@@ -152,7 +171,12 @@ class StockQuestion {
     if (question.length > 160) return null;
     previous = previous?.followUp;
     var text = _clean(question)
-        .replaceFirst(RegExp(r' (?:again|for me)$'), '')
+        .replaceFirst(RegExp(r'^wait, '), '')
+        .replaceFirst(RegExp(r' (?:again|for me|anyway)$'), '')
+        .replaceFirst(
+          RegExp(r'^(?:can|could|would) you check for '),
+          'do i have ',
+        )
         .replaceFirst(RegExp(r'^what (?:amount|quantity) of '), 'how much ')
         .replaceFirst(
           RegExp(
@@ -175,6 +199,8 @@ class StockQuestion {
           RegExp(r' (?:at home|at (?:my|our) place|at all|on hand)$'),
           '',
         );
+    final find = _findItem.firstMatch(text);
+    if (find != null) return _search(find[1]!, null);
     if (_whereSaved.hasMatch(text)) {
       return previous?.food == null
           ? null
@@ -216,6 +242,12 @@ class StockQuestion {
         RegExp(r'\b(?:have|got|stored|kept|left) there$').hasMatch(text);
     if (there && previous?.location == null) return null;
     if (there) text = text.replaceFirst(RegExp(r' (?:in )?there$'), '');
+    if (text.startsWith('anything ')) {
+      text = text.replaceFirst(RegExp(r' instead$'), '');
+    }
+    if (previous?.food != null && text.startsWith('what else is ')) {
+      text = text.replaceFirst(RegExp(r' with (?:it|them)$'), '');
+    }
     final place = _place.firstMatch(text);
     if (there && place != null) return null;
     final shelf = other?[1] ?? place?[1];
@@ -232,7 +264,12 @@ class StockQuestion {
             ? null
             : StockQuestion._(previous!.food, location);
       }
+      if (text == 'what else is' && previous?.food != null) {
+        return StockQuestion._others(previous!.food, location);
+      }
       if (_contents.hasMatch(text)) return StockQuestion._(null, location);
+      final stored = _stored.firstMatch(text);
+      if (stored != null) return _search(stored[1]!, location);
       if (RegExp(r'^how (?:much|many) .+ (?:is|are)$').hasMatch(text)) {
         text = '$text there';
       }
@@ -245,6 +282,11 @@ class StockQuestion {
     for (final pattern in _asks) {
       final food = pattern.firstMatch(text)?[1];
       if (food != null) {
+        if (text.startsWith('how many grams of ') &&
+            food.startsWith('grams of ')) {
+          final item = _subject(food.substring('grams of '.length))!;
+          return _validFood(item) ? StockQuestion._grams(item, location) : null;
+        }
         final result = _search(food, location);
         if (result != null) return result;
       }
@@ -293,6 +335,22 @@ class StockQuestion {
   }
 
   String answer(List<InventoryItem> items) {
+    final excluded = _alongside;
+    if (excluded != null) {
+      final key = _key(excluded);
+      final others = items
+          .where((item) => !_matches(item.displayName, key))
+          .toList();
+      if (_lots(others).isEmpty) {
+        return 'I couldn’t find any other saved groceries there.';
+      }
+      return _describe(others);
+    }
+    // A package count cannot establish a mass. Keep each saved unit and
+    // direct the user to the scale if a weight is missing.
+    if (_gramsRequested && _lots(items).any((lot) => lot.unit != 'g')) {
+      return 'I don’t have a gram weight for every entry. Weigh the food to check.\n\n${_describe(items)}';
+    }
     if (_pair.isNotEmpty) {
       // A saved product such as "mac and cheese" takes precedence, even
       // when its only lot is outside the shelf being checked.
@@ -344,6 +402,12 @@ class StockQuestion {
     previous = previous?.followUp;
     final text = _clean(question)
         .replaceFirst(RegExp(r'^and '), '')
+        .replaceFirstMapped(
+          RegExp(
+            r"^(?:(?:can|could|would) you )?(?:check|see) (?:if|whether) (we|i)(?:'ve| have) ",
+          ),
+          (m) => 'have ${m[1]} ',
+        )
         .replaceFirst(RegExp(r' (?:again|yet|anywhere)$'), '')
         .replaceFirst(
           RegExp(
@@ -451,10 +515,11 @@ final _dateSource = RegExp(
   r'(?:label|package|pack|box|carton)(?: or is it an estimate)?$|'
   r'^(?:(?:is|was) (?:it|that|this)(?: date)? (?:(?:estimated|an estimate)(?: or (?:a date )?from (?:the )?(?:label|package|pack|packet|carton))?|'
   r'from (?:the )?(?:label|package|pack|packet|carton)(?: or an estimate)?)|'
-  r'did (?:i|we|you) (?:get|read|copy) (?:it|that) (?:off|from) (?:the )?'
+  r'did (?:i|we|you) (?:get|read|copy) (?:it|that|this)(?: date)? (?:off|from) (?:the )?'
   r'(?:label|package|pack|packet|carton)(?: or (?:is it (?:a guess|an estimate)|did you estimate it))?)$',
 );
 final _dates = [
+  RegExp(r'^when do (?:i|we) (?:need|have) to use (.+?) by$'),
   RegExp(
     '^(?:has|have) (?:my |our |the )?(.+?) got (?:an? |the )?(?:$_dateType )?date(?: on (?:it|them))?\$',
   ),
@@ -483,7 +548,7 @@ final _dates = [
     r'^what (?:is|was) printed on (?:the |that |my |our )?(carton|pack|package|bottle|box|bag|jar)$',
   ),
   RegExp(
-    '^have (?:i|we) (?:ever |already )?(?:saved|entered|logged) (?:an? |the )?(?:$_dateType )?date (?:for|on) (?:my |our |the )?(.+)\$',
+    '^have (?:i|we) (?:ever |already )?(?:saved|entered|logged) (?:an? |the |any )?(?:$_dateType )?dates? (?:for|on) (?:my |our |the )?(.+)\$',
   ),
   RegExp(r'^did (?:we|i) put (?:a|the) date on (?:the |my |our )?(.+)$'),
   RegExp(
@@ -513,7 +578,7 @@ final _dates = [
   ),
   RegExp(r'^when (?:is|are) (?:my |our |the )?(.+?) (?:due|going) to expire$'),
   RegExp(
-    "^(?:what is|what's|when is|when's) (?:the )?(?:saved )?(?:$_dateType )?date (?:on|for|of) (?:my |our |the )?(.+)\$",
+    "^(?:what is|what's|when is|when's) (?:the )?(?:saved |estimated )?(?:$_dateType )?date (?:on|for|of) (?:my |our |the )?(.+)\$",
   ),
   RegExp(
     r'^(?:what|which) (?:expiry |expiration )?date did (?:i|we) (?:save|enter|log) for (?:my |the |our )?(.+)$',

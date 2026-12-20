@@ -1461,6 +1461,47 @@ void main() {
     },
   );
 
+  test('saved units and dates stay attached to their own groceries', () async {
+    await setup(online: false);
+    final kitchen = container.read(inventoryProvider.notifier);
+    for (final (index, (name, quantity, unit)) in [
+      ('Eggs', 6.0, 'piece'),
+      ('Ginger root', 45.0, 'g'),
+    ].indexed) {
+      kitchen.addItem(
+        DemoData.inventory()[index].copyWith(
+          normalizedName: name,
+          quantity: quantity,
+          unit: unit,
+          packageDate: DateTime(2027, 3, 12),
+          storageLocation: StorageLocation.fridge,
+        ),
+      );
+    }
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('I need ginger root. Where did I put it?');
+    expect(last().text, contains('Ginger root · 45 g · Fridge'));
+    await ask('What else is in the fridge with it?');
+    expect(last().text, contains('Eggs · 6 pieces'));
+    expect(last().text, isNot(contains('Ginger')));
+    await ask('How many grams of eggs are there in my fridge?');
+    expect(last().text, contains('6 pieces'));
+    expect(last().text, contains('Weigh the food'));
+    expect(last().portion, isNull);
+    await ask('When do I have to use those eggs by?');
+    expect(last().text, contains('Mar 12, 2027'));
+    await ask('Did you read that date off the carton?');
+    expect(last().text, contains('Package date'));
+    await ask('Did I put any of those eggs in the freezer?');
+    expect(last().text, contains('couldn’t find'));
+    await ask('How many grams of ginger root have we got left?');
+    expect(last().text, contains('45 g'));
+    await ask('How many grams of ginger should I add to a soup?');
+    expect(last().stock, isNull);
+    expect(last().text, isNot(contains('45 g')));
+    expect(requests, isEmpty);
+  });
+
   test(
     'a shelf search can switch locations without guessing the product',
     () async {
