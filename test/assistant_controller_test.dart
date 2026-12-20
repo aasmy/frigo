@@ -168,6 +168,47 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('a cored pear needs its own measured raw weight', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask(
+      'Can you show me the calories in one pear for breakfast this morning?',
+    );
+    await ask('The weight including the core is 208 grams.');
+    expect(last().portion, isNull);
+    await ask('My pear weighs 157 grams without the core.');
+    expect(last().text, contains('89.49 kcal'));
+    expect(last().text, contains('169118'));
+    await ask('Oops, the scale reads 155g.');
+    expect(last().text, contains('88.35 kcal'));
+    await ask('I reweighed it without the core at 149g.');
+    expect(last().portion?.grams, 149);
+    chat.reset();
+    await ask('Calories in a pear?');
+    await ask('I have 188 grams of pear with yogurt.');
+    expect(last().weightRequest?.separate, isTrue);
+    for (final q in [
+      'It is 134 grams without the core.',
+      'The peeled pear weighs 100g.',
+      'My apple weighs 129g without the core.',
+      'The pear weighs 125g without the skin.',
+      'The scale says 109 grams.',
+    ]) {
+      await ask(q);
+      expect(last().portion, isNull, reason: q);
+      expect(last().weightRequest?.separate, isTrue, reason: q);
+    }
+    await ask('The raw pear weighs 114g without its core.');
+    expect(last().text, contains('64.98 kcal'));
+    chat.reset();
+    await ask('Calories in 113g of cored pear?');
+    expect(last().text, contains('64.41 kcal'));
+    await ask('Calories in 113g of peeled pear?');
+    expect(last().portion, isNull);
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('use measured edible portions and reject uncertain readings', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

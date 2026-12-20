@@ -334,6 +334,9 @@ class PortionQuestion {
   static String _foodName(String original) {
     final key = kitchenSearchKey(original);
     if (_peeledBanana.hasMatch(key)) return 'banana';
+    // The raw pear entry excludes the core but retains the skin. A whole
+    // weight still needs an edible reading, never a percentage deduction.
+    if (_coredPear.hasMatch(key)) return 'pear';
     if (RegExp(r'^(?:(?:fresh|raw) )?spinach leaves$').hasMatch(key)) {
       return 'spinach';
     }
@@ -350,6 +353,9 @@ class PortionQuestion {
 
   static final _peeledBanana = RegExp(
     r'^(?:(?:fresh|raw) )?(?:peeled bananas?|bananas? (?:without (?:(?:its|the) )?(?:peel|skin)|after (?:peeling|i peel) (?:it|them)))$',
+  );
+  static final _coredPear = RegExp(
+    r'^(?:(?:raw|fresh) )?(?:cored pears?|pears? without (?:the |its )?core)$',
   );
 
   static final _politeStart = RegExp(
@@ -705,7 +711,7 @@ class PortionQuestion {
 
   static final _reweighed = RegExp(
     r'^i (?:just )?(?:weighed (?:it|them) again|reweighed (?:it|them)) '
-    r'without (?:the )?(peel|skin|pit)[,:]? (?:at )?'
+    r'without (?:the )?(peel|skin|pit|core)[,:]? (?:at )?'
     '($_grams)'
     r'$',
   );
@@ -756,13 +762,15 @@ class PortionQuestion {
     final avocado = RegExp(r'^avocados?$').hasMatch(target);
     // Removing only an avocado pit does not establish an edible weight.
     if (removed != null) {
-      final apple = RegExp(r'^apples?(?: without skin)?$').hasMatch(target);
+      final hasCore = RegExp(
+        r'^(?:apples?(?: without skin)?|pears?)$',
+      ).hasMatch(target);
       final egg = RegExp(r'^(?:large )?eggs?$').hasMatch(target);
       if (!(banana && (removed == 'peel' || removed == 'skin')) &&
           !(egg && (removed == 'shell' || removed == 'shells')) &&
           !(_stoneFruit.hasMatch(target) &&
               (removed == 'pit' || removed == 'stone')) &&
-          !(apple && removed == 'core')) {
+          !(hasCore && removed == 'core')) {
         return false;
       }
     }
@@ -986,8 +994,9 @@ class PortionQuestion {
         final avocadoFlesh =
             const {'avocado', 'avocados'}.contains(target) &&
             const {'flesh', 'flesh alone', 'flesh by itself'}.contains(name);
-        if (report?[4] != null ||
-            (!avocadoFlesh && !_sameRawFood(name, target))) {
+        final removed = report?[4];
+        if (!avocadoFlesh && !_sameRawFood(name, target)) return ask;
+        if (removed != null && !_sameEdiblePart(name, target, removed)) {
           return ask;
         }
         final next = WeightRequest._(
