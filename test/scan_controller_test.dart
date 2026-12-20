@@ -36,12 +36,14 @@ import 'package:pantry_ai/features/scan/controller/scan_controller.dart';
 
 class _Ocr implements OcrService {
   final paths = <String?>[];
+  bool blurry = false;
   bool fail = false;
   bool requiresPhone = false;
 
   @override
   Future<OcrResult> extractText({String? imagePath}) async {
     paths.add(imagePath);
+    if (blurry) return const OcrResult(rawText: '');
     if (requiresPhone && imagePath != null) {
       throw const OcrException('Unsupported', requiresPhone: true);
     }
@@ -614,6 +616,41 @@ void main() {
     await scan.start(ScanSource.camera);
     expect((state() as ScanReview).hosted, isFalse);
     expect(used(), AppConfig.freeAiScansPerMonth);
+  });
+
+  for (final source in [ScanSource.camera, ScanSource.gallery]) {
+    test(
+      'unreadable receipt reopens $source and uses only the new image',
+      () async {
+        var attempts = 0;
+        await setup(
+          connected: false,
+          picker: (_) async => 'photo${++attempts}.jpg',
+        );
+        ocr.blurry = true;
+        await scan.start(source);
+        expect((state() as ScanError).newPhoto, source);
+        ocr.blurry = false;
+        await Future.wait([scan.retry(), scan.retry()]);
+        expect(picks, [source, source]);
+        expect(ocr.paths, ['photo1.jpg', 'photo2.jpg']);
+        expect((state() as ScanReview).hosted, isFalse);
+        expect(used(), 0);
+        expect(hostedCalls, 0);
+      },
+    );
+  }
+
+  test('a cancelled retake does not reread the rejected photo', () async {
+    await setup(picker: (_) async => null);
+    ocr.blurry = true;
+    await scan.resumePick((source: ScanSource.camera, path: 'old.jpg'));
+    await scan.retry();
+    expect(state(), isA<ScanIdle>());
+    expect(picks, [ScanSource.camera]);
+    expect(ocr.paths, ['old.jpg']);
+    expect(used(), 0);
+    expect(hostedCalls, 0);
   });
 
   test('retry after a local read error keeps the real image', () async {

@@ -69,9 +69,10 @@ class ScanQuotaExhausted extends ScanState {
 enum ScanIssue { camera, gallery, unreadable, noFood, photo, phoneOnly, failed }
 
 class ScanError extends ScanState {
-  const ScanError(this.issue, {this.canRetry = true});
+  const ScanError(this.issue, {this.canRetry = true, this.newPhoto});
   final ScanIssue issue;
   final bool canRetry;
+  final ScanSource? newPhoto;
 }
 
 class ScanComplete extends ScanState {
@@ -155,6 +156,9 @@ class ScanController extends Notifier<ScanState> {
     }
 
     final generation = ++_generation;
+    // Retaking a blurry receipt is different from retrying a temporary
+    // read error. Preserve local-only recovery mode in both cases.
+    if (current is ScanError && current.newPhoto != null) _path = null;
     state = const ScanProcessing(ScanStep.opening);
     if (!demo && _path == null) {
       try {
@@ -184,7 +188,7 @@ class ScanController extends Notifier<ScanState> {
       if (generation != _generation) return;
       if (!ocr.looksUsable && client?.supportsVision != true) {
         _report(ScanOutcome.unreadable);
-        state = const ScanError(ScanIssue.unreadable);
+        state = ScanError(ScanIssue.unreadable, newPhoto: demo ? null : source);
         return;
       }
 
@@ -217,6 +221,9 @@ class ScanController extends Notifier<ScanState> {
         state = ScanError(
           e is NoGroceriesException ? ScanIssue.noFood : ScanIssue.unreadable,
           canRetry: e.recoverable,
+          newPhoto: !demo && (client == null || e is NoGroceriesException)
+              ? source
+              : null,
         );
       }
     } catch (_) {

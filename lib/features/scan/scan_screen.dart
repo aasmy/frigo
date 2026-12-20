@@ -147,30 +147,36 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 progress: step.progress,
               ),
               ScanReview() => const ReceiptConfirmationScreen(),
-              ScanError(:final issue, :final canRetry) => _ErrorView(
-                message: switch (issue) {
-                  ScanIssue.camera => context.strings.cameraError,
-                  ScanIssue.gallery => context.strings.galleryError,
-                  ScanIssue.unreadable => context.strings.tooLittleText,
-                  ScanIssue.noFood => context.strings.noGroceries,
-                  ScanIssue.photo => context.strings.openPhotoError,
-                  ScanIssue.phoneOnly => context.strings.receiptPhoneOnly,
-                  ScanIssue.failed => context.strings.readFailure,
-                },
-                canRetry: canRetry,
-                onGallery: issue == ScanIssue.camera
-                    ? () => controller.start(ScanSource.gallery)
-                    : null,
-                onSample: issue == ScanIssue.phoneOnly
-                    ? () => controller.start(ScanSource.demo)
-                    : null,
-                onRetry: controller.retry,
-                onAnother: controller.reset,
-                onManual: () {
-                  controller.reset();
-                  context.pushReplacement(Routes.manualAdd);
-                },
-              ),
+              ScanError(:final issue, :final canRetry, :final newPhoto) =>
+                _ErrorView(
+                  retryLabel: switch (newPhoto) {
+                    ScanSource.camera => context.strings.takePhoto,
+                    ScanSource.gallery => context.strings.choosePhoto,
+                    _ => context.strings.tryAgain,
+                  },
+                  message: switch (issue) {
+                    ScanIssue.camera => context.strings.cameraError,
+                    ScanIssue.gallery => context.strings.galleryError,
+                    ScanIssue.unreadable => context.strings.tooLittleText,
+                    ScanIssue.noFood => context.strings.noGroceries,
+                    ScanIssue.photo => context.strings.openPhotoError,
+                    ScanIssue.phoneOnly => context.strings.receiptPhoneOnly,
+                    ScanIssue.failed => context.strings.readFailure,
+                  },
+                  canRetry: canRetry,
+                  onGallery: issue == ScanIssue.camera
+                      ? () => controller.start(ScanSource.gallery)
+                      : null,
+                  onSample: issue == ScanIssue.phoneOnly
+                      ? () => controller.start(ScanSource.demo)
+                      : null,
+                  onRetry: controller.retry,
+                  onAnother: controller.reset,
+                  onManual: () {
+                    controller.reset();
+                    context.pushReplacement(Routes.manualAdd);
+                  },
+                ),
               ScanQuotaExhausted() => _QuotaView(
                 onUpgrade: () async {
                   final changed = await PaywallScreen.show(
@@ -256,6 +262,7 @@ class _IdleView extends StatelessWidget {
 class _ErrorView extends StatelessWidget {
   const _ErrorView({
     required this.message,
+    required this.retryLabel,
     required this.canRetry,
     required this.onGallery,
     required this.onRetry,
@@ -263,7 +270,7 @@ class _ErrorView extends StatelessWidget {
     required this.onAnother,
     required this.onManual,
   });
-  final String message;
+  final String message, retryLabel;
   final bool canRetry;
   final VoidCallback? onGallery;
   final VoidCallback? onSample;
@@ -304,10 +311,7 @@ class _ErrorView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ] else if (canRetry) ...[
-              PrimaryButton(
-                label: context.strings.tryAgain,
-                onPressed: onRetry,
-              ),
+              PrimaryButton(label: retryLabel, onPressed: onRetry),
               const SizedBox(height: 12),
             ],
             OutlinedButton(
