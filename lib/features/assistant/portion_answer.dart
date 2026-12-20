@@ -9,6 +9,75 @@ import '../../l10n/generated/app_localizations.dart';
 
 enum Nutrient { energy, protein, carbs, fat, fiber, sodium }
 
+/// A change in preparation or an extra ingredient invalidates the prior
+/// calculation. Only a separately weighed raw food can start a new one.
+class PortionChange {
+  const PortionChange(this.text, [this.request]);
+  final String text;
+  final WeightRequest? request;
+
+  static final _cooking = RegExp(
+    r'\b(?:cooked|baked|roasted|fried|boiled|steamed|poached|grilled|sauteed|sautéed|in syrup)\b',
+  );
+  static final _same = RegExp(
+    r'^(?:(?:and |but )?(?:what if|what about|how about|same (?:amount|weight)|'
+    r'(?:is|would|does) (?:that|it|this)|it was|that was|actually|instead)\b)',
+  );
+  static final _add = RegExp(
+    r'^(?:(?:can|could|would) you |please )?(?:also )?(?:add|include|count) '
+    r'(?:(?:some|a little|a bit of|a spoonful of) )?([a-z]+(?: [a-z]+){0,4}?)'
+    r' (?:too|as well|(?:to|in|with) (?:that|it|this|the)(?: number| total| calculation)?)$',
+  );
+  static final _extra = RegExp(
+    r"^i (?:also )?(?:used|added|had) .{1,65}[.,] (?:can|could|would) you (?:add|include|count) (?:it|that)\b",
+  );
+  static final _missing = RegExp(
+    r"\b(?:guess|estimate|ballpark|not sure|no idea|never weighed|don'?t know|didn'?t (?:weigh|measure)|forgot to weigh)\b",
+  );
+  static const _separate =
+      'I can’t calculate a combined total from that. What was the edible weight '
+      'of each ingredient in grams? I can check supported raw foods separately. '
+      'For packaged ingredients, check the label.';
+
+  static PortionChange? followUp(
+    String question, {
+    required PortionQuestion? previous,
+    required bool afterChange,
+    Nutrition? reference,
+  }) {
+    if (question.length > 180 || (previous == null && !afterChange)) {
+      return null;
+    }
+    final text = kitchenSearchKey(question)
+        .replaceAll('’', "'")
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceFirst(RegExp(r'[?.!]+$'), '');
+    if (afterChange && _missing.hasMatch(text)) {
+      return const PortionChange(
+        'I can’t estimate the total without a measured weight. '
+        'You can check each ingredient separately once you have its weight.',
+      );
+    }
+    if (previous == null) return null;
+    if (_same.hasMatch(text) && _cooking.hasMatch(text)) {
+      return const PortionChange(
+        'I couldn’t match that preparation to a raw ingredient. The previous '
+        'result covers only the raw food. Check the recipe or label for the '
+        'prepared dish, including any added ingredients.',
+      );
+    }
+    final food = _add.firstMatch(text)?[1];
+    if (food == null) {
+      return _extra.hasMatch(text) ? const PortionChange(_separate) : null;
+    }
+    if (reference?.lookup(food)?.raw != true) {
+      return const PortionChange(_separate);
+    }
+    final next = WeightRequest._(food, previous.nutrients, 'en');
+    return PortionChange('I can check that separately. ${next.prompt}', next);
+  }
+}
+
 /// A food has no known weight until the user provides it.
 class WeightRequest {
   const WeightRequest._(
@@ -228,8 +297,8 @@ class PortionQuestion {
   }
 
   static final _politeStart = RegExp(
-    r'^(?:(?:please|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:(?:can|could|would) you (?:please )?)?'
-    r'(?:tell me(?: about)?|check|calculate|work out)|i (?:want|need)(?: to know)?|'
+    r'^(?:(?:please|okay|ok|لو سمحت|من فضلك)[,،]? )?(?:(?:(?:(?:can|could|would) you (?:please )?)?'
+    r'(?:tell me(?: about)?|get(?: me)?|check|calculate|work out)|i (?:want|need)(?: to know)?|'
     r"i['’]d like|what(?: is| are|['’]s)(?= (?:the )?[a-z])) (?:the )?)?",
     caseSensitive: false,
   );

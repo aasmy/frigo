@@ -30,6 +30,7 @@ class ChatMessage {
     this.offline = false,
     this.quotaBlocked = false,
     this.portion,
+    this.changedPortion = false,
     this.retryNutrient,
     this.weightRequest,
     this.fruitChoice,
@@ -47,6 +48,7 @@ class ChatMessage {
   final bool failed;
   final bool offline;
   final PortionQuestion? portion;
+  final bool changedPortion;
   final PortionQuestion? retryNutrient;
   final WeightRequest? weightRequest;
   final PortionQuestion? fruitChoice;
@@ -136,6 +138,28 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         ),
       ];
       return;
+    }
+    if (language == 'en' && portion == null && pendingWeight == null) {
+      final change = PortionChange.followUp(
+        question,
+        previous: previous,
+        afterChange: last?.changedPortion ?? false,
+        reference: reference,
+      );
+      if (change != null) {
+        state = [
+          ...state,
+          user,
+          ChatMessage(
+            fromUser: false,
+            text: change.text,
+            weightRequest: change.request,
+            changedPortion: true,
+            local: true,
+          ),
+        ];
+        return;
+      }
     }
     final activeMeal = last?.meal;
     final swap = language == 'en' && activeMeal != null

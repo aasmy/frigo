@@ -275,6 +275,34 @@ void main() {
   );
 
   test(
+    'an extra food is never silently included in a previous portion',
+    () async {
+      await setup();
+      await chat.send('Calories in 125 g raw pear');
+      expect(last().text, contains('71.25 kcal'));
+      await chat.send('Could you include strawberries in that total?');
+      expect(last().weightRequest?.food, 'strawberries');
+      expect(last().text, contains('separately'));
+      expect(last().portion, isNull);
+      await chat.send('75 grams');
+      expect(last().text, contains('24 kcal'));
+      expect(last().text, isNot(contains('95.25')));
+      await chat.send('Can you include chocolate sauce too?');
+      expect(last().text, contains('combined total'));
+      expect(last().portion, isNull);
+      await chat.send('Can you guess the total?');
+      expect(last().text, contains('measured weight'));
+      expect(last().text, isNot(matches(RegExp(r'[0-9]'))));
+      await chat.send('Calories in 80 g raw apple');
+      await chat.send('And what if it was baked?');
+      expect(last().text, contains('previous result'));
+      expect(last().portion, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'named weights and withdrawals keep the exact food and preparation',
     () async {
       await setup(online: false);

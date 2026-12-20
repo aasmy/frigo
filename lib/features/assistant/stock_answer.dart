@@ -84,7 +84,7 @@ class StockQuestion {
           RegExp(r"^(?:can|could|would) you (?:check|see) (?:if|whether) "),
           '',
         )
-        .replaceFirst(RegExp(r' (?:right now|now|today)$'), '')
+        .replaceFirst(RegExp(r' (?:right now|now|today|at the moment)$'), '')
         .replaceFirst(RegExp(r' (?:at home|at all|on hand)$'), '');
     final other = previous == null ? null : _otherShelf.firstMatch(text);
     final place = _place.firstMatch(text);
