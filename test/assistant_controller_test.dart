@@ -30,6 +30,7 @@ import 'package:pantry_ai/core/services/local_store.dart';
 import 'package:pantry_ai/core/services/nutrition.dart';
 import 'package:pantry_ai/features/assistant/assistant_controller.dart';
 import 'package:pantry_ai/features/assistant/assistant_screen.dart';
+import 'package:pantry_ai/features/assistant/cooking_tip.dart';
 import 'package:pantry_ai/features/assistant/kitchen_caution.dart';
 import 'package:pantry_ai/features/assistant/qualitative_reply.dart';
 import 'package:pantry_ai/features/assistant/specialist_preview.dart';
@@ -1834,6 +1835,76 @@ void main() {
       expect(last().text, contains('Potassium ≈ 418.86 mg'));
       expect(used(), 0);
       expect(requests, isEmpty);
+    },
+  );
+
+  test(
+    'local cooking tips explain the last technique and respect exclusions',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      for (final (input, topic) in [
+        ('Why do my scrambled eggs get rubbery?', CookingTip.egg),
+        (
+          'How do I stop my spaghetti from sticking together?',
+          CookingTip.pasta,
+        ),
+        ('Any advice for browning mushrooms?', CookingTip.mushroom),
+      ]) {
+        await ask(input);
+        expect(last().tip, topic, reason: input);
+        expect(last().text, topic.advice);
+        expect(hasUnverifiedQuantity(last().text), isFalse);
+        expect(last().meal, isNull);
+        expect(last().canRephrase, isFalse);
+        await ask('Why does that help?');
+        expect(last().text, topic.detail);
+        expect(hasUnverifiedQuantity(last().text), isFalse);
+        await ask('New question. Why?');
+        expect(last().tip, isNull);
+      }
+      await ask('How can I brown mushrooms in a skillet?');
+      container
+          .read(preferencesProvider.notifier)
+          .update(
+            (p) => p.copyWith(
+              diet: DietPreference.vegan,
+              excludedIngredients: ['mushrooms'],
+            ),
+          );
+      await ask('Tell me more');
+      expect(last().tip, isNull);
+      await ask('How can I brown mushrooms in a skillet?');
+      expect(last().tip, isNull);
+      await ask('How do I make scrambled eggs fluffy?');
+      expect(last().tip, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'mushroom varieties and steaming requests are not browning problems',
+    () async {
+      await setup(online: false);
+      for (final q in [
+        'What can I do with my brown mushrooms?',
+        'How can I cook brown mushrooms?',
+        'How do I steam my sliced mushrooms?',
+        'Tips for steaming mushrooms?',
+        'How can I fry wild mushrooms so they brown?',
+        'Can I brown the mushrooms with bacon?',
+      ]) {
+        chat.reset();
+        await chat.send(q, localHelp: 'offline');
+        expect(last().tip, isNull, reason: q);
+      }
+      chat.reset();
+      await chat.send(
+        'Do you have any tips for browning mushrooms?',
+        localHelp: 'offline',
+      );
+      expect(last().tip, CookingTip.mushroom);
     },
   );
 

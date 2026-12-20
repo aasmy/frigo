@@ -1,0 +1,159 @@
+import '../../core/models/user_preferences.dart';
+import '../../core/services/recipes/recipe_diet.dart';
+import 'english_request.dart';
+
+/// Short, reviewed techniques. A topic requires both a named food and a
+/// supported problem. Don't strip unfamiliar ingredients or restrictions.
+enum CookingTip {
+  // https://www.fda.gov/food/buy-store-serve-safe-food/what-you-need-know-about-egg-safety
+  // https://www.incredibleegg.org/recipe/basic-scrambled-eggs/
+  egg(
+    'scrambled eggs',
+    'Rubbery scrambled eggs often stayed on the heat too long. Use moderate '
+        'heat and gently fold the setting edges toward the middle. As soon as '
+        'the eggs are fully set with no liquid egg left, move them to a plate.',
+    'The hot pan keeps cooking the eggs even after you turn off the stove. '
+        'Fold the curds gently as they form and serve promptly once fully set. '
+        'Don’t leave them runny.',
+    r'eggs?',
+    r'scrambl(?:e|ed|ing)',
+    r'rubber|rubbery|dry|drying|tough|chewy|soft|softer|tender|fluffy|fluffier|overcook|overcooked|overcooking',
+    'breakfast morning pan skillet stove hard curds bounce bouncy',
+  ),
+  // https://www.barilla.com/en-us/help-with/pasta-kitchen-tips/how-to-cook-pasta
+  pasta(
+    'pasta',
+    'Give the pasta room to move in boiling water. Stir as soon as it goes '
+        'in, then stir regularly so the pieces separate. Have the sauce ready '
+        'to toss with the pasta as soon as you drain it.',
+    'Starch on the surface can make wet pasta stick together. While it’s '
+        'still boiling, gently tease the strands apart with tongs. Follow the '
+        'cooking directions on the package.',
+    r'pasta|spaghetti|penne|macaroni|linguine|fettuccine|fusilli|rigatoni',
+    r'',
+    r'stick|sticks|sticky|sticking|stuck|clump|clumps|clumpy|clumping|glue|glued|separate|separated',
+    'boil boiling pot water strands pieces solid mass one another itself each other together',
+  ),
+  // https://www.mushroomcouncil.com/articles/kitchen-tip-how-to-saute-mushrooms/
+  mushroom(
+    'mushrooms',
+    'Give the mushrooms space in a wide, hot skillet. Cook in batches if '
+        'they overlap. Let the liquid evaporate and leave the slices in place '
+        'until the undersides brown, then turn them.',
+    'Mushrooms release moisture as they heat up. In a crowded pan it pools '
+        'faster than it evaporates, so the mushrooms steam. Leave the pan '
+        'uncovered and spread the mushrooms out.',
+    r'mushrooms?',
+    r'',
+    r'brown|browning|browned|golden|sear|seared|searing|soggy|watery|water|liquid|steam|steaming|puddle',
+    'pan skillet fry fried frying sauté saute sauteed sautéed sauteing '
+        'sautéing stir sliced slices button white chestnut release releasing '
+        'pool much lots',
+  );
+
+  const CookingTip(
+    this.food,
+    this.advice,
+    this.detail,
+    this._subject,
+    this._context,
+    this._problem,
+    this._extra,
+  );
+
+  final String food;
+  final String advice;
+  final String detail;
+  final String _subject;
+  final String _context;
+  final String _problem;
+  final String _extra;
+
+  static final _general =
+      '''
+a an the i me my we our us you your this that these those it its they them their
+and but or in on into out up from to of for at with as so like if while when whenever before after
+is are am was were be get gets getting got goes go going gone come comes came turn turns turning
+end ends ending start starts keep keeps keeping always often really too very every time just more less
+people ones little good all coming change
+do does did can could should would how why what any there help want need trying try make making
+cook cooks cooking cooked stop prevent avoid fix give advice tip tips trick tricks way best better
+idea ideas pointers please tell show explain cause causes causing wrong doing missing instead still
+'''
+          .split(RegExp(r'\s+'))
+          .toSet();
+
+  static final _words = RegExp(r"^[a-zé ,.!?'-]+$");
+  static final _steaming = RegExp(
+    r'\b(?:(?:to|i|we|you|can|should|want|how) steam|(?:for|on) steaming) '
+    r'(?:(?:my|those|the|some|these|sliced|button) ){0,3}mushrooms?\b',
+  );
+  static final _request = RegExp(
+    r'^(?:do you have|have you got|can you give me) (?:any |some )?(?=tips?|advice|tricks?|pointers?)',
+  );
+  // "My brown mushrooms" describes the food, not a request to brown it.
+  static final _brownVariety = RegExp(
+    r'\b(?:my|the|our|these|those|with|some|of|any|using|buy|have|use|cook|cooking|fry|frying|saute) (?:sliced )?brown (?=(?:button )?mushrooms?\b)',
+  );
+  static final _follow = RegExp(
+    r"^(?:why(?: (?:is that|does that (?:work|help|happen)|so))?|"
+    r"how (?:come|does that help)|(?:can|could) you explain(?: (?:that|why))?|"
+    r"tell me more|any other tips)$",
+  );
+
+  bool _fits(UserPreferences prefs, String question) => RecipeDiet.allows(
+    '$food, $question',
+    diet: prefs.diet,
+    exclude: prefs.excludedIngredients,
+  );
+
+  bool _matches(Set<String> words) {
+    bool has(String pattern) => words.any(RegExp('^(?:$pattern)\$').hasMatch);
+    if (!has(_subject) ||
+        (_context.isNotEmpty && !has(_context)) ||
+        !has(_problem)) {
+      return false;
+    }
+    final topic = RegExp('^(?:$_subject|$_context|$_problem)\$');
+    final extra = _extra.split(' ').toSet();
+    return words.every(
+      (w) => _general.contains(w) || extra.contains(w) || topic.hasMatch(w),
+    );
+  }
+
+  static ({CookingTip topic, String text})? answer(
+    String question,
+    UserPreferences preferences, {
+    CookingTip? previous,
+  }) {
+    if (question.length > 180) return null;
+    final text = englishRequest(question)
+        .replaceAll("i'm", 'i am')
+        .replaceAll("what's", 'what is')
+        .replaceAll("they're", 'they are')
+        .replaceAll("it's", 'it is');
+    if (previous != null &&
+        (_follow.hasMatch(text) ||
+            (previous == pasta &&
+                RegExp(
+                  r'^what if (?:it is|they are) already (?:stuck|clumped)$',
+                ).hasMatch(text))) &&
+        previous._fits(preferences, text)) {
+      return (topic: previous, text: previous.detail);
+    }
+    if (!_words.hasMatch(text) || _steaming.hasMatch(text)) return null;
+    final words =
+        text
+            .replaceFirst(_request, '')
+            .replaceAll(_brownVariety, '')
+            .split(RegExp(r'[ ,.!?-]+'))
+            .toSet()
+          ..remove('');
+    for (final topic in values) {
+      if (topic._matches(words) && topic._fits(preferences, text)) {
+        return (topic: topic, text: topic.advice);
+      }
+    }
+    return null;
+  }
+}

@@ -12,6 +12,7 @@ import '../../core/repositories/shopping_repository.dart';
 import '../../core/services/ai/ai_health.dart';
 import '../../core/services/ai/llm_client.dart';
 import '../../core/services/nutrition.dart';
+import 'cooking_tip.dart';
 import 'english_request.dart';
 import 'english_storage.dart';
 import 'kitchen_caution.dart';
@@ -44,6 +45,7 @@ class ChatMessage {
     this.doneness = false,
     this.storageConcern,
     this.meal,
+    this.tip,
     this.stock,
     this.shopping = false,
     this.canRephrase = false,
@@ -67,6 +69,7 @@ class ChatMessage {
   final bool doneness;
   final StorageConcern? storageConcern;
   final MealRequest? meal;
+  final CookingTip? tip;
   final StockQuestion? stock;
   final bool shopping;
   final bool canRephrase;
@@ -419,6 +422,24 @@ class AssistantController extends Notifier<List<ChatMessage>> {
 
     if (language == 'en' &&
         (localHelp != null || !ref.read(assistantAvailableProvider))) {
+      final tip = CookingTip.answer(
+        question,
+        ref.read(preferencesProvider),
+        previous: last?.tip,
+      );
+      if (tip != null) {
+        state = [
+          ...state,
+          user,
+          ChatMessage(
+            fromUser: false,
+            text: tip.text,
+            tip: tip.topic,
+            local: true,
+          ),
+        ];
+        return;
+      }
       final meal = MealRequest.parse(
         question,
         last?.meal,
