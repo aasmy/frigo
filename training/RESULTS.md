@@ -462,3 +462,11 @@ copied a rejected guess in both languages and twice kept a superseded
 scale reading. Of 34 available measurements it recovered 22. It supplied
 a number on three of 14 requests without a known value. The author knew
 the behavior of the rule. These examples were excluded from fitting.
+
+On the same 160 outputs, a separate screen identified ten external
+source references, six changes of unit and 12 replies containing a
+number absent from the user messages. The groups overlap. Review
+confirmed examples of reassigning an oil measurement to milk and
+treating the recorded mass of rice as calories when the question was
+about dates. No outside nutrition reference was provided. These
+failures persist even when a number itself was present in the input.
