@@ -592,6 +592,35 @@ void main() {
   );
 
   test(
+    'a named nutrient carries weight only within the same raw reference',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Protein in 125 g raw apple?');
+      await ask('What about calories for the same apple?');
+      expect(last().text, contains('65 kcal'));
+      await ask('And the calories for that peeled apple?');
+      expect(last().weightRequest?.food, 'apple without skin');
+      expect(last().portion, isNull);
+      await ask('100g');
+      expect(last().text, contains('48 kcal'));
+      await ask('Actually make that broccoli instead.');
+      expect(last().weightRequest?.food, 'broccoli');
+      expect(last().portion, isNull);
+      await ask('The florets weighed 120 grams.');
+      expect(last().text, contains('33.6 kcal'));
+      expect(last().text, contains('USDA FDC 169330'));
+      await ask('How much protein for that much?');
+      expect(last().text, contains('3.58 g'));
+      await ask('What about the fat for that cooked broccoli?');
+      expect(last().portion, isNull);
+      expect(last().text, isNot(contains('USDA')));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'scale corrections require a measured replacement and a matching old weight',
     () async {
       await setup(online: false);

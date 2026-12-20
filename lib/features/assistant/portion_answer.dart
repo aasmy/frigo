@@ -587,7 +587,7 @@ class PortionQuestion {
   );
 
   static final _peeledAmount = RegExp(
-    r'^(?:after peeling(?: it| them)?,? )?(?:(?:it|they) (?:came to|weighed)|i (?:just )?weighed (?:it|them) at) '
+    r'^(?:after peeling(?: it| them)?,? )?(?:(?:it|they) (?:came to|comes? to|weighed)|i (?:just )?weighed (?:it|them) at) '
     '($_grams)'
     r'(?: after peeling(?: it| them)?)?$',
   );
@@ -633,6 +633,41 @@ class PortionQuestion {
     r'(?:replace|swap|switch) (?:my |the )?([a-z]+(?: [a-z]+){0,4}?) '
     r'(?:with|for|to) (.+?)(?: instead)?$',
   );
+  static final _otherFood = RegExp(
+    r"^(?:(?:actually|sorry)[, ]+)?(?:make (?:it|that)|change (?:it|that) to) "
+    r"([a-z]+(?: [a-z]+){0,5}?) instead"
+    r"(?:[.,] (?:i['’]m getting the scale|i still need to weigh (?:it|them)))?$",
+  );
+  static final _sameSubject = RegExp(
+    r'^(?:(?:is|are) )?(?:(?:that|the) same |that )([a-z]+(?: [a-z]+){0,4}?)(?: now| then)?$',
+  );
+
+  // A new nutrient can refer to the last measured portion. Check the
+  // reference identity including preparation before carrying over grams.
+  static ({WeightRequest request, PortionQuestion? value})? _namedNutrient(
+    String text,
+    PortionQuestion previous,
+    Nutrition reference,
+  ) {
+    final query = _request.firstMatch(text);
+    final subject = query?[2];
+    if (query == null || subject == null) return null;
+    final name = _sameSubject.firstMatch(subject)?[1];
+    if (name == null) return null;
+    final fields = query[1]!.split(_separator);
+    if (fields.any(_unsupported.contains)) return null;
+    final food = subject == 'that much' ? previous.food : _foodName(name);
+    final row = reference.lookup(food);
+    if (row == null || !row.raw) return null;
+    final nutrients = fields.map((f) => _byName[f]!).toSet().toList();
+    final next = WeightRequest._(food, nutrients, previous.language);
+    final same = reference.lookup(previous.food)?.id == row.id;
+    return (
+      request: next,
+      value: same ? next.complete('${previous.grams}g') : null,
+    );
+  }
+
   static final _withdrawFood = RegExp(
     r"^(?:(?:actually|sorry|wait)[, ]+)?i (?:never weighed|did(?: not|n['’]?t) weigh) "
     r"(?:the |my )?([a-z]+(?: [a-z]+){0,4}?)(?: after all)?$",
@@ -676,6 +711,17 @@ class PortionQuestion {
       return ask;
     }
     if (previous != null && reference != null && text.length <= 160) {
+      final nutrient = _namedNutrient(text, previous, reference);
+      if (nutrient != null) return nutrient;
+      final changed = _otherFood.firstMatch(text)?[1];
+      if (changed != null) {
+        final food = _foodName(changed);
+        if (reference.lookup(food)?.raw != true) return null;
+        return (
+          request: WeightRequest._(food, request.nutrients, request.language),
+          value: null,
+        );
+      }
       final swap = _swap.firstMatch(text);
       final original = swap?[1] ?? _withdrawFood.firstMatch(text)?[1];
       if (original != null) {
@@ -765,6 +811,21 @@ class PortionQuestion {
     final scale = _scaleReading.firstMatch(text);
     final reported = scale == null ? _reportedAmount.firstMatch(text) : null;
     if (reported != null) {
+      // Florets and stalks have their own reference rows. A weight for
+      // either part must be explicit and cannot be the whole head's mass.
+      if (target == 'broccoli' &&
+          reported[4] == null &&
+          RegExp(
+            r'^(?:raw )?(?:broccoli )?(?:florets?|stems?|stalks?)$',
+          ).hasMatch(reported[1]!)) {
+        final part = reported[1]!.split(' ').last;
+        final next = WeightRequest._(
+          _foodName('broccoli $part'),
+          request.nutrients,
+          request.language,
+        );
+        return (request: next, value: next.complete(reported[2]!));
+      }
       if (!_sameEdiblePart(reported[1]!, _fold(request.food), reported[4])) {
         return ask;
       }
