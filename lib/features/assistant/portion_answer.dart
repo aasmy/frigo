@@ -585,7 +585,7 @@ class PortionQuestion {
 
   static final _mealTime = RegExp(
     r'(?: (?:i have |we have )?(?:(?:for|at) (?:(?:my|our) )?|with (?:my|our) )(?:breakfast|lunch|dinner|supper)'
-    r'(?: today| tonight| tomorrow| this (?:morning|afternoon|evening))?| today| tonight)$',
+    r'(?: today| tonight| tomorrow| this (?:morning|afternoon|evening))?| today| tonight| this (?:morning|afternoon|evening))$',
     caseSensitive: false,
   );
 

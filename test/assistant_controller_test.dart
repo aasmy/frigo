@@ -2415,6 +2415,72 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test(
+    'one explicit pause keeps unfinished work but no measured values',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Protein in my raw spinach?');
+      await ask('Just a second while I weigh it.');
+      expect(last().paused, isTrue);
+      expect(last().text, contains('spinach'));
+      expect(last().text, isNot(matches(RegExp(r'[0-9]'))));
+      await ask('The scale shows 118 grams.');
+      expect(last().portion?.grams, 118);
+      expect(last().text, contains('168462'));
+      await ask('How much fiber is in 163g raw spinach this evening?');
+      expect(last().portion?.grams, 163);
+      await ask('Hold on a moment.');
+      expect(last().paused, isFalse);
+      await ask('How many calories in that?');
+      expect(last().portion, isNull);
+      await ask('Calories in 103g raw spinach?');
+      await ask('Calories this evening?');
+      expect(last().portion, isNull);
+
+      for (final interruption in [
+        'Hang on while I weigh it.',
+        'Hold on, it was actually a muffin.',
+        'New question, let me grab the scale.',
+        'Wait, I weighed the container too.',
+      ]) {
+        chat.reset();
+        await ask('Calories in my raw pear?');
+        await ask('Give me a second.');
+        expect(last().paused, isTrue);
+        await ask(interruption);
+        expect(last().paused, isFalse);
+        await ask('The final reading is 117 grams.');
+        expect(last().portion, isNull, reason: interruption);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'a paused meal resumes with current preferences and safety checks',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('I want chicken curry');
+      await ask('Just a moment, let me check the pantry.');
+      expect(last().paused, isTrue);
+      await ask('Can I rely on clear juices?');
+      expect(last().doneness, isTrue);
+      await ask('Recipe for a tuna sandwich');
+      await ask('Let me read through that for a moment.');
+      expect(last().paused, isTrue);
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(diet: DietPreference.vegan));
+      await ask('What goes into that sandwich?');
+      expect(last().text, isNot(contains('canned tuna')));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('final scale readings keep the requested food and nutrient', () async {
     await setup(online: false);
     Future<void> ask(String text) => chat.send(text, localHelp: 'offline');

@@ -48,6 +48,7 @@ class ChatMessage {
     this.tip,
     this.stock,
     this.shopping = false,
+    this.paused = false,
     this.canRephrase = false,
     this.guide,
     this.example,
@@ -72,6 +73,7 @@ class ChatMessage {
   final CookingTip? tip;
   final StockQuestion? stock;
   final bool shopping;
+  final bool paused;
   final bool canRephrase;
   final LocalQuestionGuide? guide;
   final String? example;
@@ -113,7 +115,17 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     final recent = state.isEmpty ? null : state.last;
     // A new topic has no implicit food, weight, recipe or shelf. Still check
     // the original message and recent warnings before any answer.
-    final last = standalone != null || changesTopic(question) ? null : recent;
+    final englishLocal = language == 'en' && localHelp != null;
+    final newTopic = standalone != null || changesTopic(question);
+    // A single explicit pause can keep an unfinished weight prompt or a
+    // recipe. Never look back through unrelated messages or reuse a result.
+    final paused = englishLocal && recent?.paused == true && state.length >= 4
+        ? state[state.length - 3]
+        : null;
+    final repeatPause =
+        paused != null &&
+        pausesRequest(question, weighing: paused.weightRequest != null);
+    final last = newTopic || repeatPause ? null : paused ?? recent;
     final previous =
         last?.portion ??
         (PortionQuestion.nutrientOnly(question) ? last?.retryNutrient : null);
@@ -207,6 +219,26 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           local: true,
           previewCaution: storageRisk ? Specialty.storage : null,
           doneness: !storageRisk && doneness,
+        ),
+      ];
+      return;
+    }
+    if (englishLocal &&
+        paused == null &&
+        last?.local == true &&
+        last?.portion == null &&
+        (pendingWeight != null || last?.meal != null) &&
+        pausesRequest(question, weighing: pendingWeight != null)) {
+      state = [
+        ...state,
+        user,
+        ChatMessage(
+          fromUser: false,
+          text: pendingWeight == null
+              ? 'Take your time. You can ask about the ingredients or steps when you’re ready.'
+              : 'Take your time. ${pendingWeight.prompt}',
+          local: true,
+          paused: true,
         ),
       ];
       return;

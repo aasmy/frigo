@@ -201,7 +201,7 @@ class MealRequest {
     r"(?:(?:can|could|may) (?:i|we) )?(?:see|have|get|go back to|return to|run through|go through) |what(?: are| is|'s) )?"
     r"(?:the |that |those |all (?:of )?the )?(ingredients|everything (?:we|i) need|"
     r"first step|(?:cooking )?(?:directions|instructions|steps|method))"
-    r"(?: for (?:it|that|this|the)(?: (recipe|meal|dish|one|(?:breakfast )?bowl|breakfast|pasta|toast|"
+    r"(?: for (?:it|that|this|the|those|these)(?: (recipe|meal|dish|one|(?:breakfast )?bowl|breakfast|pasta|toast|"
     '$chatDishNouns'
     r"|omelet(?:te)?))?)?(?: again)?$",
   );
@@ -694,7 +694,7 @@ class MealRequest {
   ) {
     final original = englishRequest(question);
     final description = (localRecipeShare(original) ?? original).replaceFirst(
-      RegExp(r'^(?:(?:can|could|would) you (?:please )?|please )'),
+      RegExp(r'^(?:(?:can|could|would|will) you (?:please )?|please )'),
       '',
     );
     // The grocery normalizer strips "fresh". Keep that distinction when

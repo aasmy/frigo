@@ -64,6 +64,37 @@ String? standaloneRequest(String input) {
 String requestText(String input) =>
     _openingRemoved(input).replaceFirst(_topicChange, '');
 
+// Only a complete pause can bridge two turns. Never trim the beginning
+// of a correction like “wait, it was a different food”.
+const _moment = r'(?:(?:a|one) (?:sec|second|moment|minute))';
+final _pause = RegExp(
+  '^(?:(?:hang on|hold on|wait)(?: $_moment)?|(?:(?:just|give me) )?$_moment)'
+  r"(?:,? (?:while i|to|let me|i need to|i am|i'm) (.+))?$",
+);
+final _weighing = RegExp(
+  r'^(?:(?:get|find|grab) (?:a|the|my) (?:kitchen )?(?:scale|scales)|'
+  r'(?:weigh|weighing) (?:it|them|that|this)|check (?:its |the )?weight)$',
+);
+final _reading = RegExp(
+  r'^(?:(?:read|read through) (?:it|that|this|the recipe)|'
+  r'(?:check|checking) (?:the|my|our) (?:kitchen|fridge|pantry))$',
+);
+
+bool pausesRequest(String input, {required bool weighing}) {
+  if (input.length > 95) return false;
+  final text = englishRequest(input);
+  final match = _pause.firstMatch(text);
+  if (match == null) {
+    if (!text.startsWith('let me ')) return false;
+    final reason = text
+        .substring(7)
+        .replaceFirst(RegExp(' for $_moment\$'), '');
+    return (weighing ? _weighing : _reading).hasMatch(reason);
+  }
+  final reason = match[1];
+  return reason == null || (weighing ? _weighing : _reading).hasMatch(reason);
+}
+
 String englishRequest(String input) => requestText(input)
     .toLowerCase()
     .replaceAll('’', "'")
