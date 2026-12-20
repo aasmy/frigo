@@ -306,3 +306,19 @@ Context helped most with a change of choice. The reader still copied
 the same response on both sides of 74 pairs. All correct spans were
 available and question templates repeated across kitchens. These figures
 do not estimate open conversation accuracy or transfer to new wording.
+
+## Transfer to other conversations
+
+All 72 targets in the earlier correction check were available as spans.
+The embedding control matched 21 and the contextual reader 16. Only
+one of 36 pairs was correct on both sides with context. The control got
+no complete pair. The contextual reader selected digits on every one
+of the 12 missing-weight requests.
+
+On the separate 48 private paraphrases only 40 normalized targets were
+available as complete spans. Seven of eight Arabic remaining-item answers
+were unreachable. The control matched three answers and the contextual
+reader seven under normalization, six literally. Neither reader matched
+both sides of any of the 24 pairs. The contextual reader produced a
+number on one missing-weight request. The apparent gain from internal
+validation did not transfer consistently. Keep this method offline.

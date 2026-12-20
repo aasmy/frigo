@@ -1294,3 +1294,17 @@ python -B training/fresh_delta.py SOURCE PANEL VOCAB NEW_JSON --previous COURSE_
 Check accuracy on targets absent from both training sets. Count pairs that
 started or stopped returning identical normalized answers separately.
 Different text on the two sides can still be wrong on both.
+
+Check the final extractive readers on the earlier 72 corrections and one
+sealed conversation panel. Supply the audit used for fitting, the frozen
+training report digest and the private panel manifest digest.
+
+```
+python -B training/span_review.py COURSE BASE AUDIT RUN SOURCE PANEL NEW_JSON --signature PANEL_SHA --report FIT_SHA
+```
+
+Inspect complete literal and normalized replies, how often the target
+appeared among possible spans, both sides of each change and digits
+returned when the requested weight was absent. All rows stay in the
+denominator even if the answer cannot be copied. Preserve the private
+answers and keep the panels out of training.
