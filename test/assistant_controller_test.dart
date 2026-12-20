@@ -4588,6 +4588,73 @@ void main() {
     },
   );
 
+  testWidgets('guests can open a local dish before adding groceries', (
+    tester,
+  ) async {
+    await setup(online: false);
+    Recipe? selected;
+    final router = GoRouter(
+      initialLocation: Routes.assistant,
+      routes: [
+        GoRoute(
+          path: Routes.assistant,
+          builder: (_, _) => const AssistantScreen(),
+        ),
+        GoRoute(
+          path: Routes.recipeDetailsPattern,
+          builder: (_, state) {
+            selected = state.extra as Recipe;
+            return Scaffold(body: Text(state.pathParameters['id']!));
+          },
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          routerConfig: router,
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> choose(Finder item) async {
+      await tester.ensureVisible(item);
+      await tester.pumpAndSettle();
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+    }
+
+    await choose(find.text('What can I cook tonight?'));
+    await choose(find.text('Show all recipes'));
+    final meals = container.read(kitchenChatMealsProvider(true));
+    expect(meals.length, kRecipeTemplates.length);
+    for (final recipe in meals) {
+      expect(find.byKey(ValueKey(recipe.id)), findsOneWidget);
+      expect(recipe.availableIngredients, isEmpty);
+    }
+    container
+        .read(preferencesProvider.notifier)
+        .update((p) => p.copyWith(excludedIngredients: ['eggs']));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('local-vegetable-omelette')),
+      findsNothing,
+    );
+    const bowl = 'local-greek-yogurt-breakfast-bowl';
+    await choose(find.byKey(const ValueKey(bowl)));
+    expect(find.text(bowl), findsOneWidget);
+    expect(selected?.id, bowl);
+    expect(selected!.missingIngredients, hasLength(3));
+    expect(container.read(assistantProvider), isEmpty);
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   testWidgets('meal shortcuts read live data and leave a draft alone', (
     tester,
   ) async {

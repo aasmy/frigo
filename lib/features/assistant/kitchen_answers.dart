@@ -138,6 +138,7 @@ class _Answer extends ConsumerWidget {
               : strings.recipeHint,
         ),
         action(strings.addItem, Routes.manualAdd),
+        if (question == KitchenQuestion.dinner) const _RecipeChoices(),
       ]);
     }
     if (question == KitchenQuestion.soon) {
@@ -177,6 +178,7 @@ class _Answer extends ConsumerWidget {
         note(strings.noMatchingMeals),
         note(strings.adjustMeals),
         action(strings.addItem, Routes.manualAdd),
+        if (!plan) const _RecipeChoices(),
       ] else ...[
         for (final (index, recipe) in recipes.take(plan ? 3 : 1).indexed) ...[
           if (plan)
@@ -190,7 +192,52 @@ class _Answer extends ConsumerWidget {
           ),
         ],
         if (plan && recipes.length < 3) note(strings.shortPlan),
+        if (!plan) _RecipeChoices(featured: recipes.first.id),
       ],
     ]);
+  }
+}
+
+/// When no meal matches the fridge, guests can still choose a local recipe
+/// and see what to buy. Never relax the saved food or time preferences.
+class _RecipeChoices extends ConsumerStatefulWidget {
+  const _RecipeChoices({this.featured});
+  final String? featured;
+
+  @override
+  ConsumerState<_RecipeChoices> createState() => _RecipeChoicesState();
+}
+
+class _RecipeChoicesState extends ConsumerState<_RecipeChoices> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final choices = ref
+        .watch(kitchenChatMealsProvider(true))
+        .where((meal) => meal.id != widget.featured);
+    if (choices.isEmpty) return const SizedBox.shrink();
+    final strings = context.strings;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          expanded: _expanded,
+          child: TextButton.icon(
+            onPressed: () => setState(() => _expanded = !_expanded),
+            icon: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
+            label: Text(_expanded ? strings.showLess : strings.allRecipes),
+          ),
+        ),
+        if (_expanded)
+          for (final meal in choices)
+            RecipeCard(
+              key: ValueKey(meal.id),
+              recipe: meal,
+              onTap: () =>
+                  Navigator.pop(context, (Routes.recipeDetails(meal.id), meal)),
+            ),
+      ],
+    );
   }
 }
