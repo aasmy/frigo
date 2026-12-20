@@ -23,13 +23,29 @@ import 'edit_item_sheet.dart';
 import 'item_heading.dart';
 import 'remaining_amount_button.dart';
 
-class InventoryItemDetailsScreen extends ConsumerWidget {
+class InventoryItemDetailsScreen extends StatelessWidget {
   const InventoryItemDetailsScreen({super.key, required this.itemId});
 
   final String itemId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final kitchenMessenger = ScaffoldMessenger.of(context);
+    // An undo for a partial purchase belongs to this item only. Finishing
+    // the item closes this route, so its undo belongs on the previous one.
+    return ScaffoldMessenger(
+      key: ValueKey(itemId),
+      child: Consumer(
+        builder: (context, ref, _) => _details(context, ref, kitchenMessenger),
+      ),
+    );
+  }
+
+  Widget _details(
+    BuildContext context,
+    WidgetRef ref,
+    ScaffoldMessengerState kitchenMessenger,
+  ) {
     final strings = context.strings;
     ref.watch(inventoryProvider);
     final item = ref.read(inventoryProvider.notifier).byId(itemId);
@@ -58,7 +74,7 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
     void remove() {
       notifier.removeItem(item.id);
       context.popOrGo(Routes.kitchen);
-      messenger
+      kitchenMessenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
@@ -439,7 +455,8 @@ class InventoryItemDetailsScreen extends ConsumerWidget {
           ..showSnackBar(
             SnackBar(
               content: Text(
-                strings.quantityLeft(strings.quantityLabel(result, item.unit)),
+                '${strings.productName(item.displayName)} · '
+                '${strings.quantityLeft(strings.quantityLabel(result, item.unit))}',
               ),
               action: SnackBarAction(
                 label: strings.undo,

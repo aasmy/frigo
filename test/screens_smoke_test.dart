@@ -133,6 +133,60 @@ void main() {
     expect(undone, isTrue);
   });
 
+  testWidgets('portion undo stays with the selected purchase', (tester) async {
+    InventoryItem lot(String id, double count) => InventoryItem(
+      id: id,
+      name: 'Tomatoes',
+      category: FoodCategory.produce,
+      quantity: count,
+      unit: 'piece',
+      storageLocation: StorageLocation.counter,
+      purchaseDate: DateTime.now(),
+    );
+    await tester.pumpWidget(
+      await _host(
+        const Scaffold(body: Text('Purchases')),
+        stock: [lot('first', 3), lot('second', 1)],
+      ),
+    );
+    final home = tester.element(find.text('Purchases'));
+    final kitchen = ProviderScope.containerOf(
+      home,
+      listen: false,
+    ).read(inventoryProvider.notifier);
+    Future<void> open(String id) async {
+      Navigator.of(home).push(
+        MaterialPageRoute<void>(
+          builder: (_) => InventoryItemDetailsScreen(itemId: id),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> consume() async {
+      await tester.tap(find.text('Used some'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+    }
+
+    await open('first');
+    await consume();
+    expect(find.text('Tomatoes · 2 pieces left'), findsOneWidget);
+    expect(kitchen.byId('first')!.quantity, 2);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(kitchen.byId('first')!.quantity, 3);
+    await consume();
+    Navigator.of(home).pop();
+    await tester.pumpAndSettle();
+    await open('second');
+    expect(find.text('Undo'), findsNothing);
+    expect(kitchen.byId('first')!.quantity, 2);
+    expect(kitchen.byId('second')!.quantity, 1);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('low stock shows the amount and the actual storage label', (
     tester,
   ) async {
