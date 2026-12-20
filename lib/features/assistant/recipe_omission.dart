@@ -1,6 +1,7 @@
 import '../../core/services/ai/chat_recipes.dart';
 import 'english_request.dart';
 import 'meal_answer.dart';
+import 'recipe_products.dart';
 
 // Only explain a component of the named method. This is not an instruction
 // to omit it, an assertion about packaged food, or an invitation to swap it.

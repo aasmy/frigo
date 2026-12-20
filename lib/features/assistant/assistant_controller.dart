@@ -47,7 +47,7 @@ class ChatMessage {
     this.doneness = false,
     this.storageConcern,
     this.meal,
-    this.side,
+    this.recipeReference,
     this.tip,
     this.stock,
     this.shopping = false,
@@ -73,7 +73,8 @@ class ChatMessage {
   final bool doneness;
   final StorageConcern? storageConcern;
   final MealRequest? meal;
-  final MealRequest? side;
+  // A named recipe used for a lookup or pairing, without showing its steps.
+  final MealRequest? recipeReference;
   final CookingTip? tip;
   final StockQuestion? stock;
   final bool shopping;
@@ -300,7 +301,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       return true;
     }
 
-    final activeMeal = last?.meal ?? last?.side;
+    final activeMeal = last?.meal ?? last?.recipeReference;
     final omission = language == 'en'
         ? omissionAnswer(question, activeMeal)
         : null;
@@ -332,7 +333,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           fromUser: false,
           text: result.text,
           example: result.example,
-          side: result.side,
+          recipeReference: result.side,
           local: true,
         ),
       ];
@@ -360,12 +361,16 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       return;
     }
-    final detail = language == 'en' && activeMeal != null
-        ? MealRequest.followUp(question)
+    final named = language == 'en'
+        ? MealRequest.namedDetail(question, activeMeal)
         : null;
-    if (activeMeal != null && detail != null) {
-      if (pastDate(activeMeal)) return;
-      final result = activeMeal.detail(
+    final selected = named?.meal ?? activeMeal;
+    final detail = language == 'en' && selected != null
+        ? named?.detail ?? MealRequest.followUp(question)
+        : null;
+    if (selected != null && detail != null) {
+      if (pastDate(selected)) return;
+      final result = selected.detail(
         detail,
         ref.read(conversationMealsProvider(true)),
         ref.read(preferencesProvider),
@@ -379,7 +384,8 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           fromUser: false,
           text: result,
           local: true,
-          meal: activeMeal,
+          meal: named == null ? selected : null,
+          recipeReference: named == null ? null : selected,
         ),
       ];
       return;

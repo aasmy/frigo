@@ -9,24 +9,10 @@ import 'english_request.dart';
 import 'meal_filters.dart';
 import 'meal_stock.dart';
 import 'qualitative_reply.dart';
+import 'recipe_products.dart';
 import 'recipe_sharing.dart';
 import 'recipe_swap.dart';
 import 'specialist_preview.dart';
-
-// Membership is directional. Tahini contains sesame, but whole sesame
-// seeds cannot fill a tahini requirement in Kitchen.
-bool recipeIncludes(String listed, String request) {
-  final key = ingredientKey(request);
-  if (suppliedIngredients(listed).contains(key)) return true;
-  return switch (key) {
-    'tuna' => listed == 'canned tuna',
-    'vegetable stock' => listed == 'vegetable broth',
-    'fish' => listed == 'canned tuna' || listed == 'salmon',
-    'soy' => listed == 'soy sauce',
-    'sesame' || 'sesame seed' || 'sesame seeds' => listed == 'sesame tahini',
-    _ => false,
-  };
-}
 
 enum _Detail {
   stock,
@@ -358,6 +344,45 @@ class MealRequest {
         : name;
   }
 
+  static final _namedTarget = RegExp(
+    r'^(.+?) (?:for|to (?:make|cook|prepare)) ([a-z& -]+?)'
+    r'( (?:in|on) (?:my |our |the )?(?:fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen))?'
+    r'(?: at home| tonight| today| this (?:morning|evening)| for (?:dinner|supper|lunch|breakfast))?$',
+  );
+
+  /// Route a complete title through the same read-only detail handlers as
+  /// a follow-up. A shelf after the title belongs to the inventory question.
+  static ({MealRequest meal, MealDetail detail})? namedDetail(
+    String question,
+    MealRequest? previous,
+  ) {
+    if (question.length > 160) return null;
+    final target = _namedTarget.firstMatch(englishRequest(question));
+    if (target == null) return null;
+    final id = resolveTitle(target[2]!, null);
+    if (id == null) return null;
+    final request = target[1]!.replaceFirst(
+      RegExp(r'^do you have enough '),
+      'do we have enough ',
+    );
+    final shelf = target[3] ?? '';
+    final detail = followUp('$request$shelf for it');
+    if (detail == null ||
+        !const {
+          _Detail.stock,
+          _Detail.available,
+          _Detail.missing,
+          _Detail.purchase,
+          _Detail.listed,
+        }.contains(detail._kind)) {
+      return null;
+    }
+    final meal = previous != null && previous.shown.lastOrNull == id
+        ? previous
+        : MealRequest.selected(id, const MealFilters());
+    return (meal: meal, detail: detail);
+  }
+
   static MealDetail? followUp(String question) {
     if (question.length > 160) return null;
     final original = englishRequest(question);
@@ -428,6 +453,10 @@ class MealRequest {
     final purchase = _purchaseSubject.firstMatch(text);
     final dish = _namedDish(purchase?[1]);
     final query = text
+        .replaceFirst(
+          RegExp(r'^what ingredients (?=(?:am i|are we) missing)'),
+          'which ingredients ',
+        )
         .replaceFirst(_purchaseSubject, ' for this recipe')
         .replaceFirstMapped(
           RegExp(r'^(?:show|tell) (?:me|us) what (i|we) (?:still )?need to '),
@@ -623,7 +652,9 @@ class MealRequest {
           return 'The recipe calls for tahini, which contains sesame.';
         }
         final matches = names.where(
-          (n) => suppliedIngredients(n).contains(key),
+          (n) => request._kind == _Detail.ingredient
+              ? recipeIncludes(n, request.food!)
+              : suppliedIngredients(n).contains(key),
         );
         if (request._kind == _Detail.purchase && matches.isNotEmpty) {
           final available = recipe.availableIngredients

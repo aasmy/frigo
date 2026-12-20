@@ -4243,6 +4243,52 @@ void main() {
     },
   );
 
+  test('read live recipe stock before opening the method', () async {
+    await setup(online: false);
+    final kitchen = container.read(inventoryProvider.notifier);
+    final rice = InventoryItem(
+      id: 'rice',
+      name: 'Rice',
+      category: FoodCategory.pantry,
+      quantity: 410,
+      unit: 'g',
+      purchaseDate: DateTime.now(),
+      storageLocation: StorageLocation.pantry,
+      imageUrl: 'local',
+    );
+    kitchen.addItem(rice);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Do I have enough rice for egg fried rice?');
+    expect(last().text, contains('Rice · 410 g · Pantry'));
+    expect(last().text, contains('can’t confirm'));
+    expect(last().meal, isNull);
+    expect(last().recipeReference?.dishId, 'chat-egg-fried-rice');
+    kitchen.updateItem(rice.copyWith(quantity: 138));
+    await ask('How much rice do we have for it?');
+    expect(last().text, contains('138 g'));
+    expect(last().text, isNot(contains('410 g')));
+    await ask('How much rice is there for mushroom risotto?');
+    expect(last().text, contains('saved amount for arborio rice'));
+    expect(last().text, isNot(contains('138 g')));
+    await ask('Do you have enough basmati rice for mushroom risotto?');
+    expect(last().text, contains('don’t see that ingredient'));
+    await ask('Do we have rice for salmon rice bowl in the fridge?');
+    expect(last().text, contains('saved amount for rice in Fridge'));
+    kitchen.updateItem(rice.copyWith(manualStatus: FreshnessStatus.expired));
+    await ask('Do we have rice in our pantry for egg fried rice?');
+    expect(last().text, contains('saved amount for rice in Pantry'));
+    expect(last().text, isNot(contains('138 g')));
+    await ask('Do we have fresh tuna for a tuna sandwich?');
+    expect(last().text, contains('don’t see that ingredient'));
+    await ask('Do we have enough tuna for a tuna sandwich?');
+    expect(last().text, contains('saved amount for canned tuna'));
+    await ask('How much rice do I have to buy for egg fried rice?');
+    expect(last().recipeReference, isNull);
+    expect(container.read(shoppingListProvider), isEmpty);
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('the saved date source stays clear for each lot', () async {
     await setup(online: false);
     final kitchen = container.read(inventoryProvider.notifier);
@@ -4318,7 +4364,7 @@ void main() {
       expect(warning, contains('Don’t taste'), reason: q);
       expect(warning, contains('safety date'), reason: q);
       expect(last().meal, isNull);
-      expect(last().side, isNull);
+      expect(last().recipeReference, isNull);
       expect(last().example, isNull);
       await ask('What if I reheat it instead?');
       expect(last().text, warning);
@@ -5152,7 +5198,7 @@ void main() {
     for (final main in conversationRecipes) {
       chat.reset();
       await ask('What would go well with ${main.title}?');
-      final side = last().side?.shown.single;
+      final side = last().recipeReference?.shown.single;
       expect(side, isNotNull, reason: main.id);
       expect(side, isNot(main.id));
       expect(last().meal, isNull);
@@ -5180,14 +5226,14 @@ void main() {
     await ask('Recipe for vegan tomato soup');
     expect(last().meal?.filters.diet, DietPreference.vegan);
     await ask('What should I serve with it?');
-    expect(last().side?.shown.single, 'chat-chickpea-salad');
+    expect(last().recipeReference?.shown.single, 'chat-chickpea-salad');
     prefs.update((p) => p.copyWith(excludedIngredients: ['chickpeas']));
     await ask('How do I make it?');
     expect(last().text, contains('no longer matches'));
     chat.reset();
     prefs.update((p) => p.copyWith(diet: DietPreference.vegan));
     await ask('What goes nicely with tomato soup?');
-    expect(last().side, isNull);
+    expect(last().recipeReference, isNull);
     expect(last().example, isNull);
     expect(last().text, contains('couldn’t find a side'));
     for (final q in [
@@ -5199,7 +5245,7 @@ void main() {
     ]) {
       chat.reset();
       await ask(q);
-      expect(last().side, isNull, reason: q);
+      expect(last().recipeReference, isNull, reason: q);
       expect(last().meal, isNull, reason: q);
     }
     expect(requests, isEmpty);

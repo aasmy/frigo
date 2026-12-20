@@ -3,6 +3,7 @@ import '../../core/models/inventory_item.dart';
 import '../../core/models/recipe.dart';
 import '../../core/services/ai/chat_recipes.dart';
 import '../../core/services/recipes/ingredients.dart';
+import 'recipe_products.dart';
 
 enum _View { amounts, present, missing, enough }
 
@@ -52,7 +53,7 @@ class MealStock {
   );
   static final _amounts = RegExp(
     r'^(?:(?:how much of (?:each ingredient|(?:these|those|the) ingredients|that stuff|it|that|this)|'
-    r'what (?:amounts|quantities)) (?:do (?:i|we) (?:already )?have|have (?:i|we) got)|'
+    r'what (?:saved )?(?:amounts|quantities)) (?:do (?:i|we) (?:already )?have|have (?:i|we) got)|'
     r'(?:show|list)(?: me)? (?:the )?saved (?:amounts|quantities))'
     r'(?: for (?:this|that|the) (?:recipe|dish|meal))?$',
   );
@@ -70,7 +71,8 @@ class MealStock {
         _sufficient.firstMatch(text) ??
         _quantity.firstMatch(text) ??
         _have.firstMatch(text);
-    final shelf = _shelf.firstMatch(text);
+    final summary = text.replaceFirst(RegExp(r' for it$'), '');
+    final shelf = _shelf.firstMatch(summary);
     final location = switch (amount?[2] ?? shelf?[1]) {
       'fridge' || 'refrigerator' => StorageLocation.fridge,
       'freezer' => StorageLocation.freezer,
@@ -82,14 +84,9 @@ class MealStock {
         !RegExp(
           r'^(?:each ingredient|(?:(?:these|those|all) )?ingredients|everything(?: (?:we|i) need)?|anything|that stuff|it|that|this)$',
         ).hasMatch(amount[1]!)) {
-      return MealStock._(
-        _View.enough,
-        location,
-        recipeFoodKey(amount[1]!),
-        amount[3],
-      );
+      return MealStock._(_View.enough, location, amount[1]!, amount[3]);
     }
-    final request = shelf == null ? text : text.substring(0, shelf.start);
+    final request = shelf == null ? summary : summary.substring(0, shelf.start);
     if (_amounts.hasMatch(request)) return MealStock._(_View.amounts, location);
     if (location == null) return null;
     if (_missing.hasMatch(request)) return MealStock._(_View.missing, location);
@@ -100,7 +97,7 @@ class MealStock {
   String answer(Recipe recipe, Iterable<InventoryItem> inventory) {
     final needed = recipe.ingredients.map((i) => i.name.toLowerCase()).toSet();
     if (_view == _View.enough) {
-      needed.retainWhere((name) => suppliedIngredients(name).contains(_food));
+      needed.retainWhere((name) => recipeIncludes(name, _food!));
       if (needed.isEmpty) return 'I don’t see that ingredient in this recipe.';
     }
     final lots = inventory
