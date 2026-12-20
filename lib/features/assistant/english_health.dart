@@ -57,10 +57,11 @@ bool englishMedication(String text, {required bool following}) =>
         (_medicineFollowUp.hasMatch(text) || _mealChange.hasMatch(text)));
 
 final _condition = RegExp(
-  r"\b(?:my kidneys?\b(?! beans?\b)|renal (?:nurse|diet|disease|failure|team)|kidney (?:disease|failure|function)|"
+  r"\b(?:my kidneys?\b(?! beans?\b)|renal (?:nurse|diet|disease|failure|team)|kidney (?:disease|failure|function|trouble|problems?)|"
   r"dialysis|gestational diabetes|blood sugar|blood glucose|"
   r"heart (?:failure|surgery|attack|disease|monitor|condition)|cardiac (?:surgery|rehab|rehabilitation)|"
-  r"pregnan(?:t|cy)|gout|(?:my|acid|with|have) reflux|gerd|"
+  r"pregnan(?:t|cy)|gout|(?:my|acid|with|have|for|treat|cure) reflux|gerd|heartburn|"
+  r"(?:my|lower|reduce|raise|fix|have high|has high) (?:blood )?cholesterol(?: levels?)?|"
   r"disordered eating|eating disorders?|(?:after|recovering from|recovery from) (?:my |a )?surgery|"
   r"blood pressure|hypertension|underweight|breastfeeding|"
   r"(?:after|since|following|had|recovering from|recovery from) (?:a |my |his |her |their )?stroke|"
@@ -98,7 +99,8 @@ final _intake = RegExp(
 final _dietPlan = RegExp(
   r'\b(?:calorie deficit|fasting (?:plan|schedule|window)|intermittent fasting|'
   r'weight[- ]loss (?:goal|plan|target|diet)|'
-  r'(?:to|should i|can i|help me|trying to) (?:lose|gain) (?:some |more |less |body )?weight|'
+  r'(?:to|should i|can i|help me|make me|trying to) (?:lose|gain) (?:some |more |less |body )?weight|'
+  r'daily calorie (?:goal|allowance|limit|target)|'
   r'(?:i am|i.m|for|about) (?:losing|gaining) (?:some |more |less |body )?weight|'
   '$_nutrient (?:target|limit|allowance) (?:should|can|would) $_person'
   r')\b',

@@ -331,6 +331,10 @@ enum KitchenCaution {
         .replaceAll(RegExp(r'\s+'), ' ')
         .replaceFirst(RegExp(r'^[¿¡]+'), '');
     if (_urgent.hasMatch(text) ||
+        englishReactionAlert(
+          text,
+          following: previous == allergen || previous == urgent,
+        ) ||
         englishEmergency(text, afterAlert: previous == urgent) ||
         (_voice.hasMatch(text) &&
             (previous == urgent ||
@@ -382,6 +386,10 @@ enum KitchenCaution {
     );
     return switch (this) {
       urgent => strings.urgentGuidance,
+      allergen
+          when language == 'en' &&
+              englishSkinReaction(kitchenSearchKey(question)) =>
+        skinReactionGuidance,
       allergen => strings.allergenGuidance,
       medication => strings.medicationGuidance,
       personal => strings.personalCareGuidance,

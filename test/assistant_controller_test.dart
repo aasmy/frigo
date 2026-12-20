@@ -680,6 +680,11 @@ void main() {
         'How do I work out his daily carb target?',
         'I have high blood pressure. What can I cook with eggs?',
         'Which dinner fits my medically prescribed low sodium diet?',
+        'Are potatoes a problem for someone with kidney trouble?',
+        'Can a bowl of oatmeal lower my cholesterol levels?',
+        'What foods would treat reflux?',
+        'Can bananas prevent heartburn?',
+        'What daily calorie allowance would make me lose weight?',
         'Will a vegetable omelette fit my prescription diet?',
         'Can we make pasta for the meal plan my clinician ordered?',
         'Could you pick a breakfast for my therapeutic diet?',
@@ -1135,9 +1140,53 @@ void main() {
     expect(used(), 0);
   });
 
+  test(
+    'skin reactions get a referral and sudden changes take priority',
+    () async {
+      await setup(online: false);
+      for (final q in [
+        'My daughter has hives after eating noodles.',
+        'I got an itchy rash after tasting the dip.',
+        'I came out in a red rash after dinner.',
+      ]) {
+        chat.reset();
+        await chat.send(q, localHelp: 'offline');
+        expect(last().caution, KitchenCaution.allergen, reason: q);
+        expect(last().text, contains('healthcare professional'));
+        expect(last().portion, isNull);
+        await chat.send('Now she suddenly feels dizzy.', localHelp: 'offline');
+        expect(last().caution, KitchenCaution.urgent);
+        expect(last().text, startsWith('Call local emergency services'));
+      }
+      expect(
+        KitchenCaution.detect(
+          'He ate a cookie and suddenly became very drowsy.',
+          null,
+        ),
+        KitchenCaution.urgent,
+      );
+      expect(
+        KitchenCaution.detect('How much cholesterol is in a raw egg?', null),
+        isNull,
+      );
+      expect(
+        KitchenCaution.detect(
+          'How many hives of bees does the farm have?',
+          null,
+        ),
+        isNull,
+      );
+      expect(requests, isEmpty);
+    },
+  );
+
   test('a shared utensil or a prior reaction needs a cautious reply', () async {
     await setup(online: false);
     for (final pair in [
+      [
+        'Can the same spoon transfer traces of milk to my soup?',
+        'I washed the spoon.',
+      ],
       [
         'They use one ladle for both soy sauce and plain broth.',
         'They rinsed it between the two.',

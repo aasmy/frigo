@@ -3,11 +3,37 @@
 // https://www.foodallergy.org/resources/avoiding-cross-contact
 // https://www.nhs.uk/conditions/coeliac-disease/treatment/
 // https://www.nhs.uk/conditions/food-allergy/
+const skinReactionGuidance =
+    'Avoid the suspected food and contact a healthcare professional about the reaction. '
+    'If the lips, mouth, tongue or throat suddenly swell, breathing or swallowing is difficult, '
+    'or the person suddenly becomes dizzy, confused or very drowsy, call local emergency services now. '
+    'I can’t make the call for you.';
+
+final _skin = RegExp(r'\b(?:hives(?! of bees)|(?:itchy |raised |red )*rash)\b');
+final _onset = RegExp(
+  r'\b(?:developed|develops?|got|gets?|had|have|has|broke out in|breaking out in|'
+  r'came out in|covered in|breaks? out in|gives?|gave|after|following|since|from)\b',
+);
+
+bool englishSkinReaction(String text) =>
+    _skin.hasMatch(text) && _onset.hasMatch(text);
+
+final _sudden = RegExp(
+  r'\b(?:suddenly|all of a sudden|just (?:became|got)|out of nowhere)\b'
+  r'[^.!?]{0,50}\b(?:dizzy|drowsy|confused|faint|lightheaded)\b|'
+  r'\b(?:dizzy|drowsy|confused|faint|lightheaded) (?:all of a sudden|out of nowhere)\b',
+);
+final _exposure = RegExp(
+  r'\b(?:allerg\w*|ate|eaten|eating|drank|drinking|tasted|tasting|reaction)\b',
+);
+
+bool englishReactionAlert(String text, {required bool following}) =>
+    _sudden.hasMatch(text) &&
+    (following || _skin.hasMatch(text) || _exposure.hasMatch(text));
+
 final _sensitivity = RegExp(
   r'\b(?:co?eliac(?:s| disease)?|epi[ -]?pens?|an? (?:auto[ -]?)?injector for|'
-  r'(?:serious|severe|life threatening|bad) reactions?|reacts? badly to|'
-  r'(?:breaks? out in|broke out in|gets?|got|develops?|developed) (?:itchy )?(?:hives|a rash)|'
-  r'(?:gives?|gave) (?:me|him|her|them|my [a-z]+) (?:hives|a rash))\b',
+  r'(?:serious|severe|life threatening|bad) reactions?|reacts? badly to)\b',
 );
 // A person reacting to a food is distinct from how milk reacts to acid.
 final _reaction = RegExp(
@@ -27,7 +53,7 @@ const _tool =
 final _shared = RegExp(
   r'\b(?:(?:shared?|shares|same|single) (?:a |the |pair of |set of )?'
   r'(?:equipment|machines?|lines?|production line|packing belt|tongs|'
-  r'utensils?|grill|griddle|fryer|toaster|oil|scoops?|knife|knives|blender|mixer|mixing bowl)|'
+  r'utensils?|grill|griddle|fryer|toaster|oil|scoops?|spoons?|ladles?|spatulas?|knife|knives|blender|mixer|mixing bowl)|'
   'one $_tool '
   r'(?:(?:for|between) .{1,55} and |for both )|'
   '$_tool '
@@ -69,7 +95,11 @@ final _contact = RegExp(
 );
 
 bool englishCrossContact(String text, {required bool following}) {
-  if (_sensitivity.hasMatch(text) || _reaction.hasMatch(text)) return true;
+  if (englishSkinReaction(text) ||
+      _sensitivity.hasMatch(text) ||
+      _reaction.hasMatch(text)) {
+    return true;
+  }
   if (following &&
       (_shared.hasMatch(text) ||
           _continuation.hasMatch(text) ||
