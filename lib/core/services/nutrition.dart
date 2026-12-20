@@ -105,23 +105,41 @@ class Nutrition {
     return rawVariant(key) ?? _produce[bare] ?? receiptLookupName(name);
   }
 
+  /// Match whole labels and explicit raw variants only. Return the reference
+  /// label, never the free-form text from a kitchen entry or its amount.
+  Map<int, String> rawMatches(Iterable<String> labels) {
+    final matches = <int, String>{};
+    for (final label in labels) {
+      final key = kitchenSearchKey(label);
+      final name =
+          rawVariant(key) ?? key.replaceFirst(RegExp(r'^(?:raw|fresh) '), '');
+      final row = _records[name] as List?;
+      if (row == null || row[1] != true) continue;
+      final id = row.first as int;
+      if (lookup(name)?.id == id) matches.putIfAbsent(id, () => name);
+    }
+    return matches;
+  }
+
   /// Search only labels in the bundled raw table. Keep distinct preparations
   /// separate. A partial match is a choice to display, never an automatic pick.
-  Iterable<String> rawFoods(String query) sync* {
+  Iterable<String> rawFoods(String query, {Set<int> skipIds = const {}}) sync* {
     final filter = kitchenSearchKey(
       query,
     ).replaceFirst(RegExp(r'^(?:raw|fresh) '), '');
     final specific = rawVariant(filter);
-    if (specific != null && lookup(specific)?.raw == true) {
-      yield specific;
-      return;
+    if (specific != null) {
+      final facts = lookup(specific);
+      if (facts != null && facts.raw) {
+        if (!skipIds.contains(facts.id)) yield specific;
+        return;
+      }
     }
-    final seen = <int>{};
+    final seen = {...skipIds};
     // Prefer the requested label when two names share one reference.
     final direct = _records[filter] as List?;
     if (direct != null && direct[1] == true) {
-      seen.add(direct.first as int);
-      yield filter;
+      if (seen.add(direct.first as int)) yield filter;
     }
     for (final entry in _records.entries) {
       final row = entry.value as List;

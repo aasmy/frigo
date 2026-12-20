@@ -1,24 +1,41 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pantry_ai/core/models/enums.dart';
+import 'package:pantry_ai/core/models/inventory_item.dart';
+import 'package:pantry_ai/core/repositories/inventory_repository.dart';
 import 'package:pantry_ai/core/services/nutrition.dart';
 import 'package:pantry_ai/features/assistant/kitchen_answers.dart';
 import 'package:pantry_ai/features/assistant/nutrition_lookup.dart';
 import 'package:pantry_ai/l10n/strings.dart';
+
+class _Kitchen extends InventoryNotifier {
+  _Kitchen(this.items);
+  final List<InventoryItem> items;
+
+  @override
+  List<InventoryItem> build() => items;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Nutrition reference;
   setUpAll(() async => reference = await Nutrition.load());
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(
+    WidgetTester tester, [
+    List<InventoryItem> items = const [],
+  ]) async {
     tester.view.physicalSize = const Size(350, 670);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [nutritionProvider.overrideWith((_) => reference)],
+        overrides: [
+          nutritionProvider.overrideWith((_) => reference),
+          inventoryProvider.overrideWith(() => _Kitchen(items)),
+        ],
         child: MaterialApp(
           locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -39,6 +56,83 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NutritionLookup), findsOneWidget);
   }
+
+  test('kitchen matches preserve all raw references exactly once', () {
+    final matches = reference.rawMatches([
+      'fresh spinach',
+      'Baby Spinach',
+      'raw apple',
+      'peeled apple',
+      'fried apple',
+      'Rice milk',
+      'Mango chutney',
+      'roasted carrots',
+      'a private note with ginger',
+      'banana bread',
+      'steamed broccoli',
+    ]);
+    expect(matches, {
+      168462: 'spinach',
+      171688: 'apple',
+      171689: 'apple without skin',
+    });
+    final ids = matches.keys.toSet();
+    final rest = reference
+        .rawFoods('', skipIds: ids)
+        .map((s) => reference.lookup(s)!.id)
+        .toList();
+    final all = reference
+        .rawFoods('')
+        .map((s) => reference.lookup(s)!.id)
+        .toSet();
+    expect({...ids, ...rest}, all);
+    expect(rest.length + ids.length, all.length);
+    expect(reference.rawFoods('peeled apple', skipIds: ids), isEmpty);
+    final related = reference.rawFoods('spinach', skipIds: ids);
+    expect(related, contains('new zealand spinach'));
+    expect(related, isNot(contains('spinach')));
+    expect(related, isNot(contains('baby spinach')));
+  });
+
+  testWidgets('raw kitchen shortcuts never reuse a recorded amount', (
+    tester,
+  ) async {
+    InventoryItem lot(String name, [FreshnessStatus? status]) => InventoryItem(
+      id: name,
+      name: name,
+      quantity: 375,
+      unit: 'g',
+      category: FoodCategory.produce,
+      storageLocation: StorageLocation.fridge,
+      purchaseDate: DateTime.now(),
+      manualStatus: status,
+    );
+    await open(tester, [
+      lot('Tomatoes'),
+      lot('Tomato'),
+      lot('Cooked celery'),
+      lot('Bananas', FreshnessStatus.expired),
+      lot('Mango', FreshnessStatus.frozen),
+    ]);
+    expect(find.text('In your kitchen'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Tomatoes')).dy,
+      lessThan(tester.getTopLeft(find.text('Abiyuch')).dy),
+    );
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'banana');
+    await tester.pumpAndSettle();
+    expect(find.text('In your kitchen'), findsNothing);
+    expect(find.text('Banana'), findsOneWidget);
+    expect(find.text('Tomatoes'), findsNothing);
+    await tester.enterText(field, '');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tomatoes'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(find.byType(Table), findsNothing);
+    expect(find.textContaining('375'), findsNothing);
+  });
 
   testWidgets(
     'only a selected food and an explicit measured weight produce a table',

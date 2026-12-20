@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/models/enums.dart';
+import '../../core/repositories/inventory_repository.dart';
 import '../../core/services/nutrition.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/strings.dart';
@@ -71,7 +73,23 @@ class _NutritionLookupState extends ConsumerState<NutritionLookup> {
 
   Widget _choose(Nutrition data) {
     final strings = context.strings;
-    final foods = data.rawFoods(_query.text.trim()).toList();
+    final query = _query.text.trim();
+    final kitchen = query.isEmpty
+        ? data.rawMatches(
+            ref
+                .watch(inventoryProvider)
+                .where(
+                  (item) =>
+                      item.status != FreshnessStatus.expired &&
+                      item.status != FreshnessStatus.frozen,
+                )
+                .map((item) => item.displayName),
+          )
+        : const <int, String>{};
+    final foods = [
+      ...(kitchen.values.toList()..sort()),
+      ...data.rawFoods(query, skipIds: kitchen.keys.toSet()),
+    ];
     return LookupList(
       title: strings.checkNutrition,
       query: _query,
@@ -83,6 +101,7 @@ class _NutritionLookupState extends ConsumerState<NutritionLookup> {
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 22),
           title: Text(_title(name)),
+          subtitle: index < kitchen.length ? Text(strings.inKitchen) : null,
           trailing: const Icon(Icons.chevron_right, color: AppColors.clay),
           onTap: () => _select(name),
         );
