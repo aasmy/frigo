@@ -354,6 +354,52 @@ void main() {
     },
   );
 
+  test(
+    'shelf and label follow-ups refresh a named batch before answering',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      final milk = DemoData.inventory().first.copyWith(
+        normalizedName: 'Milk',
+        quantity: 2,
+        unit: 'L',
+        storageLocation: StorageLocation.fridge,
+        packageDate: DateTime(2027, 3, 5),
+      );
+      kitchen.addItem(milk);
+      await chat.send('Before we go to the market, do we have milk at home?');
+      expect(last().text, contains('Milk · 2 L'));
+      kitchen.updateItem(milk.copyWith(packageDate: DateTime(2027, 3, 6)));
+      await chat.send('Which date is printed on the bottle?');
+      expect(last().text, contains('Mar 6, 2027'));
+      await chat.send('Is some of it in our pantry?');
+      expect(last().text, contains('couldn’t find'));
+      await chat.send('Is there a saved date on the fridge milk?');
+      expect(last().text, contains('Mar 6, 2027'));
+      chat.reset();
+      await chat.send('What date is on the bottle?', localHelp: 'help');
+      expect(last().text, isNot(contains('Mar 6, 2027')));
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'shopping pronouns only read the current open list after a list turn',
+    () async {
+      await setup(online: false);
+      final list = container.read(shoppingListProvider.notifier);
+      await chat.send('What is left to get?');
+      list.addNeed('Garlic');
+      await chat.send('Was garlic on there already?');
+      expect(last().text, contains('Garlic'));
+      await chat.send('Where are my tomatoes kept?');
+      expect(last().shopping, isFalse);
+      await chat.send('Was garlic on there already?', localHelp: 'help');
+      expect(last().text, isNot(contains('Garlic')));
+      expect(used(), 0);
+    },
+  );
+
   test('short follow-ups stay within the applicable kitchen task', () async {
     await setup(online: false);
     Future<void> ask(String question) =>
