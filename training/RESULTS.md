@@ -370,3 +370,24 @@ prompts. English rose from 22 to 23 out of 84. Arabic fell from 10 to
 7 out of 84. Neither reader solved a complete Arabic pair on these
 sets. The large internal gain failed to transfer. Reject this change
 for serving. All three sets now count as development checks.
+
+## Scaling independent shopping practice
+
+Two compact readers started from the same random initialization. Each
+trained for eight passes with the same settings. The larger sample also
+gave more optimizer updates. The examples were authored from bilingual
+patterns. Whole ingredient names and phrasing groups were disjoint across
+practice, development and test. Related words can still occur in both.
+
+| Development results at the last pass | 128 kitchens | 1,800 kitchens |
+| --- | ---: | ---: |
+| English exact | 553/720 | 546/720 |
+| Arabic exact | 520/720 | 583/720 |
+| Both changes correct | 414/720 | 475/720 |
+| Correct recorded amounts | 201/300 | 253/300 |
+| Digits despite absent amount | 25/180 | 14/180 |
+
+The larger run fell from 1,220 correct at pass six to 1,129 at pass
+eight despite lower training loss. Remaining-stock answers regressed
+from 299 to 246 out of 480. Both final checkpoints stayed fixed for
+testing. These readers can copy phrases only.
