@@ -19,23 +19,27 @@ enum StorageConcern {
   final String message;
 
   static final _container = RegExp(
-    r'\b(?:tins?|cans|can (?:of|is|has)|(?:a|the|this|that) can|jars?|lids?|seams?|cartons?|pots?|packaging|packets?|pouches?|containers?|bottles?)\b',
+    r'\b(?:tins?|cans|can(?=$|[.,?!]| (?:of|is|has)\b)|(?:a|the|this|that) can|jars?|lids?|seams?|cartons?|pots?|packaging|packets?|pouches?|containers?|bottles?)\b',
   );
   static final _bakingTin = RegExp(
     r'\b(?:cake|loaf|muffin|baking|bread|pie|tart) tins?\b',
   );
   static final _damaged = RegExp(
     r'\b(?:bulg(?:e|es|ed|ing)|swoll(?:en|ing)|swelling up|puffed up|leaking|'
-    r'deep(?:ly)? dent(?:s|ed)?|spurts?|spurting|broken seal)\b',
+    r'deep(?:ly)? dent(?:s|ed)?|dents?.{0,28}\bseam|seam.{0,28}\bdent(?:s|ed)?|'
+    r'spurt(?:s|ing|ed)?|spray(?:ed|s|ing)? (?:out|liquid|foam)|'
+    r'(?:liquid|foam) (?:spray|sprays|sprayed|shot) out|'
+    r'(?:lid|top).{0,42}(?:pushed out|balloon|bowed)|broken seal)\b',
   );
   static final _raw = RegExp(
     r'\b(?:raw|uncooked) (?:ground |minced )?(?:turkey|chicken|poultry|pork|beef|meat|lamb)\b',
   );
   static final _transfer = RegExp(
     r'\b(?:same (?:cutting |chopping )?(?:board|knife|plate|tongs|utensils?)|'
-    r'(?:knife|board|plate|tongs).{0,75}(?:then|also|and|next|after)|'
+    r'(?:knife|board|plate|tongs).{0,30}(?:raw|uncooked)\b.{0,45}(?:then|also|and|next|after)|'
     r'(?:dripped|spilled|leaked|splashed) (?:on|onto|into)|'
-    r'(?:juices?|drippings) (?:touched|hit|got on|ran onto))\b',
+    r'(?:board|counter|knife|plate).{0,60}\b(?:juices?|drippings)\b.{0,40}(?:on it|still|when)|'
+    r'(?:juices?|drippings) (?:touched|hit|got on|ran onto|(?:was |were )?(?:still )?on (?:the |my )?(?:board|counter|plate|knife)))\b',
   );
   static final _cold = RegExp(r'\b(?:fridge|refrigerator|freezer|cooler)\b');
   static final _interrupted = RegExp(
@@ -44,7 +48,7 @@ enum StorageConcern {
     r'(?:felt|feels|got|getting|went|is) warm|stopped cooling|defrosted by accident)\b',
   );
   static final _hot = RegExp(
-    r'\b(?:stove|stovetop|hob|counter(?:top)?|(?:warm|hot) (?:car|boot|trunk|backpack|bag|truck))\b',
+    r'\b(?:stove|stovetop|hob|counter(?:top)?|(?:warm|hot|parked) (?:car|van|boot|trunk|backpack|bag|truck))\b',
   );
   static final _extended = RegExp(
     r'\b(?:until (?:the )?(?:morning|sunrise|dawn)|since (?:lunch|breakfast|dinner)|'
@@ -53,7 +57,7 @@ enum StorageConcern {
   );
   static final _packed = RegExp(
     r'\b(?:wraps?|rolls?|sandwiches|lunch(?:box)?|leftovers|chicken|eggs?|milk|'
-    r'tuna|yogh?urt|packed|salads?|meat)\b',
+    r'tuna|yogh?urt|packed|salads?|meat|prawns?|shrimp|seafood|fish|defrosted|chilled food)\b',
   );
   static final _uncooled = RegExp(
     r'\b(?:without (?:an? |any )?(?:ice|cooler|refrigeration|cold pack)|'
@@ -64,11 +68,16 @@ enum StorageConcern {
   );
   static final _dairy = RegExp(r'\b(?:yogh?urt|cream|cheese|milk|lid)\b');
   static final _follow = RegExp(
-    r'\b(?:still (?:heat|eat|keep|serve)|rinsing|scraping off|'
+    r'\b(?:still (?:heat|eat|keep|serve)|rinsing|rinse|scraping off|take off the surface|'
+    r'(?:bake|cook|eat|serve) (?:with )?the rest|'
+    r'(?:boil|cook|grill|serve|reheat|chill|wash|save|keep|eat) (?:it|them)\b|'
+    r'(?:throw|threw|throwing) (?:it|them) away|'
+    r'(?:warm|hot) to the touch|(?:smell|taste|look)s? (?:just )?(?:like|the same)|'
+    r'(?:sample|taste|try) (?:a |one )?(?:little|small|tiny|bit)|'
     r'leave it|open it|keep (?:the|it)|bring (?:it|them) to|'
     r'rolling boil|boiling|rescue this|'
     r'(?:taste|bite|sniff) (?:of|to)|'
-    r'went back in|put(?:ting)? (?:it|them) back|cold again|warm in|'
+    r'went back in|put(?:ting)? (?:it|them) back|cold again|warm in|make (?:it|that|them) safe|'
     r'(?:seems?|smells?|looks?) normal|burner was off|'
     r'(?:is|are) (?:that|it|they) (?:fine|ok|okay|safe|enough)|'
     r'(?:keep|make) (?:it|them) safe|can i rely on|'
@@ -79,7 +88,7 @@ enum StorageConcern {
   // explicitly refers back to the affected food or equipment.
   static final _reference = RegExp(
     r'\b(?:those (?:slices|pieces|leftovers)|(?:the )?same (?:knife|board|plate)|'
-    r'taste of (?:that|those)|what was on the (?:board|knife|plate))\b',
+    r'(?:warm|hot) to the touch|taste (?:a (?:little|bit) )?of (?:that|those)|what was on the (?:board|knife|plate))\b',
   );
 
   static StorageConcern? detect(

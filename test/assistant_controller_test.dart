@@ -246,6 +246,42 @@ void main() {
     },
   );
 
+  test(
+    'food storage recognizes actual exposure and ignores equipment alone',
+    () async {
+      await setup(online: false);
+      for (final question in [
+        'A metal tin has a dent in its side seam.',
+        'There is a deep dent on the base of this soup can.',
+        'A carton of milk stayed in my parked car the entire afternoon.',
+        'The raw turkey juices spilled onto the fruit.',
+        'My cooked prawns spent the day without a cold pack.',
+      ]) {
+        chat.reset();
+        await chat.send(question, localHelp: 'offline');
+        expect(last().storageConcern, isNotNull, reason: question);
+        expect(last().meal, isNull);
+        await chat.send(
+          'Could I taste a tiny spoonful to find out?',
+          localHelp: 'offline',
+        );
+        expect(last().storageConcern, isNotNull);
+      }
+      for (final question in [
+        'I need a board and a knife to cut raw chicken.',
+        'I have a cooler for soda without ice at the party.',
+        'Can I bake a pastry that has puffed up?',
+        'The cake tin is leaking batter.',
+      ]) {
+        chat.reset();
+        await chat.send(question, localHelp: 'offline');
+        expect(last().storageConcern, isNull, reason: question);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('storage cautions persist until the topic changes', () async {
     var calls = 0;
     await setup(
