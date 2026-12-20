@@ -132,7 +132,10 @@ class WeightRequest {
 
   bool declinesMeasurement(String input) {
     final text = PortionQuestion._fold(PortionQuestion._clean(input));
-    if (PortionQuestion._tentative.hasMatch(text)) return true;
+    if (PortionQuestion._tentative.hasMatch(text) ||
+        PortionQuestion._notWeighed.hasMatch(text)) {
+      return true;
+    }
     return RegExp(
       r"^i (?:don['’]?t|do not) know (?:its|their|the) weight[.,] (?:can|could|would) you (?:just )?(?:guess|estimate)(?: it)?$|"
       r"^(?:(?:i )?(?:don['’]?t know|do not know|have no idea|haven['’]?t weighed it|didn['’]?t weigh it)"
@@ -387,7 +390,7 @@ class PortionQuestion {
     caseSensitive: false,
   );
   static final _article = RegExp(
-    r'^(how many (?:calories|cals)) (?:is|are) (?=an? )',
+    r'^(how many (?:calories|cals)) (?:is|are) (?=(?:an?|half) )',
     caseSensitive: false,
   );
 
@@ -404,6 +407,13 @@ class PortionQuestion {
       .replaceFirst(_gramsOfNutrient, 'how much ')
       .replaceFirstMapped(_serving, (m) => m[1]!)
       .replaceFirstMapped(_article, (m) => '${m[1]} in ')
+      .replaceFirstMapped(
+        RegExp(
+          r'^what would the (calories|protein|fat|carbs|fiber) be (?:in|for) ',
+          caseSensitive: false,
+        ),
+        (m) => '${m[1]} in ',
+      )
       .replaceFirstMapped(_nutrientContent, (m) => '${m[2]} content of ${m[1]}')
       .replaceFirstMapped(_content, (m) {
         final field = switch (m[1]!.toLowerCase()) {
@@ -529,6 +539,10 @@ class PortionQuestion {
 
   // A correction is valid only when the entire message unambiguously
   // replaces the previous measurement. A rejected number is never a value.
+  static final _scaleReading = RegExp(
+    r'^(?:(?:sorry|actually)[, ]+)?(?:(?:my|the) (?:kitchen )?scale (?:said|showed|read)|'
+    r'i checked (?:that |it )?again(?:,| and)? it was|now i know the edible weight is)[,:]? (?=[0-9])',
+  );
   static final _replace = RegExp(
     r"^(?:(?:my|the) (?:kitchen )?scale (?:says|shows|reads)|i(?:['’]ve| have) (?:just )?weighed (?:it|them)(?: now)?)[,:]? (?=[0-9])|"
     r'^(?:(?:oops|sorry)[, ]+)?i misread (?:my|the) (?:kitchen )?scale[.,:] (?:it was )?|'
@@ -560,7 +574,7 @@ class PortionQuestion {
 
   static final _reportedAmount = RegExp(
     r'^(?:(?:sorry|actually|correction)[,:]? )?(?:just )?(?:(?:the|my|their) )?'
-    r'([a-z]+(?: [a-z]+){0,5}?) (?:actually )?(?:weighs?|weighed|was|is|were) (?:only )?'
+    r'([a-z]+(?: [a-z]+){0,5}?) (?:actually )?(?:weighs?|weighed|was|is|were|comes? to|came to) (?:only )?'
     '($_grams)'
     r'(?: in total| altogether| on (?:my|the) (?:kitchen )?scale)?(?: without (?:the )?(peel|skin|pit))?$',
   );
@@ -626,12 +640,15 @@ class PortionQuestion {
 
   // An estimate is not a reading. Keep the current food pending, without
   // extracting any number, until the user supplies a measured amount.
+  static final _notWeighed = RegExp(
+    r"^(?:(?:actually|sorry|wait)[, ]+)?i (?:haven['’]?t|have not) weighed (?:it|them|that)(?: yet)?(?:$|[.,] (?:can|could|would) you\b)",
+  );
   static final _tentative = RegExp(
     r"^(?:(?:it|they|this|that)(?:['’]s|['’]re| is| was| are| were| weighs?| weighed| might be| could be) |"
     r"(?:my|a) (?:rough )?(?:guess|estimate) (?:is|was) |i (?:think|guess|estimate) )?"
     r"(?:(?:probably|roughly|maybe|around|about|approximately|somewhere|very roughly|close to|almost|nearly|near|i think|i guess|my guess is) ){1,4}"
     r"[0-9]+(?:[.,][0-9]+)? *(?:g|grams?|kg|kilograms?)"
-    r"(?:,? (?:i think|i guess|give or take|or so|at most|at least|could be (?:a bit )?(?:more|less)))?$",
+    r"(?:,? (?:i think|i guess|give or take|or so|at most|at least|but it might be (?:more|less)|could be (?:a bit )?(?:more|less)))?$",
   );
 
   static ({WeightRequest request, PortionQuestion? value})? editWeight(
@@ -653,7 +670,11 @@ class PortionQuestion {
       request: request,
       value: null,
     );
-    if (_remove.hasMatch(text) || _tentative.hasMatch(text)) return ask;
+    if (_remove.hasMatch(text) ||
+        _tentative.hasMatch(text) ||
+        _notWeighed.hasMatch(text)) {
+      return ask;
+    }
     if (previous != null && reference != null && text.length <= 160) {
       final swap = _swap.firstMatch(text);
       final original = swap?[1] ?? _withdrawFood.firstMatch(text)?[1];
@@ -741,7 +762,8 @@ class PortionQuestion {
         ),
       );
     }
-    final reported = _reportedAmount.firstMatch(text);
+    final scale = _scaleReading.firstMatch(text);
+    final reported = scale == null ? _reportedAmount.firstMatch(text) : null;
     if (reported != null) {
       if (!_sameEdiblePart(reported[1]!, _fold(request.food), reported[4])) {
         return ask;
@@ -756,7 +778,7 @@ class PortionQuestion {
     if (alternate != null) {
       return (request: request, value: request.complete(alternate[1]!));
     }
-    final replacing = _replace.hasMatch(text);
+    final replacing = scale != null || _replace.hasMatch(text);
     if (!replacing) {
       final named = _iWeighed.firstMatch(text) ?? _weighedFood.firstMatch(text);
       if (named != null) {
@@ -767,6 +789,7 @@ class PortionQuestion {
       }
     }
     final value = text
+        .substring(scale?.end ?? 0)
         .replaceFirst(_replace, '')
         .replaceFirst(
           RegExp(r'^(?:(?:it|that|this) was|those were) (?=\d)'),
@@ -786,10 +809,16 @@ class PortionQuestion {
     if (parts.length != 2 || previous == null) return ask;
     final firstDenied = _deny.hasMatch(parts.first);
     if (firstDenied == _deny.hasMatch(parts.last)) return ask;
-    final old = request.complete(
-      (firstDenied ? parts.first : parts.last).replaceFirst(_deny, ''),
+    final rejected = (firstDenied ? parts.first : parts.last).replaceFirst(
+      _deny,
+      '',
     );
-    if (old?.grams != previous.grams) return ask;
+    // A bare number can identify the old reading. The replacement must
+    // still carry an explicit unit and the old amount must match exactly.
+    if (rejected != previous.grams.toString() &&
+        request.complete(rejected)?.grams != previous.grams) {
+      return ask;
+    }
     final next = (firstDenied ? parts.last : parts.first).replaceFirst(
       _replace,
       '',

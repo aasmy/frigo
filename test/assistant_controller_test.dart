@@ -592,6 +592,32 @@ void main() {
   );
 
   test(
+    'scale corrections require a measured replacement and a matching old weight',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String text) => chat.send(text, localHelp: 'offline');
+      await ask('Calories in a banana?');
+      await ask('It comes to 125 grams on my kitchen scale.');
+      expect(last().text, contains('111.25 kcal'));
+      await ask('Sorry, the scale showed 115 g not 125.');
+      expect(last().text, contains('102.35 kcal'));
+      await ask('The scale said 112 g not 113.');
+      expect(last().portion, isNull);
+      expect(last().weightRequest?.food, 'banana');
+      await ask('I have not weighed it yet. Could you work it out?');
+      expect(last().text, contains('measured weight'));
+      await ask('Probably 116g but it might be less.');
+      expect(last().weightRequest?.food, 'banana');
+      await ask('The edible weight is 130g.');
+      await ask('The scale said 129 not 130.');
+      expect(last().portion, isNull);
+      expect(last().weightRequest?.food, 'banana');
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'fruit size never implies a weight and corrections preserve the edible part',
     () async {
       await setup(online: false);
