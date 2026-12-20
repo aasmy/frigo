@@ -361,10 +361,11 @@ class PortionQuestion {
   // replaces the previous measurement. A rejected number is never a value.
   static final _replace = RegExp(
     r'^(?:(?:no|sorry|لا)[,،]?\s+)?(?:actually|correction|i meant|make that|قصدي|اقصد|تصحيح|الصحيح|الصح|'
-    r'(?:(?:my|the) (?:portion|edible weight)|the weight) (?:is|was)|i weighed it(?: at)?|it (?:actually )?(?:weighs|weighed)|'
+    r'(?:(?:my|the) (?:portion|edible weight)|the weight) (?:is|was)|i (?:just )?weighed (?:it|the edible (?:part|portion))(?: at)?|it (?:actually )?(?:weighs|weighed)|'
     r'quise decir|correccion|en realidad)[,:،]?\s+',
   );
   static final _remove = RegExp(
+    r"^(?:(?:no wait|wait|actually|sorry)[, ]+)?i (?:don['’]?t|do not) know (?:the weight|how much it weighs)$|"
     r'^(?:that|this|it|the weight) (?:includes?|included|was with) (?:the )?(?:stalks?|stems?)\b|'
     r'^(?:ignore|discard|forget|scratch|withdraw|remove) (?:(?:that|the|my) )?(?:previous |last )?(?:weight|reading|measurement|estimate)\b|'
     r'^(?:that|this|it|the weight) (?:includes?|included|was with) (?:the )?(?:packaging|box|bag|container)\b|'
@@ -374,6 +375,12 @@ class PortionQuestion {
     r'^(?:olvida (?:el|ese) peso|era una estimacion|incluye el envase)',
   );
   static final _deny = RegExp(r'^(?:not|مو|مش|ليس|no) ');
+  static final _weighedFood = RegExp(
+    r'^(?:(?:the|my) )?([a-z]+(?: [a-z]+){0,5}?) (?:actually )?(?:weighs?|weighed) (.+)$',
+  );
+  static final _iWeighed = RegExp(
+    r'^i (?:just )?weighed (?:the |my )?([a-z]+(?: [a-z]+){0,5}) at (.+)$',
+  );
   static final _contrast = RegExp(r'\s*[,،]\s*|\s+(?=(?:not|مو|مش|ليس|no) )');
 
   static ({WeightRequest request, PortionQuestion? value})? editWeight(
@@ -396,6 +403,15 @@ class PortionQuestion {
     );
     if (_remove.hasMatch(text)) return ask;
     final replacing = _replace.hasMatch(text);
+    if (!replacing) {
+      final named = _iWeighed.firstMatch(text) ?? _weighedFood.firstMatch(text);
+      if (named != null) {
+        // A weight belongs to the named food only. Do not carry a weight
+        // between different preparations, even when the base food matches.
+        if (_fold(_foodName(named[1]!)) != _fold(request.food)) return ask;
+        return (request: request, value: request.complete(named[2]!));
+      }
+    }
     final value = text.replaceFirst(_replace, '');
     final hasRejectedAmount = RegExp(
       r'^[0-9].* (?:not|مو|مش|ليس|no) ',

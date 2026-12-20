@@ -234,6 +234,46 @@ void main() {
   );
 
   test(
+    'named weights and withdrawals keep the exact food and preparation',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('How much energy is in a raw apple with skin?');
+      await ask('The apple weighs 175 g.');
+      expect(last().text, contains('91 kcal'));
+      await ask('Sorry I meant 150 g.');
+      expect(last().text, contains('78 kcal'));
+      await ask('No wait, I don’t know the weight.');
+      expect(last().weightRequest?.food, 'apple');
+      expect(last().portion, isNull);
+      for (final q in [
+        'The pear weighs 150 g',
+        'My peeled apple weighs 200 grams',
+        'The apple weighs 100',
+        'The apple weighs about 95 grams',
+        'I weighed the apple at 150 g including the bag',
+        'My apple weighs 87 g or 90 g',
+      ]) {
+        await ask(q);
+        expect(last().portion, isNull, reason: q);
+        expect(last().text, isNot(contains('kcal')), reason: q);
+        expect(last().weightRequest?.food, 'apple', reason: q);
+      }
+      await ask('I weighed the apple at 146 g');
+      expect(last().text, contains('75.92 kcal'));
+      await ask('Calories in raw broccoli florets?');
+      await ask('I just weighed the edible part at 135 g.');
+      expect(last().text, contains('37.8 kcal'));
+      expect(last().text, contains('169330'));
+      await ask('Actually I do not know how much it weighs');
+      expect(last().weightRequest?.food, 'broccoli florets');
+      expect(last().portion, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'ordinary cooking and pantry checks do not become spoilage warnings',
     () async {
       await setup(online: false);
