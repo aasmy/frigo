@@ -965,6 +965,18 @@ void main() {
       await chat.send('Are eggs already on our shopping list?');
       expect(last().text, contains('Eggs · 6 pieces'));
       expect(last().text, isNot(contains('Basil')));
+      for (final q in [
+        'Which groceries do we still have to get from the store?',
+        'And what is on my list to buy at the grocery store?',
+      ]) {
+        await chat.send(q);
+        expect(last().text, contains('Basil · ½ cup'));
+        await chat.send('Have we already put some eggs on there?');
+        expect(last().text, contains('Eggs · 6 pieces'));
+        expect(last().text, isNot(contains('Basil')));
+        await chat.send('Are eggs listed on our grocery list as well?');
+        expect(last().text, contains('Eggs · 6 pieces'));
+      }
       list.toggleComplete(eggs.id);
       await chat.send('Do I need to buy more eggs?');
       expect(last().text, contains('don’t see'));

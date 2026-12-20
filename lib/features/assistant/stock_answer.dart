@@ -86,7 +86,7 @@ class StockQuestion {
     var text = _clean(question)
         .replaceFirstMapped(
           RegExp(
-            r'^(?:(?:can|could|would) you (?:please )?)?(?:check|see) (?:if|whether) (i|we) (?:still )?have ',
+            r"^(?:(?:can|could|would) you (?:please )?)?(?:check|see|tell me) (?:if|whether) (i|we)(?: (?:still )?have|'ve got) ",
           ),
           (m) => 'do ${m[1]} have ',
         )
@@ -145,7 +145,11 @@ class StockQuestion {
   }
 
   static String _key(String name) => switch (shoppingKey(name)) {
-    'scallion' || 'scallions' || 'green onions' => 'green onion',
+    'scallion' ||
+    'scallions' ||
+    'green onions' ||
+    'spring onion' ||
+    'spring onions' => 'green onion',
     'ginger root' || 'fresh ginger' => 'ginger',
     final key => key,
   };
@@ -259,7 +263,10 @@ class StockQuestion {
 }
 
 String _clean(String question) => englishRequest(question)
-    .replaceFirst(RegExp(r',? (?:though|according to (?:my|our) kitchen)$'), '')
+    .replaceFirst(
+      RegExp(r',? (?:too|as well|though|according to (?:my|our) kitchen)$'),
+      '',
+    )
     .replaceFirst(
       RegExp(
         r"^(?:(?:before (?:i|we) (?:go shopping|(?:head|go|run) to)|heading to|on (?:my|our) way to|(?:i'm|we're|i am|we are) at)"
@@ -283,12 +290,18 @@ String _clean(String question) => englishRequest(question)
 const _dateType =
     r'(?:expiry|expiration|use[- ]by|best[- ]before|sell[- ]by|package)';
 final _dateSource = RegExp(
-  r'^(?:(?:is|was) (?:it|that|this)(?: date)? (?:estimated|an estimate|'
+  r'^(?:(?:is|was) (?:it|that|this)(?: date)? (?:(?:estimated|an estimate)(?: or (?:a date )?from (?:the )?(?:label|package|pack|packet|carton))?|'
   r'from (?:the )?(?:label|package|pack|packet|carton)(?: or an estimate)?)|'
   r'did (?:i|we|you) (?:get|read|copy) (?:it|that) (?:off|from) (?:the )?'
   r'(?:label|package|pack|packet|carton)(?: or is it (?:a guess|an estimate))?)$',
 );
 final _dates = [
+  RegExp(
+    r'^what (?:is|was) printed on (?:the |that |my |our )?(carton|pack|package|bottle|box|bag|jar)$',
+  ),
+  RegExp(
+    '^have (?:i|we) (?:ever |already )?(?:saved|entered|logged) (?:an? |the )?(?:$_dateType )?date (?:for|on) (?:my |our |the )?(.+)\$',
+  ),
   RegExp(r'^did (?:we|i) put (?:a|the) date on (?:the |my |our )?(.+)$'),
   RegExp(
     r'^when (?:are|is|will) (?:the |my |our )?(.+?) (?:be )?past (?:its|their) best$',
@@ -383,19 +396,26 @@ String _dateDetails(Iterable<InventoryItem> matches) {
   return (text: _dateDetails(matches), subject: null);
 }
 
+const _store =
+    r'(?: (?:from|at) (?:the )?(?:grocery store|store|shop|supermarket|market))?';
 final _showShopping = RegExp(
+  r"^(?:what(?:'s| is) on (?:my |the |our )?(?:(?:grocery|shopping) )?list|"
+  r"(?:what|which) (?:groceries|items) do (?:i|we) (?:still )?(?:have|need)) "
+  r"to (?:buy|get|pick up)"
+  '$_store\$|'
   r"^(?:(?:what(?:'s| is) (?:still |left )?on|(?:what|which) (?:items|groceries) are (?:still )?on|anything (?:left )?on|(?:show|read)(?: me)?) (?:my |the |our )?(?:open )?(?:(?:grocery|shopping) )?list|"
   r"(?:what(?: else)?|(?:which|what) groceries) do (?:i|we) (?:still )?need"
   r"(?: to (?:buy|get|pick up)| from (?:the )?(?:store|shop|supermarket))|"
   r"(?:what(?:'s| is) (?:there |still )?left (?:for (?:me|us) )?|what do (?:i|we) (?:still )?have )"
-  r"to (?:buy|get|pick up)(?: (?:at|from) (?:the )?(?:store|shop|supermarket|market))?|"
+  r"to (?:buy|get|pick up)"
+  '$_store|'
   r"(?:show|read|list)(?: me)? (?:the )?(?:items|groceries) (?:still )?left to (?:buy|get|pick up)|"
   r"what (?:am i|are we) supposed to (?:get|buy|pick up))$",
 );
 final _checkShopping = RegExp(
   r'^(?:(?:is|are) (?:there )?(?:any )?|do (?:i|we) (?:already |also )?have |'
-  r'(?:did|have) (?:i|we) (?:already )?put )'
-  r'(.+?) (?:still |already )?on (?:my |the |our |that )?(?:(?:grocery|shopping) )?list(?: already| yet)?$',
+  r'(?:did|have) (?:i|we) (?:already )?put (?:any |some )?)'
+  r'(.+?) (?:still |already )?(?:listed )?on (?:my |the |our |that )?(?:(?:grocery|shopping) )?list(?: already| yet)?$',
 );
 final _needToBuy = RegExp(
   r'^do (?:we|i) (?:still )?need to (?:buy|pick up|get) (?:any |more )?(.+)$',
@@ -411,12 +431,15 @@ String? shoppingAnswer(
   StockQuestion? previous,
 }) {
   if (question.length > 160) return null;
-  final text = _clean(
-    question,
-  ).replaceFirst(RegExp(r' (?:for today|today|right now|at the moment)$'), '');
+  final text = _clean(question)
+      .replaceFirst(RegExp(r'^and '), '')
+      .replaceFirst(
+        RegExp(r' (?:for today|today|right now|at the moment)$'),
+        '',
+      );
   final onThere = continuing
       ? RegExp(
-          r"^(?:and )?(?:(?:is|are|was|were)(?:n't)?|i thought i had) (?:any )?(.+?) (?:also |still )?on (?:there|it)(?: too| already| as well)?$",
+          r"^(?:(?:is|are|was|were)(?:n't)?|i thought i had|(?:did|have) (?:i|we) (?:already )?put) (?:any |some )?(.+?) (?:also |still )?on (?:there|it)(?: already| yet)?$",
         ).firstMatch(text)?.group(1)
       : null;
   final named = continuing

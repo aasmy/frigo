@@ -50,6 +50,35 @@ void main() {
     expect(reply, isNot(contains('Oat milk')));
   });
 
+  test('alternate names retain the exact saved labels and units', () {
+    final request = StockQuestion.parse(
+      "Can you tell me if we've got any spring onions left?",
+    )!;
+    final text = request.answer([...lots, saved('Yellow onions', 5, 'piece')]);
+    expect(text, contains('Scallions · 2 bunches'));
+    expect(text, contains('Green onion · 82 g'));
+    expect(text, isNot(contains('Yellow onions')));
+    expect(
+      StockQuestion.forDate(
+        'Have we logged an expiry date for them?',
+        previous: request,
+      ),
+      same(request),
+    );
+    expect(StockQuestion.forDate('What was printed on the pack?'), isNull);
+    expect(
+      StockQuestion.forDate(
+        'What was printed on that pack again?',
+        previous: request,
+      ),
+      same(request),
+    );
+    expect(
+      StockQuestion.parse('Do we have rice and spring onions as well?'),
+      isNull,
+    );
+  });
+
   test('an overview is limited to the named shelf and saved positive lots', () {
     final rice = saved(
       'Rice',
