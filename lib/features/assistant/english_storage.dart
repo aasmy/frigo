@@ -43,7 +43,7 @@ enum StorageConcern {
     r'(?:sniff|smell|taste) (?:it|the contents))\b',
   );
   static final _raw = RegExp(
-    r'\b(?:raw|uncooked) (?:ground |minced )?(?:turkey|chicken|poultry|pork|beef|meat|lamb)\b',
+    r'\b(?:raw|uncooked) (?:ground |minced )?(?:turkey|chicken|poultry|pork|beef|meat|lamb|(?:ham)?burgers?|patt(?:y|ies))\b',
   );
   // A reused meat board may be described without the word "raw".
   static final _meatBoard = RegExp(
@@ -93,7 +93,7 @@ enum StorageConcern {
     r'(?:felt|feels|got|getting|went|is|was|became) warm|stopped cooling|defrosted by accident)\b',
   );
   static final _hot = RegExp(
-    r'\b(?:stove|stovetop|hob|counter(?:top)?|(?:kitchen|picnic) table|(?:by|next to|beside) (?:the |my )?sink|'
+    r'\b(?:stove|stovetop|hob|worktop|counter(?:top)?|(?:kitchen|picnic) table|(?:by|next to|beside) (?:the |my )?sink|'
     r'(?:warm|hot|parked) (?:car|van|boot|trunk|backpack|bag|truck))\b',
   );
   // A relative age cannot establish how a previous meal was stored.
@@ -121,7 +121,7 @@ enum StorageConcern {
     r'forgot(?:ten)? (?:it|them|about))\b',
   );
   static final _packed = RegExp(
-    r'\b(?:wraps?|rolls?|sandwich(?:es)?|lunch(?:box)?|leftovers|chicken|eggs?|milk|'
+    r'\b(?:wraps?|rolls?|sandwich(?:es)?|lunch(?: ?box)?|leftovers|chicken|eggs?|milk|'
     r'tuna|salmon|yogh?urt|packed|salads?|meat|prawns?|shrimp|seafood|fish|defrosted|chilled food)\b',
   );
   static final _uncooled = RegExp(
@@ -136,8 +136,21 @@ enum StorageConcern {
     r'\b(?:lukewarm|stayed cold enough|still cold enough|kept cold enough|'
     r'(?:sat|left|forgot|stayed|spent)\b.{0,45}\b(?:during|throughout) (?:my |our |the )?shift)\b',
   );
+  static final _exposedMeal = RegExp(
+    r'\b(?:sat|sitting|stayed|left|left it|left them) out\b.{0,60}\b(?:slept|asleep|overnight|until morning)\b|'
+    r'\b(?:on (?:a |the )?(?:sunny )?window ?sill|in (?:the |direct )?sun(?:light)?)\b'
+    r'.{0,60}\b(?:until|hours|whole|all (?:day|afternoon|morning))\b',
+  );
+  static final _warmed = RegExp(
+    r'\b(?:went|got|felt|feels|became|turned|was|is) (?:quite |really )?(?:warm|hot|lukewarm)\b',
+  );
+  static final _questionable = RegExp(
+    r'\b(?:still (?:okay|ok|good|fine)|safe to (?:eat|use|cook|serve)|okay to eat|can i (?:still )?eat)\b',
+  );
   static final _odor = RegExp(
     r'\b(?:smells? (?:a bit |really |kind of )?(?:funny|funky|awful)|'
+    r'(?:chicken|meat|turkey|ham|fish|salmon|milk|seafood|shrimp|prawns?)\b'
+    r'[^.!?]{0,42}\bsmells? (?:like vinegar|vinegary|like ammonia)|'
     r'(?:eggs?|meat|chicken|fish|salmon|milk|leftovers|beans|shrimp) (?:really )?(?:stinks?|reeks?))\b',
   );
   static final _dairy = RegExp(r'\b(?:yogh?urt|cream|cheese|milk|lid)\b');
@@ -173,10 +186,13 @@ enum StorageConcern {
   );
   static final _lostCooling = RegExp(
     r'\b(?:ice(?: packs?)?|cold packs?) (?:was |is |were |had |have |all |completely |already )*'
-    r'(?:melted|gone|warm|thawed)\b',
+    r'(?:melted|gone|warm|thawed|turned (?:in)?to water)\b|'
+    r'\bice in (?:my |the |our )?(?:lunch ?box|cooler|bag)\b.{0,28}\b(?:melted|turned (?:in)?to water)\b',
   );
   static final _fuzzyBread = RegExp(
-    r'\b(?:loaf|bread|rolls?|buns?|bagels?)\b.{0,60}\b(?:go|going|gone|turned|turning|getting|looks?) (?:fuzzy|furry)\b',
+    r'\b(?:loaf|bread|rolls?|buns?|bagels?)\b.{0,70}\b(?:(?:go|going|gone|turned|turning|getting|looks?) (?:fuzzy|furry)|'
+    r'(?:fuzzy|furry) (?:part|patch|spots?|area|edge))\b|'
+    r'\b(?:fuzzy|furry) (?:part|patch|spots?|area|edge)\b.{0,45}\b(?:loaf|bread|rolls?|buns?|bagels?)\b',
   );
 
   // Only revisit a warning across one intervening turn if the user
@@ -206,6 +222,12 @@ enum StorageConcern {
     }
     if (_fuzzyBread.hasMatch(text) ||
         _odor.hasMatch(text) ||
+        ((_openedCan.hasMatch(text) || _freshCut.hasMatch(text)) &&
+            _priorExposure.hasMatch(text)) ||
+        (_thawing.hasMatch(text) && _questionable.hasMatch(text)) ||
+        ((_packed.hasMatch(text) || _preparedFood.hasMatch(text)) &&
+            (_exposedMeal.hasMatch(text) ||
+                (_carried.hasMatch(text) && _warmed.hasMatch(text)))) ||
         (_olderMeal.hasMatch(text) &&
             _preparedFood.hasMatch(text) &&
             _reuse.hasMatch(text)) ||
@@ -261,8 +283,37 @@ final _prepared = RegExp(
   r'\b(?:leftovers?|cooked|freshly made|stew|chili|chilli|soup|curry|casserole)\b',
 );
 
+// https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely
+// https://ask.fsis.usda.gov/article/After-opening-canned-foods-is-it-safe-to-refrigerate-the-unused-food-in-the-can
+final _freshCut = RegExp(
+  r'\b(?:pre[ -]?)?(?:cut|chopped|sliced|peeled|diced) '
+  r'(?:fresh )?(?:fruits?|vegetables?|produce|peach(?:es)?|(?:water)?melons?|apples?|carrots?|tomato(?:es)?|cucumbers?|peppers?)\b',
+);
+final _openedCan = RegExp(
+  r'\b(?:opened|open) (?:canned |tinned |can of |tin of )|'
+  r'\b(?:canned|tinned) [a-z ]{1,28} (?:once|after) (?:opening|opened|i open|we open)\b',
+);
+final _refrigerate = RegExp(
+  r'\b(?:(?:can|should|do|could) (?:i|we) (?:store|keep|chill|refrigerate)|'
+  r'how (?:do|should|can) (?:i|we) (?:keep|store|refrigerate))\b',
+);
+final _priorExposure = RegExp(
+  r'\b(?:sat|sitting|forgot|got warm|was warm|left out|smells?|spoiled|mou?ld|'
+  r'unsafe|damaged|leaked|dented|expired|past (?:the|its) date)\b',
+);
+
 String? storageMethod(String question) {
   final text = englishRequest(question);
+  if (_refrigerate.hasMatch(text)) {
+    if (_openedCan.hasMatch(text)) {
+      return 'Refrigerate the unused portion promptly after opening. '
+          'For best quality, use a clean, covered glass or food-safe plastic container.';
+    }
+    if (_freshCut.hasMatch(text)) {
+      return 'Refrigerate cut produce promptly in a clean, covered container. '
+          'Keep it separate from raw meat and its juices.';
+    }
+  }
   final match = _method.firstMatch(text);
   final counter = _counterThaw.hasMatch(text);
   if (match == null && !counter) return null;

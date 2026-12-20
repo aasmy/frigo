@@ -477,6 +477,16 @@ void main() {
       ('Can I use food from the stove from last night?', 'Don’t taste'),
       ('Milk spent six hours in a warm backpack.', 'Don’t taste'),
       ('Can I serve the salmon I left out yesterday?', 'Don’t taste'),
+      ('I left the pasta on the worktop all morning.', 'Don’t taste'),
+      ('My turkey smells like ammonia.', 'Don’t taste'),
+      ('The shrimp I just bought smell like ammonia.', 'Don’t taste'),
+      ('Raw hamburger juice dripped onto my sandwich.', 'raw meat'),
+      ('Is this thawed cod still okay?', 'Don’t taste'),
+      ('My sandwich stayed on a sunny windowsill for hours.', 'Don’t taste'),
+      ('My chicken wrap got warm in my backpack.', 'Don’t taste'),
+      ('Ice in the lunchbox has turned into water.', 'Don’t taste'),
+      ('Is it okay if cooked rice sat out while we slept?', 'Don’t taste'),
+      ('Can I slice off the fuzzy edge of this bread?', 'Don’t taste'),
       ('Is the rice from last weekend okay with salmon?', 'Don’t taste'),
       ('Can I serve that five-day-old stew?', 'Don’t taste'),
       ('Can I use the pasta I made last Friday?', 'Don’t taste'),
@@ -524,6 +534,9 @@ void main() {
       'How much raw turkey do I need?',
       'I sprayed the cake tin with oil.',
       'Should we take hot chocolate in the car?',
+      'Is this fish recipe still okay without pepper?',
+      'I got the ice cream from the store.',
+      'How can I grow basil on a sunny windowsill?',
       'Where is my fizzy water?',
       'Can we use the chicken recipe from last weekend?',
       'Show me that pasta recipe from last Tuesday.',
@@ -538,6 +551,33 @@ void main() {
     }
     expect(requests, isEmpty);
   });
+
+  test(
+    'routine cold storage stays separate from suspected contamination',
+    () async {
+      await setup(online: false);
+      for (final (q, marker) in [
+        ('Should I refrigerate opened canned pineapple?', 'unused portion'),
+        ('How do we keep tinned peaches after opening?', 'unused portion'),
+        ('How should I store my sliced apples?', 'cut produce'),
+        ('Should I refrigerate this diced cucumber?', 'cut produce'),
+        (
+          'Can I refrigerate cut melon after it sat outside for hours?',
+          'Don’t taste',
+        ),
+        ('We bought melon. Can I keep cut fruit in the fridge?', 'cut produce'),
+        ('Should I keep opened canned peas from a bulging tin?', 'Don’t open'),
+      ]) {
+        chat.reset();
+        await chat.send(q, localHelp: 'offline');
+        expect(last().text, contains(marker), reason: q);
+        expect(last().guide, isNull);
+        expect(last().meal, isNull);
+      }
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
 
   test(
     'a vehicle exposure stays relevant to the remainder of the food',
