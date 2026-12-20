@@ -5,7 +5,12 @@ release — either the store rejects it, or it ships something you will regret.
 
 ---
 
-## 1. Configure the hosted service
+## 1. Choose the release scope
+
+The [first release](LAUNCH_PLAN.md) uses the English Android on-device
+path. Leave the hosted origin, paid plans, advertising, diagnostics and
+remote library disabled. The service steps below apply only when enabling
+those features. Confirm the installed build matches the chosen scope.
 
 Deploy and test the [Frigo API](worker/README.md) before offering hosted
 features. Supply the deployed origin via `--dart-define=FRIGO_API_URL=...`.
@@ -265,8 +270,9 @@ keyAlias=upload
 storeFile=C:/keys/frigo-upload.jks
 ```
 
-That file and `*.jks` are already git-ignored. **Back the keystore up.** Lose it
-and you can never update the app under the same listing.
+That file and `*.jks` are already git-ignored. **Back the keystore up.** For an existing
+listing, verify the expected upload certificate before generating any key.
+Use the account recovery process if the original key is missing.
 
 The Gradle config falls back to the debug key when `key.properties` is absent,
 so a fresh clone still builds — but then produces something Play will refuse.
@@ -323,9 +329,9 @@ on 20 December 2026. Store download sizes depend on device configuration and com
 
 | Artefact | Size |
 |---|---|
-| arm64-v8a APK | 39.2 MiB |
-| armeabi-v7a APK | 33.0 MiB |
-| x86_64 APK | 41.2 MiB |
+| arm64-v8a APK | 39.4 MiB |
+| armeabi-v7a APK | 33.2 MiB |
+| x86_64 APK | 41.4 MiB |
 
 Use the split APKs for phone tests. In this build, specifying only
 `--target-platform android-arm64` retained three copies of the native
@@ -342,7 +348,9 @@ channel and a 1024×500 feature graphic without one. Supply square artwork
 without baked-in rounded corners.
 
 Prepare separate iPhone screenshots and the app icon for the iOS build.
-Host the reviewed privacy policy publicly and link it in both consoles.
+Replace the draft operator and placeholder support address, verify the
+mailbox, review the actual data flows and publish the policy at a stable
+public URL. Check the link without signing in and add it to each listing.
 
 ## 9. Play Data Safety form
 
@@ -377,12 +385,7 @@ Check how each service handles retention and sharing before submitting.
 - [ ] Tested with notifications denied, camera denied, and offline
 - [ ] `flutter test` green, `flutter analyze` clean
 
-## 12. Not in this repo yet
-
-Worth adding before or soon after launch:
-
-- **Analytics** on the scan funnel, which is where users will drop off
-- **Cloud sync**, the top request once people have a full kitchen on one device
+## 12. Optional services
 
 ### Optional scan statistics
 

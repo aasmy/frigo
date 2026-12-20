@@ -1,12 +1,14 @@
 # Frigo
 
-AI-powered kitchen inventory & meal assistant.
-**Scan your receipt. Know what you have. Cook before it goes bad.**
+Scan a grocery receipt, review the items and keep track of food at home.
+Choose a recipe, see what you have and put missing ingredients on your list.
 
-Flutter MVP for iOS + Android. This build delivers the app shell, design system,
-data models, navigation, the full offline service layer (mocked OCR + AI), and
-every MVP screen — Home, Kitchen, and the Scan → Confirm → Kitchen flow are the
-hero paths.
+The default Android build runs these tasks on the device. Try a sample
+receipt on the Scan screen, then open Kitchen to check the saved amounts.
+The app also has an iOS target with its own build and device checks.
+
+See the [launch plan](LAUNCH_PLAN.md) for the release scope and the
+[store checklist](STORE_RELEASE.md) for testing and signing.
 
 ---
 
@@ -44,7 +46,7 @@ lib/
     routing/                # go_router config + route names
     models/                 # InventoryItem, Receipt(+Item), Recipe, prefs, enums…
     services/
-      ocr/                  # OcrService (interface) + MockOcrService
+      ocr/                  # receipt recognition and sample input
       ai/                   # AiService (interface) + MockAiService, lexicon, templates
       expiration/           # pure shelf-life fallback
       notifications/        # policy, copy + real local scheduling
@@ -52,7 +54,8 @@ lib/
     repositories/           # Riverpod Notifiers: inventory, receipts, shopping, prefs, recipes
   features/
     app/                    # splash, bottom-nav shell
-    onboarding/ auth/       # 3-slide intro + optional prefs; mock sign-in
+    onboarding/             # first run and preferences
+    assistant/              # kitchen shortcuts and typed questions
     home/ inventory/        # Home, Kitchen, search, item details, manual add
     scan/                   # ScanController state machine + screens
     recipes/                # list, details, cook-update, rescue mode
@@ -65,7 +68,7 @@ lib/
 
 **State**: `flutter_riverpod`. Each collection is a `Notifier` that reads/writes
 `LocalStore` synchronously, so the UI never waits on a network call. Recipe
-generation is a `FutureProvider` off inventory + preferences.
+suggestions use a stream of matches from inventory and preferences.
 
 **Navigation**: `go_router` with a `StatefulShellRoute` for **Home / Kitchen /
 Recipes / Profile** and a prominent centre Scan button that pushes the
@@ -78,29 +81,21 @@ list, receipt history, AI status, and the (red) data-deletion actions.
 everywhere an item / receipt / account is removed. Edit opens the shared
 `showEditItemSheet`.
 
-**Smart Manual Add & Edit**: as you type the name (debounced), an instant
-offline knowledge-base guess sets category / unit / storage / image, then Gemini
-refines it — "chicken" → grams, Meat, Freezer; "potato" → bag, Produce, Pantry —
-all before you press Add. The same live inference runs in the **Edit item**
-sheet. Manual edits to a field are respected and not overwritten. **Unit is a
-dropdown** of common grocery units (`piece`, `g`, `kg`, `L`, `bunch`, `can`, …)
-with a **"Custom…"** entry that reveals a free-text field — used in Manual Add,
-Edit, and the receipt confirmation editor (`UnitField` widget).
+**Manual entry and editing.** Review the suggested category, storage and
+unit. Choose a common unit or enter a custom one. Leave the amount blank
+when the receipt provides no quantity. A unit price is not a weight.
 
-### Recipes: more, real, and diet-aware
+### Recipes
 
-- Home shows a local match immediately. Additional kitchen suggestions arrive
-  through the configured service. Another idea keeps the first pick stable and
-  brings library meals with their own photos into the rotation.
-- Discover more loads batches of eight. Without a library connection it
-  browses the local collection with the same diet, exclusion and time filters.
-  See [library setup](worker/README.md#recipe-library) for release configuration.
-- **Diet** is honoured end-to-end: a diet chip on the Recipes tab switches it
-  inline (writes preferences), the Gemini prompt gets an explicit rule
-  (`halal` → no pork / no alcohol; `vegan` → fully plant-based; …), and
-  **`RecipeDiet.allows`** is a final keyword filter applied to *every* recipe
-  list (Gemini, TheMealDB, templates) plus the `excludedIngredients` allergy
-  list — so a preference is never silently ignored.
+Home starts with local recipes matched to the kitchen. After noon a main
+meal can lead when it matches at least as well as an incomplete breakfast.
+A fully stocked breakfast or one that uses food due soon keeps priority.
+Use **Another idea** to see alternatives.
+
+The local collection contains eight recipes. The optional
+[library](worker/README.md#recipe-library) can supply more. Saved time
+limits, diet and ingredient exclusions narrow suggestions. Check ingredient
+labels and preparation separately for allergies and cross-contact.
 
 ### Android home screen
 
@@ -124,27 +119,19 @@ Web previews and builds without a valid HTTPS origin use on-device mode.
 Profile shows the effective provider. Local actions keep working when a
 remote request times out, fails or returns malformed data.
 
-### The AI contract
+### Food services
 
-`AiService` exposes the four spec tasks and **only ever returns validated,
-structured data** — never free text:
+| Method | Result |
+| --- | --- |
+| `parseReceipt` | Receipt lines to review |
+| `normalizeName` | Suggested product name and category |
+| `estimateShelfLife` | Estimate for planning, separate from a package date |
+| `generateRecipes` | Recipe suggestions to check against the current kitchen |
 
-| Method | Spec task |
-|---|---|
-| `parseReceipt(ocrText, imagePath)` | A + B — parse & normalize |
-
-**Receipt latency.** On-device ML Kit OCR runs first and is free. When it returns
-a usable scan (8+ non-empty lines, 4+ of them containing digits, 120+ chars) the
-Gemini call is **text-only** — measured at ~10 s. The receipt photo is attached
-only when OCR came back too thin to trust, because the same call with the image
-costs 60-120 s for no better result on a legible receipt. Text calls use
-`AppConfig.aiTimeout` (30 s); the rare vision call uses `aiVisionTimeout` (120 s)
-and the photo is downscaled to 1600 px / q72 before upload. `AiHealth` records
-every success and fallback, so a silent downgrade is visible in Profile and as a
-"Read offline" banner on the confirmation screen.
-| `normalizeName(raw)` | B — single-name normalize (Manual Add) |
-| `estimateShelfLife(...)` | C — shelf-life estimate |
-| `generateRecipes(...)` | D — 3–5 recipes from inventory |
+The receipt reader attempts on-device recognition first. In a configured
+build, the hosted route may receive an image when the recognized text is
+insufficient. The confirmation screen lets users inspect the result before
+saving. Test poor images, missing quantities and timeouts separately.
 
 #### Scan → text: real on-device OCR
 
@@ -226,7 +213,7 @@ alone never enables network access.
   ignore old remote links saved directly on the item.
   Covered by `test/image_catalog_test.dart`, `test/image_coverage_test.dart`
   and `test/online_photos_test.dart`.
-- **Recipe photos** — recipes sourced from TheMealDB carry their own real photo.
+- **Recipe photos** can come from the optional library.
   Only HTTPS photos from the library's meal directory are accepted for these
   recipes. Local recipes keep their illustrated fallback.
 - Images load through `cached_network_image` (disk cache), so once seen they
@@ -235,7 +222,10 @@ alone never enables network access.
   loads; widget tests set it `false`. Android `INTERNET` permission is declared
   in the manifest.
 
-### Tiers, quotas and the paywall
+### Optional connected plans
+
+The default release has purchasing and advertising disabled. The following
+allowances describe a configured build with the relevant services enabled.
 
 Manual items, freshness tracking, reminders, shopping suggestions and local
 recipes are unlimited on both tiers. Network recipe requests have separate
@@ -267,22 +257,10 @@ remain available. Server-side quota enforcement is still separate work.
 
 ### Ads
 
-A single anchored adaptive banner lives in `ScaffoldWithNav`, above the nav
-bar. That placement is the whole policy:
-
-- Scan, confirm, item details and cook are **full-screen routes above the
-  shell**, so they are ad-free structurally — no rule to remember and no way to
-  accidentally put an ad in the middle of a task.
-- The banner occupies **zero height until an ad loads**, so a failed fill looks
-  like nothing rather than a grey hole, and nothing shifts underneath the user.
-- No interstitials. An interstitial after a receipt scan would land exactly
-  where the user feels good about the app.
-
-Consent is handled by Google's UMP SDK before the first request (required in
-the EEA/UK), and iOS App Tracking Transparency is requested **after
-onboarding**, not at cold start. Builds default to Google's *test* ad units and
-Profile shows a "Test ads" notice until real IDs are passed via `--dart-define`.
-See `STORE_RELEASE.md`.
+The default Android release skips ad requests and excludes advertising
+startup metadata and permissions. For an enabled build check the publisher,
+placements, consent, refusal and offline behavior separately. See the
+[release steps](STORE_RELEASE.md).
 
 ### Motion
 
@@ -320,18 +298,23 @@ for tests.
 
 ### Ask Frigo
 
-Open **Ask Frigo** from the Home header or Profile. Without a hosted connection,
-choose a question about dinner, upcoming dates, shopping or a three-night plan.
-These answers use the local kitchen and cost no replies. They also work after
-a chat request fails or the daily allowance runs out.
+Open **Ask Frigo** from Home. The English shortcuts show dinner ideas,
+upcoming dates, shopping, a grocery lookup, nutrition and a plan for up
+to three dinners. Review shared groceries by night. Only tapping an add
+button changes the shopping list.
 
-With a hosted provider selected, the same prompts and the text field start a
-conversation. Each turn includes the current inventory, food preferences,
-shopping list and recent meals along with the conversation history.
+Nutrition uses the bundled USDA reference. Choose a supported raw food,
+enter the edible weight in grams and check the source shown. A package
+count or size description cannot supply a missing weight.
+
+**Type a question · Beta** opens an optional local editor. It understands
+a limited set of kitchen questions and can miss follow-ups. Use the
+shortcuts for repeatable lookups. The on-device tools use no online reply
+credits. A hosted conversation requires separate configuration and testing.
 
 ### Dinner and shopping on Home
 
-- Tap **Another idea** to cycle through up to four matching meals. Tap the
+- Tap **Another idea** to cycle through matching meals. Tap the
   picture to open the current recipe and add any missing ingredients.
 - The shopping bag counts unchecked items. The shopping preview shows the
   first two names, or suggestions when there is nothing left to buy.
@@ -346,30 +329,13 @@ every mutation and reloaded on launch. Clearing the kitchen leaves it empty.
 
 ## Shipping
 
-`STORE_RELEASE.md` is the release runbook: signing, store identity, the Data
-Safety form, the privacy manifest, and the blockers that will stop a submission.
-`PRIVACY_POLICY.md` is the policy both stores require you to host.
+Follow the [release checklist](STORE_RELEASE.md) before distribution.
+The [privacy draft](PRIVACY_POLICY.md) still needs a verified operator,
+support contact, build-specific review and public hosting. See the
+[deployment checklist](worker/README.md) before enabling hosted routes.
 
-Optional mobile error reports are configured in the [release guide](STORE_RELEASE.md#optional-crash-reports).
+### Browser preview
 
-Before distributing a connected build, verify the configured routes with
-sample data and review the [deployment checklist](worker/README.md).
-
-## Not yet wired (intentional MVP cuts)
-
-- Real Supabase auth/DB/storage — models & repos are shaped for the schema in
-  the brief; persistence is local-only for now. There is no sign-in: the app is
-  deliberately account-free.
-- Scan funnel analytics.
-- An ad-free in-app purchase, which usually out-earns banners.
-- Camera capture uses `image_picker`; the mock pipeline runs even without a
-  camera so the flow is always demoable ("Use a sample receipt").
-
-## Previewing without a device
-
-`flutter run -d chrome` runs the whole
-UI in a browser, which is the fastest way to review layout and motion from a
-Windows machine. Ads, on-device OCR and notifications are all platform-guarded
-and simply no-op there; everything else, including the AI calls and the image
-resolver, works. The web target is a development convenience — Frigo ships to
-Android and iOS only.
+Use `flutter run -d chrome` for layout and motion checks. Use mobile
+builds for camera capture, receipt recognition, local reminders, native
+permissions and store behavior.

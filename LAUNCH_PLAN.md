@@ -1,195 +1,75 @@
-# Frigo — from here to revenue
+# Frigo launch plan
 
-A sequenced plan. Each phase has a clear "done" test. Do them in order: the
-later ones depend on the earlier ones, and phase 0 will get your account banned
-if you skip it.
+## First release
 
-**Time estimates assume part-time work.** The long poles are store review and
-AdMob's payment threshold, not coding.
+Start with the English Android app. A new user can review a receipt, save
+groceries, check dates, choose a meal and take a shopping list to the store.
+No account or hosted service is required for this path. Leave online photos
+off by default. Use the [English listing](STORE_LISTING.md) for this build.
 
----
+Ask Frigo provides six on-device shortcuts. Typed questions are an optional
+beta. A user can open these tools without typing. Keep general conversation,
+medical guidance, food safety guarantees and automatic calorie estimates
+out of product promises. Personal nutrition targets are outside scope.
 
-## Phase 0 — Accounts and the one security fix (week 1)
+## Decision before distribution
 
-Nothing else can start until these exist.
+| Gate | Evidence to record | Hold the release if |
+| --- | --- | --- |
+| Fresh install and upgrade | Device, operating system, app version, local data before and after | Existing groceries, receipts or preferences change unexpectedly |
+| Scan and review | A real receipt under normal and dim light, a tilted photo and an unrelated photo | A bad image silently adds items, prices become quantities or an unknown amount becomes a guessed weight |
+| Kitchen and shopping | Two lots of the same food, a package date, an estimate and a checked-off item | A lot is overwritten, dates lose their source or a meal plan silently changes Shopping |
+| Cooking | A saved exclusion, a time limit, an expired item and a dinner with a shared ingredient | An excluded ingredient is recommended or an expired lot counts as available |
+| Nutrition | A weighed raw food, a missing weight, a correction and a prepared dish | A number lacks a matching reference and weight or the app reuses a weight across different foods |
+| Accessibility | Large type, screen reader, reduced motion, keyboard and denied permissions | A core action cannot be reached or dismissed |
+| Store identity | Signed bundle, exact file hash, upload certificate, unused build number | The certificate is unverified or the candidate differs from the one tested |
+| Public information | Working support contact, published policy, disclosures and rights for shipped assets | A placeholder remains or a statement does not match the build |
 
-| What | Cost | Notes |
-|---|---|---|
-| Google Play Developer account | **$25 once** | Personal accounts now need 12 testers for 14 days before production. Start this first — it is the longest lead time in the whole plan. |
-| Apple Developer Program | **$99/year** | Needed even to test on your own iPhone beyond 7 days. |
-| AdMob account | free | Linked to the Play/App Store listings. |
-| A Mac, or macOS CI | $0–30/mo | You are on Windows. Codemagic's free tier covers an app this size. |
+Use the [release checklist](STORE_RELEASE.md) for commands and the detailed
+Android checks. Keep receipts, screen recordings with personal information,
+keys, credentials and test results outside source control.
 
-### Before enabling hosted requests
+## Private testing
 
-Deploy the [Frigo API](worker/README.md) with server-side credentials.
-Check the throttles and spending controls, then build with the HTTPS origin.
-Verify a legible receipt sends text only and try a provider outage. A build
-without the origin uses on-device processing and hides chat.
+1. Build the device-test packages and run the offline checks. Use a dedicated
+   profile with no personal data. Verify both an empty kitchen and one with
+   history. Include a physical Android phone for camera and notification tests.
+2. Record failures by task. For typed questions, keep the first attempt on
+   new English questions separate from repeat checks. Record completed
+   conversations as well as individual answers. Count a useful fallback as a
+   recovery in a separate column.
+3. Prepare the signed bundle only with the owner's upload configuration.
+   Check the store account for testing and production access requirements.
+   Repeat the checks with the actual store-delivered build, including an
+   upgrade from the last distributed version when available.
+4. Keep a record of the approved version, signing fingerprint, file hash,
+   screenshots and test decision. Keep the previous release available for
+   comparison. No step here publishes a release automatically.
 
----
+## Rollout
 
-## Phase 1 — Make the money paths real (week 1–2)
+After approval, start with a limited audience. Monitor crashes, failed
+starts, receipt corrections, missing data reports and support requests.
+Pause expansion for any confirmed data loss, unsupported number, unsafe
+guidance or purchase failure. Preserve evidence privately. Reproduce on
+the affected version and test a forward fix with a higher build number.
+Never require users to clear their kitchen as a recovery step.
 
-The code is written. These are the console steps that make it live.
+## Optional services
 
-### AdMob
+Keep each addition independent. Recheck the relevant disclosures, cost
+controls, offline behavior and store copy before enabling it.
 
-1. Create app entries for Android and iOS.
-2. Create one **banner** unit and one **rewarded** unit per platform.
-3. Replace the sample app IDs:
-   - `android/app/src/main/AndroidManifest.xml` → `com.google.android.gms.ads.APPLICATION_ID`
-   - `ios/Runner/Info.plist` → `GADApplicationIdentifier`
-4. Build with your unit IDs:
-
-```bash
-flutter build appbundle --release --dart-define=ADMOB_ANDROID_BANNER=ca-app-pub-XXXX/YYYY --dart-define=ADMOB_ANDROID_REWARDED=ca-app-pub-XXXX/ZZZZ
-```
-
-Profile shows a **"Test ads"** notice until you do this, so you cannot ship it
-by accident.
-
-> **Never tap your own live ads.** Not once, not "to check it works". It is the
-> single most common way solo developers get permanently banned. Use the test
-> IDs for every manual check.
-
-### Subscriptions
-
-Create these **exact** product IDs in both consoles — they are hard-coded in
-`app_config.dart`:
-
-| ID | Type | Suggested price |
-|---|---|---|
-| `frigo_pro_monthly` | auto-renewing subscription | $2.99 |
-| `frigo_pro_yearly` | auto-renewing subscription | $19.99 (~44% off) |
-
-Both stores need: a subscription group, a base plan, tax category, and a
-filled-in listing. Products take a few hours to a day to appear in the API —
-an empty paywall right after creating them is normal, and the paywall says so
-rather than looking broken.
-
-**Done when:** a test account can buy monthly, the banner disappears, and
-"Restore purchases" brings Pro back after a reinstall.
-
----
-
-## Phase 2 — Server-side receipt validation (week 2)
-
-Configure the [store credentials](worker/README.md) and test both stores
-against an isolated deployment with `STORE_SANDBOX=true`. Enable
-`FRIGO_BILLING_ENABLED` only on builds with a working verification route.
-
-Verify that a declined payment, expired subscription and unavailable service
-cannot activate Pro. Check recovery via Restore purchases and renewal after
-the previous period ends. Confirm a cold launch verifies existing access.
-Store verification does not enforce hosted usage limits on modified clients.
-
----
-
-## Phase 3 — Closed testing (week 2–4)
-
-Google **requires** 12 testers running your app for 14 consecutive days before
-a personal account can publish to production. This is a hard wall and the usual
-reason a first launch slips by a month.
-
-- Recruit 12 real people now — friends, a Discord, r/androidapps.
-- Upload to the Closed testing track on day 1 of this phase.
-- Use the 14 days to fix what they report.
-
-iOS: TestFlight has no equivalent wait. Up to 100 internal testers, no review.
-
-**Done when:** 14 days elapsed with 12 testers opted in.
-
----
-
-## Phase 4 — Store listings (parallel with phase 3)
-
-- **Screenshots** — Home, Kitchen, a scan result, Recipes. Frame them, do not
-  just dump raw captures.
-- **Short description (80 chars):**
-  *"Scan receipts, track freshness, cook before food goes to waste."*
-- **Full description** — lead with the receipt scan. Nothing else in this
-  category does it as well, and it is why someone installs.
-- **Keywords (iOS, 100 chars):** pantry, fridge, grocery, expiry, food waste,
-  receipt scanner, meal planner
-- **Privacy policy** — host `PRIVACY_POLICY.md` publicly, link it in both
-  consoles. Fill in your real contact email first.
-- **Data Safety / App Privacy** — the exact answers are in `STORE_RELEASE.md`.
-
----
-
-## Phase 5 — Ship (week 4–6)
-
-```bash
-flutter build appbundle --release   # Play
-flutter build ipa --release         # App Store, macOS only
-```
-
-Review times: Play 1–7 days for a first release, Apple usually 24–48 hours.
-Expect one rejection. The common causes for an app like this are a vague
-permission string, a missing privacy policy link, or Apple asking you to
-demonstrate the subscription.
-
-**Before you upload — the one test I could not run for you:** install the
-*release* APK on a real device and exercise every flow. Release builds run R8
-minification; the keep rules in `proguard-rules.pro` are written but unverified,
-and R8 stripping ML Kit is the classic crash that only appears in release.
-
----
-
-## Phase 6 — Getting paid
-
-| | Threshold | Timing |
-|---|---|---|
-| **AdMob** | $100 | Paid ~21st of the following month |
-| **Play** | $1 | Monthly, ~15th |
-| **App Store** | $10 | Monthly, ~45 days after month end |
-
-Add bank details and tax forms **now** — unverified tax info silently holds
-payments, and people discover this months later.
-
-### What to actually expect
-
-Be sceptical of anyone quoting you big numbers. Realistic figures for a new
-utility app with no marketing:
-
-- **Banner eCPM:** $0.50–$3 depending on country mix. Tier-1 (US/UK/CA) is
-  several times tier-3.
-- **Rewarded eCPM:** $5–$20 — far better, which is why Frigo offers it at the
-  one moment it genuinely helps.
-- **Free → paid conversion:** 1–3% is normal. 5%+ is very good.
-
-So at **1,000 daily active users**: roughly $15–60/month from banners, plus
-maybe 10–30 subscribers ≈ $30–90/month. **Subscriptions will out-earn ads for
-this kind of app**, which is exactly why the free tier is metered on AI rather
-than plastered with banners.
-
-The first version of this that matters is not the revenue — it is retention.
-An app people keep on their phone for 30 days can be monetised later. One they
-delete in a week cannot.
-
----
-
-## Phase 7 — What to build next, in priority order
-
-1. **Crash reporting** (Firebase Crashlytics, free). Without it you learn about
-   crashes from one-star reviews. Do this before launch if you can.
-2. **Analytics on the scan funnel** — opened scan → took photo → confirmed →
-   added. Where people drop is where your money leaks.
-3. **Cloud sync.** The #1 request once someone has a full kitchen on one phone,
-   and a strong reason to pay.
-4. **Barcode scanning** — faster than a receipt for a single item, and ML Kit
-   already ships in your binary.
-5. **Widgets** (home-screen "expiring soon"). Cheap to build, meaningfully
-   improves retention.
-6. **Localisation.** Spanish and Portuguese roughly double your addressable
-   market for an app with very little text.
-
----
-
-## The honest summary
-
-Allow time for account setup, store testing, deployment and checks on real devices.
-
-Start the Play account and recruit your 12 testers **today** — everything else
-can happen in parallel, but that clock only runs once it has started.
+- **Recipe library and photos.** Verify provider access and display rights.
+  Recheck filters, image fallbacks and behavior when the service is down.
+- **Hosted receipt reading or conversation.** Verify the
+  [service configuration](worker/README.md) on staging with synthetic
+  inputs. Confirm exactly what leaves the device, quota enforcement and
+  the behavior on timeout. Keep food calculations in the reference path.
+- **Subscriptions.** Verify both products, renewal, cancellation, restore,
+  expiry and a verification outage. Keep paid offers hidden until verified.
+- **Advertising.** Test consent, refusal and missing placements. Confirm the
+  layout remains usable when an ad fails or the device is offline.
+- **iOS.** Build and sign separately on macOS. Verify camera, local storage,
+  permissions, notification delivery, accessibility and upgrade behavior on
+  an iPhone. Record a separate release decision.
