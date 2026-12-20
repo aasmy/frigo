@@ -1,5 +1,5 @@
 import { matchAdvice, equipmentFollowUp } from './advice_topics.mjs'
-import { advice } from './kitchen_advice.mjs'
+import { advice, followUps } from './kitchen_advice.mjs'
 import { hasQuantity } from './conversation.mjs'
 import { hasReplyLoop } from './index.mjs'
 
@@ -63,7 +63,9 @@ export function render(lang, key) {
       ? 'ما عندي نصيحة مؤكدة لهالسؤال. فيك توضح المكوّن وشو المشكلة اللي صارت معك؟'
       : 'I don’t have a verified tip for that. Which ingredient are you using, and what went wrong?' }
   }
-  const text = advice[key][lang === 'ar' ? 1 : 2]
+  const text = Object.hasOwn(followUps, key)
+    ? followUps[key][lang === 'ar' ? 0 : 1]
+    : advice[key][lang === 'ar' ? 1 : 2]
   if (language(text, null) !== lang || hasQuantity(text) || hasReplyLoop(text)) {
     throw Error('Invalid tip')
   }

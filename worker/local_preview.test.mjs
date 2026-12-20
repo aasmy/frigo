@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { advice } from './kitchen_advice.mjs'
-import { prepare, validate } from './local_conversation.mjs'
+import { advice, followUps } from './kitchen_advice.mjs'
+import { prepare, render, validate } from './local_conversation.mjs'
 import { localInference, previewServer } from './local_preview.mjs'
 
 const choice = (content, finish_reason = 'stop') => ({
@@ -75,7 +75,7 @@ for (const lang of ['ar', 'en']) {
       'Can I make this sauce smooth without peeling tomatoes?'
     assert.ok(prepare({ ...input, prompt: sauce }).allowed.includes('sieve'))
     assert.equal(tip(ar ? 'بدي فطور مالح' : 'I want a savory breakfast'), undefined)
-    assert.equal(tip(ar ? 'الرز بيلزق بالقدر' : 'Rice sticks to my pot'), undefined)
+    assert.equal(tip(ar ? 'الرز بيلزق بالقدر' : 'Rice sticks to my pot'), 'potRice')
     assert.equal(tip(ar ? 'عصير تفاح' : 'Pineapple juice'), undefined)
   })
 
@@ -107,8 +107,58 @@ for (const lang of ['ar', 'en']) {
       'I can’t have lemon. My sliced apple is turning brown.',
     ]
     for (const text of prompts) {
-      assert.equal(prepare({ ...input, prompt: text }).unknown, true)
+      assert.equal(prepare({ ...input, prompt: text }).tip, 'cover')
     }
+  })
+
+  test('clarifications honor the previous answer and new topics in ' + lang, () => {
+    for (const [key, pair] of Object.entries(followUps)) {
+      assert.equal(render(lang, key).text, pair[ar ? 0 : 1])
+      assert.throws(() => validate(request, choice(key)))
+    }
+    const previous = ar ? 'الرز عم يلزق' : 'My rice is sticking'
+    const first = prepare({ ...input, prompt: previous })
+    assert.equal(first.tip, 'askRice')
+    const history = [
+      { role: 'user', text: previous },
+      { role: 'model', text: render(lang, first.tip).text },
+    ]
+    const next = prompt => prepare({ ...input, prompt, history })
+    assert.equal(next(ar ? 'بإيدي' : 'My hands').tip, 'rice')
+    assert.equal(next(ar ? 'بقاع الطنجرة' : 'The bottom of the pot').tip, 'potRice')
+    assert.equal(next(ar ? 'الحبات ببعض' : 'The grains stick together').tip, 'grains')
+    assert.equal(next(ar ? 'شو وزنه؟' : 'How much does it weigh?').lookup, true)
+    assert.equal(next(ar ? 'التفاح عم يسود' : 'Apples turn brown').tip, 'fruit')
+    assert.ok(!next(ar ? 'كيف بقرمش الخبز؟' : 'Can I crisp bread?').tip)
+    assert.ok(!prepare({ ...input, prompt: ar ? 'بإيدي' : 'My hands' }).tip)
+  })
+
+  test('follow a clarification through a correction in ' + lang, () => {
+    const history = []
+    function send(text, expected) {
+      const plan = prepare({ ...input, prompt: text, history })
+      assert.equal(plan.tip, expected)
+      history.push({ role: 'user', text }, { role: 'model', text: render(lang, expected).text })
+    }
+    send(ar ? 'شو بعمل بالتفاح؟' : 'Any tips for my apples?', 'askFruit')
+    send(ar ? 'عم يسمر بعد التقطيع' : 'They turn brown after cutting', 'fruit')
+    send(ar ? 'ما بقدر استخدم ليمون' : 'I cannot use citrus', 'cover')
+    send(ar ? 'الرز عم يلزق ببعضه' : 'Rice keeps clumping', 'grains')
+    send(ar ? 'في حل غيرها؟' : 'Any alternative?', 'spreadRice')
+  })
+
+  test('an alternative cannot rely on excluded equipment in ' + lang, () => {
+    const history = [{ role: 'user', text: prompt }, { role: 'model', text: render(lang, 'toast').text }]
+    const next = prompt => prepare({ ...input, prompt, history })
+    assert.equal(next(ar ? 'ما في مقلاية' : 'No pan here').tip, 'ovenBread')
+    assert.equal(next(ar ? 'لا مقلاية ولا فرن' : 'No pan or oven').unknown, true)
+  })
+
+  test('distinguish removing a flavor from running out of food in ' + lang, () => {
+    const soften = ar ? 'كيف بشيل حدّة البصل المقطّع؟' : 'How do I take the bite out of onion?'
+    const missing = ar ? 'ما ضل عندي بصل' : 'I am out of onions'
+    assert.ok(prepare({ ...input, prompt: soften }).allowed.includes('onion'))
+    assert.ok(!prepare({ ...input, prompt: missing }).allowed?.includes('onion'))
   })
 
   test('equipment corrections stay within their clause in ' + lang, () => {

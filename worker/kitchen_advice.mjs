@@ -177,3 +177,36 @@ export const advice = {
     'If you have sumac, stir it into the dressing and taste before tossing. It adds a tart note without vinegar or lemon.',
   ],
 }
+
+// Short clarifications and alternatives are selected by the conversation
+// state. They are never offered to the model as independent recipe ideas.
+export const followUps = {
+  askRice: [
+    'الرز عم يلزق بإيدك، بقاع الطنجرة، ولا الحبات عم تلزق ببعض؟',
+    'Is the rice sticking to your hands, to the bottom of the pot, or to itself?',
+  ],
+  potRice: [
+    'إذا الرز ماسك بالقاع، انقل الرز اللي فوقه بهدوء من دون ما تكشط الطبقة اللاصقة. للمرّة الجاية، خفّف النار بعد الغليان واستعمل طنجرة قاعها سميك.',
+    'Lift the loose rice out without scraping the stuck layer into it. Next time, lower the heat after the water boils and use a heavy pot.',
+  ],
+  grains: [
+    'إذا بدك الرز مفلفل، فكّ الحبات بالشوكة بلطف بدل ما تقلّبها بقوة. وللرز طويل الحبة، غسله قبل الطبخ بيساعد يشيل النشا الزايد عن السطح.',
+    'Gently fluff the cooked rice with a fork instead of stirring hard. For fluffy long-grain rice, rinsing before cooking helps remove excess surface starch.',
+  ],
+  spreadRice: [
+    'إذا الرز مطبوخ ولسّه متكتّل، افرده بلطف بصحن واسع قبل التقديم حتى يطلع البخار. إذا الحبات صارت مهروسة، ما رح ترجع مفلفلة بالكامل.',
+    'If the cooked rice is still clumped, spread it gently on a wide plate just before serving so steam can escape. Very soft grains may stay stuck together.',
+  ],
+  askFruit: [
+    'شو حابب تعمل بالفاكهة؟ إذا في مشكلة بعد التقطيع، قلّي شو عم يصير معها.',
+    'What would you like to do with the fruit? If something changes after slicing, tell me what you notice.',
+  ],
+  cover: [
+    'قرّب الأسطح المقطوعة من بعضها وحطّ الفاكهة بعلبة محكمة بالبرّاد. هيك بتخفّف ملامستها للهوا وبتبطّئ تغيّر اللون.',
+    'Press the cut surfaces back together and refrigerate the fruit in a tightly closed container. Less contact with air helps slow browning.',
+  ],
+  ovenBread: [
+    'إذا عندك فرن، افرد الخبز على صينيّة وحمّصه لحد ما تبلّش الأطراف تتحمّر. خلّيه يبرد على شبك حتى يطلع البخار ويضلّ مقرمش.',
+    'If you have an oven, spread the bread out on a tray and toast until the edges start to brown. Cool it on a rack so steam escapes.',
+  ],
+}

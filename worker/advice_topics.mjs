@@ -1,4 +1,4 @@
-import { advice } from './kitchen_advice.mjs'
+import { advice, followUps } from './kitchen_advice.mjs'
 
 // Screen the topic separately from the model. A related ingredient alone
 // is insufficient when two tips concern different uses of the same food.
@@ -7,7 +7,7 @@ const topics = {
   herbs: /basil|bruise|حبق|ريحان/,
   toast: /bread|pita|خبز|رغيف/,
   sesame: /tahini|طحين[ةه]/,
-  bitter: /bitter|مر[هة]|مرار|مر(?:$|\s)/,
+  bitter: /bitter|(?:^|[^\p{L}])(?:مر[هة]?|مرار[هة]?)(?!\p{L})/u,
   chives: /chives?|ثوم معمر|ثوم المعمر/,
   store: /herbs?|parsley|cilantro|اعشاب|بقدونس|كزبر/,
   pastry: /tart|pie|pastry|تارت|فطير/,
@@ -49,7 +49,7 @@ const mushroom = /mushroom|فطر|مشروم/
 const needs = {
   acid: [citrus], tang: [/vinegar|خل(?![\p{L}])/u],
   sesame: [/sesame|tahini|سمسم|طحين[ةه]/], roast: [oven, topics.roast],
-  toast: [pan, topics.toast], pizza: [pan], beans: [/bean|فاصول/, citrus, oil],
+  ovenBread: [oven, topics.toast], toast: [pan, topics.toast], pizza: [pan], beans: [/bean|فاصول/, citrus, oil],
   sumac: [/sumac|سماق/], depth: [mushroom], bitter: [topics.onion],
   fruit: [citrus], cucumber: [dairy, topics.mint, topics.cucumber],
   whisk: [dairy], butter: [dairy], milk: [dairy],
@@ -57,13 +57,14 @@ const needs = {
   mushrooms: [pan, mushroom], pastry: [oven],
   stalks: [topics.stalks, oil], chives: [topics.chives],
   oats: [topics.oats, /pepper|فلفل/], onion: [topics.onion],
+  spreadRice: [topics.rice], askRice: [topics.rice], grains: [topics.rice], potRice: [topics.rice],
   rice: [topics.rice], pepper: [topics.pepper], greens: [topics.greens],
   sieve: [topics.sieve], squash: [topics.squash, /pasta|معكرون|باستا/],
 }
 const normalize = value => value.toLowerCase().replaceAll('’', "'").normalize('NFKD').replace(/[\p{M}ـ]/gu, '')
-const deny = /\b(?:no|without|out of|avoid|allergic|(?:don't|do not|can't|cannot|won't|can not) (?:have|use|eat|add|tolerate)|skip|excluding)\b|بلا|بدون|من (?:غير|دون)|ما (?:عندي|معي|في|بدي|بقي|ضل|باكل|بستخدم|بقدر|فيني|اقدر|بستعمل)|لا (?:استطيع|اتناول|اريد|استخدم)|حساسي|ممنوع/g
+const deny = /\b(?:no|without|out of|avoid|allergic|(?:don't|do not|can't|cannot|won't|can not) (?:have|use|eat|add|tolerate)|skip|excluding)\b|بلا|بدون|من (?:غير|دون)|(?:^|\s)لا (?=مقلا|طاس|فرن)|ما (?:عندي|معي|في|بدي|بقي|ضل|باكل|بستخدم|بقدر|فيني|اقدر|بستعمل)|لا (?:استطيع|اتناول|اريد|استخدم)|حساسي|ممنوع/g
 
-const broken = /\b(?:broken|unavailable|not working|doesn't work)\b|خربان|عطلان|معطل|ما بيشتغل|مش شغال/
+const broken = /\b(?:broken|unavailable|not working|doesn't work)\b|خربان|عطلان|معطل|ما بيشتغل|مش شغال|مش موجود|مو موجود/
 const boundary = /[.!?؟؛;]|(?:,|،)?\s+(?=but\b|i (?:have|can|found|do)\b|بس |وعندي |معي |عندي )/
 // Scope negation to a clause, preserving coordinated exclusions such as
 // "no oven or pan". Never infer availability from an assistant suggestion.
@@ -72,7 +73,10 @@ function exclusions(line) {
   if (/\b(?:lemon|citrus)[- ]free\b/.test(line)) result.push('citrus')
   if (/\b(?:vegan|dairy[- ]free)\b|نباتي (?:صرف|بالكامل)|خال[ي]? من (?:ال)?البان/.test(line)) result.push('dairy')
   for (const match of line.matchAll(deny)) {
-    const tail = line.slice(match.index + match[0].length)
+    // Taking a flavor out of food does not mean the ingredient ran out.
+    if (match[0] === 'out of' && /\b(?:sting|bite|heat|sharpness|bitterness|edge|burn)\s*$/
+      .test(line.slice(0, match.index))) continue
+    const tail = line.slice(match.index + match[0].length).trimStart()
     // "Without peeling tomatoes" excludes the operation, not the tomatoes.
     if (/^\s*(?:peel(?:ing)?\b|ما (?:ا|ن)?قشر|تقشير)/.test(tail)) continue
     result.push(tail.split(boundary, 1)[0].split(/[,،]\s*(?=شو|كيف|ممكن|فيك|can |how |what )/i, 1)[0])
@@ -98,6 +102,38 @@ const hands = /\b(?:hands?|palms?|fingers?|fingertips?)\b|ايد|يدي|يداي
 const sticks = /stick|cling|glue|لزق|لصق|التصاق|عالق|علق/
 const browning = /\bbrown(?:s|ing)?\b|darken|discolou?r|turn dark|اسمرار|سمر|سود|سواد|غمق|غميق|اغماق|تغير لون/
 const salty = /\b(?:too salty|over[ -]?salt\w*|excess salt|too much salt)\b|مالح[ةه]? (?:كتير|زيادة|بزيادة|جدا)|(?:طلع|صار)[ت]? مالح|ملح(?:ه[ا]?|تي)? (?:زا[ئي]د|كتير|زيادة)|(?:زدت|كترت|زودت) (?:ال)?ملح|ملوح[ةه] (?:عالي|زا)/
+const pot = /\b(?:pot|pan|bottom|base|saucepan)\b|قاع|قعر|طنجر|القدر|الحل[ةه]/
+const grains = /\b(?:itself|each other|together|clump\w*|grains?)\b|ببعض|بعضها|مع بعض|معجن|كتل/
+const alternate = /another (?:way|option|idea)|alternative|what else|instead\??$|غير هال|طريقة تاني|طريق[هة] ثاني|بديل|غيرها/
+const openFruit = /any (?:ideas|tips)|can you help|what can i do|شو (?:بعمل|اعمل|ممكن)|شو بتنصح|محتاج مساعد/
+const riceIssue = /sticky|sticking|sticks?|clings?|clump\w*|يلزق|بلزق|يلصق|التصاق|ملزق|معجن/
+const otherFood = (text, except) =>
+  Object.entries(topics).some(([key, pattern]) => !except.includes(key) && pattern.test(text))
+
+function riceTarget(text) {
+  if (pot.test(text)) return 'potRice'
+  if (hands.test(text)) return 'rice'
+  if (grains.test(text)) return 'grains'
+}
+
+// Resolve only the immediately preceding reviewed reply. A free-form answer
+// or a new food topic must not silently continue a different conversation.
+function continuation(text, last, answer, blocked) {
+  if (!answer) return
+  const replied = key => (followUps[key] ?? advice[key].slice(1)).includes(answer)
+  if (['askRice', 'rice', 'grains', 'potRice'].some(replied) && !otherFood(text, ['rice'])) {
+    const target = riceTarget(text)
+    if (replied('grains') && (target === 'grains' || alternate.test(text))) return 'spreadRice'
+    if (target && !replied(target)) return target
+  }
+  if (replied('askFruit') && topics.fruit.test(last) && browning.test(text) &&
+      !otherFood(text, ['fruit'])) return 'fruit'
+  if (replied('fruit') && !otherFood(text, ['fruit']) &&
+      (blocked('fruit') || alternate.test(text))) return 'cover'
+  if (replied('toast') && !otherFood(text, ['toast']) &&
+      (blocked('toast') || alternate.test(text))) return 'ovenBread'
+}
+
 function specificProblem(text) {
   if ((salty.test(text) || /(?:شورب|يخن|سلط)\S* .{0,15}مالح/.test(text)) &&
       !/not too salty|(?:مش|مو|فطور|تارت|سناك|بدي شي) مالح|avoid|اتجنب|حتى ما/.test(text)) {
@@ -105,25 +141,30 @@ function specificProblem(text) {
   }
   if (topics.pastry.test(text) && /soggy|wet base|بتعجن|معجن|مبلل/.test(text) &&
       /bottom|base|underneath|قاع|من تحت/.test(text)) return 'pastry'
-  if (topics.rice.test(text) && hands.test(text) && sticks.test(text) &&
-      !/\b(?:pan|pot|spoon)\b|طنجر|قدر|مقلا|ملعق/.test(text)) return 'rice'
+  if (topics.rice.test(text) && (sticks.test(text) || riceIssue.test(text)) &&
+      !/\b(?:spoon|recipe|mango|noodles?|paper|flour|cake|pudding)\b|ملعق|وصف[هة]|مانجو|نودلز|ورق الارز|طحين الرز/.test(text)) {
+    return riceTarget(text) ?? 'askRice'
+  }
   if (topics.fruit.test(text) && browning.test(text) &&
       !/oven|roast|bake|pie\b|stove|carameli|فرن|شوي|تارت|كرمل/.test(text)) return 'fruit'
+  if (topics.fruit.test(text) && openFruit.test(text) && !otherFood(text, ['fruit'])) return 'askFruit'
 }
 
 export function matchAdvice(prompt, history, preferences) {
   const latest = normalize(prompt)
   const last = normalize(history.at(-2)?.text ?? '')
-  const context = equipmentFollowUp(prompt) && Object.values(topics).some(pattern => pattern.test(latest))
-    ? latest
-    : latest + ' ' + last
+  const previousAnswer = history.at(-1)?.text
+  const wasFollowUp = Object.values(followUps).some(pair => pair.includes(previousAnswer))
+  const newTopic = Object.values(topics).some(pattern => pattern.test(latest))
+  const context = newTopic && (equipmentFollowUp(prompt) || wasFollowUp) ? latest : latest + ' ' + last
   const restrictions = [latest, ...history.filter(m => m.role === 'user')
     .map(m => normalize(m.text))].flatMap(exclusions)
   const avoids = preferences?.match(/Avoids: (.*?)\. Max cooking time:/)?.[1]
   if (avoids && avoids !== 'nothing') restrictions.push(normalize(avoids))
   if (/^Diet: vegan\./i.test(preferences ?? '')) restrictions.push('dairy')
   const blocked = key => needs[key]?.some(rule => restrictions.some(r => rule.test(r)))
-  const problem = specificProblem(latest)
+  const problem = specificProblem(latest) ?? continuation(latest, last, previousAnswer, blocked)
+  if (problem === 'fruit' && blocked('fruit')) return { tip: 'cover' }
   if (problem) return blocked(problem) ? { choices: [] } : { tip: problem }
   const choices = Object.keys(advice).filter(key => {
     if (!topics[key].test(context)) return false
