@@ -1992,6 +1992,45 @@ void main() {
     },
   );
 
+  test(
+    'stock checks never infer how much is enough or change the list',
+    () async {
+      await setup(online: false);
+      container
+          .read(inventoryProvider.notifier)
+          .addItem(
+            InventoryItem(
+              id: 'rice',
+              name: 'Rice',
+              category: FoodCategory.grains,
+              quantity: 320,
+              unit: 'g',
+              storageLocation: StorageLocation.pantry,
+              purchaseDate: DateTime.now(),
+              imageUrl: 'local',
+            ),
+          );
+      container.read(shoppingListProvider.notifier).addNeed('Tomatoes');
+      final before = container.read(openShoppingItemsProvider);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Do we have enough rice in the pantry or did we run out?');
+      expect(last().text, contains('320 g'));
+      expect(last().text, contains('can’t confirm'));
+      await ask('What about rice, is that on the shopping list already?');
+      expect(last().text, contains('don’t see'));
+      await ask('What about tomatoes, are those on there too?');
+      expect(last().text, contains('Tomatoes'));
+      await ask(
+        'Please read out what I still need to pick up from the supermarket.',
+      );
+      expect(last().text, contains('Tomatoes'));
+      await ask('Do we have enough eggs at home or have we run out?');
+      expect(last().text, contains('couldn’t find'));
+      expect(container.read(openShoppingItemsProvider), same(before));
+      expect(requests, isEmpty);
+    },
+  );
+
   test('asking about past additions never edits the shopping list', () async {
     await setup(online: false);
     final list = container.read(shoppingListProvider.notifier);

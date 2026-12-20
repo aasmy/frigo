@@ -5,19 +5,20 @@ import '../../core/services/recipes/ingredients.dart';
 import '../../core/utils/formatting.dart';
 import 'english_request.dart';
 
+enum _AmountCheck { grams, enough }
+
 /// Read only saved lots. A missing entry never proves a food has run out.
 class StockQuestion {
   const StockQuestion._(this.food, this.location, [this._pair = const []])
     : _alongside = null,
-      _gramsRequested = false;
+      _amount = null;
   const StockQuestion._others(this._alongside, this.location)
     : food = null,
       _pair = const [],
-      _gramsRequested = false;
-  const StockQuestion._grams(this.food, this.location)
+      _amount = null;
+  const StockQuestion._check(this.food, this.location, this._amount)
     : _alongside = null,
-      _pair = const [],
-      _gramsRequested = true;
+      _pair = const [];
   static String? example(List<InventoryItem> items) {
     String? first;
     for (final item in items) {
@@ -46,7 +47,14 @@ class StockQuestion {
   final StorageLocation? location;
   final List<String> _pair;
   final String? _alongside;
-  final bool _gramsRequested;
+  final _AmountCheck? _amount;
+
+  static final _enough = RegExp(
+    r'^(?:do (?:i|we) have|have (?:i|we) got|is there|are there) enough (.+?)(?: left)?$',
+  );
+  static final _runOut = RegExp(
+    r',? or (?:(?:did|have) (?:we|i) run out|(?:are we|am i) out|did (?:we|i) use (?:it|them) up)$',
+  );
 
   // A pair has no single subject for a later date, recipe or list question.
   StockQuestion? get followUp => _pair.isEmpty ? this : null;
@@ -171,6 +179,7 @@ class StockQuestion {
     if (question.length > 160) return null;
     previous = previous?.followUp;
     var text = _clean(question)
+        .replaceFirst(_runOut, '')
         .replaceFirst(RegExp(r'^wait, '), '')
         .replaceFirst(RegExp(r' (?:again|for me|anyway|this time)$'), '')
         .replaceFirst(
@@ -295,13 +304,19 @@ class StockQuestion {
         text = text.replaceFirst(RegExp(r'^(?:is|are) '), 'is there ');
       }
     }
+    final enough = _subject(_enough.firstMatch(text)?[1]);
+    if (enough != null && _validFood(enough)) {
+      return StockQuestion._check(enough, location, _AmountCheck.enough);
+    }
     for (final pattern in _asks) {
       final food = pattern.firstMatch(text)?[1];
       if (food != null) {
         if (text.startsWith('how many grams of ') &&
             food.startsWith('grams of ')) {
           final item = _subject(food.substring('grams of '.length))!;
-          return _validFood(item) ? StockQuestion._grams(item, location) : null;
+          return _validFood(item)
+              ? StockQuestion._check(item, location, _AmountCheck.grams)
+              : null;
         }
         final result = _search(food, location);
         if (result != null) return result;
@@ -364,7 +379,11 @@ class StockQuestion {
     }
     // A package count cannot establish a mass. Keep each saved unit and
     // direct the user to the scale if a weight is missing.
-    if (_gramsRequested && _lots(items).any((lot) => lot.unit != 'g')) {
+    if (_amount == _AmountCheck.enough && _lots(items).isNotEmpty) {
+      return '${_describe(items)}\n\nI can’t confirm that’s enough. Compare the saved amount with what you need.';
+    }
+    if (_amount == _AmountCheck.grams &&
+        _lots(items).any((lot) => lot.unit != 'g')) {
       return 'I don’t have a gram weight for every entry. Weigh the food to check.\n\n${_describe(items)}';
     }
     if (_pair.isNotEmpty) {
@@ -688,6 +707,8 @@ String _dateDetails(
 const _store =
     r'(?: (?:from|at) (?:the )?(?:grocery store|store|shop|supermarket|market))?';
 final _showShopping = RegExp(
+  r'^read (?:out|me|us) what (?:we|i) (?:still )?need to (?:get|buy|pick up)'
+  '$_store\$|'
   r'^what (?:am i|are we) (?:buying|picking up|getting(?= (?:at|from) ))'
   '$_store\$|'
   r'^(?:read out|what have (?:we|i) got (?:written )?down on) (?:my|the|our) (?:grocery |shopping )?list$|'
@@ -788,6 +809,17 @@ String? shoppingAnswer(
   if (question.length > 160) return null;
   final text = _clean(question)
       .replaceFirst(RegExp(r' or not$'), '')
+      .replaceFirst(
+        RegExp(r'^(?:(?:could|can|would) you )?check to see if '),
+        'check if ',
+      )
+      .replaceFirstMapped(
+        RegExp(
+          r'^(?:what|how) about (?:any )?([a-z]+(?: [a-z]+){0,4}), (?:is (?:it|that)|are (?:they|those)) '
+          r'(?:already )?on ((?:(?:the|my|our) )?(?:grocery |shopping )?list|there|it)(?: already| yet)?$',
+        ),
+        (m) => 'are ${m[1]} on ${m[2]}',
+      )
       .replaceFirst(
         RegExp(r'^(?:(?:can|could|would) you )?double[- ]check (?=what)'),
         '',
