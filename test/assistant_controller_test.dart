@@ -5005,6 +5005,31 @@ void main() {
     expect(used(), 0);
   });
 
+  test('two ingredients cannot form a different compound product', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final (meal, valid, unsupported) in [
+      ('hummus', 'sesame tahini and olive oil', 'sesame oil'),
+      ('chicken curry', 'garlic and curry powder', 'garlic powder'),
+      ('red lentil soup', 'garlic and salt', 'garlic salt'),
+      ('mushroom risotto', 'mushrooms and vegetable stock', 'mushroom broth'),
+      ('egg fried rice', 'garlic and soy sauce', 'garlic sauce'),
+      ('tuna sandwich', 'lemon and olive oil', 'lemon oil'),
+      ('banana spinach smoothie', 'banana and milk', 'banana milk'),
+    ]) {
+      chat.reset();
+      await ask('Can we make $meal with $valid?');
+      expect(last().meal, isNotNull, reason: valid);
+      for (final name in [unsupported, unsupported.replaceAll(' ', '-')]) {
+        chat.reset();
+        await ask('Can we make $meal with $name?');
+        expect(last().meal, isNull, reason: name);
+      }
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('learning requests keep products, methods and extra tasks', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

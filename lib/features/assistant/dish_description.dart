@@ -213,6 +213,42 @@ final _links = RegExp(
   r'warm|fresh|melted|mixed|slices|chopped|together)\b',
 );
 
+// Test adjacent product names before dropping connecting words. Sesame
+// tahini and olive oil do not imply sesame oil. “Garlic and salt” is not
+// a request for garlic salt. Use the actual list for the selected dish.
+final _productPair = RegExp(
+  r'\b([a-z]+)[ -]+(?=(oil|salt|pepper|sauce|powder|broth|stock|tahini|'
+  r'milk|butter|yogh?urt|bread)\b)',
+);
+final _ingredientWords = {
+  for (final dish in conversationRecipes)
+    for (final name in dish.allIngredients) ..._words(name),
+};
+final _products = {
+  for (final dish in conversationRecipes)
+    dish.id: {
+      ...dish.allIngredients,
+      if (dish.allIngredients.contains('pepper')) 'black pepper',
+      if (dish.allIngredients.contains('vegetable broth')) 'vegetable stock',
+      if (dish.id == 'chat-garlic-spaghetti') 'oil sauce',
+      if (dish.id == 'local-tomato-spinach-pasta') 'tomato sauce',
+      if (dish.id == 'local-creamy-chicken-pasta') ...{
+        'milk sauce',
+        'cheese sauce',
+      },
+    },
+};
+
+bool _matchesProducts(String input, String id) {
+  for (final match in _productPair.allMatches(input)) {
+    final first = match[1]!;
+    final last = _forms[match[2]] ?? match[2]!;
+    if (!_ingredientWords.contains(_forms[first] ?? first)) continue;
+    if (!_products[id]!.contains('$first $last')) return false;
+  }
+  return true;
+}
+
 String? describedDish(String input) {
   if (input.length > 160) return null;
   if (RegExp(r'\bone\b(?![ -](?:pan|more time)\b)').hasMatch(input)) {
@@ -323,6 +359,7 @@ String? describedDish(String input) {
   for (final entry in _signatures.entries) {
     if (!entry.value.any(parts.containsAll)) continue;
     if (_allowed[entry.key]?.containsAll(parts) != true) continue;
+    if (!_matchesProducts(input, entry.key)) continue;
     if (result != null) return null;
     result = entry.key;
   }
