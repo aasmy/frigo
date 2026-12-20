@@ -11,7 +11,12 @@ extension RecipeLabels on AppLocalizations {
 
   String coverSummary(Recipe recipe) => [
     shortMinutes(recipe.cookingMinutes),
-    ...recipe.tags.where((tag) => tag != 'Under 15 min').take(2).map(recipeTag),
+    // Only show reviewed labels, including on older saved recipes.
+    ...recipe.tags
+        .where((tag) => tag != 'Under 15 min')
+        .map(_recipeTag)
+        .whereType<String>()
+        .take(2),
   ].join('   ·   ');
 
   // Fixed FoodSafety.gov reference values for the matching cooking step.
@@ -95,7 +100,7 @@ extension RecipeLabels on AppLocalizations {
   String ingredientFor(Recipe recipe, String name) =>
       recipe.id.startsWith('local-') ? ingredientName(name) : name;
 
-  String recipeTag(String tag) => switch (tag) {
+  String? _recipeTag(String tag) => switch (tag) {
     'One bowl' => oneBowl,
     'Comfort' => comfortFood,
     'Family' => familyDish,
@@ -104,9 +109,8 @@ extension RecipeLabels on AppLocalizations {
     'Hands off' => handsOff,
     'Pantry' => pantryDish,
     'No cook' => noCook,
-    'High protein' => highProtein,
     'Vegetarian' => vegetarian,
     'Pescatarian' => pescatarian,
-    _ => tag,
+    _ => null,
   };
 }

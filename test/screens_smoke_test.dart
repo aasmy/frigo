@@ -290,6 +290,49 @@ void main() {
     expect(find.textContaining('tonight'), findsNothing);
   });
 
+  testWidgets('Use soon recipes follow the live kitchen and manual status', (
+    tester,
+  ) async {
+    InventoryItem item(String name, FreshnessStatus status) => InventoryItem(
+      id: name,
+      name: name,
+      quantity: 1,
+      unit: 'piece',
+      category: FoodCategory.pantry,
+      storageLocation: StorageLocation.fridge,
+      purchaseDate: DateTime.now(),
+      manualStatus: status,
+      imageUrl: 'local',
+    );
+    final yogurt = item('Greek yogurt', FreshnessStatus.useSoon);
+    final pasta = item('Pasta', FreshnessStatus.fresh);
+    await tester.pumpWidget(
+      await _host(const RecipesScreen(), stock: [yogurt, pasta]),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(RecipesScreen));
+    final kitchen = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(inventoryProvider.notifier);
+    expect(find.text('High protein'), findsNothing);
+    final filter = find.text('Use soon').first;
+    await tester.ensureVisible(filter);
+    await tester.pumpAndSettle();
+    await tester.tap(filter);
+    await tester.pumpAndSettle();
+    expect(find.text('Greek Yogurt Breakfast Bowl'), findsOneWidget);
+    expect(find.text('Tomato & Spinach Pasta'), findsNothing);
+    kitchen.updateItem(yogurt.copyWith(manualStatus: FreshnessStatus.fresh));
+    await tester.pumpAndSettle();
+    expect(find.text(context.strings.noUseSoonRecipes), findsOneWidget);
+    kitchen.updateItem(pasta.copyWith(manualStatus: FreshnessStatus.useSoon));
+    await tester.pumpAndSettle();
+    expect(find.text('Greek Yogurt Breakfast Bowl'), findsNothing);
+    expect(find.text(context.strings.noUseSoonRecipes), findsNothing);
+    expect(find.textContaining('Pasta'), findsWidgets);
+  });
+
   testWidgets('a shell message cannot block choosing a diet', (tester) async {
     await tester.pumpWidget(
       await _host(

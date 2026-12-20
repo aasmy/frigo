@@ -8,6 +8,7 @@ import '../../core/models/user_preferences.dart';
 import '../../core/repositories/preferences_repository.dart';
 import '../../core/repositories/recipe_repository.dart';
 import '../../core/routing/route_names.dart';
+import '../../core/services/recipes/ingredients.dart';
 import '../../core/services/recipes/recipe_diet.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -25,21 +26,21 @@ enum _RecipeFilter {
   all,
   quick,
   vegetarian,
-  highProtein;
+  useSoon;
 
   String label(AppLocalizations strings) => switch (this) {
     all => strings.all,
     quick => strings.quick,
     vegetarian => strings.vegetarian,
-    highProtein => strings.highProtein,
+    useSoon => strings.useSoon,
   };
 
-  bool matches(Recipe r) => switch (this) {
+  bool matches(Recipe r, Set<String> due) => switch (this) {
     _RecipeFilter.all => true,
     _RecipeFilter.quick => r.cookingMinutes <= 30,
     _RecipeFilter.vegetarian => RecipeDiet.matchesVegetarianFilter(r),
-    _RecipeFilter.highProtein => r.tags.any(
-      (t) => t.toLowerCase().contains('protein'),
+    _RecipeFilter.useSoon => r.ingredients.any(
+      (item) => due.contains(recipeFoodKey(item.name)),
     ),
   };
 }
@@ -108,14 +109,18 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     final results = ref.watch(recipeSuggestionsProvider);
     final diet = ref.watch(preferencesProvider).diet;
     final inv = ref.watch(inventoryProvider);
-    final soon = inv.where((i) => i.status == FreshnessStatus.useSoon).length;
+    final priority = recipeInventory(
+      inv,
+    ).where((i) => i.status == FreshnessStatus.useSoon);
+    final soon = priority.length;
+    final due = recipeStock(priority.map((item) => item.displayName));
     final text = Theme.of(context).textTheme;
     final all = results.valueOrNull ?? const <Recipe>[];
-    final recipes = all.where(_filter.matches).toList();
+    final recipes = all.where((r) => _filter.matches(r, due)).toList();
     final more = _discover ? ref.watch(discoverMoreProvider) : null;
     final titles = all.map((r) => r.title.toLowerCase()).toSet();
     bool visible(Recipe r) =>
-        _filter.matches(r) && !titles.contains(r.title.toLowerCase());
+        _filter.matches(r, due) && !titles.contains(r.title.toLowerCase());
     final batch = more?.valueOrNull;
     final extras = batch?.recipes.where(visible).toList() ?? const <Recipe>[];
     final hasNewMatches = batch?.added.any(visible) ?? false;
@@ -311,7 +316,9 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
               _NoRecipes(
                 art: FrigoArt.emptyRecipes,
                 title: context.strings.noMatchesHere,
-                message: context.strings.moreMealIdeas,
+                message: _filter == _RecipeFilter.useSoon
+                    ? context.strings.noUseSoonRecipes
+                    : context.strings.moreMealIdeas,
                 label: context.strings.allRecipes,
                 onTap: () => setState(() => _filter = _RecipeFilter.all),
               ),

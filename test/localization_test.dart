@@ -88,7 +88,13 @@ void main() {
           cookingMinutes: 8,
           ingredients: [],
           steps: [],
-          tags: ['Under 15 min', 'Breakfast', 'Vegetarian'],
+          tags: [
+            'Under 15 min',
+            'High protein',
+            'Low fat',
+            'Breakfast',
+            'Vegetarian',
+          ],
         );
         expect(
           strings.coverSummary(recipe),
@@ -135,6 +141,15 @@ void main() {
         }
         if (code == 'en') {
           expect(steps, t.steps);
+          expect(t.tags, isNot(contains('High protein')));
+          expect(
+            [strings.descriptionFor(recipe), ...steps].join(' '),
+            isNot(
+              contains(
+                RegExp(r'cup of|three-egg|balanced bowl', caseSensitive: false),
+              ),
+            ),
+          );
           expect(strings.descriptionFor(recipe), t.description);
           for (final name in t.allIngredients) {
             expect(strings.ingredientFor(recipe, name).toLowerCase(), name);

@@ -376,7 +376,7 @@ Return JSON ONLY:
   "description": string,          // one sentence
   "cooking_minutes": integer,
   "hero_emoji": string,           // single emoji
-  "tags": [string],               // e.g. ["High protein","Under 30 min"]
+  "tags": [string],               // e.g. ["One bowl","Family"]
   "steps": [string],              // 3-6 short steps
   "ingredients": [{
     "name": string,

@@ -40,7 +40,8 @@ const List<RecipeTemplate> kRecipeTemplates = [
     title: 'Chicken Avocado Rice Bowl',
     emoji: '🥑',
     minutes: 22,
-    description: 'A fast, balanced bowl that uses up ripe avocado and chicken.',
+    description:
+        'Seared chicken and ripe avocado over rice with a squeeze of lime.',
     coreIngredients: ['chicken breast', 'avocado', 'rice'],
     pantryIngredients: [
       'onion',
@@ -50,7 +51,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
       'pepper',
       'lime',
     ],
-    tags: ['High protein', 'One bowl'],
+    tags: ['One bowl'],
     diets: {DietPreference.none, DietPreference.halal},
     steps: [
       'Cook the rice and set aside.',
@@ -79,7 +80,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     tags: ['Comfort', 'Family'],
     diets: {DietPreference.none, DietPreference.halal},
     steps: [
-      'Boil the pasta until al dente; reserve a cup of pasta water.',
+      'Boil the pasta until al dente. Save some cooking water before draining.',
       'Sear the diced chicken with garlic and onion in olive oil. Check the center of the thickest piece with a food thermometer.',
       'Add milk and grated cheese, stir into a light sauce.',
       'Toss in the pasta, loosening with pasta water as needed.',
@@ -91,7 +92,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     title: 'Vegetable Omelette',
     emoji: '🍳',
     minutes: 12,
-    description: 'Three-egg omelette to clear out fridge vegetables.',
+    description: 'An omelette with spinach, diced tomato and melted cheese.',
     coreIngredients: ['eggs', 'spinach', 'cheese'],
     pantryIngredients: ['onion', 'tomatoes', 'butter', 'salt', 'pepper'],
     tags: ['Under 15 min', 'Vegetarian'],
@@ -176,7 +177,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     title: 'Greek Yogurt Breakfast Bowl',
     emoji: '🥣',
     minutes: 5,
-    description: 'Uses up Greek yogurt before it turns.',
+    description: 'Top Greek yogurt with sliced apple and banana.',
     coreIngredients: ['greek yogurt', 'bananas'],
     pantryIngredients: ['apples'],
     tags: ['Under 15 min', 'Breakfast', 'No cook', 'Vegetarian'],
@@ -199,7 +200,7 @@ const List<RecipeTemplate> kRecipeTemplates = [
     description: 'Quick seared salmon over rice with a fridge-vegetable pile.',
     coreIngredients: ['salmon', 'rice', 'spinach'],
     pantryIngredients: ['garlic', 'olive oil', 'salt', 'pepper', 'lime'],
-    tags: ['High protein', 'Pescatarian'],
+    tags: ['Pescatarian'],
     diets: {DietPreference.none, DietPreference.pescatarian},
     steps: [
       'Cook the rice.',
