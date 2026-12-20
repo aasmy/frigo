@@ -248,11 +248,27 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       return;
     }
+    bool pastDate(MealRequest request) {
+      if (!request.hasPastDate(ref.read(inventoryProvider))) return false;
+      state = [
+        ...state,
+        user,
+        const ChatMessage(
+          fromUser: false,
+          text:
+              'A matching item is past its saved date. Check its label and storage history. I can’t confirm it’s safe to use.',
+          local: true,
+        ),
+      ];
+      return true;
+    }
+
     final activeMeal = last?.meal;
     final swap = language == 'en' && activeMeal != null
         ? RecipeSwap.parse(question)
         : null;
     if (activeMeal != null && swap != null) {
+      if (pastDate(activeMeal)) return;
       final result = activeMeal.alternative(
         swap,
         ref.read(conversationMealsProvider(true)),
@@ -274,6 +290,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         ? MealRequest.followUp(question)
         : null;
     if (activeMeal != null && detail != null) {
+      if (pastDate(activeMeal)) return;
       final result = activeMeal.detail(
         detail,
         ref.read(conversationMealsProvider(true)),
@@ -446,6 +463,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         stockFood: last?.stock?.recipeSubject(ref.read(inventoryProvider)),
       );
       if (meal != null) {
+        if (pastDate(meal)) return;
         final result = meal.answer(
           ref.read(conversationMealsProvider(meal.includeUnmatched)),
           ref.read(preferencesProvider),

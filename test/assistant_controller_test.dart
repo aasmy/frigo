@@ -5274,6 +5274,62 @@ void main() {
   );
 
   test(
+    'using food before it spoils keeps the ingredient and rechecks its date',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      final now = DateTime.now();
+      final eggs = InventoryItem(
+        id: 'eggs',
+        name: 'Eggs',
+        quantity: 6,
+        unit: 'piece',
+        category: FoodCategory.dairy,
+        storageLocation: StorageLocation.fridge,
+        purchaseDate: now.subtract(const Duration(days: 5)),
+        packageDate: now.add(const Duration(days: 2)),
+        imageUrl: 'local',
+      );
+      kitchen.addItem(eggs);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('How many eggs do I have?');
+      await ask('Can we make a vegetable omelette before they go bad?');
+      expect(last().meal?.shown.single, 'local-vegetable-omelette');
+      expect(last().meal?.useFirst, {'eggs'});
+      expect(last().text, contains('storage history'));
+      await ask('Which ingredients do we already have for that recipe?');
+      expect(last().text, contains('eggs'));
+      kitchen.updateItem(
+        eggs.copyWith(packageDate: now.subtract(const Duration(days: 2))),
+      );
+      await ask('Show me the steps again.');
+      expect(last().text, contains('past its saved date'));
+      expect(last().meal, isNull);
+      await ask('How can I use up eggs and avocado before they spoil?');
+      expect(last().text, contains('past its saved date'));
+      expect(last().meal, isNull);
+      kitchen.updateItem(eggs);
+      await ask('How can I use up eggs and avocado before they spoil?');
+      expect(last().meal?.shown.single, 'local-avocado-egg-toast');
+      await ask('Actually, the eggs smell rotten.');
+      expect(last().text, contains('Don’t taste'));
+      expect(last().meal, isNull);
+      for (final q in [
+        'Can we make vegetable omelette before the salmon goes bad?',
+        'Can we make a vegan omelette before the eggs expire?',
+        'Can we make avocado egg toast before they go off?',
+        'Can we make avocado egg toast before the eggs go bad without bread?',
+      ]) {
+        chat.reset();
+        await ask(q);
+        expect(last().meal, isNull, reason: q);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'meal phrasing keeps the full request and does not assume package amounts',
     () async {
       await setup(online: false);

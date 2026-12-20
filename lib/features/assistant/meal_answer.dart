@@ -1,3 +1,4 @@
+import '../../core/models/enums.dart';
 import '../../core/models/inventory_item.dart';
 import '../../core/models/recipe.dart';
 import '../../core/models/user_preferences.dart';
@@ -42,8 +43,10 @@ class MealRequest {
     this.shown, {
     this.dishId,
     this.fromScratch = false,
+    this.useFirst = const {},
     this.filters = const MealFilters(),
   });
+  final Set<String> useFirst;
   final MealFilters filters;
   final String? dishId;
   final bool fromScratch;
@@ -618,12 +621,63 @@ class MealRequest {
 
   static const _pronouns = {'it', 'them', 'that', 'those', 'these', 'this'};
 
+  // A future goal is not evidence of current spoilage. Safety checks run on
+  // the full message before we consider removing this final time clause.
+  static final _before = RegExp(
+    r'^(.+?) before (?:my |our |the |these |those |this |that )?'
+    r'([a-z]+(?: [a-z]+){0,3}?) (?:go(?:es)? (?:bad|off)|spoils?|expires?)$',
+  );
+
+  bool hasPastDate(Iterable<InventoryItem> items) =>
+      useFirst.isNotEmpty &&
+      items.any(
+        (item) =>
+            item.status == FreshnessStatus.expired &&
+            item.quantity.isFinite &&
+            item.quantity > 0 &&
+            suppliedIngredients(item.displayName).any(useFirst.contains),
+      );
+
   static MealRequest? parse(
     String question,
     MealRequest? last, {
     String? stockFood,
   }) {
     if (question.length > 160) return null;
+    final before = _before.firstMatch(englishRequest(question));
+    if (before == null) return _parse(question, last, stockFood);
+    final original = _parse(before[1]!, null, stockFood);
+    if (original == null) return null;
+    final subject = before[2]!;
+    final required = <String>{};
+    if (subject == 'it' ||
+        subject == 'they' ||
+        subject == 'these' ||
+        subject == 'those') {
+      required.addAll(original.foods);
+      if (required.isEmpty && stockFood != null) required.add(stockFood);
+    } else {
+      required.add(recipeFoodKey(subject));
+    }
+    // A dish name alone does not resolve "they". Preserve the named dish
+    // and every ingredient or filter when the subject is unambiguous.
+    if (required.isEmpty || required.any(_pronouns.contains)) return null;
+    return MealRequest._(
+      {...original.foods, ...required}.toList(),
+      original.dinner,
+      {},
+      dishId: original.dishId,
+      filters: original.filters,
+      fromScratch: original.fromScratch,
+      useFirst: required,
+    );
+  }
+
+  static MealRequest? _parse(
+    String question,
+    MealRequest? last,
+    String? stockFood,
+  ) {
     final description = englishRequest(question).replaceFirst(
       RegExp(r'^(?:(?:can|could|would) you (?:please )?|please )'),
       '',
@@ -908,6 +962,9 @@ class MealRequest {
           dinner,
           shown,
           dishId: meal.id,
+          useFirst: useFirst
+              .where((food) => shoppingKey(food) != swap.remove)
+              .toSet(),
           filters: filters,
         ).answer([meal], prefs);
         if (result.next == null) continue;
@@ -986,6 +1043,7 @@ class MealRequest {
       final ingredients = recipeStock(
         meal.ingredients.map((item) => item.name),
       );
+      if (!ingredients.containsAll(useFirst)) continue;
       if (!foods.every((food) => _satisfies(food, ingredients, meal.id))) {
         if (nearby == null) {
           final extra = _optionalExtra(meal, ingredients);
@@ -1004,6 +1062,8 @@ class MealRequest {
       final missing = meal.missingIngredients.map((e) => e.name.toLowerCase());
       final answer = [
         parts.first,
+        if (useFirst.isNotEmpty)
+          'Check the label and storage history before using these ingredients. A saved date alone can’t confirm they’re safe.',
         if (fromScratch && ingredients.contains('pasta'))
           'This method starts with pasta. It doesn’t cover making the dough.',
         if (fromScratch && ingredients.contains('bread'))
@@ -1022,6 +1082,7 @@ class MealRequest {
           dinner,
           {...shown, meal.id},
           dishId: dishId,
+          useFirst: useFirst,
           filters: filters,
         ),
       );
