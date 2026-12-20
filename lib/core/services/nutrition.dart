@@ -50,10 +50,35 @@ class Nutrition {
     'مانجا': 'mango',
   };
 
+  // The reference separates raw flower clusters from stalks and peeled
+  // apples from apples with skin. Match the entire description only.
+  static String? rawVariant(String name) {
+    final key = kitchenSearchKey(
+      name,
+    ).replaceFirst(RegExp(r'^(?:raw|fresh) '), '');
+    if (RegExp(
+      r'^(?:apples? with (?:the )?(?:skin|peel)(?: on)?|unpeeled apples?)$',
+    ).hasMatch(key)) {
+      return 'apple';
+    }
+    if (RegExp(
+      r'^(?:apples? without (?:the )?(?:skin|peel)|peeled apples?)$',
+    ).hasMatch(key)) {
+      return 'apple without skin';
+    }
+    if (RegExp(r'^broccoli (?:florets?|flower clusters?)$').hasMatch(key)) {
+      return 'broccoli florets';
+    }
+    if (RegExp(r'^broccoli (?:stems?|stalks?)$').hasMatch(key)) {
+      return 'broccoli stalks';
+    }
+    return null;
+  }
+
   static String _referenceName(String name) {
     final key = kitchenSearchKey(name);
     final bare = key.startsWith('ال') ? key.substring(2) : key;
-    return _produce[bare] ?? receiptLookupName(name);
+    return rawVariant(key) ?? _produce[bare] ?? receiptLookupName(name);
   }
 
   FoodFacts? lookup(String name) {

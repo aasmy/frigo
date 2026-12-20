@@ -216,6 +216,8 @@ class PortionQuestion {
   // Match the folded modifier without changing how the food itself is shown.
   static String _foodName(String original) {
     final key = kitchenSearchKey(original);
+    final variant = Nutrition.rawVariant(key);
+    if (variant != null) return variant;
     if (_trimmedBroccoli.hasMatch(key)) return 'broccoli';
     final raw = _raw.firstMatch(key);
     final fresh = _fresh.firstMatch(key);

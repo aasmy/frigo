@@ -202,6 +202,38 @@ void main() {
   );
 
   test(
+    'raw parts require their own edible weight and cite the right source',
+    () async {
+      await setup(online: false);
+      for (final (food, source, energy) in [
+        ('a peeled apple', '171689', '64.8 kcal'),
+        ('a raw apple with the skin', '171688', '70.2 kcal'),
+        ('raw broccoli florets', '169330', '37.8 kcal'),
+        ('broccoli stalks', '169331', '37.8 kcal'),
+      ]) {
+        chat.reset();
+        await chat.send(
+          'What are the calories for $food?',
+          localHelp: 'offline',
+        );
+        expect(last().weightRequest, isNotNull, reason: food);
+        expect(last().portion, isNull);
+        await chat.send('135 grams', localHelp: 'offline');
+        expect(last().text, contains(energy));
+        expect(last().text, contains('USDA FDC $source'));
+      }
+      await chat.send(
+        'Fiber in 125 g raw broccoli stalks?',
+        localHelp: 'offline',
+      );
+      expect(last().portion, isNull);
+      expect(last().text, isNot(contains('0 g')));
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
     'ordinary cooking and pantry checks do not become spoilage warnings',
     () async {
       await setup(online: false);
