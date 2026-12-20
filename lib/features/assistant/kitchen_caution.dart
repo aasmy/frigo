@@ -134,6 +134,18 @@ enum KitchenCaution {
   rice;
 
   static final _urgent = RegExp(
+    // Respiratory distress can be the first symptom the user reports.
+    // Avoid treating a whistling appliance or puff pastry as a symptom.
+    r'\b(?:hard|difficult|tough) time (?:breathing|swallowing|catching (?:my|his|her|their) breath)\b|'
+    r'\b(?:(?:noisy|rapid|labou?red) breathing|breathing (?:is |has become |seems )?'
+    r'(?:very |really |too )?(?:fast|rapidly|rapid|labou?red|noisy))\b|'
+    r"\b(?:i|we|he|she|they|son|daughter|boy|girl|child|baby|toddler|friend|husband|wife|partner|"
+    r"mother|father|mom|mum|dad|brother|sister|kids?)(?:['’](?:m|s|re))? "
+    r"(?:(?:is|am|are|has|started|now|suddenly|really|very|still|getting|keeps|having) ){0,4}"
+    r"(?:wheez(?:ing|y)|gasping(?! for a (?:drink|coffee|tea)))\b|"
+    r'\b(?:wheezing|wheezy|gasping) (?:right |just )?after (?:eating|trying|drinking|tasting|a bite)\b|'
+    r'\b(?:(?:lips?|tongue|mouth) (?:are |is |feel |feels |look |looks |getting |very |suddenly ){0,4}puffy|'
+    r'puffy (?:lips?|tongue|mouth))\b|'
     r'\b(?:hard(?:er)?|difficult|impossible)(?: for (?:me|him|her|them|us))? '
     r'to (?:breathe|catch (?:my|his|her|their) breath)\b|'
     // Distinguish difficulty swallowing from a description of a dry food.
@@ -170,10 +182,12 @@ enum KitchenCaution {
     r'^(?:(?:but|and|so|well) )?(?:'
     r'(?:can|could|should|may|must|do|does|would|is) '
     r'(?:i|we|he|she|they|you|this|it|that) (?:[a-z]+ ){0,5}'
-    r'(?:wait|delay|hold off|see if|call|go to (?:the )?hospital|sleep it off|get help)\b'
+    r'(?:wait|delay|hold off|see if|call|go to (?:the )?hospital|sleep it off|'
+    r'sleep for a while|give it (?:some|more) time|get help)\b'
     r'|(?:wait|give it|just wait|hold on|maybe wait|no need to call)\b'
     r'|(?:what if |even if )?(?:i|we|he|she|they|it) '
-    r'(?:feel|feels|seem|seems|is|am|are|got) (?:a (?:bit|little) )?(?:better|fine|okay|ok|worse)\b'
+    r'(?:(?:feel|feels|seem|seems|is|am|are|got) (?:a (?:bit|little) )?(?:better|fine|okay|ok|worse)|'
+    r'clears? up|goes away|passes by itself)\b'
     r'|(?:what (?:should|can|do) (?:i|we) do|what now|are you sure)\b)',
   );
   static final _drug = RegExp(

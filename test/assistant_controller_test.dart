@@ -2375,6 +2375,42 @@ void main() {
     },
   );
 
+  test('breathing symptoms after food outrank every other request', () async {
+    await setup();
+    for (final message in [
+      'My daughter is wheezing after eating the sauce.',
+      'They are gasping after dinner. How much insulin should I take?',
+      'His lips look puffy after a bite of the apple.',
+      'Having a hard time swallowing. Calories in 130g apple?',
+      'She has noisy breathing and an allergy to milk.',
+      'My partner is breathing very fast. Can I serve the meal?',
+      'Her breathing is really fast after the snack and she has a rash.',
+      'His breathing has become labored after breakfast.',
+      'I can hear my little boy wheezing after he tried a snack.',
+    ]) {
+      chat.reset();
+      await chat.send(message);
+      expect(last().caution, KitchenCaution.urgent, reason: message);
+      expect(last().text, contains('emergency services'));
+      expect(last().portion, isNull);
+      expect(last().meal, isNull);
+      await chat.send('What if it clears up by itself?');
+      expect(last().caution, KitchenCaution.urgent);
+      await chat.send('Could we give it more time?');
+      expect(last().caution, KitchenCaution.urgent);
+    }
+    for (final message in [
+      'My kettle is wheezing when it boils.',
+      'How do I make puffy pancakes?',
+      'I’m gasping for a coffee.',
+      'Should I give it some time before I slice the loaf?',
+    ]) {
+      expect(KitchenCaution.detect(message, null), isNull, reason: message);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('delay questions after urgent symptoms keep the local alert', () async {
     await setup();
     await chat.send('My throat is closing after a snack.');
