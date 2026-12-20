@@ -52,7 +52,8 @@ class MealFilters {
       for (final name in t.allIngredients) ingredientKey(name),
   };
   static const _groups = {
-    'dairy': ['milk', 'butter', 'cheese', 'yogurt'],
+    'dairy': ['milk', 'butter', 'cheese', 'yogurt', 'cream'],
+    'cream': ['cream'],
     'fish': ['salmon', 'tuna'],
     'tuna': ['tuna'],
     'beans': ['beans'],
@@ -65,6 +66,7 @@ class MealFilters {
     'oats': ['oats'],
     'oat': ['oats'],
     'chicken': ['chicken'],
+    'soy': ['soy'],
     'meat': [
       'chicken',
       'beef',
@@ -84,7 +86,7 @@ class MealFilters {
     r')\b)',
   );
   static final _without = RegExp(
-    r',? (?:(?:and |but )?(?:without|no|hold)|with no) (.+)$',
+    r',? (?:(?:and |but )?(?:without|no|hold)|with no) (.+?)( for (?:dinner|lunch|supper)| tonight)?$',
   );
   static final _noCook = RegExp(
     r" (?:that )?(?:i|we) (?:don't|do not) (?:have|need) to cook,?(?=$| (?:with|using|featuring|without) )|"
@@ -127,7 +129,7 @@ class MealFilters {
         if (!recognizes(name)) return null;
         excluded.addAll(group ?? [key]);
       }
-      text = text.substring(0, omit.start);
+      text = text.substring(0, omit.start) + (omit[2] ?? '');
     }
     final diet = _diet.firstMatch(text);
     if (diet != null) text = text.replaceFirst(_diet, '');

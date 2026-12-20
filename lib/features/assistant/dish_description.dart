@@ -135,6 +135,7 @@ final _allowed = {
         'blend',
       },
       if (recipe.id == 'chat-overnight-oats') ...{'chilled', 'cold'},
+      if (recipe.id == 'chat-egg-fried-rice') 'scrambled',
       if (recipe.id == 'local-vegetable-omelette') ...{'folded', 'wilted'},
       if (recipe.id == 'local-avocado-egg-toast') 'fried',
       if (recipe.id == 'local-one-pan-chicken-vegetables') ...{
@@ -241,6 +242,7 @@ String? describedDish(String input) {
       .replaceAll(RegExp(r'\bgarbanzo beans?\b'), 'chickpea')
       .replaceAll(RegExp(r'\bsesame paste\b'), 'tahini')
       .replaceAll(RegExp(r'\bblack pepper\b'), 'pepper')
+      .replaceAll(RegExp(r'\bfreshly cooked rice\b'), 'rice')
       .replaceAll(RegExp(r'\bold[ -]fashioned oats\b'), 'rolled oats')
       .replaceAll(RegExp(r'\bvegetable stock\b'), 'vegetable broth')
       .replaceAll(

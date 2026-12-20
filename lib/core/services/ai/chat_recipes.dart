@@ -257,6 +257,40 @@ const chatMethods = [
       'Use a clean spatula to transfer the pancakes to a clean plate. Serve warm.',
     ],
   ),
+  RecipeTemplate(
+    id: 'chat-chicken-curry',
+    title: 'Chicken Curry',
+    emoji: '🍛',
+    description: 'Chicken breast simmered in a spiced tomato sauce.',
+    minutes: 0,
+    coreIngredients: ['chicken breast', 'curry powder', 'tomatoes'],
+    pantryIngredients: ['onion', 'garlic', 'olive oil', 'salt'],
+    diets: {DietPreference.none, DietPreference.halal},
+    tags: ['Skillet'],
+    steps: [
+      '$_rinse Chop the onion, garlic and tomatoes. Do not wash raw chicken. Dice the chicken breast on a separate board, then wash hands and clean all surfaces and utensils that touched raw poultry.',
+      'Soften the onion in olive oil. Stir in garlic and curry powder until fragrant. Add the tomatoes and cook until saucy, loosening with water as needed.',
+      'Stir in the chicken and simmer gently. Check the thickest pieces with a food thermometer and keep cooking until they reach the safe internal temperature for poultry.',
+      'Season with salt and serve hot with a clean spoon.',
+    ],
+  ),
+  RecipeTemplate(
+    id: 'chat-egg-fried-rice',
+    title: 'Egg Fried Rice',
+    emoji: '🍚',
+    description: 'Freshly cooked rice tossed with scrambled eggs and carrots.',
+    minutes: 0,
+    coreIngredients: ['rice', 'eggs'],
+    pantryIngredients: ['carrots', 'garlic', 'olive oil', 'soy sauce'],
+    diets: _vegetarian,
+    tags: ['Vegetarian'],
+    steps: [
+      'Use freshly cooked rice for this method. $_rinse Dice the carrots and mince the garlic. Cook the rice as directed on the package and keep it hot.',
+      'Whisk the eggs, then wash hands and clean surfaces that touched raw egg. Scramble in olive oil until fully set. Transfer to a clean plate.',
+      'Stir-fry the carrots until tender. Add garlic, then toss in the hot rice and soy sauce. Separate the grains with a spatula.',
+      'Fold the cooked eggs back in. Check with a food thermometer that the mixture reaches the safe temperature for egg dishes throughout. Serve immediately.',
+    ],
+  ),
 ];
 
 const conversationRecipes = [...kRecipeTemplates, ...chatMethods];

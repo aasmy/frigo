@@ -4518,11 +4518,47 @@ void main() {
               'chat-overnight-oats',
               'chat-spinach-banana-smoothie',
               'chat-banana-pancakes',
+              'chat-chicken-curry',
+              'chat-egg-fried-rice',
             }.contains(t.id)
             ? isNull
             : isNotNull,
         reason: t.id,
       );
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
+  test('curry and fried rice keep doneness and storage warnings', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('I want to cook egg-fried rice without meat for dinner');
+    expect(last().meal?.shown.single, 'chat-egg-fried-rice');
+    expect(last().text, contains('freshly cooked rice'));
+    expect(last().meal?.filters.excluded, contains('chicken'));
+    await ask('What if the cooked rice was on the counter overnight?');
+    expect(last().meal, isNull);
+    expect(last().text, contains('throw it away'));
+    chat.reset();
+    await ask('Can we make a chicken curry without cream for dinner?');
+    expect(last().meal?.filters.excluded, contains('cream'));
+    expect(last().meal?.shown.single, 'chat-chicken-curry');
+    await ask('Can we make a chicken curry without dairy for lunch?');
+    expect(last().meal?.shown.single, 'chat-chicken-curry');
+    expect(last().text, contains('Do not wash raw chicken'));
+    await ask('Can I rely on clear juices?');
+    expect(last().doneness, isTrue);
+    expect(last().text, contains('thermometer'));
+    for (final q in [
+      'Egg fried rice without soy for dinner',
+      'I want chicken curry without chicken for lunch',
+      'Chicken curry with canned chicken breast',
+      'Give me an egg fried rice recipe using leftover rice',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().meal, isNull, reason: q);
     }
     expect(requests, isEmpty);
     expect(used(), 0);
@@ -6015,6 +6051,9 @@ void main() {
       expect(last().text, contains('eggs'));
       await chat.send('What else?');
       expect(last().meal?.shown.last, 'chat-banana-pancakes');
+      expect(last().text, isNot(contains('In your kitchen')));
+      await chat.send('What else?');
+      expect(last().meal?.shown.last, 'chat-egg-fried-rice');
       expect(last().text, isNot(contains('In your kitchen')));
       await chat.send('What else?');
       expect(last().text, contains('out of matching ideas'));
