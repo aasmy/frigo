@@ -2,14 +2,23 @@ import '../../core/models/recipe.dart';
 import '../../core/models/user_preferences.dart';
 import '../../core/services/ai/recipe_templates.dart';
 import '../../core/services/recipes/ingredients.dart';
+import 'meal_filters.dart';
 import 'qualitative_reply.dart';
 import 'specialist_preview.dart';
 
 /// Remember the requested ingredients, never a snapshot of the fridge.
 class MealRequest {
-  const MealRequest._(this.foods, this.dinner, this.shown, {this.dishId});
+  const MealRequest._(
+    this.foods,
+    this.dinner,
+    this.shown, {
+    this.dishId,
+    this.filters = const MealFilters(),
+  });
+  final MealFilters filters;
   final String? dishId;
-  bool get includeUnmatched => dishId != null || foods.isNotEmpty;
+  bool get includeUnmatched =>
+      dishId != null || foods.isNotEmpty || filters.specific;
   final List<String> foods;
   final bool dinner;
   final Set<String> shown;
@@ -37,8 +46,8 @@ class MealRequest {
     r'^(?:what (?:can|should|could) (?:i|we) (?:cook|make)|'
     r'what can (?:i|we) do|(?:give me |suggest |recommend )?(?:a |some |any )?(?:dinner|meal|recipe) ideas?|'
     r'(?:any )?(?:meal |recipe |dinner )?suggestions|'
-    r'(?:(?:give me|suggest|recommend|i need|i want|we need|we want) )?'
-    r'(?:a (?:recipe|dinner|meal|dish)|something)|recipe)'
+    r"(?:(?:give me|suggest|recommend|(?:i|we)(?: need| want|'d like| would like)|make) )?"
+    r'(?:a (?:recipe|dinner|meal|dish|breakfast)|something)|recipe|breakfast(?: ideas?)?)'
     r'(?: (?:for dinner|tonight))?(?: (?:with|using|for|from) (.+))?$',
   );
   static final _intro = RegExp(
@@ -89,7 +98,9 @@ class MealRequest {
     if (shown.isEmpty) return null;
     final id = shown.last;
     if (englishDish(id, prefs) == null) return null;
-    return meals.where((meal) => meal.id == id).firstOrNull;
+    return meals
+        .where((meal) => meal.id == id && filters.permits(meal))
+        .firstOrNull;
   }
 
   String checkIngredients(
@@ -127,13 +138,21 @@ class MealRequest {
     );
     if (_next.hasMatch(text)) return last;
     text = text.replaceFirst(RegExp(r'^show me '), '');
+    final parsed = MealFilters.extract(text);
+    if (parsed == null) return null;
+    final filters = parsed.filters;
+    text = parsed.text;
     final title = text
         .replaceFirst(_method, '')
         .replaceFirst(RegExp(r'^(?:a|an|the) '), '')
         .replaceFirst(RegExp(r' recipe$'), '');
     final id = _titles[_titleKey(title)];
-    if (id != null) return MealRequest._([], false, {}, dishId: id);
-    final dinner = text.contains('dinner') || text.contains('tonight');
+    if (id != null) {
+      return MealRequest._([], false, {}, dishId: id, filters: filters);
+    }
+    final dinner =
+        text.contains('dinner') ||
+        (!filters.breakfast && text.contains('tonight'));
     if (const {
       "what's for dinner",
       'what can we have for dinner',
@@ -141,10 +160,14 @@ class MealRequest {
       'what can i cook with what i have',
       'what can i make from my fridge',
     }.contains(text)) {
-      return const MealRequest._([], true, {});
+      return MealRequest._([], true, {}, filters: filters);
     }
     text = text
         .replaceFirst(RegExp(r' (?:tonight|today|for dinner)$'), '')
+        .replaceFirstMapped(
+          RegExp(r'\ba ([a-z]+(?: [a-z]+)?) recipe$'),
+          (m) => 'a recipe with ${m[1]}',
+        )
         .replaceFirstMapped(_intro, (m) => 'recipe with ${m[1]}')
         .replaceFirstMapped(_useUp, (m) => 'recipe with ${m[1]}');
     final match = _suggest.firstMatch(text);
@@ -162,7 +185,7 @@ class MealRequest {
         foods.any((s) => !RegExp(r'^[a-z]+(?: [a-z]+){0,3}$').hasMatch(s))) {
       return null;
     }
-    return MealRequest._(foods, dinner, {});
+    return MealRequest._(foods, dinner, {}, filters: filters);
   }
 
   ({String text, MealRequest? next}) answer(
@@ -171,6 +194,7 @@ class MealRequest {
   ) {
     for (final meal in meals) {
       if (dishId != null && meal.id != dishId) continue;
+      if (!filters.permits(meal)) continue;
       if (shown.contains(meal.id) ||
           (dinner && meal.tags.contains('Breakfast'))) {
         continue;
@@ -199,7 +223,13 @@ class MealRequest {
       if (hasUnverifiedQuantity(answer)) continue;
       return (
         text: answer,
-        next: MealRequest._(foods, dinner, {...shown, meal.id}, dishId: dishId),
+        next: MealRequest._(
+          foods,
+          dinner,
+          {...shown, meal.id},
+          dishId: dishId,
+          filters: filters,
+        ),
       );
     }
     return (

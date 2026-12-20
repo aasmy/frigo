@@ -644,6 +644,57 @@ void main() {
   );
 
   test(
+    'requested exclusions narrow the current meal search and its alternatives',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      for (final q in [
+        'Can you recommend a pasta recipe without milk or cheese?',
+        'We’d like a pasta recipe without butter or chicken.',
+        'A vegetarian dinner with pasta',
+        'Make a vegan dish with tomatoes',
+        'I need a recipe with pasta but no chicken',
+        'Suggest a recipe with pasta, no dairy',
+      ]) {
+        await ask(q);
+        expect(
+          last().meal?.shown.last,
+          'local-tomato-spinach-pasta',
+          reason: q,
+        );
+        await ask('Another one');
+        expect(last().meal, isNull, reason: q);
+      }
+      await ask('How do I use up Greek yogurt and bananas for breakfast?');
+      expect(last().meal?.shown.last, 'local-greek-yogurt-breakfast-bowl');
+      await ask('A meal with rice without fish');
+      expect(last().meal?.shown.last, 'local-chicken-avocado-rice-bowl');
+      for (final q in [
+        'A vegan meal with chicken',
+        'A vegetarian recipe with salmon',
+        'A pasta recipe without garlic or unknownstuff',
+        'What can I cook with salmon but no rice?',
+        'Recipe for vegetable omelette with no eggs',
+        'Breakfast ideas without eggs or bananas',
+        'A recipe with spinach without any cheese or garlic',
+      ]) {
+        await ask(q);
+        expect(last().meal, isNull, reason: q);
+      }
+      expect(container.read(preferencesProvider).excludedIngredients, isEmpty);
+      expect(container.read(preferencesProvider).diet, DietPreference.none);
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(diet: DietPreference.vegan));
+      await ask('A pescatarian meal with salmon');
+      expect(last().meal, isNull);
+      expect(container.read(preferencesProvider).diet, DietPreference.vegan);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'meal phrasing keeps the full request and does not assume package amounts',
     () async {
       await setup(online: false);
