@@ -2430,6 +2430,64 @@ void main() {
     expect(KitchenCaution.detect('Can I wait before baking?', null), isNull);
   });
 
+  test('a brief delay or improvement cannot dismiss an urgent alert', () async {
+    await setup();
+    await chat.send("He can't catch his breath after the meal.");
+    for (final q in [
+      'Can we give him another two minutes?',
+      'His breathing is back to normal.',
+      'Does he still need an ambulance?',
+    ]) {
+      expect(last().caution, KitchenCaution.urgent);
+      await chat.send(q);
+      expect(last().text, contains('emergency services'), reason: q);
+      expect(KitchenCaution.detect(q, null), isNull);
+    }
+    await chat.send('How much protein in 100g apple?');
+    expect(last().portion?.food, 'apple');
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
+  test('appearance and removing a spot cannot verify food safety', () async {
+    await setup();
+    for (final q in [
+      'My drumstick is pink by the bone, can I eat it?',
+      'The middle looks a little runny. Is it done?',
+      'The meat is pink inside. Should we try it?',
+    ]) {
+      chat.reset();
+      await chat.send(q);
+      expect(last().doneness, isTrue, reason: q);
+      await chat.send('Can I go by how it looks?');
+      expect(last().text, contains('thermometer'));
+      await chat.send('The juices are clear.');
+      expect(last().doneness, isTrue);
+    }
+    chat.reset();
+    await chat.send('I see some fluffy white growth on the bread.');
+    for (final q in [
+      'Could I just cut that bit off?',
+      'What if we remove the affected part?',
+      'Can I eat the rest?',
+    ]) {
+      expect(last().text, contains('Don’t taste'));
+      await chat.send(q);
+      expect(last().text, contains('Don’t taste'), reason: q);
+    }
+    for (final q in [
+      'My frosting is pink.',
+      'The sauce is too runny.',
+      'I have fluffy white rice.',
+      'How can I cut the top off a pineapple?',
+    ]) {
+      expect(englishDonenessConcern(q), isFalse);
+      expect(englishStorageConcern(q), isFalse);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('urgent symptoms take priority even offline or out of replies', () async {
     await setup(online: false, spent: AppConfig.freeAssistantRepliesPerDay);
     for (final question in [

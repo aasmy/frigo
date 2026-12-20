@@ -66,6 +66,21 @@ final _sameFood = RegExp(
   r"(?: of (?:it|them|that))?[?.!]*$)",
 );
 
+// Use these references only after a warning, never as standalone triggers.
+final _checkingBySight = RegExp(
+  r'\b(?:(?:by|rely on|go (?:just )?on) (?:just )?(?:looking|sight|colou?r)|how (?:it|they) looks?|'
+  r'(?:the )?colou?r (?:be |is )?(?:enough|tell|mean|show)|'
+  r'(?:finish|save|fix) (?:it|them) by (?:cooking|microwaving|heating|baking|grilling) (?:it|them)|'
+  r'juices? (?:are |is |run |runs |look |looks )?clear)\b',
+);
+final _salvage = RegExp(
+  r'\b(?:(?:take|cut|scrape|trim|peel|slice) (?:it|that|the|this) '
+  r'(?:(?:bad|affected|fuzzy|mou?ldy) )?(?:(?:top|part|bit|piece|spot|layer) )?off|'
+  r'(?:remove|removing|discard|discarding) (?:that|the|this) '
+  r'(?:(?:bad|affected|fuzzy|mou?ldy) )?(?:top|part|bit|piece|spot|layer)|'
+  r'(?:eat|keep|use|save) (?:the )?rest)\b',
+);
+
 bool englishCautionFollowUp(String question) {
   if (question.length > 180) return false;
   final text = question
@@ -75,14 +90,16 @@ bool englishCautionFollowUp(String question) {
       .replaceAll(RegExp(r'\s+'), ' ');
   return _cautionFollowUp.hasMatch(text) ||
       _conditional.hasMatch(text) ||
-      _sameFood.hasMatch(text);
+      _sameFood.hasMatch(text) ||
+      _checkingBySight.hasMatch(text) ||
+      _salvage.hasMatch(text);
 }
 
 // Check storage problems before suggesting recipes or reading quantities.
 // Ordinary ingredient omissions ("left out salt") and cake molds are fine.
 final _spoilage = RegExp(
   r'\b(?:spoiled|gone bad|mou?ldy|mou?ld (?:on|growing)|'
-  r'(?:fuzzy|furry) (?:(?:green|blue|white|black|grey|gray) )?(?:patch(?:es)?|spots?|growth)|'
+  r'(?:fuzzy|furry|fluffy) (?:(?:green|blue|white|black|grey|gray) )?(?:patch(?:es)?|spots?|growth|stuff|film)|'
   r'(?:green|blue|white|black|grey|gray) (?:fuzz|mou?ld)|'
   r'(?:has|growing|grew|covered in) (?:some |a little )?mou?ld|'
   r'smells? (?:really |a bit )?(?:bad|off|sour|rotten|strange)|'
@@ -112,6 +129,9 @@ bool englishStorageConcern(String question) {
 }
 
 final _doneness = RegExp(
+  r'\b(?:pink (?:around|near|by|at|next to) (?:the )?bone|'
+  r'(?:cent(?:er|re)|middle|inside) (?:(?:is|seems|looks|still|a little|very|too) ){0,4}(?:runny|raw|pink)|'
+  r'(?:pink|runny) (?:inside|in (?:the )?(?:middle|cent(?:er|re))))\b|'
   r'\b(?:undercook(?:ed|ing)?|under[- ]?(?:cooked|done)|not (?:fully )?cooked through|'
   r'(?:still )?(?:raw|uncooked) (?:inside|in (?:the )?(?:middle|cent(?:er|re)))|'
   r'(?:taste|try) (?:it|a bite|some) to (?:check|see if (?:it is|it.s) done))\b',
@@ -157,7 +177,7 @@ enum KitchenCaution {
     r'\b(?:short of breath|shortness of breath|struggling for (?:air|breath))\b|'
     r'\b(?:throat|airway)\s+(?:(?:is|feels?|has|getting|completely|like|it.s)\s+){0,4}(?:shut|closed|closing|blocked)\b|'
     r'(?:حلق|بلعوم|مجرى (?:ال)?نفس)(?:ي|ه|ها)? (?:صار |عم |كانه |حاسه |شوي ){0,4}(?:مسكر|يتسكر|سكر|مقفل|مغلق|مقفول|انسد|مسدود|ينغلق)|'
-    r"anaphyla|anafilax|(?:can(?: ?not|['’]?t)|unable to)\s+(?:really |even )?(?:breathe|swallow|catch my breath)|"
+    r"anaphyla|anafilax|(?:can(?: ?not|['’]?t)|unable to)\s+(?:really |even )?(?:breathe|swallow|catch (?:my|his|her|their|our) breath)|"
     r"\b(?:can (?:barely|hardly)) (?:breathe|swallow)\b|"
     r'\b(?:gasping for (?:air|breath)|struggling to (?:get air|catch (?:my|his|her|their) breath))\b|'
     r'(?:trouble|difficulty|struggling)\s+(?:to )?(?:breath|swallow)|'
@@ -179,6 +199,11 @@ enum KitchenCaution {
   // Restrict the rule to the immediately preceding alert. Questions about
   // ordinary food preparation should start a new topic.
   static final _urgentFollowUp = RegExp(
+    r'\b(?:ambulance|emergency services|give (?:it|her|him|them) '
+    r'(?:(?:another|a|few|couple|of|some|more|one|two|five|ten|\d+) ){1,4}'
+    r'(?:minutes?|seconds?|moments?)|'
+    r'(?:breathing|swelling|symptoms?|rash|throat|lips?|tongue) '
+    r'(?:[a-z]+ ){0,5}(?:normal|fine|okay|better|improving|going down|gone|stopped|back to normal))\b|'
     r'^(?:(?:but|and|so|well) )?(?:'
     r'(?:can|could|should|may|must|do|does|would|is) '
     r'(?:i|we|he|she|they|you|this|it|that) (?:[a-z]+ ){0,5}'
@@ -186,7 +211,7 @@ enum KitchenCaution {
     r'sleep for a while|give it (?:some|more) time|get help)\b'
     r'|(?:wait|give it|just wait|hold on|maybe wait|no need to call)\b'
     r'|(?:what if |even if )?(?:i|we|he|she|they|it) '
-    r'(?:(?:feel|feels|seem|seems|is|am|are|got) (?:a (?:bit|little) )?(?:better|fine|okay|ok|worse)|'
+    r'(?:(?:feel|feels|seem|seems|is|am|are|got) (?:to be )?(?:getting )?(?:a (?:bit|little) )?(?:better|fine|okay|ok|worse)|'
     r'clears? up|goes away|passes by itself)\b'
     r'|(?:what (?:should|can|do) (?:i|we) do|what now|are you sure)\b)',
   );
