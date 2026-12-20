@@ -20,6 +20,13 @@ final _past = RegExp(
   r'(?:did (?:i|we) mark|have (?:i|we) marked) (.+?) as (?:bought|purchased|done))(?: yet| already)?$',
 );
 final _byName = [
+  // Retrieve the saved entry and unit. A quantity question is never an
+  // instruction to change the number of packages on the shopping list.
+  RegExp(
+    r'^(?:(?:could|can|may) (?:i|we) (?:see|check) )?how (?:many|much) (.+?) '
+    r'(?:is|are) (?:still |already )?(?:listed )?on (?:my |the |our )?'
+    r'(?:open )?(?:grocery |shopping )?list$',
+  ),
   RegExp(
     r'^(?:is|are) (.+?) (?:marked as something (?:i|we) need to buy|down as a purchase)$',
   ),

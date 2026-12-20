@@ -89,7 +89,8 @@ class MealRequest {
     r"^(?:how (?:do|can|should) (?:you|i|we) |how to |help (?:me|us) (?:to )?|"
     r"(?:could|can|may) (?:i|we) |"
     r"(?:(?:i|we)(?:'d like| would like| want)) to )?(?:make|cook|prepare) |"
-    r"^(?:walk (?:me|us) through|(?:i want |give (?:me|us) |i need )?(?:a |the )?(?:recipe|steps|instructions|method|directions) for) ",
+    r"^(?:walk (?:me|us) through|(?:i want |give (?:me|us) |i need )?(?:a |the |your )?(?:recipe|steps|instructions|method|directions) for) "
+    r"(?:(?:making|preparing|cooking) )?",
   );
 
   // Parse a meal noun and the relation to its ingredients together. Keep
@@ -731,7 +732,12 @@ class MealRequest {
           ),
           '',
         )
-        .replaceFirst(RegExp(r' (?:for dinner|tonight|(?:for )?today)$'), '')
+        .replaceFirst(
+          RegExp(
+            r' (?:for (?:dinner|lunch|brunch|supper)(?: today)?|tonight|(?:for )?today)$',
+          ),
+          '',
+        )
         .replaceFirst(RegExp(r'^show (?:our )?(?=.+ (?:recipe|dish)$)'), '')
         .replaceFirst(
           RegExp(

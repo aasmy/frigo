@@ -1299,6 +1299,14 @@ void main() {
 
       expect(await ask('Did we tick off tomatoes?'), contains('Still on'));
       expect(
+        await ask('How many tomatoes are still on the shopping list?'),
+        contains('5 pieces'),
+      );
+      expect(
+        await ask('Can I check our grocery list for lettuce please?'),
+        contains('don’t see'),
+      );
+      expect(
         await ask('How many tomatoes did I write down to get?'),
         contains('5 pieces'),
       );
@@ -1315,6 +1323,10 @@ void main() {
         contains('5 pieces'),
       );
       list.toggleComplete(tomatoes.id);
+      expect(
+        await ask('May I see how many tomatoes are on my open grocery list?'),
+        contains('don’t see'),
+      );
       expect(
         await ask('Have we marked tomatoes as bought yet?'),
         contains('Checked off'),
@@ -1446,6 +1458,35 @@ void main() {
           expect(last().text, isNot(contains('USDA FDC')), reason: reply);
         }
       }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'named lunch requests keep exclusions and the saved shopping list',
+    () async {
+      await setup(online: false);
+      final before = container.read(shoppingListProvider);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Could we make the salmon rice bowl for lunch?');
+      expect(last().meal?.shown.last, 'local-salmon-rice-bowl');
+      await ask('Show me your recipe for making a vegetable omelette please.');
+      expect(last().meal?.shown.last, 'local-vegetable-omelette');
+      await ask('May I see your steps for avocado egg toast for brunch?');
+      expect(last().meal?.shown.last, 'local-avocado-egg-toast');
+      for (final question in [
+        'Show me your recipe for creamy chicken pasta without dairy for lunch.',
+        'Could we make the salmon rice bowl with peanuts for lunch?',
+        'Can we have the vegetable omelette without eggs for brunch?',
+      ]) {
+        chat.reset();
+        await ask(question);
+        expect(last().meal, isNull, reason: question);
+      }
+      await ask('Could I check our freezer for diet soda?');
+      expect(last().text, contains('in the freezer'));
+      expect(container.read(shoppingListProvider), same(before));
       expect(requests, isEmpty);
       expect(used(), 0);
     },

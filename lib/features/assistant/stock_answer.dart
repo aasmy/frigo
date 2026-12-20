@@ -67,7 +67,7 @@ class StockQuestion {
   static const _shelf = _placeName + r'$';
   static final _place = RegExp(' (?:in|on)$_shelf');
   static final _searchPlace = RegExp(
-    r'^(?:(?:can|could|would) you (?:please )?)?(?:check|search|look in)'
+    r'^(?:(?:(?:can|could|would) you|(?:can|could|may) (?:i|we)) (?:please )?)?(?:check|search|look in)'
     '$_placeName'
     r' for (?:some |any )?(.+)$',
   );
@@ -921,7 +921,7 @@ final _needToBuy = RegExp(
   r'will (?:we|i) be (?:buying|picking up)) (?:(?:any|some) )?(?:more )?(.+)$',
 );
 final _searchShopping = RegExp(
-  r'^(?:(?:can|could|would) you )?(?:(?:double[- ])?check|search|look (?:on|in)) '
+  r'^(?:(?:(?:can|could|would) you|(?:can|could|may) (?:i|we)) )?(?:(?:double[- ])?check|search|look (?:on|in)) '
   r'(?:my |our |the |that )?(?:shopping |grocery )?list for (?:any |some )?(.+)$',
 );
 final _listed = RegExp(
