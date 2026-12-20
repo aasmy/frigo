@@ -2124,6 +2124,62 @@ void main() {
   );
 
   test(
+    'a missing seasoning offers an editable title without selecting it',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Suggest a recipe with salmon, rice and dill.');
+      expect(last().text, contains('doesn’t use dill'));
+      expect(last().text, isNot(contains('thermometer')));
+      expect(last().meal, isNull);
+      expect(last().example, 'Salmon Rice Bowl');
+      await ask(last().example!);
+      expect(last().meal?.shown.last, 'local-salmon-rice-bowl');
+      expect(last().example, isNull);
+      expect(last().text, isNot(contains('dill')));
+      await ask('Suggest a recipe with pasta, tomatoes and parsley.');
+      expect(last().example, 'Tomato & Spinach Pasta');
+      expect(last().meal, isNull);
+      await ask('How do I cook it?');
+      expect(last().meal, isNull);
+      expect(last().text, isNot(contains('Toss with the pasta')));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'an alternative cannot ignore a main ingredient or an exclusion',
+    () async {
+      await setup(online: false);
+      for (final question in [
+        'A recipe with salmon, rice and shrimp',
+        'A recipe with salmon, rice, dill and parsley',
+        'A recipe with salmon, fish and dill',
+        'A recipe with salmon, garlic and dill',
+        'A recipe with salmon, rice and dill without garlic',
+        'A vegetarian recipe with salmon, rice and dill',
+        'A quick recipe with salmon, rice and dill',
+      ]) {
+        await chat.send(question, localHelp: 'offline');
+        expect(last().example, isNull, reason: question);
+        expect(last().meal, isNull, reason: question);
+      }
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(excludedIngredients: ['salmon']));
+      await chat.send(
+        'A recipe with salmon, rice and dill',
+        localHelp: 'offline',
+      );
+      expect(last().example, isNull);
+      expect(last().meal, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'conversational meal requests keep named ingredients and cooking limits',
     () async {
       await setup(online: false);

@@ -664,7 +664,42 @@ class MealRequest {
     );
   }
 
-  ({String text, MealRequest? next}) answer(
+  // Only suggest a different dish when two core ingredients match and
+  // exactly one known extra is missing. Never drop an unknown request.
+  String? _optionalExtra(Recipe meal, Set<String> ingredients) {
+    if (shown.isNotEmpty || dishId != null || foods.length < 3) return null;
+    final extra = foods.where((f) => !_satisfies(f, ingredients, meal.id));
+    if (extra.length != 1 ||
+        !const {
+          'basil',
+          'parsley',
+          'dill',
+          'cinnamon',
+          'oregano',
+          'paprika',
+          'cumin',
+          'thyme',
+          'chives',
+          'rosemary',
+          'honey',
+          'soy sauce',
+          'hot sauce',
+          'mustard',
+          'sesame seeds',
+          'maple syrup',
+        }.contains(extra.single)) {
+      return null;
+    }
+    final template = kRecipeTemplates.where((t) => t.id == meal.id).firstOrNull;
+    if (template == null) return null;
+    final matched = template.coreIngredients.where((core) {
+      final stock = recipeStock([core]);
+      return foods.any((f) => _satisfies(f, stock));
+    });
+    return matched.length >= 2 ? extra.single : null;
+  }
+
+  ({String text, MealRequest? next, String? suggestion}) answer(
     List<Recipe> meals,
     UserPreferences prefs,
   ) {
@@ -672,9 +707,11 @@ class MealRequest {
       return (
         text:
             'Which ingredient should I use? Name a food from your kitchen so I can look for a recipe.',
+        suggestion: null,
         next: null,
       );
     }
+    ({String title, String extra})? nearby;
     for (final meal in meals) {
       if (dishId != null && meal.id != dishId) continue;
       if (!filters.permits(meal)) continue;
@@ -687,6 +724,12 @@ class MealRequest {
         meal.ingredients.map((item) => item.name),
       );
       if (!foods.every((food) => _satisfies(food, ingredients, meal.id))) {
+        if (nearby == null) {
+          final extra = _optionalExtra(meal, ingredients);
+          if (extra != null && englishDish(meal.id, prefs) != null) {
+            nearby = (title: meal.title, extra: extra);
+          }
+        }
         continue;
       }
       final dish = englishDish(meal.id, prefs);
@@ -710,6 +753,7 @@ class MealRequest {
       if (hasUnverifiedQuantity(answer)) continue;
       return (
         text: answer,
+        suggestion: null,
         next: MealRequest._(
           foods,
           dinner,
@@ -719,7 +763,16 @@ class MealRequest {
         ),
       );
     }
+    if (nearby != null) {
+      return (
+        text:
+            'I couldn’t match every ingredient. ${nearby.title} doesn’t use ${nearby.extra}. Send the recipe name to see that version.',
+        suggestion: nearby.title,
+        next: null,
+      );
+    }
     return (
+      suggestion: null,
       text: shown.isNotEmpty
           ? 'I’m out of matching ideas. Try a different ingredient.'
           : dishId != null

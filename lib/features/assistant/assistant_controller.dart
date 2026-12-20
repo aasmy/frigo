@@ -363,6 +363,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
             fromUser: false,
             text: result.text,
             meal: result.next,
+            example: result.suggestion,
             local: true,
           ),
         ];

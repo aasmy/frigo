@@ -212,7 +212,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       // expected weight, and never interrupt a new draft.
       if (reply != null &&
           reply.local &&
-          (reply.meal != null || reply.canRephrase) &&
+          (reply.meal != null || reply.canRephrase || reply.example != null) &&
           reply.weightRequest == null &&
           _food.text.isEmpty &&
           _input.text.isEmpty) {
