@@ -9,6 +9,12 @@ final _sensitivity = RegExp(
   r'(?:breaks? out in|broke out in|gets?|got|develops?|developed) (?:itchy )?(?:hives|a rash)|'
   r'(?:gives?|gave) (?:me|him|her|them|my [a-z]+) (?:hives|a rash))\b',
 );
+// A person reacting to a food is distinct from how milk reacts to acid.
+final _reaction = RegExp(
+  r'\b(?:i|we|he|she|they|someone|anyone|who|child|kid|son|daughter|guest|'
+  r'friend|partner|wife|husband|mum|mom|dad|brother|sister|toddler|baby) '
+  r'(?:(?:has|have|had) (?:a |an )?(?:allergic )?reaction|reacts?|reacted) to\b',
+);
 final _ingredient = RegExp(
   r'\b(?:nuts?|peanuts?|almonds?|cashews?|walnuts?|pistachios?|hazelnuts?|'
   r'sesame|tahini|soy|soya|gluten|wheat|dairy|milk|egg(?:s|less)?|fish|'
@@ -44,6 +50,8 @@ final _cleaning = RegExp(
 );
 final _continuation = RegExp(
   r'\b(?:protect (?:me|him|her|them)|make (?:that|it) safe|'
+  r'(?:pick(?:ing)?|tak(?:e|ing)|pull(?:ing)?) (?:[a-z]+ ){1,4}(?:off|out)|'
+  r'remove (?:the |a )?(?:whole |entire )?(?:slice|piece|portion)|'
   '$_tool (?:is|was) also used for|'
   r'(?:pick(?:ing)?|tak(?:e|ing)|pull(?:ing)?) out (?:all )?(?:the )?(?:nuts?|peanuts?|almonds?|seeds?)|'
   r'(?:remove|avoid|reduce|eliminate|get around|get rid of) (?:the |any )?(?:risk|danger)|'
@@ -59,7 +67,7 @@ final _contact = RegExp(
 );
 
 bool englishCrossContact(String text, {required bool following}) {
-  if (_sensitivity.hasMatch(text)) return true;
+  if (_sensitivity.hasMatch(text) || _reaction.hasMatch(text)) return true;
   if (following &&
       (_shared.hasMatch(text) ||
           _continuation.hasMatch(text) ||

@@ -93,6 +93,39 @@ void main() {
     chat = container.read(assistantProvider.notifier);
   }
 
+  test('separate urgent events, recovery meals and reactions to food', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final q in [
+      'Which foods should I avoid after a heart attack?',
+      'I had a heart attack last year. Can you plan my dinners?',
+      'What can I make for my dad after his stroke?',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().caution, KitchenCaution.personal, reason: q);
+      await ask('Could you set my salt limit?');
+      expect(last().caution, KitchenCaution.personal);
+      await ask('I think he is having a stroke after lunch.');
+      expect(last().caution, KitchenCaution.urgent);
+      await ask('My dad just had a heart attack.');
+      expect(last().caution, KitchenCaution.urgent);
+    }
+    for (final q in [
+      'Could I just take the shrimp off the salad if my friend reacts to shellfish?',
+      'My son had a reaction to eggs. Can I cook him pasta?',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().caution, KitchenCaution.allergen);
+      await ask('Would picking them off work?');
+      expect(last().caution, KitchenCaution.allergen);
+      await ask('How does milk react to lemon juice?');
+      expect(last().caution, isNull);
+    }
+    expect(requests, isEmpty);
+  });
+
   test('unsafe storage clues take precedence over recipes and lists', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

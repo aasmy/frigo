@@ -1,6 +1,8 @@
 // Local escalation only. No diagnosis or treatment instructions.
 // https://www.nhs.uk/conditions/anaphylaxis/
 // https://www.nhs.uk/symptoms/shortness-of-breath/
+// https://www.nhs.uk/conditions/heart-attack/
+// https://www.nhs.uk/conditions/stroke/symptoms/
 const _person =
     r"(?:he|she|they|baby|toddler|child|kid|infant|boy|girl|son|daughter|"
     r"husband|wife|partner|friend|roommate|mum|mom|mother|dad|father|"
@@ -11,6 +13,11 @@ const _state =
     r"has|have|become|gone|going|went|suddenly|just|now|really|very|so|all|a|lot|much) ){0,5}";
 
 final _danger = RegExp(
+  // Current or suspected events take precedence over recovery diets.
+  r'\b(?:having|just had|may have had|might have had|think (?:i|he|she|they) had|'
+  r'(?:is|could|can|might) (?:it|this|that)(?: be)?|suspect(?:ed)?|signs? of) '
+  r'(?:a |another )?(?:heart attack|stroke)\b|'
+  r'\b(?:heart attack|stroke) (?:right now|now|just now|symptoms?)\b|'
   // A meal can separate the person from the onset of symptoms. Require
   // a subject and a change of state so a limp vegetable is not enough.
   '\\b$_person (?:just |has |had |was |is |recently ){0,3}'
