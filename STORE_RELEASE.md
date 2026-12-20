@@ -109,10 +109,16 @@ a JDK and Android build tools 35 or later.
 
 The check compares the package name, SDK levels, architecture, version
 name and signer across the splits. It also checks the receipt reader,
-manifest flags, common private filenames and ZIP alignment. A debug
-certificate is acceptable only for device tests. Review native library
-segments and exercise a [16 KB device](https://developer.android.com/guide/practices/page-sizes)
-separately. Inspect the final signed bundle before submission.
+manifest flags, common private filenames, ZIP alignment and the load
+segments of every ARM64 and x86-64 native library. A debug certificate
+is acceptable only for device tests.
+
+On a [16 KB test device](https://developer.android.com/guide/practices/page-sizes)
+confirm that `adb shell getconf PAGE_SIZE` returns `16384`. Install the
+matching split, disable networking and import a known test receipt from
+the gallery. Compare all rows with the original, save and reopen the
+kitchen. Check the system crash log. Repeat on a physical ARM64 device
+and inspect the final signed bundle before submission.
 
 Confirm the first screen appears and responds, then scan a receipt, add an item by hand, open Recipes, switch
 on both reminders, open the assistant. If anything crashes only in release,

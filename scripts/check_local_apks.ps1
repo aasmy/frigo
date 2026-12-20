@@ -21,6 +21,42 @@ $expectedSigner = $null
 $files = Get-ChildItem -LiteralPath $Directory -File -Filter 'app-*-release.apk'
 if ($files.Count -ne $apkNames.Count) { throw 'Expected exactly three release splits.' }
 
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+# Read the ELF64 program header table directly from the archive. ZIP
+# alignment alone cannot establish alignment of a library's load segments.
+function Test-FrigoLibrary([IO.Stream] $Stream, [int] $Machine) {
+    $reader = [IO.BinaryReader]::new($Stream)
+    try {
+        $header = $reader.ReadBytes(64)
+        if ($header.Length -ne 64 -or [BitConverter]::ToUInt32($header, 0) -ne 0x464c457f -or
+            $header[4] -ne 2 -or $header[5] -ne 1 -or
+            [BitConverter]::ToUInt16($header, 18) -ne $Machine) { return $false }
+
+        $offset = [BitConverter]::ToUInt64($header, 32)
+        $size = [BitConverter]::ToUInt16($header, 54)
+        $count = [BitConverter]::ToUInt16($header, 56)
+        # Only support ordinary Android shared objects. Bound the initial
+        # read even if a damaged package declares an enormous header offset.
+        if ($offset -lt 64 -or $offset -gt 1MB -or $size -ne 56) { return $false }
+        $null = $reader.ReadBytes([int]$offset - 64)
+        $loads = 0
+        for ($i = 0; $i -lt $count; $i++) {
+            $segment = $reader.ReadBytes($size)
+            if ($segment.Length -ne $size) { return $false }
+            if ([BitConverter]::ToUInt32($segment, 0) -ne 1) { continue }
+            $loads++
+            $position = [BitConverter]::ToUInt64($segment, 8)
+            $address = [BitConverter]::ToUInt64($segment, 16)
+            $alignment = [BitConverter]::ToUInt64($segment, 48)
+            if ($alignment -lt 16384 -or ($alignment -band ($alignment - 1)) -ne 0 -or
+                ($position % $alignment) -ne ($address % $alignment)) { return $false }
+        }
+        return $loads -gt 0
+    } finally {
+        $reader.Dispose()
+    }
+}
+
 $report = foreach ($abi in $apkNames) {
     $apk = Get-Item -LiteralPath (Join-Path $Directory "app-$abi-release.apk")
     $badging = & $aapt dump badging $apk.FullName
@@ -51,6 +87,23 @@ $report = foreach ($abi in $apkNames) {
         $entries -match '(^|/)(\.design|\.git|training|\.env(?:\..*)?|key\.properties|.*\.(jks|keystore|p12|pem)|AGENT_BRIEF\.md|PROGRESS\.md)(/|$)') {
         throw "Missing app or receipt library, or unexpected private file in $abi."
     }
+    $libraries = 0
+    if ($abi -ne 'armeabi-v7a') {
+        $machine = if ($abi -eq 'arm64-v8a') { 183 } else { 62 }
+        $archive = [IO.Compression.ZipFile]::OpenRead($apk.FullName)
+        try {
+            foreach ($entry in $archive.Entries) {
+                if ($entry.FullName -cnotlike "lib/$abi/*.so") { continue }
+                if (-not (Test-FrigoLibrary $entry.Open() $machine)) {
+                    throw "Invalid or misaligned 64-bit library $($entry.FullName)."
+                }
+                $libraries++
+            }
+            if (!$libraries) { throw "No native libraries for $abi." }
+        } finally {
+            $archive.Dispose()
+        }
+    }
     & $align -c -P 16 4 $apk.FullName | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Package alignment failed for $abi." }
     $signature = & $signer verify --print-certs $apk.FullName
@@ -63,6 +116,7 @@ $report = foreach ($abi in $apkNames) {
         Architecture = $abi
         Version = $version
         VersionCode = $code
+        Checked64BitLibraries = $libraries
         DebugCertificate = [bool]($signature -match 'CN\s*=\s*Android Debug')
         SHA256 = (Get-FileHash -LiteralPath $apk.FullName -Algorithm SHA256).Hash
     }
