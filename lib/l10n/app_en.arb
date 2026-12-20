@@ -1016,6 +1016,8 @@
   "quickAnswers": "On-device answers",
   "quickHint": "Try “Do I have eggs?” or “How much protein is in spinach?”",
   "shortPlan": "These dinners match your kitchen so far. Check quantities before cooking each meal.",
+  "dinnerGroceries": "Groceries for these dinners",
+  "dinnerGroceriesHint": "Missing from your kitchen. A check means it’s already on your list. Check amounts for each night.",
   "planNight": "Night {number}",
   "@planNight": {"placeholders":{"number":{"type":"int"}}},
   "proSummary": "On-device receipt scans and kitchen answers are free and unlimited.",

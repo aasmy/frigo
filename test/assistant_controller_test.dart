@@ -6648,6 +6648,83 @@ void main() {
   });
 
   testWidgets(
+    'planned dinners share a grocery row and only add the tapped item',
+    (tester) async {
+      await setup(online: false);
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final kitchen = container.read(inventoryProvider.notifier);
+      kitchen.addItem(
+        DemoData.inventory().first.copyWith(
+          normalizedName: 'Chicken breast',
+          manualStatus: FreshnessStatus.fresh,
+        ),
+      );
+      final list = container.read(shoppingListProvider.notifier);
+      list.addNeed('Onion', quantity: 2, unit: 'piece');
+      list.addSuggestion('Garlic', 'Suggestion');
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(1.5)),
+              child: child!,
+            ),
+            home: const AssistantScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> tap(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.text('Plan up to 3 dinners'));
+      await tap(find.text('Groceries for these dinners'));
+      final garlic = find.byKey(const ValueKey('plan-garlic'));
+      expect(garlic, findsOneWidget);
+      expect(
+        find.descendant(of: garlic, matching: find.text('Night 1 · Night 2')),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Onion is on your list'), findsOneWidget);
+      expect(find.byKey(const ValueKey('plan-chicken breast')), findsNothing);
+      expect(container.read(openShoppingItemsProvider).single.quantity, 2);
+      await tap(find.byTooltip('Add Garlic to shopping list'));
+      expect(find.byTooltip('Garlic is on your list'), findsOneWidget);
+      final open = container.read(openShoppingItemsProvider);
+      expect(open, hasLength(2));
+      expect(open.singleWhere((s) => s.name == 'Garlic').quantity, isNull);
+      expect(open.singleWhere((s) => s.name == 'Onion').quantity, 2);
+      list.toggleComplete(open.singleWhere((s) => s.name == 'Garlic').id);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Add Garlic to shopping list'), findsOneWidget);
+      kitchen.addItem(
+        DemoData.inventory()[1].copyWith(
+          normalizedName: 'Garlic',
+          manualStatus: FreshnessStatus.fresh,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(garlic, findsNothing);
+      expect(tester.takeException(), isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  testWidgets(
     'dinner alternatives keep filters and never repeat a planned recipe',
     (tester) async {
       await setup(online: false);

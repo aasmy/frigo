@@ -13,6 +13,7 @@ import '../../core/theme/app_typography.dart';
 import '../../l10n/strings.dart';
 import '../../shared/motion/motion.dart';
 import '../../shared/widgets/recipe_card.dart';
+import 'dinner_groceries.dart';
 import 'grocery_lookup.dart';
 import 'nutrition_lookup.dart';
 
@@ -189,6 +190,11 @@ class _Answer extends ConsumerWidget {
           ),
         ],
         if (plan && recipes.length < 3) note(strings.shortPlan),
+        if (plan)
+          DinnerGroceries(
+            dinners: recipes,
+            openList: () => open(Routes.shoppingList),
+          ),
         _RecipeChoices(
           dinnersOnly: plan,
           featured: {for (final meal in recipes.take(plan ? 3 : 1)) meal.id},

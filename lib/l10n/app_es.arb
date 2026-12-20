@@ -542,6 +542,8 @@
   "editQuestion": "Editar pregunta",
   "quickHint": "Elige una pregunta. Frigo usa tus alimentos y preferencias para responder en este dispositivo.",
   "shortPlan": "Estas son las cenas que encajan por ahora. Añade más alimentos para ver más ideas.",
+  "dinnerGroceries": "Compra para estas cenas",
+  "dinnerGroceriesHint": "Faltan en tu cocina. La marca indica que ya están en tu lista. Revisa las cantidades para cada noche.",
   "planNight": "Noche {number}",
   "@planNight": {"placeholders":{"number":{"type":"int"}}},
   "proSummary": "Los escaneos y las respuestas locales son gratis y sin límite. Pro elimina los anuncios y los límites de las funciones en línea.",
