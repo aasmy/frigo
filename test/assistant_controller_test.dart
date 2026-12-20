@@ -595,6 +595,58 @@ void main() {
   );
 
   test(
+    'a recipe check follows live groceries and exclusions without editing Shopping',
+    () async {
+      await setup(online: false);
+      final kitchen = container.read(inventoryProvider.notifier);
+      Future<void> ask(String question) =>
+          chat.send(question, localHelp: 'offline');
+      await ask('Any dinner ideas with spinach and eggs?');
+      expect(last().text, contains('Vegetable Omelette'));
+      await ask('Do I have everything for it?');
+      expect(last().text, contains('eggs'));
+      final meal = container
+          .read(kitchenChatMealsProvider(true))
+          .firstWhere((r) => r.id == last().meal!.shown.last);
+      for (final ingredient in meal.ingredients) {
+        final name = ingredient.name;
+        kitchen.addItem(
+          InventoryItem(
+            id: name,
+            name: name,
+            category: FoodCategory.pantry,
+            quantity: 1,
+            unit: 'piece',
+            storageLocation: StorageLocation.pantry,
+            purchaseDate: DateTime.now(),
+            imageUrl: 'local',
+          ),
+        );
+      }
+      await ask('Which ingredients am I missing?');
+      expect(last().text, contains('Check the amounts'));
+      kitchen.removeItem(meal.ingredients.first.name);
+      await ask('What do we still need to buy for this recipe?');
+      expect(last().text, contains(meal.ingredients.first.name.toLowerCase()));
+      expect(
+        last().text,
+        isNot(contains(meal.ingredients.last.name.toLowerCase())),
+      );
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(excludedIngredients: ['eggs']));
+      await ask('What’s missing?');
+      expect(last().text, contains('no longer matches'));
+      expect(last().text, isNot(contains('eggs')));
+      await ask('Do you have another recipe using both?');
+      expect(last().text, contains('out of matching ideas'));
+      expect(container.read(openShoppingItemsProvider), isEmpty);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'offline ideas use the actual kitchen and keep requested ingredients',
     () async {
       await setup(online: false);

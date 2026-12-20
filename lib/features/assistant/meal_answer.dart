@@ -32,24 +32,65 @@ class MealRequest {
     r'^(?:(?:a |an |some |my |our )?(?:bunch|bag|handful|pack|carton|head) of |some |my |our |a |an )',
   );
   static final _next = RegExp(
-    r'^(?:another(?: one| idea| recipe)?|something else|what else|any other ideas|next)(?: please)?$',
+    r'^(?:(?:do you have |suggest |give me )?another(?: one| idea| recipe| dish| meal)?|'
+    r'something else|what else|any other (?:ideas|recipes)|next)'
+    r'(?: (?:using|with) (?:both|those|these|the same ingredients))?$',
   );
+  static final _check = RegExp(
+    r"^(?:what(?:'s| is) (?:still )?missing|(?:which ingredients|what) (?:am i|are we) (?:still )?missing|"
+    r"(?:is there )?anything (?:else |still )?missing|"
+    r"do (?:i|we) have (?:everything|all (?:the )?ingredients))"
+    r"(?: for (?:it|this|that|this recipe|that recipe))?$",
+  );
+  static final _shoppingForMeal = RegExp(
+    r'^(?:what (?:else )?do|(?:is there )?anything(?: else)?) (?:i|we) (?:still )?need'
+    r'(?: to (?:buy|get|pick up))? for (?:it|this|that|this recipe|that recipe)$',
+  );
+
+  static String _clean(String question) => question
+      .trim()
+      .toLowerCase()
+      .replaceAll('’', "'")
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceFirst(RegExp(r'[?.!]+$'), '')
+      .replaceFirst(RegExp(r',? please$'), '');
+
+  static bool checksIngredients(String question) {
+    if (question.length > 160) return false;
+    final text = _clean(question);
+    return _check.hasMatch(text) || _shoppingForMeal.hasMatch(text);
+  }
+
+  // Reconcile the selected recipe with current groceries and preferences
+  // each time. A missing recipe must never select a different dish.
+  Recipe? current(List<Recipe> meals, UserPreferences prefs) {
+    if (shown.isEmpty) return null;
+    final id = shown.last;
+    if (englishDish(id, prefs) == null) return null;
+    return meals.where((meal) => meal.id == id).firstOrNull;
+  }
+
+  String checkIngredients(List<Recipe> meals, UserPreferences prefs) {
+    final recipe = current(meals, prefs);
+    if (recipe == null) {
+      return 'That recipe no longer matches your preferences. Ask for another idea.';
+    }
+    final missing = recipe.missingIngredients.map((i) => i.name.toLowerCase());
+    if (missing.isEmpty) {
+      return 'All the ingredients appear in Kitchen. Check the amounts before you start.';
+    }
+    return 'I don’t see these ingredients in Kitchen · ${missing.join(', ')}. '
+        'Check what you have before you shop.';
+  }
 
   static MealRequest? parse(String question, MealRequest? last) {
     if (question.length > 160) return null;
-    var text = question
-        .trim()
-        .toLowerCase()
-        .replaceAll('’', "'")
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .replaceFirst(RegExp(r'[?.!]+$'), '')
-        .replaceFirst(RegExp(r',? please$'), '')
-        .replaceFirst(
-          RegExp(
-            r'^(?:(?:could|can|would) you (?:please )?|(?:could|can) (?:i|we) (?:get|have) |please )',
-          ),
-          '',
-        );
+    var text = _clean(question).replaceFirst(
+      RegExp(
+        r'^(?:(?:could|can|would) you (?:please )?|(?:could|can) (?:i|we) (?:get|have) |please )',
+      ),
+      '',
+    );
     if (_next.hasMatch(text)) return last;
     final dinner = text.contains('dinner') || text.contains('tonight');
     if (const {

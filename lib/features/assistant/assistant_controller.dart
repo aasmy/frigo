@@ -132,6 +132,26 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       return;
     }
+    final activeMeal = last?.meal;
+    if (language == 'en' &&
+        activeMeal != null &&
+        MealRequest.checksIngredients(question)) {
+      final result = activeMeal.checkIngredients(
+        ref.read(kitchenChatMealsProvider(true)),
+        ref.read(preferencesProvider),
+      );
+      state = [
+        ...state,
+        user,
+        ChatMessage(
+          fromUser: false,
+          text: result,
+          local: true,
+          meal: activeMeal,
+        ),
+      ];
+      return;
+    }
     final stock = StockQuestion.parse(question, previous: last?.stock);
     final dates = stock == null
         ? savedDateAnswer(
