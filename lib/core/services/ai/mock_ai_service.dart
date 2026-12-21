@@ -12,6 +12,7 @@ import '../recipes/ingredients.dart';
 import '../recipes/recipe_api_service.dart';
 import 'ai_service.dart';
 import 'food_knowledge_base.dart';
+import 'receipt_line_model.dart';
 import 'receipt_parser.dart';
 import 'recipe_templates.dart';
 import 'text_normalizer.dart';
@@ -51,7 +52,10 @@ class MockAiService implements AiService {
       throw const AiException("We couldn't read enough of this receipt.");
     }
 
-    final parsed = ReceiptParser(_uuid).parse(alignedText ?? ocrText);
+    final parsed = ReceiptParser(_uuid).parse(
+      alignedText ?? ocrText,
+      model: imagePath == null ? null : ReceiptLineModel.bundled,
+    );
 
     // OCR on a screen or paragraph can produce many unknown product names.
     // Keep unknown rows when at least one grocery has supporting evidence.

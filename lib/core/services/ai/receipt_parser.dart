@@ -6,6 +6,8 @@ import '../../models/receipt_item.dart';
 import '../../utils/search_key.dart';
 import '../recipes/ingredients.dart';
 import 'food_knowledge_base.dart';
+import 'receipt_layout.dart';
+import 'receipt_line_model.dart';
 import 'text_normalizer.dart';
 
 /// Structured result of reading a receipt.
@@ -95,7 +97,12 @@ class ReceiptParser {
   static final _rate = ReceiptTextTools.ratePattern;
   static final RegExp _nAt = RegExp(r'(?<![\d.,])\(?(\d+)\)?\s*@');
 
-  ReceiptParseResult parse(String rawOcr) {
+  static final _columnHeading = RegExp(
+    r'\b(?:QTY|ITEM|PRICE|DESCRIPTION)\b.*\bTOTAL\b',
+    caseSensitive: false,
+  );
+
+  ReceiptParseResult parse(String rawOcr, {ReceiptLineModel? model}) {
     final currency = _detectCurrency(rawOcr);
     final text = ReceiptTextTools.preprocessOcr(rawOcr.replaceAll(_currencyMark, ' '));
     final lines = text.split('\n')
@@ -106,6 +113,11 @@ class ReceiptParser {
 
     final merchant = _detectMerchant(lines);
     final date = _detectDate(lines);
+    // Keep unusually large documents and other scripts on the original path.
+    if (lines.length > 512 || rawOcr.length > 32000 || _arabic.hasMatch(rawOcr)) {
+      model = null;
+    }
+    final layout = model == null ? null : ReceiptLayout(lines);
 
     // 1. End of the item list = first totals/footer line.
     var end = lines.indexWhere((l) => _footer.hasMatch(l));
@@ -122,9 +134,27 @@ class ReceiptParser {
       if (firstItem > 0) start = firstItem;
     }
 
+    // A price column named "Total" can look like a footer. Only look beyond
+    // that header for strongly supported priced rows. Never cross a real total.
+    var limit = end;
+    if (layout != null && end < lines.length &&
+        _columnHeading.hasMatch(lines[end]) && !_digit.hasMatch(lines[end])) {
+      limit = lines.indexWhere((l) => _footer.hasMatch(l), end + 1);
+      if (limit < 0) limit = lines.length;
+    }
     final items = <ReceiptItem>[];
-    for (var i = start; i < end; i++) {
+    final check = <String>{};
+    for (var i = start; i < limit; i++) {
       final line = lines[i];
+      if (i == end) continue;
+      if (i > end) {
+        if (_damagedTotal.hasMatch(line)) break;
+        if (_price.allMatches(line).length != 1 ||
+            !_namedAmount.hasMatch(line) || _rate.hasMatch(line) ||
+            _isContinuation(line) || model!.score(layout!, i) < 384) {
+          continue;
+        }
+      }
       if (i < 6 && _storeTitle(line)) continue;
       // Continuation first — a weight / "N @ price" line has no letters and
       // would otherwise be dropped as "junk".
@@ -140,6 +170,12 @@ class ReceiptParser {
       final item = _parseItem(line);
       if (debugTrace) debugPrint('ITEM(${item?.normalizedName ?? "null"})  $line');
       if (item == null) continue;
+      if (layout != null && item.isFood && item.isLowConfidence &&
+          !item.quantityKnown && item.price == null &&
+          ((limit > end && i < end) ||
+              model!.score(layout, i) < model.reviewCutoff)) {
+        check.add(item.id);
+      }
 
       // Each printed row owns its price, package date and any following
       // weight or quantity lines, even when an earlier item has the same name.
@@ -147,12 +183,27 @@ class ReceiptParser {
     }
 
     // 3. Final sanity filter — drop rows that are only units / noise words.
-    final cleaned = items.where(_isPlausibleItem).toList();
+    // Continuation lines may have supplied a price or a weight since scoring.
+    // Leave uncertain rows editable. The model never sets names or amounts.
+    final cleaned = [
+      for (final item in items.where(_isPlausibleItem))
+        if (check.contains(item.id) && item.price == null && !item.quantityKnown)
+          item.copyWith(included: false)
+        else
+          item,
+    ];
 
     return ReceiptParseResult(
       merchant: merchant, date: date, currency: currency, items: cleaned,
     );
   }
+
+  static final _digit = RegExp(r'\d');
+  static final _damagedTotal = RegExp(
+    r'^\s*(?:sub\s*)?[ti1]ot[a4]\s*[li1]\b',
+    caseSensitive: false,
+  );
+  static final _namedAmount = RegExp(r'[A-Za-z]{3,}.*\d+[.,]\d{2}');
 
   // ---------------------------------------------------------------------------
   // line classification
