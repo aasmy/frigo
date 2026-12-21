@@ -74,6 +74,24 @@ enum StorageConcern {
     'Follow the label and local guidance. If a safety date has passed or '
     'you’re unsure how it was stored, throw it out. Use a fresh ingredient instead.',
   ),
+  // https://ask.fsis.usda.gov/article/How-do-I-handle-leftovers-safely/
+  // https://ask.fsis.usda.gov/article/How-long-can-you-keep-leftovers-in-the-refrigerator
+  leftovers(
+    'The USDA limit for leftovers assumes you refrigerated them promptly '
+    'and kept them cold. If they were left out too long or you’re unsure '
+    'how they were stored, discard them. Don’t taste them to check.',
+  ),
+  // https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts
+  shelfLife(
+    'Storage limits depend on the food, its packaging and how cold it stayed. '
+    'Check the label and the cold food storage chart for that item. If you’re '
+    'unsure it stayed cold, discard it. Don’t taste it to check.',
+  ),
+  // https://www.fda.gov/food/buy-store-serve-safe-food/refrigerator-thermometers-cold-facts-about-food-safety
+  fridgeSetting(
+    'Use an appliance thermometer to check the actual temperature inside '
+    'the refrigerator or freezer. A dial setting alone may not tell you how cold it is.',
+  ),
   handling(storageGuidance);
 
   const StorageConcern(this.message);
@@ -431,6 +449,36 @@ enum StorageConcern {
   static final _sample = RegExp(
     r'\b(?:tast(?:e|ing)|lick(?:ing)?|sampl(?:e|ing)|eat(?:ing)?|snack on|try|bite|sip)\b',
   );
+  static final _temperatureSetting = RegExp(
+    r'^(?:what (?:temp(?:erature)?|setting) (?:should|must|does|do) '
+    r'(?:(?:i|we) (?:keep|set) )?(?:(?:the|our|my|a) )?(?:fridge|refrigerator|freezer)'
+    r'(?: be| be kept| be set| run| stay| need to be)?(?: at| to)?|'
+    r'how cold (?:should|must|does) (?:a |my |the |our )?(?:fridge|refrigerator|freezer)'
+    r'(?: need to)? (?:be|stay))$',
+  );
+  static final _keepingTime = RegExp(
+    r'\b(?:how long|the longest|how many (?:days|weeks|hours|months)|'
+    r'(?:fridge|refrigerator|shelf|storage) (?:life|time|limit)|'
+    r'(?:keep|store|refrigerate) .{1,54} for (?:a |another |[0-9]+ )?(?:day|week|month)s?)\b',
+  );
+  static final _keeping = RegExp(
+    r'\b(?:refrigerat(?:e|ed|ors?)|fridges?|keep|store|stored|storage|shelf life|'
+    r'lasts?|stay (?:fresh|good)|good for|after opening|once opened)\b',
+  );
+  static final _leftover = RegExp(
+    r'\b(?:leftovers?|cooked (?:food|meals?|meat|poultry|chicken|turkey|beef|pork|'
+    r'fish|salmon|shrimp|seafood|lamb|vegetables)|stews?|soups?|chili|chilli)\b',
+  );
+  static final _perishable = RegExp(
+    r'\b(?:food|meat|milk|yogu?rt|eggs?|pork|beef|ground turkey|lamb|chicken|poultry|turkey|'
+    r'dairy|cheese|fish|seafood|shrimp|salmon|bacon|sausage|ham|steaks?)\b',
+  );
+  static final _otherTask = RegExp(
+    r'\b(?:cook|bake|rise|ferment|proof|marinate|marinating|thaw|defrost|reheat|heat|'
+    r'boil|roast|fry|simmer|sauté|warm|wait|chill|cool|oven|take to|have .{1,48} (?:been|had)|how long (?:ago|since)|'
+    r'how long (?:has|was|were|did)|repair|warranty|deliver|delivery|out of (?:the )?fridge)\b',
+  );
+
   static final _coldFood = RegExp(
     r'\b(?:smoothies?|milk ?shakes?|overnight oats|soaked oats|oats (?:soaked|in milk)|milk oats)\b',
   );
@@ -566,7 +614,32 @@ enum StorageConcern {
       return handling;
     }
     if (_dated.hasMatch(text) && _using.hasMatch(text)) return pastDate;
+    if (_temperatureSetting.hasMatch(text)) return fridgeSetting;
+    if (_keepingTime.hasMatch(text) &&
+        _keeping.hasMatch(text) &&
+        !_otherTask.hasMatch(text)) {
+      if (_notChilled.hasMatch(text) ||
+          RegExp(
+            r'\b(?:outside|power outage|lost power|without refrigeration)\b',
+          ).hasMatch(text)) {
+        return handling;
+      }
+      if (_leftover.hasMatch(text) &&
+          !RegExp(
+            r'\b(?:raw|uncooked|frozen|freezers?|canned)\b',
+          ).hasMatch(text)) {
+        return leftovers;
+      }
+      if (_perishable.hasMatch(text) || _leftover.hasMatch(text)) {
+        return shelfLife;
+      }
+    }
     if (changesTopic(question) || text.length > 180) return null;
+    if ((previous == leftovers || previous == shelfLife) &&
+        RegExp(r'\b(?:smell|smells|taste|looks|sniff)\b').hasMatch(text) &&
+        RegExp(r'\b(?:it|them|they|that|those)\b').hasMatch(text)) {
+      return handling;
+    }
     if ((previous == potatoes && _savePotato.hasMatch(text)) ||
         (previous == kidneyBeans && _saveBean.hasMatch(text))) {
       return previous;

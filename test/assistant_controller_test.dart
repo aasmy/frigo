@@ -5444,6 +5444,38 @@ void main() {
     }
   });
 
+  test(
+    'refrigeration limits stay separate from cooking and elapsed time',
+    () async {
+      await setup();
+      for (final item in {
+        'How long do cooked meals last in the refrigerator?': 'leftovers',
+        'What if it smells fine?': 'taste',
+        'How long can I keep raw pork in a fridge?': 'storage chart',
+        'What temperature should I keep my freezer at?': 'thermometer',
+        'How long can I keep cooked chicken outside the fridge?':
+            'throw it out',
+      }.entries) {
+        await chat.send(item.key);
+        expect(last().text, contains(item.value), reason: item.key);
+        expect(last().storageConcern, isNotNull);
+        expect(hasUnverifiedQuantity(last().text), isFalse);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+      for (final q in [
+        'How long will it take to chill milk in my refrigerator?',
+        'How many days have I had milk in the fridge?',
+        'How long should I bake the chicken from my refrigerator?',
+        'How long does it take to marinate pork in the fridge?',
+      ]) {
+        chat.reset();
+        await chat.send(q, localHelp: 'offline');
+        expect(last().storageConcern, isNull, reason: q);
+      }
+    },
+  );
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
