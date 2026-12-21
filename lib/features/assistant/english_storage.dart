@@ -446,6 +446,27 @@ enum StorageConcern {
   static final _uncookedMix = RegExp(
     r'\b(?:batter|dough|(?:cake|pancake|brownie|muffin|cookie) mix|(?:raw|uncooked) flour)\b',
   );
+  // https://www.cdc.gov/food-safety/foods/no-raw-dough.html
+  static final _bakedFood = RegExp(
+    r'\b(?:pizza(?:s| base)?|(?:pie|pizza) crusts?|(?:flat)?breads?|loaf|loaves|'
+    r'muffins?|(?:cup|pan)?cakes?|cookies?|brownies?|waffles?|biscuits?|'
+    r'tortillas?|(?:bread|cinnamon|dinner) rolls?|pastr(?:y|ies)|dough|batter)\b',
+  );
+  static final _underbaked = RegExp(
+    r"\b(?:under[ -]?(?:cook(?:ed|ing)?|done|bak(?:ed|ing))|"
+    r"(?:not|isn't|aren't|wasn't|weren't) (?:fully |completely )?(?:baked|cooked)(?: through)?|"
+    r'(?:cent(?:er|re)s?|middles?|insides?) (?:[a-z]+ ){0,6}(?:runny|raw|uncooked|liquid|wet batter)|'
+    r'(?:raw|uncooked|runny|liquid|wet batter) (?:inside|in (?:the )?(?:middle|cent(?:er|re)))|'
+    r'(?:still|looks?|seems?) (?:raw|uncooked|like raw dough))\b',
+  );
+  static final _filling = RegExp(
+    r'\b(?:sausages?|fish|salmon|cod|shrimp|seafood|meatballs?|burgers?|bacon|ham|pepperoni|'
+    r'toppings?|filling|frosting|icing|custard|runny egg|egg yolks?)\b',
+  );
+  static final _sampleAgain = RegExp(
+    r'^(?:(?:is it (?:safe|okay|ok) (?:if i|to)|can i|what if i) )?'
+    r'(?:(?:take|have|try|taste|eat) )?(?:just |only )?(?:one |a )?(?:little |small |tiny )?(?:bite|taste|sample|piece)(?: of it| of one)?$',
+  );
   static final _sample = RegExp(
     r'\b(?:tast(?:e|ing)|lick(?:ing)?|sampl(?:e|ing)|eat(?:ing)?|snack on|try|bite|sip)\b',
   );
@@ -634,7 +655,17 @@ enum StorageConcern {
         return shelfLife;
       }
     }
+    // Check unsafe handling first. Keep temperature advice available for
+    // meat served on bread and for questions about the filling itself.
+    if ((_bakedFood.hasMatch(text) ||
+            dish == 'chat-banana-pancakes' && refersBack) &&
+        !_meat.hasMatch(text) &&
+        !_filling.hasMatch(text) &&
+        _underbaked.hasMatch(text)) {
+      return batter;
+    }
     if (changesTopic(question) || text.length > 180) return null;
+    if (previous == batter && _sampleAgain.hasMatch(text)) return batter;
     if ((previous == leftovers || previous == shelfLife) &&
         RegExp(r'\b(?:smell|smells|taste|looks|sniff)\b').hasMatch(text) &&
         RegExp(r'\b(?:it|them|they|that|those)\b').hasMatch(text)) {

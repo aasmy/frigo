@@ -148,7 +148,8 @@ final _doneness = RegExp(
   r'(?:runny|raw|uncooked|pink)|'
   r"(?:tell|check|judge|see) (?:if |whether )?(?:it(?:['’]s| is) |(?:the )?[a-z]+ is )?(?:done |cooked (?:through )?)(?:just )?by (?:the )?colou?r|"
   r'(?:pink|runny) (?:inside|in (?:the )?(?:middle|cent(?:er|re))))\b|'
-  r'\b(?:undercook(?:ed|ing)?|under[- ]?(?:cooked|done)|not (?:fully )?cooked through|'
+  r'\b(?:undercook(?:ed|ing)?|under[- ]?(?:cooked|done)|'
+  r"(?:not|(?:isn|aren|wasn|weren)['’]t) (?:fully |completely )?cooked through|"
   r'(?:still )?(?:raw|uncooked) (?:inside|in (?:the )?(?:middle|cent(?:er|re)))|'
   r'(?:taste|try) (?:it|a bite|some) to (?:check|see if (?:it is|it.s) done))\b',
   caseSensitive: false,

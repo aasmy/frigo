@@ -5593,6 +5593,39 @@ void main() {
     },
   );
 
+  test(
+    'baking warnings follow raw centers without offering meat temperatures',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      for (final q in [
+        'Can I eat this pizza if the crust is undercooked?',
+        'My muffins are raw inside.',
+        'These cookies look under-baked.',
+        'The middle of my chocolate cake is still runny.',
+        'I made bread and the center looks uncooked.',
+      ]) {
+        chat.reset();
+        await ask(q);
+        expect(last().text, contains('raw batter'), reason: q);
+        expect(last().doneness, isFalse, reason: q);
+        await ask('What if I take just a bite?');
+        expect(last().text, contains('raw batter'));
+        expect(last().doneness, isFalse);
+        await ask('New question: how do you check if chicken is done?');
+        expect(last().doneness, isTrue);
+      }
+      await ask("The meat on my pizza isn't fully cooked through.");
+      expect(last().doneness, isTrue);
+      await ask('My chicken seems undercooked on this bread.');
+      expect(last().doneness, isTrue);
+      await ask('Will my pizza dough rise more near the oven?');
+      expect(last().text, isNot(contains('raw batter')));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
