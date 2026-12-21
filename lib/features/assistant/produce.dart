@@ -69,35 +69,36 @@ abstract final class _Produce {
     _Subject(
       _citrus,
       r'oranges?|grapefruits?|citrus',
-      r'ripen|ripening|sweeter',
+      r'ripen|ripening|riper|sweeter|sweeten',
       'oranges orange grapefruits grapefruit citrus fruit fruits green '
-          'sour tart unripe bought buy store store-bought supermarket from just '
+          'fresh freshly buying sour sweeten riper waiting wait yesterday window windowsill way putting tart unripe bought buy store store-bought supermarket from just '
           'after already harvest harvesting harvested pick picking picked once '
-          'bag paper home kitchen counter tree off them they been being have '
+          'some leave sit left bag paper home kitchen counter tree off them they been being have '
           'continue keep get become make ripen ripening sweeter up any still',
     ),
     _Subject(
       _spinach,
-      r'(?:cooked|steamed|wilted|boiled|blanched) spinach|spinach after cooking',
-      r'squeeze|squeezing|drain|dry|(?:remove|get) (?:the |all |extra |excess )*(?:moisture|water|liquid|juice)|press|wring',
-      "the cooked steamed wilted boiled blanched spinach after cooking squeeze squeezing "
+      r'(?:cooked|steamed|wilted|boiled|blanched) spinach|spinach (?:after (?:cooking|steaming|wilting)|has wilted)',
+      r'squeeze|squeezing|drain|dry(?:ing)?|(?:remove|get) (?:the |all |extra |excess )*(?:moisture|water|liquid|juice)|press|wring|less watery|stop .+ adding water',
+      "make drying leaves steaming wilting before once filling fill pastry adding stop less has the cooked steamed wilted boiled blanched spinach after cooking squeeze squeezing "
           "squeezed drain dry remove get press wring out off excess all extra water "
-          "moisture liquid juice watery wet from best easiest quick quickly efficient "
+          "dripping moisture liquid juice watery wet from best easiest quick quickly efficient "
           "most way from so soggy filling isn't dip quiche pie lasagna without mess",
     ),
     _Subject(
       _tomato,
       r'tomato(?:es)?',
       r'chop|chopping|dice|dicing|cut|cutting',
-      'tomatoes tomato ripe fresh juicy soft chop chopping dice dicing cut cutting '
-          'up clean cleanly without mess making messy less best easy way methods make '
+      'good technique cubes collapse cut small little neat neatly wrecking wet counter board puddle over turning tomatoes tomato ripe fresh juicy soft chop chopping dice dicing cut cutting '
+          'up going spilling everywhere stay stays clean cleanly without mess making messy less best easy way methods make '
           'juice seeds everywhere them squashing crushing getting losing all from',
     ),
     _Subject(
       _potato,
-      r'potato(?:es)?',
+      r'potato(?:es)?|spuds?',
       r'chips|fries',
-      'potato potatoes variety varieties types type kind kinds homemade best better '
+      "spud spuds middle center gives scratch recommend recommendation love i'd prefer "
+          'home floury potato potatoes variety varieties types type kind kinds homemade best better '
           'good work works choose most use buy pick using making make use makes go '
           'suitable really well crispy crisp crispiest crunchy fluffy chips fries french or',
     ),
@@ -105,7 +106,8 @@ abstract final class _Produce {
       _gelatin,
       r'gelatin|gelatine|jelly|jell-?o',
       r'pineapple|kiwi|kiwifruit|papaya|paw ?paw',
-      "gelatin gelatine jelly jello jell-o pineapple kiwi fruit kiwifruit papaya "
+      "isn't stay stays still how come dessert raw could caused cause have why can't interfere interferes "
+          "putting properly even chilling blame left gelatin gelatine jelly jello jell-o pineapple kiwi fruit kiwifruit papaya "
           "paw pawpaw fresh pieces added add adding mix put crystal crystals packet box "
           "say says not use single out as will won't wouldn't didn't doesn't don't "
           "set setting gel gelling preventing prevent prevents stop stops from "
@@ -113,18 +115,31 @@ abstract final class _Produce {
     ),
     _Subject(
       _broth,
-      r'(?:vegetable|veggie|veg) (?:broth|stock)',
+      r'(?:vegetable|veggie|veg) (?:broth|stock)|vegetables make (?:the )?stock|stock .+ (?:veg|vegetable (?:scraps|trimmings))',
       r'bitter|bitterness',
-      'vegetable veggie veg homemade home made broth stock chicken but not '
+      'avoid use has make vegetables little flavor flavour going behind stop leftover prevent scraps trimmings aftertaste pot vegetable veggie veg homemade home made broth stock chicken but not '
           'taste tastes so gets get become turn turns turned bitter bitterness really '
           'too very causes cause makes making simmer simmering after long',
     ),
   ];
 
   static KitchenLesson? answer(String question, KitchenLesson? previous) {
-    final q = question.replaceAll(' / ', ' or ');
+    final q = question.replaceAll(' / ', ' or ').trim();
     for (final topic in _topics) {
-      if (topic.matches(q)) {
+      final subject = topic.lesson == _citrus
+          ? q.replaceFirst(
+              RegExp(r' (?:the way|like) (?:bananas|pears|peaches|apples) do$'),
+              '',
+            )
+          : q;
+      if (topic.matches(subject)) {
+        // In "keep cut tomatoes fresh", cut describes their current state.
+        if (topic.lesson == _tomato &&
+            RegExp(
+              r'\bkeep (?:my |the )?(?:cut |fresh )?tomato(?:es)?\b',
+            ).hasMatch(q)) {
+          return null;
+        }
         if (topic.lesson == _gelatin &&
             !RegExp(
               r'\b(?:set|setting|gel|gelling|runny|liquid)\b',

@@ -38,34 +38,36 @@ abstract final class _Baking {
   );
 
   static final _swap = _LessonWords(
-    'soda powder bicarbonate baking of bicarb instead use replace substitute '
+    'soda powder makes work works job same take leavener leaveners replaced tell using away where says if by bicarbonate baking of bicarb instead use replace substitute '
     'substitution swap switch each other interchangeable in place for as out both call '
     'calls need needs together replaceable rather than same vs versus compare '
     'comparison between differ different difference from cake cakes pancakes '
-    'cookies muffins biscuit biscuits bread waffles pancake brownies recipe recipes',
+    'loaf cookies muffins biscuit biscuits bread waffles pancake brownies recipe recipes',
   );
   static final _soda = RegExp(
     r'\b(?:baking soda|bicarbonate of soda|bicarb)\b',
   );
   static final _leaven = RegExp(
     r'\b(?:instead|replace|substitute|substitution|swap|switch|interchangeable|'
-    r'in place|both|rather than|same|vs|versus|compare|comparison|differ|different|difference)\b',
+    r'in place|take the place|replaced|where it says|call(?:s)? for|both|rather than|same|vs|versus|compare|comparison|differ|different|difference)\b',
   );
   static final _bubbles = _LessonWords(
     'pizza pizzas dough crust crusts base in on oven when bake baking '
     'forming form balloon ballooning puff puffing up bubble bubbles bubbling air '
-    'gas pockets big giant large huge oversized massive middle center centre '
+    'dome domes inflate inflating swell swells balloons blisters blistering rising rises '
+    'too much puffed blow across it just lifting off anything cheese '
+    'gas makes pockets big giant large huge oversized massive middle center centre '
     'stop avoid keep prevent prevented reduce get getting develops develop cause causes from',
   );
   static final _problem = RegExp(
-    r'\b(?:bubbl(?:es?|ing)|(?:air |gas )?pockets|balloon(?:ing)?|puff(?:ing)? up)\b',
+    r'\b(?:inflating|swells?|blisters?|blistering|dome|bubbl(?:es?|ing)|(?:air |gas )?pockets|balloon(?:s|ing)?|puff(?:ing)? up)\b',
   );
   static final _ferment = _LessonWords(
-    'bread pizza yeast dough rise rising proof prove proofing proving ferment '
+    'loaf batch bread pizza yeast dough rise rises rising proof prove proofing proving ferment '
     'fermentation letting let leave in on counter fridge refrigerator refrigerated '
-    'room temperature warm warmer cold colder cool cooler slowly slower slow quickly '
+    'refrigerating instead than longer gained tastier flavorful flavourful make more room temperature warm warmer cold colder cool cooler slowly slower slow quickly '
     'fast quick faster difference differ different compare between vs versus or '
-    'from better best affect change give improve add for to taste flavor flavour '
+    'go one from better best affect change give improve add for to taste flavor flavour '
     'more longer benefits benefit advantage',
   );
 
@@ -88,7 +90,10 @@ abstract final class _Baking {
         ).hasMatch(q)) {
       return _flavor;
     }
-    if (_soda.hasMatch(q) &&
+    final sodaInBaking = RegExp(
+      r'\b(?:the )?soda be replaced with baking powder (?:when )?baking\b',
+    );
+    if ((_soda.hasMatch(q) || sodaInBaking.hasMatch(q)) &&
         q.contains('baking powder') &&
         _leaven.hasMatch(q) &&
         _swap.accepts(q)) {
@@ -96,19 +101,22 @@ abstract final class _Baking {
     }
     if (q.contains('pizza') &&
         _problem.hasMatch(q) &&
+        (!q.contains('cheese') || q.contains('bubbles lifting the cheese')) &&
         RegExp(
-          r'\b(?:stop|avoid|prevent|prevented|reduce|causes?|why|keep .+ from)\b',
+          r'\b(?:stop|avoid|prevent|prevented|reduce|causes?|why|what makes|bubbles lifting (?:the )?cheese|keep .+ from)\b',
         ).hasMatch(q) &&
         _bubbles.accepts(q)) {
       return _pizza;
     }
-    if (RegExp(r'\b(?:dough|bread|pizza)\b').hasMatch(q) &&
+    if (RegExp(r'\b(?:dough|bread|pizza|loaf)\b').hasMatch(q) &&
         RegExp(
-          r'\b(?:rise|rising|proof(?:ing)?|prov(?:e|ing)|ferment(?:ation)?)\b',
+          r'\b(?:rises?|rising|proof(?:ing)?|prov(?:e|ing)|ferment(?:ation)?)\b',
         ).hasMatch(q) &&
-        RegExp(r'\b(?:cold|cool|fridge|refrigerat(?:ed|or))\b').hasMatch(q) &&
         RegExp(
-          r'\b(?:warm|counter|room temperature|flavou?r|taste|benefits?|advantage|why)\b',
+          r'\b(?:cold|cool|fridge|refrigerat(?:ed|or|ing))\b',
+        ).hasMatch(q) &&
+        RegExp(
+          r'\b(?:warm(?:er)?|counter|room temperature|flavou?r(?:ful)?|taste|tastier|gained|benefits?|advantage|why)\b',
         ).hasMatch(q) &&
         _ferment.accepts(q)) {
       return _fermentation;

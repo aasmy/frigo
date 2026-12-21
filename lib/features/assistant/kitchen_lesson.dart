@@ -44,8 +44,12 @@ class _LessonWords {
   final Set<String> _allowed;
   static const _common =
       'a an the my our this that it how when why what which is are do does did '
-      'can could would should will must you i we and to for of with in on at be';
+      'can could would should will must you i we and to for of with in on at be '
+      "how come there any an easy way tips help advice trick doing always still "
+      "anyone sometimes all while if it's it its my want once just been "
+      "get getting so very from out by about like then try keep keeps "
+      "any ideas end up into quite i've never really possible";
 
   bool accepts(String question) =>
-      question.split(RegExp(r'[, ]+')).every(_allowed.contains);
+      question.split(RegExp(r'[,. ]+')).every(_allowed.contains);
 }

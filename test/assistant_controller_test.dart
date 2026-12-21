@@ -5370,6 +5370,41 @@ void main() {
     expect(used(), 0);
   });
 
+  test('culinary questions keep the goal and ingredient intact', () async {
+    await setup(online: false);
+    for (final item in {
+      'What makes baking powder different from bicarb?': 'acid',
+      'What causes the center of my pizza to balloon?': 'fork',
+      'What is the benefit of cold proofing bread?': 'yeast',
+      'Can grapefruit ripen after picking like pears do?': 'sweeter',
+      'How do I dry my steamed spinach for a filling?': 'press',
+      'How can I dice tomatoes neatly without crushing them?': 'core',
+      'Which spuds are good for fluffy French fries?': 'Russet',
+      'What stops jelly with fresh kiwi from setting?': 'enzymes',
+      'How do I prevent vegetable stock from getting bitter?': 'simmer',
+    }.entries) {
+      chat.reset();
+      await chat.send(item.key, localHelp: 'offline');
+      expect(last().text, contains(item.value), reason: item.key);
+    }
+    for (final q in [
+      'Can I stop the cheese bubbling on my pizza?',
+      'How do I get more bubbles in the crust of my pizza?',
+      'How can I ripen oranges and pears?',
+      'How can I keep cut tomatoes fresh?',
+      'How much soda can replace baking powder?',
+      'How do I fix bitter vegetable stock?',
+      'Does kiwi prevent agar from setting?',
+      'Should I dry the spinach before washing it?',
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().lesson, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
