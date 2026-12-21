@@ -48,14 +48,34 @@ class RecipeNutrition {
     '$_grams'
     r'$',
   );
+  static const _scale = r'(?:my|the) (?:kitchen )?scales?';
+  static final _display = RegExp(
+    '^$_scale (?:reads?|shows?|showed|says?) $_grams for $_food'
+    r'$',
+  );
+  static final _placed = RegExp(
+    '^i put $_grams (?:of )?$_food on $_scale'
+    r'$',
+  );
+  static final _measured = RegExp(
+    '^i (?:weighed|measured) $_food and got $_grams'
+    r'$',
+  );
 
   PortionQuestion? reading(String input) {
     if (input.length > 150) return null;
     final text = englishRequest(input)
-        .replaceFirst(RegExp(r'^(?:actually,? |correction[:,]? |and )'), '')
+        .replaceFirst(
+          RegExp(r'^(?:(?:actually,?|correction[:,]?) (?:it was )?|and )'),
+          '',
+        )
         .replaceFirst(RegExp(r'\bpeeled raw (?=bananas?\b)'), 'raw peeled ');
-    final leading = _first.firstMatch(text);
-    final match = leading ?? _last.firstMatch(text);
+    final leading =
+        _first.firstMatch(text) ??
+        _display.firstMatch(text) ??
+        _placed.firstMatch(text);
+    final match =
+        leading ?? _measured.firstMatch(text) ?? _last.firstMatch(text);
     if (match == null) return null;
     return PortionQuestion.rawIngredient(
       match[leading == null ? 1 : 2]!,
@@ -90,6 +110,10 @@ class RecipeNutrition {
     r"^(?:i (?:didn't (?:weigh|measure)|never weighed|forgot to weigh|(?:just )?(?:guessed|estimated))|"
     r"forget|ignore|discard|withdraw) (?:the |my )?(?:raw )?([a-z ]+?)(?: weight| measurement)?$",
   );
+  static final _undoReading = RegExp(
+    r'^(?:forget|ignore|discard|withdraw|remove|scratch) (?:the |my |that )?(?:last |previous )?(?:weight|measurement|reading|estimate) '
+    r'(?:i gave (?:you )?)?for (?:the |my |that |those )?(?:raw )?([a-z ]+)$',
+  );
   static final _estimate = RegExp(
     r'^(?:the |my )?raw ([a-z ]+?) (?:weighs?|weighed|is|was|were|are) '
     r'(?:about|around|roughly|approximately) [0-9]+ ?(?:g|grams?)$',
@@ -97,22 +121,25 @@ class RecipeNutrition {
 
   RecipeNutrition? withdrawal(String input) {
     if (input.length > 150) return null;
-    final text = englishRequest(
-      input,
-    ).replaceFirst(RegExp(r'^(?:actually|sorry|correction)[:,]? '), '');
+    final text = englishRequest(input)
+        .replaceFirst(RegExp(r'^(?:actually|sorry|correction)[:,]? '), '')
+        .replaceFirst(RegExp(r'^please '), '');
+    final named = _undoReading.firstMatch(text);
     final String? item;
     if (RegExp(
       r'^(?:forget|ignore|discard) (?:all )?(?:those |the |my )?weights$',
     ).hasMatch(text)) {
       return RecipeNutrition._(dish, nutrients);
-    } else if (PortionQuestion.withdrawsWeight(text) ||
-        RegExp(
-          r'^i (?:just )?(?:guessed|estimated)(?: it| that)?$',
-        ).hasMatch(text)) {
+    } else if (named == null &&
+        (PortionQuestion.withdrawsWeight(text) ||
+            RegExp(
+              r'^i (?:just )?(?:guessed|estimated)(?: it| that)?$',
+            ).hasMatch(text))) {
       // Insertion order is the most recent explicit reading for each item.
       item = _checked.lastOrNull;
     } else {
-      final name = (_undo.firstMatch(text) ?? _estimate.firstMatch(text))?[1];
+      final name =
+          (named ?? _undo.firstMatch(text) ?? _estimate.firstMatch(text))?[1];
       if (name == null) return null;
       item = dish.allIngredients
           .where(
@@ -144,6 +171,7 @@ class RecipeNutrition {
   );
 
   static bool _waiting(String text) =>
+      _undoReading.hasMatch(text) ||
       _bare.hasMatch(text) ||
       _status.hasMatch(text) ||
       pausesRequest(text, weighing: true) ||
@@ -166,6 +194,10 @@ class RecipeNutrition {
   );
   static final _contains = RegExp(
     '^how (?:much|many) $_fields (?:does|do) (.+?) (?:have|contain)'
+    r'$',
+  );
+  static final _would = RegExp(
+    '^what would (?:the )?$_fields(?: content)? be (?:for|in|of) (.+)'
     r'$',
   );
   static final _serving = RegExp(
@@ -191,11 +223,14 @@ class RecipeNutrition {
         .replaceFirst(_lead, '')
         .replaceFirst(
           RegExp(
-            r' (?:per (?:serving|portion)|for (?:dinner|lunch|breakfast))$',
+            r' (?:per (?:serving|portion)|for (?:dinner|lunch|breakfast)|tonight|today)$',
           ),
           '',
         );
-    final match = _contains.firstMatch(body) ?? _ask.firstMatch(body);
+    final match =
+        _contains.firstMatch(body) ??
+        _would.firstMatch(body) ??
+        _ask.firstMatch(body);
     if (match == null) return null;
     final name = (match[2] ?? 'it')
         .replaceFirst(_serving, '')

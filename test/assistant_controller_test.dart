@@ -3889,6 +3889,44 @@ void main() {
     expect(used(), 0);
   });
 
+  test(
+    'named scale corrections only affect the requested recipe ingredient',
+    () async {
+      await setup(online: false, reference: await Nutrition.load());
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('What would the potassium content be in tomato soup?');
+      expect(last().recipeNutrition?.pending, contains('garlic'));
+      await ask('I put 154 g of raw tomatoes on my kitchen scale.');
+      expect(last().text, contains('364.98 mg'));
+      await ask('Actually it was 145g of raw tomatoes.');
+      expect(last().text, contains('343.65 mg'));
+      await ask('I weighed my raw garlic and got 12 g.');
+      expect(last().text, contains('USDA FDC 169230'));
+      expect(last().text, isNot(contains('343.65 mg')));
+      await ask('Please ignore the weight I gave you for the tomatoes.');
+      final left = last().recipeNutrition!.pending;
+      expect(left, contains('tomatoes'));
+      expect(left, isNot(contains('garlic')));
+      for (final question in [
+        'Forget the weight for the cucumber.',
+        'I put 127g of raw tomatoes and garlic on the scale.',
+        'I put about 96g of raw tomatoes on the scale.',
+        'My scale shows 138g for the raw tomatoes including the bowl.',
+        'Actually it was 114 grams.',
+      ]) {
+        await ask(question);
+        expect(last().recipeNutrition?.pending, left, reason: question);
+        expect(last().portion, isNull);
+        expect(last().text, isNot(contains('USDA FDC')));
+      }
+      await ask('The kitchen scale showed 159 grams for my raw tomatoes.');
+      expect(last().text, contains('USDA FDC 170457'));
+      expect(last().recipeNutrition?.pending, isNot(contains('tomatoes')));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('recipe ingredient readings stay separate and local', () async {
     await setup(reference: await Nutrition.load());
     await chat.send('Calories and protein in spinach and banana smoothie?');
