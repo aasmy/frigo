@@ -6013,6 +6013,32 @@ void main() {
     },
   );
 
+  test('ingredient lists keep their named variants and restrictions', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('What do I need for making a loaf of sour dough?');
+    expect(last().text, contains('starter'));
+    expect(last().meal, isNull);
+    await ask('Which ingredients are used in a homemade béchamel sauce?');
+    expect(last().text, contains('wheat flour'));
+    final prefs = container.read(preferencesProvider.notifier);
+    for (final entry in {
+      'sourdough bread': 'gluten',
+      'white sauce': 'dairy',
+      'Chantilly cream': 'milk',
+      'full English breakfast': 'pork',
+      'chocolate chip cookies': 'eggs',
+      'deviled eggs': 'mustard',
+    }.entries) {
+      prefs.update((p) => p.copyWith(excludedIngredients: [entry.value]));
+      await ask('What ingredients are used in ${entry.key}?');
+      expect(last().text, contains('preferences'), reason: entry.key);
+      expect(last().recipeReference, isNull);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

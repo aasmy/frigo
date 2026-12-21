@@ -6,6 +6,59 @@ import 'qualitative_reply.dart';
 /// Ingredient references only. Full recipes use their live ingredient list.
 /// Never infer a method, yield or nutrient value from a style of dish.
 enum IngredientGuide {
+  // https://www.kingarthurbaking.com/recipes/naturally-leavened-sourdough-bread-recipe
+  sourdough(
+    'Naturally leavened sourdough bread',
+    'active sourdough starter, wheat flour, water and salt',
+    [
+      'sourdough',
+      'sourdough bread',
+      'loaf of sourdough',
+      'loaf of sourdough bread',
+    ],
+  ),
+  // https://www.bbcgoodfood.com/recipes/white-sauce
+  whiteSauce('Béchamel sauce', 'butter, wheat flour and milk', [
+    'bechamel',
+    'béchamel',
+    'bechamel sauce',
+    'béchamel sauce',
+    'white sauce',
+  ]),
+  // https://www.bbcgoodfood.com/recipes/chantilly-cream
+  chantilly('Chantilly cream', 'whipping cream, vanilla and sugar', [
+    'chantilly cream',
+    'creme chantilly',
+    'crème chantilly',
+  ]),
+  // https://www.bbcgoodfood.com/howto/guide/what-is-a-full-english-breakfast
+  breakfast(
+    'A full English breakfast',
+    'eggs, bacon, sausages, baked beans, mushrooms, tomatoes and toast',
+    ['full english breakfast', 'full english', 'english fry-up'],
+  ),
+  // https://www.kingarthurbaking.com/recipes/chewy-chocolate-chip-cookies-recipe
+  cookies(
+    'Chocolate chip cookie dough',
+    'wheat flour, butter, sugar, eggs, vanilla, baking soda, salt and chocolate chips',
+    [
+      'chocolate chip cookies',
+      'chocolate chip cookie',
+      'chocolate chip cookie dough',
+      'cookies',
+    ],
+  ),
+  // https://www.foodnetwork.com/recipes/classic-deviled-eggs-recipe-1911032
+  deviled(
+    'A deviled egg filling',
+    'hard-boiled egg yolks, mayonnaise, mustard, salt, pepper and paprika',
+    [
+      'deviled eggs',
+      'devilled eggs',
+      'deviled egg filling',
+      'devilled egg filling',
+    ],
+  ),
   // https://www.themediterraneandish.com/traditional-greek-salad-recipe/
   greek(
     'Greek salad',
@@ -54,14 +107,14 @@ enum IngredientGuide {
   final List<String> names;
 
   static final _list = RegExp(
-    r'^(?:(?:what|which) (?:are|is) |(?:name|list|show me|tell me|give me|show us|give us) )?'
-    r'(?:(?:a|the) list of )?(?:the )?'
+    r'^(?:(?:what|which) (?:(?:are|is) )?|(?:name|list|show me|tell me|give me|show us|give us) )?'
+    r'(?:(?:a|the) list of )?(?:the |some )?'
     r'(?:(?:main|common|key|usual|typical|basic|essential|core|traditional|primary) )?'
     r"(?:ingredients?|ingredient list) (?:(?:that )?(?:i|we)(?:'d| would)? need |needed |that )?"
-    r'(?:to (?:make|prepare|bake)|for|of|in|go into|used in) (.+)$',
+    r'(?:to (?:make|prepare|bake)|for|of|in|go into|(?:are )?used in) (.+)$',
   );
   static final _need = RegExp(
-    r"^(?:what(?:'s| is) in|what goes (?:in|into)|what (?:ingredients? )?(?:do|will|would) "
+    r"^(?:what(?:'s| is) in|what goes (?:in|into)|(?:what|which) (?:ingredients? )?(?:do|will|would) "
     r'(?:i|we) need (?:for|to (?:make|prepare|bake))) (.+)$',
   );
   static final _made = RegExp(
@@ -81,10 +134,12 @@ enum IngredientGuide {
         made?[1] ??
         made?[2];
     return subject
-        ?.replaceFirst(RegExp(r'^(?:an?|the|your) '), '')
+        ?.replaceFirst(RegExp(r'^(?:making|baking|preparing) '), '')
+        .replaceFirst(RegExp(r'^(?:an?|the|your) '), '')
+        .replaceFirst(RegExp(r'\bsour dough\b'), 'sourdough')
         .replaceFirst(
           RegExp(
-            r'^(?:best|basic|classic|simple|traditional|homemade|home-made) ',
+            r'^(?:best|basic|classic|simple|traditional|homemade|home-made|ordinary|plain|typical) ',
           ),
           '',
         )
@@ -112,7 +167,20 @@ enum IngredientGuide {
       title,
       foods,
       if (this == margherita) 'wheat flour, yeast, tomatoes',
-      if (this == margherita || this == greek) 'dairy, milk',
+      if (const {
+        margherita,
+        greek,
+        cookies,
+        whiteSauce,
+        chantilly,
+        breakfast,
+      }.contains(this))
+        'dairy, milk',
+      if (this == breakfast) 'pork, bread, wheat flour, butter',
+      if (this == deviled) 'eggs, mayo',
+      if (this == sourdough) 'yeast',
+      if (const {sourdough, whiteSauce, cookies, breakfast}.contains(this))
+        'gluten',
       if (this == margherita ||
           this == bread ||
           this == dough ||
