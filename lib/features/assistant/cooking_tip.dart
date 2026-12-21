@@ -6,6 +6,82 @@ import 'english_request.dart';
 /// Short, reviewed techniques. A topic requires both a named food and a
 /// supported problem. Don't strip unfamiliar ingredients or restrictions.
 enum CookingTip {
+  // https://www.bbcgoodfood.com/howto/guide/how-thicken-soup
+  soup(
+    'soup, potatoes, beans, salt',
+    'If the soup contains soft potatoes or fully cooked beans, mash some '
+        'against the side of the pot. Stir them back in and simmer gently. '
+        'If the broth is still thin, let it reduce uncovered and check the '
+        'seasoning again at the end.',
+    'Mashing releases starch into the broth, so it feels thicker without '
+        'losing all the chunks. Reducing the broth concentrates the salt as '
+        'well as the flavor, so check before adding more.',
+    r'soups?',
+    r'',
+    r'thicken|thickening|thicker|watery|runny|thin',
+    'recipe homemade vegetable potato bean lentil pot broth body give add '
+        'ways texture rich hearty bulk soupy seems feels turned',
+  ),
+  // https://www.kingarthurbaking.com/blog/2017/02/28/steam-in-bread-baking
+  steam(
+    'bread, wheat flour',
+    'Steam keeps the surface of bread flexible early in the bake. The loaf '
+        'can expand before the crust hardens. Later, a drier oven lets the '
+        'crust brown and turn crisp.',
+    'Moisture on the surface helps the starch form a thin, glossy layer. '
+        'Trapping steam for the whole bake can leave the crust soft. Follow '
+        'the steam directions for your recipe and oven.',
+    r'bread|loaf|loaves|sourdough',
+    r'steam',
+    r'why|what|important|purpose|role|benefits?',
+    'bake baked bakes baking crust crusty crusts oven use used using '
+        'matter play during early important does affect rise purpose help',
+  ),
+  // https://www.kingarthurbaking.com/blog/2017/04/28/cake-mixing-methods
+  cake(
+    'cake, wheat flour, butter, dairy, sugar',
+    'Check the mixing method before you start. If the recipe calls for '
+        'creaming, beat the butter and sugar until fluffy before adding '
+        'the other ingredients. Scrape the bottom of the bowl so you don’t '
+        'leave streaks of flour.',
+    'Creaming traps air that helps the cake rise. When the recipe calls '
+        'for folding in flour, use a gentle lifting motion to keep that '
+        'air in the batter. Follow the mixing order in your recipe.',
+    r'cakes?',
+    r'bake|baking|making|make',
+    r'tips?|tricks?|pointers?|advice|better|good|great',
+    'share baking bake great perfect moist fluffy light successful ways',
+  ),
+  // https://www.loveandlemons.com/how-to-make-cauliflower-rice/
+  cauliflower(
+    'cauliflower, lime, cilantro, olive oil, garlic',
+    'Try cilantro and lime. Sauté the cauliflower rice in olive oil in a '
+        'wide pan until just tender. Stir in minced garlic near the end. '
+        'Off the heat, add lime juice and chopped cilantro.',
+    'A wide pan lets moisture escape so the cauliflower keeps some bite. '
+        'Lime adds brightness and the fresh herbs stay fragrant when they '
+        'go in after cooking.',
+    r'cauliflower',
+    r'riced|rice',
+    r'bland|boring|tasteless|dull|flavou?r(?:ful|less)?|season(?:ing|ings)?|tastier|jazz|spices?',
+    'taste tastes tasty fun interesting eat eating form not improve spice '
+        'well use add plain suggest liven boost give change goes',
+  ),
+  // https://www.beefitswhatsfordinner.com/cooking/grilling-season-butcher-tips
+  steak(
+    'beef steak, salt, black pepper, garlic powder',
+    'For beef steak, try salt and cracked black pepper on both sides. '
+        'Garlic powder adds a savory note. For a seasoned rub, check '
+        'whether it already includes salt before adding more.',
+    'Press the seasoning onto the surface so it stays on the steak. '
+        'Use a food thermometer to check doneness. You can’t tell from '
+        'the color of the crust.',
+    r'steaks?|ribeyes?|sirloin',
+    r'',
+    r'season(?:ing|ings)?|spices?|rub',
+    'grill grilled grilling pan rib eye beef use put well which works '
+        'recommend would suggest goes should will be on before nice simple',
+  ),
   // https://www.bbcgoodfood.com/recipes/9709/garlic-and-thyme-glazed-carrots
   carrot(
     'carrots, olive oil, cumin, thyme',
@@ -190,6 +266,23 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
     r"tell me more|any other tips)$",
   );
 
+  bool _sameTopic(String text) {
+    final subject = switch (this) {
+      soup => 'soup',
+      steam => 'bread(?: crust)?|crust',
+      cake => 'cake',
+      steak => 'steak',
+      cauliflower => 'cauliflower rice',
+      _ => null,
+    };
+    if (subject == null) return false;
+    return RegExp(
+      r'^(?:(?:can|could) you )?(?:tell me more about|(?:explain )?why that helps|'
+      r'how does that help with) (?:my|the|that|this) '
+      '(?:$subject)\$',
+    ).hasMatch(text);
+  }
+
   bool _fits(UserPreferences prefs, String question) => RecipeDiet.allows(
     '$food, $question',
     diet: prefs.diet,
@@ -197,6 +290,43 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
   );
 
   bool _matches(Set<String> words) {
+    if ((this == steam || this == steak || this == cake) &&
+        words.any(
+          const {
+            'avoid',
+            'instead',
+            'stop',
+            'prevent',
+            'less',
+            'off',
+            'remove',
+            'without',
+          }.contains,
+        )) {
+      return false;
+    }
+    if (this == steam &&
+        !words.any(
+          const {
+            'why',
+            'role',
+            'purpose',
+            'important',
+            'benefits',
+            'benefit',
+            'does',
+            'matter',
+            'used',
+          }.contains,
+        )) {
+      return false;
+    }
+    if (this == cauliflower &&
+        words.contains('not') &&
+        !words.contains('bland') &&
+        !words.contains('boring')) {
+      return false;
+    }
     bool has(String pattern) => words.any(RegExp('^(?:$pattern)\$').hasMatch);
     if (!has(_subject) ||
         (_context.isNotEmpty && !has(_context)) ||
@@ -227,6 +357,7 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
         .replaceAll("it's", 'it is');
     if (previous != null &&
         (_follow.hasMatch(text) ||
+            previous._sameTopic(text) ||
             (previous == pasta &&
                 RegExp(
                   r'^what if (?:it is|they are) already (?:stuck|clumped)$',

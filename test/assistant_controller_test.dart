@@ -5858,6 +5858,62 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test(
+    'cooking advice keeps direction, context and current exclusions',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      for (final (q, tip) in [
+        ('How can I thicken a vegetable soup?', CookingTip.soup),
+        (
+          'What does steam do for the crust when baking bread?',
+          CookingTip.steam,
+        ),
+        ('Can you share some tips for making a cake?', CookingTip.cake),
+        (
+          'How can I make my cauliflower rice less bland?',
+          CookingTip.cauliflower,
+        ),
+        (
+          'What is a good seasoning for grilled ribeye steak?',
+          CookingTip.steak,
+        ),
+      ]) {
+        await ask(q);
+        expect(last().tip, tip, reason: q);
+        await ask('Tell me more.');
+        expect(last().text, tip.detail);
+      }
+      for (final q in [
+        'What can I use instead of steam when baking bread?',
+        'How do I get the seasoning off my steak?',
+        'What seasoning should I avoid on a steak?',
+        'Can you give me a cake recipe?',
+        'How do I stop soup from thickening?',
+        'How can I season cauliflower rice without garlic?',
+      ]) {
+        await ask(q);
+        expect(last().tip, isNull, reason: q);
+      }
+      await ask('What seasonings go well with cauliflower rice?');
+      expect(last().tip, CookingTip.cauliflower);
+      container
+          .read(preferencesProvider.notifier)
+          .update(
+            (p) =>
+                p.copyWith(excludedIngredients: ['garlic', 'beans', 'dairy']),
+          );
+      await ask('Tell me more.');
+      expect(last().tip, isNull);
+      await ask('How do I thicken soup?');
+      expect(last().tip, isNull);
+      await ask('Any advice for baking a good cake?');
+      expect(last().tip, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
