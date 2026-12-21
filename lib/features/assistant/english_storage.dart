@@ -21,6 +21,23 @@ enum StorageConcern {
     'for storing them on a shelf. If they were stored at room temperature or you’re unsure, '
     'discard them. Don’t taste them to check.',
   ),
+  // https://www.poison.org/first-aid-for-poisonings
+  // https://www.poison.org/articles/are-green-potatoes-safe-to-eat-191
+  // https://www.canada.ca/en/health-canada/services/food-nutrition/reports-publications/food-safety/glycoalkaloids-foods.html
+  potatoes(
+    'If potatoes have turned green, sprouted or taste bitter, discard them. '
+    'They may contain natural toxins that cooking won’t reliably remove. '
+    'Don’t taste them to check. If you already ate some, contact your '
+    'local poison center for advice.',
+  ),
+  // https://www.canada.ca/en/health-canada/services/food-nutrition/food-safety/chemical-contaminants/natural-toxins/lectins-legumes.html
+  kidneyBeans(
+    'Don’t eat raw or undercooked kidney beans. Their lectins can cause '
+    'illness. Soaking alone or using a slow cooker isn’t enough. For dry '
+    'red kidney beans, follow the package’s full soaking and vigorous '
+    'boiling instructions in fresh water. Commercially canned beans are '
+    'already cooked. If you ate undercooked beans, contact a poison center.',
+  ),
   utensils(
     'Don’t assume a hot utensil is sterile. Use clean utensils for cooked food and '
     'wash tools that touched raw food with hot, soapy water before using them again.',
@@ -61,6 +78,46 @@ enum StorageConcern {
 
   const StorageConcern(this.message);
   final String message;
+
+  static const _tuber = r'(?:potato(?:es)?|spuds?)';
+  static final _potatoRisk = RegExp(
+    '\\b(?:(?:green|greenish|sprout(?:ed|ing)|bitter(?:[- ]tasting)?) $_tuber|'
+    '$_tuber (?:with |(?:has|have) (?:grown )?)(?:some |a few |little |small )?'
+    r'(?:sprouts?|green (?:patches|spots?|skin|parts))|'
+    '$_tuber(?: skin)? (?:safe (?:if|when) (?:it|they) )?(?:is |are |has |have |look |looks |taste |tastes |tasted )?'
+    r'(?:(?:turn(?:ed|ing)?|gone|going|getting|gone a bit|started) )?'
+    r'(?:a bit |slightly |very |still |really )?(?:green(?:ish)?|bitter|sprout(?:ed|ing))|'
+    r'(?:green(?: (?:spots?|patches|parts))?|sprouts?) (?:on|off|from|off of) '
+    '(?:the |my |a |these |those )?$_tuber)\\b',
+  );
+  static final _prevention = RegExp(
+    r'^(?:how (?:can|do) i |how to )?(?:stop|prevent|keep) (?:my |the )?(?:fried )?(?:potatoes|spuds) (?:from )?'
+    r'(?:turning green|going green|sprouting)(?: in the future)?$',
+  );
+  static final _kidneyRisk = RegExp(
+    r'\b(?:(?:uncooked|raw|undercooked|under[- ]cooked|soaked|crunchy|hard) (?:red )?kidney beans?|'
+    r'(?:soak(?:ed|ing)? |(?:eat|eating) (?:dry|dried) )(?:the |my )?(?:red )?kidney beans?|'
+    r'kidney beans? (?:are |is |feel |taste |seem |them )?(?:still |too )?(?:hard|crunchy|raw|uncooked|undercooked)|'
+    r'kidney beans? (?:be )?(?:eaten|served|used) (?:uncooked|raw)|'
+    r'kidney beans? (?:need|have) to (?:boil|be (?:boiled|cooked|soaked)))\b',
+  );
+  // A standalone reference lookup is not a plan to eat raw beans.
+  static final _rawFacts = RegExp(
+    r'^(?:(?:could|can) you (?:check|tell me) |(?:what is|show me|how much|how many) )?'
+    r'(?:the )?(?:calories|protein|fiber|fat|carbs|carbohydrates|sodium|potassium|nutrition)'
+    r'(?: content| facts)? (?:(?:is |are )?in|of|for) (?:a |the |[0-9]+ ?(?:g|grams) (?:of )?)?'
+    r'raw (?:red )?kidney beans?$',
+  );
+  static final _slowCooker = RegExp(r'\b(?:slow[- ]cook\w*|crock[- ]?pot)\b');
+  static final _savePotato = RegExp(
+    r'^(?:(?:what|how) (?:if i|about)|can i|would|will|does) (?:just |deep[- ])?'
+    r'(?:(?:peel|fry|roast|cook|boil)(?:ing)?|trim(?:ming)?|bak(?:ing|e)|cut(?:ting)?)(?: (?:it|them|that|off|out|first|fix|help|make|safe|away|the|spots?|green|sprouts?|instead))*$',
+  );
+  static final _saveBean = RegExp(
+    r'^(?:(?:even |what about )?on (?:high|low)|'
+    r'(?:what if i|can i|what about|would|will|is) (?:just |only )?'
+    r'(?:soak|rinse|rins|heat|microwave|microwav|slow cook)(?:ing)?(?: (?:them|it|first|enough|overnight|instead|work|help))*)$',
+  );
 
   static final _usedMarinade = RegExp(
     r'\b(?:used|leftover|reuse|reusing|re-use|again|after|sat in|soaked in|'
@@ -404,6 +461,21 @@ enum StorageConcern {
             _readyToEat.hasMatch(text))) {
       return contact;
     }
+    final tubers = text.replaceAll(
+      RegExp(r'\bsweet[- ]potato(?:es)?\b'),
+      'yam',
+    );
+    if (_potatoRisk.hasMatch(tubers) && !_prevention.hasMatch(tubers)) {
+      return potatoes;
+    }
+    if ((_kidneyRisk.hasMatch(text) && !_rawFacts.hasMatch(text)) ||
+        (_slowCooker.hasMatch(text) &&
+            RegExp(r'\bkidney beans?\b').hasMatch(text) &&
+            !RegExp(
+              r'\b(?:canned|tinned|already cooked|fully cooked)\b',
+            ).hasMatch(text))) {
+      return kidneyBeans;
+    }
     final reported = kitchenSearchKey(question)
         .replaceAll(RegExp(r'[\p{Cf}]', unicode: true), '')
         .replaceAll('’', "'")
@@ -495,6 +567,10 @@ enum StorageConcern {
     }
     if (_dated.hasMatch(text) && _using.hasMatch(text)) return pastDate;
     if (changesTopic(question) || text.length > 180) return null;
+    if ((previous == potatoes && _savePotato.hasMatch(text)) ||
+        (previous == kidneyBeans && _saveBean.hasMatch(text))) {
+      return previous;
+    }
     if (const {marinade, pickledEggs, utensils}.contains(previous) &&
         _retry.hasMatch(text) &&
         _process.hasMatch(text)) {

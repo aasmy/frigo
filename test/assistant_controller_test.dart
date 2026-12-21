@@ -5299,6 +5299,48 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('potato and dry kidney bean warnings precede cooking advice', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final q in [
+      'Can I use green potatoes for homemade chips?',
+      'If my potatoes have sprouted can I still roast them?',
+      'Should I cut the green patches off my potato?',
+      'The baked potato tasted bitter. Should I throw it away?',
+      'Would peeling it help?',
+    ]) {
+      await ask(q);
+      expect(last().text, contains('natural toxins'), reason: q);
+      expect(last().meal, isNull);
+      expect(last().lesson, isNull);
+    }
+    for (final q in [
+      'Should I slow cook my dried red kidney beans?',
+      'Even on high?',
+      'Can I use raw kidney beans as a topping?',
+      'What if I soak them overnight?',
+    ]) {
+      await ask(q);
+      expect(last().text, contains('lectins'), reason: q);
+      expect(last().tip, isNull);
+      expect(hasUnverifiedQuantity(last().text), isFalse);
+    }
+    for (final q in [
+      'Can I make potato salad with green beans?',
+      'Should I use canned kidney beans in a slow cooker?',
+      'Can I roast Brussels sprouts with potatoes?',
+      'Do you use raw garlic in kidney bean salad?',
+      'Why are sweet potatoes green after cooking?',
+      'How can I prevent potatoes from sprouting?',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().storageConcern, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
