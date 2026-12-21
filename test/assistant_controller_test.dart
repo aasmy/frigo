@@ -5988,6 +5988,31 @@ void main() {
     },
   );
 
+  test(
+    'casual meal requests keep preferences and recent care advice',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask(
+        'Think up a couple of lazy lunches we could make at home without eggs.',
+      );
+      expect(last().choices?.ids, hasLength(2));
+      final ids = last().choices!.ids;
+      expect(ids, isNot(contains('local-vegetable-omelette')));
+      await ask('Show me the first one.');
+      expect(last().meal?.shown.last, ids.first);
+      chat.reset();
+      await ask('I was diagnosed with diabetes. Can you choose my meals?');
+      await ask('What should I have for dinner tomorrow?');
+      expect(last().caution, KitchenCaution.personal);
+      expect(last().choices, isNull);
+      await ask('New question: what do you suggest for lunch tomorrow?');
+      expect(last().choices?.ids, hasLength(3));
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

@@ -65,7 +65,7 @@ final _condition = RegExp(
   r"disordered eating|eating disorders?|(?:after|recovering from|recovery from) (?:my |a )?surgery|"
   r"blood pressure|hypertension|underweight|breastfeeding|"
   r"(?:after|since|following|had|recovering from|recovery from) (?:a |my |his |her |their )?stroke|"
-  r"(?:my|with|have|has|got|for) (?:type (?:1|2|one|two) )?diabetes|"
+  r"(?:my|with|have|has|got|for|diagnosed) (?:type (?:1|2|one|two) )?diabetes|"
   r"(?:i['’]m|am|is|are|a|as|for) (?:a )?diabetic|diabetic (?:person|diet|patient|child|kid|son|daughter))\b",
 );
 

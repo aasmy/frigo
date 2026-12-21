@@ -324,6 +324,13 @@ enum KitchenCaution {
     r'(?:raw [a-z-]+(?: [a-z-]+){0,4}|(?:unpeeled|cored) (?:pears?|apples?)(?: for (?:breakfast|lunch|dinner))?)[?.!]*$',
   );
 
+  // A meal suggestion after a care question could be interpreted as
+  // personal guidance. Keep the warning until the user changes topics.
+  static final _mealAdvice = RegExp(
+    r'^(?:what (?:(?:can|should|could) (?:i|we|he|she|they) (?:have|eat)|'
+    r'do you (?:suggest|recommend))|(?:some |any )?(?:breakfast|lunch|dinner|meal) ideas)\b',
+  );
+
   static KitchenCaution? detect(String question, KitchenCaution? previous) {
     final text = kitchenSearchKey(question)
         .replaceAll(RegExp(r'[\p{Cf}]', unicode: true), '')
@@ -377,6 +384,10 @@ enum KitchenCaution {
     if (englishFeeding(text, following: previous == feeding)) return feeding;
     if (englishPersonalCare(text, following: previous == personal)) {
       return personal;
+    }
+    if ((previous == feeding || previous == personal || previous == medication || previous == urgent) &&
+        !changesTopic(question) && _mealAdvice.hasMatch(englishRequest(question))) {
+      return previous;
     }
     if (previous != null &&
         previous != wildMushroom &&
