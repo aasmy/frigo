@@ -91,9 +91,36 @@ String _name(String field) => switch (field) {
   _ => field,
 };
 
+final _tracking = RegExp(
+  r"^i(?:'m| am) tracking "
+  '$_field[.,] how (?:much|many) (?:is|are) in $_food'
+  r'$',
+);
+final _counted = RegExp(
+  '^how (?:much|many) $_field do (?:these|those|my) $_food (?:have|contain)'
+  r'$',
+);
+final _weighing = RegExp(
+  '^how (?:much|many) $_field (?:is|are) in (?:fresh )?raw $_food weighing $_weight'
+  r'$',
+);
+final _same = RegExp(
+  r'^(?:(?:and )?(?:what|how) about |(?:can|could) you give me )(?:the )?(?:dietary )?'
+  '$_field(?: for (?:that|the same) (?:amount|weight|portion))?(?: too)?'
+  r'$',
+);
+
 String? englishPortionRequest(String original) {
   if (original.length > 220) return null;
   final text = englishRequest(original);
+  final tracking = _tracking.firstMatch(text) ?? _counted.firstMatch(text);
+  if (tracking != null) return '${_name(tracking[1]!)} in ${tracking[2]}';
+  final weighing = _weighing.firstMatch(text);
+  if (weighing != null) {
+    return '${_name(weighing[1]!)} in ${weighing[3]} of raw ${weighing[2]}';
+  }
+  final same = _same.firstMatch(text);
+  if (same != null) return _name(same[1]!);
   final at =
       _weightFirst.firstMatch(text) ??
       _eaten.firstMatch(text) ??

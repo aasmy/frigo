@@ -60,7 +60,7 @@ class RecipeNutrition {
   static const _grams = r'([1-9][0-9]{0,3}) ?(?:g|grams?)';
   static const _food = r'(?:the |my )?(raw [a-z]+(?: [a-z]+)*?)';
   static final _first = RegExp(
-    '^(?:i (?:have|weighed|measured) )?$_grams (?:of )?$_food'
+    '^(?:i (?:have|weighed|measured|used) )?$_grams (?:of )?$_food'
     r'$',
   );
   static final _last = RegExp(

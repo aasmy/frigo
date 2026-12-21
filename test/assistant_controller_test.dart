@@ -6195,6 +6195,31 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('scope a scale reading and withdrawal to the requested food', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask("I'm tracking potassium. How much is in raw spinach?");
+    expect(last().weightRequest?.food, 'spinach');
+    await ask('It says 137 g on my scale.');
+    expect(last().text, contains('764.46 mg'));
+    await ask('Correction, it was 163 grams.');
+    expect(last().text, contains('909.54 mg'));
+    await ask('And how about the dietary fiber?');
+    expect(last().text, contains('3.59 g'));
+    await ask("I wasn't sure about that weight.");
+    expect(last().weightRequest?.food, 'spinach');
+    expect(last().portion, isNull);
+    await ask('It says 100 or 160 grams on the scale.');
+    expect(last().portion, isNull);
+    chat.reset();
+    await ask('How much energy do these two raw bananas have?');
+    expect(last().weightRequest?.food, 'bananas');
+    await ask('Peeled weight is 189 g.');
+    expect(last().text, contains('168.21 kcal'));
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

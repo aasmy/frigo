@@ -719,6 +719,7 @@ class PortionQuestion {
   static const _excludedPart =
       r'(?:packaging|box|container|bag|bowl|plate|skin|peel|pit|stone|core|shells?|stalks?|stems?)';
   static final _remove = RegExp(
+    r"^i (?:wasn't|was not|am not) sure (?:about|of) (?:the |that |my )?weight\b|"
     r'^(?:(?:that|this|it) was (?:the weight )?|i weighed (?:it|them) )before (?:peeling|i (?:peeled|took (?:the|its) (?:peel|skin) off)|removing)\b|'
     r"^(?:(?:wait|actually|sorry)[, ]+)?i (?:never weighed|didn['’]?t (?:actually )?weigh|did not weigh) (?:it|that|them)\b|"
     r'^(?:(?:actually|sorry|wait|oops|whoops)[, ]+)?(?:(?:that|this|it)|'
@@ -958,6 +959,22 @@ class PortionQuestion {
     if (previous == null && pending == null) return null;
     final text = _fold(_clean(input))
         .replaceFirst(RegExp(r', sorry$'), '')
+        .replaceFirst(
+          RegExp(r'^correction[:,]? (?:that|it) was (?=[0-9])'),
+          'actually ',
+        )
+        .replaceFirst(
+          RegExp(
+            r'^(?:my|the) (?:serving|portion) of (?=[a-z ]+ weighs [0-9])',
+          ),
+          '',
+        )
+        .replaceFirstMapped(
+          RegExp(
+            r'^it (?:says|shows|reads) ([0-9]{1,4} *(?:grams?|g)) on (?:my|the) (?:kitchen )?scale$',
+          ),
+          (m) => 'the scale reads ${m[1]}',
+        )
         .replaceFirstMapped(_weighedResult, (m) => 'the scale reads ${m[1]}')
         .replaceFirst(
           RegExp(
