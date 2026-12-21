@@ -505,7 +505,7 @@ class StockQuestion {
         .replaceFirst(_dateIntro, '')
         .replaceFirstMapped(
           RegExp(
-            r"^what(?:'s| is) the date on the (?:package|carton|label) for (?:the |those |these )?(.+)$",
+            r"^(?:what(?:'s| is) the date on the (?:package|carton|label)|what date does the (?:package|carton|label) say) for (?:the |those |these )?(.+)$",
           ),
           (m) => 'when do ${m[1]} expire',
         )

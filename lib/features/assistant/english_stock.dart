@@ -62,6 +62,12 @@ final _count = RegExp(
 );
 
 String savedStockRequest(String text) {
+  text = text.replaceFirstMapped(
+    RegExp(
+      r'^where did (?:i|we) put (?:the )?([a-z-]+(?: [a-z-]+){0,3}) (?:i|we) have at home$',
+    ),
+    (m) => 'where is ${m[1]}',
+  );
   final amount = RegExp(
     r'^(?:can|could|may) (?:i|we) (?:check|see) how (?:many|much) (.+?) (?:i|we) have(?: at home)?(?: right now)?$',
   ).firstMatch(text);

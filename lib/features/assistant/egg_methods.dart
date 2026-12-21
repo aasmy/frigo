@@ -47,7 +47,14 @@ abstract final class _Eggs {
     r'(?:an? )?(?:(?:fried )?egg prepared )?(?:sunny side up|over easy)(?: eggs?)?$',
   );
   static KitchenLesson? answer(String input, KitchenLesson? last) {
-    final text = input.replaceAll('-', ' ');
+    final text = input
+        .replaceAll('-', ' ')
+        .replaceFirst(
+          RegExp(
+            r"^how (?:do|can|should) i cook eggs (?:as a beginner|if i(?:'m| am) a beginner)$",
+          ),
+          'how do i cook eggs',
+        );
     if (RegExp(
       r'^help (?:me|us) (?:cook|make) eggs(?: for breakfast)?[.,] what can (?:i|we) do$',
     ).hasMatch(text)) {

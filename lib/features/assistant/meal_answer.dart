@@ -495,6 +495,10 @@ class MealRequest {
           'ingredients for ',
         )
         .replaceFirst(
+          RegExp(r'^ingredients for garlic spaghetti$'),
+          'ingredients for garlic and olive oil spaghetti',
+        )
+        .replaceFirst(
           RegExp(r'\b(?:a |the )?home[- ]?made (?=[a-z& -]+ recipe\b)'),
           '',
         )

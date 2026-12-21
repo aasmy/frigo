@@ -11,7 +11,7 @@ abstract final class RecipePreferences {
       r'(?:it|(?:this|that|the) (?:one|recipe|dish|meal)|this|that)';
   static const _diet = r'(vegan|vegetarian|pescatarian|halal)';
   static final _match = RegExp(
-    '^(?:(?:does|would|will) $_dish (?:still )?(?:match|fit|meet|follow|agree with|work with|work for)|is $_dish '
+    '^(?:(?:does|would|will) $_dish (?:still )?(?:match|fit|suit|meet|follow|agree with|work with|work for)|is $_dish '
     '(?:still )?(?:compatible|consistent|in line) with|(?:whether|if) $_dish (?:fits|matches|meets)) '
     r'(?:(?:my|our) (?:saved |current |selected )?(?:(?:food |dietary |diet )?preferences|diet|(?:diet )?settings|filters)'
     r'(?: in (?:my |our )?profile)?|the preferences (?:i|we) saved|the (?:diet|preferences) in (?:my|our) profile)$',

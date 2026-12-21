@@ -6305,6 +6305,24 @@ void main() {
     },
   );
 
+  test('a selected recipe survives preferences and method questions', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Give me two vegetarian dinner ideas.');
+    final id = last().choices!.ids.first;
+    await ask("Let's go with the first one.");
+    expect(last().meal?.shown.last, id);
+    await ask('Would that recipe suit my saved food preferences?');
+    expect(last().text, contains('preferences'));
+    await ask('Could you just show me the method again?');
+    expect(last().meal?.shown.last, id);
+    chat.reset();
+    await ask('What does it mean to fold flour into the batter?');
+    expect(last().text, contains('spatula'));
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

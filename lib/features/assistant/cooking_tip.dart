@@ -254,6 +254,7 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
     r'^any chance you (?:know|can tell me) ',
   );
   static final _lightCake = RegExp(
+    r'^why does (?:my|the) cake (?:always )?(?:end up|turn out) (?:heavy and )?dense$|'
     r'^(?:(?:how (?:do|can|should) (?:you|i|we) (?:keep|make)|(?:any |some )?tips for keeping) '
     r'(?:a |my |the )?cake (?:light|fluffy)(?: and fluffy| instead of dense)?|'
     r'why is (?:my |the )?cake (?:too |so )?dense(?: instead of light)?)$',

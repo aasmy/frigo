@@ -83,6 +83,12 @@ class TermAnswer {
         .replaceAll('é', 'e')
         .replaceFirst(_polite, '')
         .replaceFirst(_intro, '')
+        .replaceFirst(
+          RegExp(
+            r'^what does it mean to fold (?:something|ingredients|flour) into (?:the |a )?batter$',
+          ),
+          'what does fold in mean',
+        )
         .replaceFirst(_context, '');
     final compare = _difference.firstMatch(text);
     if (compare != null) {

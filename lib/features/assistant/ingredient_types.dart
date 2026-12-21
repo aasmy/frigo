@@ -48,6 +48,11 @@ abstract final class _IngredientTypes {
   );
 
   static KitchenLesson? answer(String text) {
+    if (RegExp(
+      r'^(?:what|which) (?:vegetables|squashes) (?:are|are considered|count as) winter squash$',
+    ).hasMatch(text)) {
+      return _squash;
+    }
     text = text.replaceFirst(RegExp(r'^(?=a few |some |the most )'), 'list ');
     if (_seasoning.hasMatch(text)) return _salt;
     if (_onionChoice.hasMatch(text)) return _onions;

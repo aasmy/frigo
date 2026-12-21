@@ -16,7 +16,7 @@ abstract final class _RecipeFollowUp {
       r'(?:my|our|the) (?:(?:grocery|shopping) )?list(?: to buy)?';
   static const _cook = r'(?:cook|make|prepare)';
   static final _intro = RegExp(
-    r'^(?:(?:can|could|would|will) you (?:please )?)?'
+    r'^(?:(?:can|could|would|will) you (?:please )?(?:just )?)?'
     r"(?:(?:tell|show|remind|read|give) (?:me|us) |check |identify |"
     r"(?:i|we)(?:'d like| would like| want) to (?:review|see|read) |"
     r"(?:can|could|may) (?:i|we) (?:see|get|have) |(?:take|walk) (?:me|us) through )?",

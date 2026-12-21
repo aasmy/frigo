@@ -49,7 +49,7 @@ class MealChoices {
     r'(?:cook|make|prepare|cooking|making|preparing) (.+)$',
   );
   static final _ordinal = RegExp(
-    r"^(?:(?:i'd like|i'll (?:take|try|have)|let's (?:make|do|try|cook)|show me|"
+    r"^(?:(?:i'd like|i'll (?:take|try|have)|let's (?:make|do|try|cook|go with)|show me|"
     r'give me|open|make|cook|try|go with|how about) )?(?:the )?'
     r'(first|second|third|last)(?: one| option| recipe| dish)?(?: will do)?$',
   );
