@@ -412,7 +412,7 @@ class MealRequest {
   static final _namedTarget = RegExp(
     r'^(.+?) (?:for|to (?:make|cook|prepare)) ([a-z& -]+?)'
     r'( (?:in|on) (?:my |our |the )?(?:fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen))?'
-    r'(?: at home| tonight| today| this (?:morning|evening)| for (?:dinner|supper|lunch|breakfast))?$',
+    r'(?: at home)?(?: tonight| today| this (?:morning|evening)| for (?:dinner|supper|lunch|breakfast))?$',
   );
 
   static final _contents = RegExp(
@@ -599,11 +599,15 @@ class MealRequest {
         .replaceFirst(
           RegExp(r'^which of the ingredients '),
           'which ingredients ',
+        )
+        .replaceFirst(
+          RegExp(r'^what about the ingredients for '),
+          'ingredients for ',
         );
     final stock = MealStock.parse(text);
     if (stock != null) {
       return MealDetail._(
-        _Detail.stock,
+        stock.checkShoppingList ? _Detail.missing : _Detail.stock,
         dish: _namedDish(stock.subject),
         stock: stock,
       );

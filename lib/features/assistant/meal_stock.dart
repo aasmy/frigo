@@ -14,6 +14,7 @@ class MealStock {
   final StorageLocation? location;
   final String? _food;
   final String? subject;
+  bool get checkShoppingList => _view == _View.missing && location == null;
 
   static const _where =
       r'(?: at home| (?:in|on) (?:the |our |my )?(fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen))?';
@@ -25,6 +26,15 @@ class MealStock {
     r'^(?:(?:is|are) there|do (?:i|we) have|have (?:we|i) got) enough '
     r'([a-z]+(?: [a-z]+){0,2}?)'
     '$_where(?:$_forMeal)?'
+    r'$',
+  );
+  // Keep a location before or after the recipe. A kitchen-wide check
+  // also has access to the open shopping list in the selected meal.
+  static final _basket = RegExp(
+    r'^(?:do (?:i|we) (?:already )?have|have (?:i|we) (?:already )?got) '
+    r'(?:(?:everything|all (?:of )?(?:the )?ingredients)(?: (?:i|we) need)?|'
+    r'(?:(?:all (?:of )?)?the (?:things|ingredients|items)|what) (?:i|we) need)'
+    '$_where(?:$_forMeal$_where)?'
     r'$',
   );
   static final _sufficient = RegExp(
@@ -66,6 +76,8 @@ class MealStock {
   );
 
   static MealStock? parse(String text) {
+    final basket = _basket.firstMatch(text);
+    if (basket?[1] != null && basket?[3] != null) return null;
     final amount =
         _enough.firstMatch(text) ??
         _sufficient.firstMatch(text) ??
@@ -73,13 +85,19 @@ class MealStock {
         _have.firstMatch(text);
     final summary = text.replaceFirst(RegExp(r' for it$'), '');
     final shelf = _shelf.firstMatch(summary);
-    final location = switch (amount?[2] ?? shelf?[1]) {
+    final location = switch (basket?[1] ??
+        basket?[3] ??
+        amount?[2] ??
+        shelf?[1]) {
       'fridge' || 'refrigerator' => StorageLocation.fridge,
       'freezer' => StorageLocation.freezer,
       'pantry' || 'cupboard' => StorageLocation.pantry,
       'counter' => StorageLocation.counter,
       _ => null,
     };
+    if (basket != null) {
+      return MealStock._(_View.missing, location, null, basket[2]);
+    }
     if (amount != null &&
         !RegExp(
           r'^(?:each ingredient|(?:(?:these|those|all) )?ingredients|everything(?: (?:we|i) need)?|anything|that stuff|it|that|this)$',

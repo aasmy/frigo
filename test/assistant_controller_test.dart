@@ -6981,6 +6981,62 @@ void main() {
   );
 
   test(
+    'whole recipe stock uses current lots and the requested location',
+    () async {
+      await setup(online: false);
+      final now = DateTime.now();
+      final kitchen = container.read(inventoryProvider.notifier);
+      final eggs = InventoryItem(
+        id: 'lot',
+        name: 'Eggs',
+        quantity: 2,
+        unit: 'piece',
+        category: FoodCategory.pantry,
+        storageLocation: StorageLocation.fridge,
+        purchaseDate: now,
+        packageDate: now.add(const Duration(days: 3)),
+        imageUrl: 'local',
+      );
+      kitchen.addItem(eggs);
+      container.read(shoppingListProvider.notifier).addNeed('Bananas');
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask(
+        'Do I have the things I need in my kitchen to make banana pancakes?',
+      );
+      expect(last().text, contains('shopping list · bananas'));
+      expect(last().text, isNot(contains('eggs')));
+      await ask(
+        'Have we got all of the ingredients for these pancakes in the pantry?',
+      );
+      expect(last().text, contains('Missing from Pantry'));
+      expect(last().text, contains('eggs'));
+      expect(last().text, isNot(contains('shopping list')));
+      kitchen.updateItem(eggs.copyWith(quantityKnown: false));
+      await ask('Have I got enough eggs for those pancakes?');
+      expect(last().text, contains('Amount unknown'));
+      expect(last().text, isNot(contains('2 pieces')));
+      kitchen.updateItem(
+        eggs.copyWith(packageDate: now.subtract(const Duration(days: 2))),
+      );
+      await ask('Do we have everything we need in the fridge for it?');
+      expect(last().text, contains('Missing from Fridge'));
+      expect(last().text, contains('eggs'));
+      kitchen.updateItem(eggs);
+      await ask('Do we have the ingredients we need in our fridge for it?');
+      expect(last().text, isNot(contains('eggs')));
+      expect(last().text, contains('rolled oats'));
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(excludedIngredients: ['eggs']));
+      await ask('Have we got what we need to make it?');
+      expect(last().text, contains('no longer matches'));
+      expect(container.read(openShoppingItemsProvider), hasLength(1));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
     'a recipe check follows live groceries and exclusions without editing Shopping',
     () async {
       await setup(online: false);
