@@ -5659,6 +5659,59 @@ void main() {
     expect(used(), 0);
   });
 
+  test(
+    'ingredient guides are not an active recipe and honor exclusions',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('What are the main ingredients in homemade guacamole?');
+      expect(last().recipeReference?.shown.last, 'chat-guacamole');
+      expect(last().text, contains('avocado'));
+      await ask('What are the typical ingredients in Lebanese tabbouleh?');
+      expect(last().text, contains('bulgur wheat'));
+      expect(last().recipeReference, isNull);
+      expect(last().meal, isNull);
+      await ask('What ingredients am I missing for it?');
+      expect(last().text, isNot(contains('avocado')));
+      final prefs = container.read(preferencesProvider.notifier);
+      prefs.update((p) => p.copyWith(diet: DietPreference.vegan));
+      await ask('Which ingredients does a pizza Margherita contain?');
+      expect(last().text, contains('preferences'));
+      prefs.update(
+        (p) => p.copyWith(
+          diet: DietPreference.none,
+          excludedIngredients: ['milk'],
+        ),
+      );
+      await ask('List the ingredients for Greek salad.');
+      expect(last().text, contains('preferences'));
+      prefs.update((p) => p.copyWith(excludedIngredients: ['wheat']));
+      await ask('What ingredients would I need to make a loaf of bread?');
+      expect(last().text, contains('preferences'));
+      await ask('What are the ingredients for Greek salad without cheese?');
+      expect(last().text, isNot(contains('feta')));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test(
+    'a prior allergy applies to ingredient guides and recipe lists',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('I have a milk allergy.');
+      await ask('What is a Greek salad made of?');
+      expect(last().caution, KitchenCaution.allergen);
+      await ask('What are the main ingredients in a vegetable omelette?');
+      expect(last().caution, KitchenCaution.allergen);
+      expect(last().recipeReference, isNull);
+      await ask('New question: what are the ingredients for Greek salad?');
+      expect(last().text, contains('feta'));
+      expect(requests, isEmpty);
+    },
+  );
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

@@ -17,6 +17,7 @@ import 'doneness_guide.dart';
 import 'english_request.dart';
 import 'english_storage.dart';
 import 'equipment_hazard.dart';
+import 'ingredient_guide.dart';
 import 'kitchen_caution.dart';
 import 'kitchen_lesson.dart';
 import 'kitchen_term.dart';
@@ -468,9 +469,52 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       ];
       return;
     }
+    final subject = language == 'en' ? IngredientGuide.subject(question) : null;
+    final guide = IngredientGuide.lookup(subject);
     final named = language == 'en'
-        ? MealRequest.namedDetail(question, activeMeal)
+        ? MealRequest.namedDetail(question, activeMeal) ??
+              (subject != null &&
+                      MealRequest.resolveTitle(subject, null) != null
+                  ? MealRequest.namedDetail(
+                      'ingredients for $subject',
+                      activeMeal,
+                    )
+                  : null)
         : null;
+    final allergy = !newTopic && recent?.caution == KitchenCaution.allergen;
+    void retainAllergy() {
+      state = [
+        ...state,
+        user,
+        ChatMessage(
+          fromUser: false,
+          text:
+              '${KitchenCaution.allergen.answer(original, language)}\n\n'
+              'For an unrelated recipe, start with “New question”.',
+          caution: KitchenCaution.allergen,
+          local: true,
+        ),
+      ];
+    }
+
+    if (allergy && (guide != null || named != null)) {
+      retainAllergy();
+      return;
+    }
+    if (guide != null && named == null) {
+      final summary = guide.answer(
+        ref.read(preferencesProvider),
+        toppings: subject!.endsWith(' besides the dough'),
+      );
+      if (summary != null) {
+        state = [
+          ...state,
+          user,
+          ChatMessage(fromUser: false, text: summary, local: true),
+        ];
+        return;
+      }
+    }
     final selected = named?.meal ?? activeMeal;
     final detail = language == 'en' && selected != null
         ? named?.detail ?? MealRequest.followUp(question)
@@ -673,7 +717,6 @@ class AssistantController extends Notifier<List<ChatMessage>> {
             stockFood: last?.stock?.recipeSubject(ref.read(inventoryProvider)),
           );
       final preceding = last?.meal;
-      final allergy = !newTopic && recent?.caution == KitchenCaution.allergen;
       if (meal == null &&
           (last == null ||
               allergy ||
@@ -691,18 +734,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
               (LocalQuestionGuide.forQuestion(question) ==
                       LocalQuestionGuide.meal &&
                   LocalQuestionGuide.unsupportedAction(question) == null))) {
-        state = [
-          ...state,
-          user,
-          ChatMessage(
-            fromUser: false,
-            text:
-                '${KitchenCaution.allergen.answer(original, language)}\n\n'
-                'For an unrelated recipe, start with “New question”.',
-            caution: KitchenCaution.allergen,
-            local: true,
-          ),
-        ];
+        retainAllergy();
         return;
       }
       if (choices != null) {
