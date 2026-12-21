@@ -1055,6 +1055,14 @@ String? shoppingAnswer(
         ),
         '',
       );
+  // Checked and listed items are not evidence of a purchase.
+  if (RegExp(
+    r'^(?:what|which (?:items|groceries|ingredients)) (?:did (?:i|we) (?:already )?(?:buy|purchase)|'
+    r'have (?:i|we) (?:already )?(?:bought|purchased)) (?:from|on) '
+    r'(?:my|our|the) (?:grocery |shopping )?list(?: for (?:it|(?:this|that) (?:meal|recipe|dish)))?$',
+  ).hasMatch(normalized)) {
+    return 'I can’t confirm purchases from a shopping list. Check your receipts for what you bought.';
+  }
   final query = readShoppingQuery(normalized);
   final text = query.text;
   final checked = StockQuestion._subject(query.checkedFood);

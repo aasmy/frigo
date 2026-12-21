@@ -11,10 +11,10 @@ abstract final class RecipePreferences {
       r'(?:it|(?:this|that|the) (?:one|recipe|dish|meal)|this|that)';
   static const _diet = r'(vegan|vegetarian|pescatarian|halal)';
   static final _match = RegExp(
-    '^(?:(?:does|would|will) $_dish (?:still )?(?:match|fit|meet|follow|agree with)|is $_dish '
-    '(?:still )?(?:compatible|consistent|in line) with|(?:whether|if) $_dish (?:fits|matches)) '
-    r'(?:(?:my|our) (?:saved |current |selected )?(?:(?:food |dietary |diet )?preferences|diet|settings|filters)'
-    r'(?: in profile)?|the preferences (?:i|we) saved)$',
+    '^(?:(?:does|would|will) $_dish (?:still )?(?:match|fit|meet|follow|agree with|work with|work for)|is $_dish '
+    '(?:still )?(?:compatible|consistent|in line) with|(?:whether|if) $_dish (?:fits|matches|meets)) '
+    r'(?:(?:my|our) (?:saved |current |selected )?(?:(?:food |dietary |diet )?preferences|diet|(?:diet )?settings|filters)'
+    r'(?: in (?:my |our )?profile)?|the preferences (?:i|we) saved|the (?:diet|preferences) in (?:my|our) profile)$',
   );
   static final _kind = RegExp(
     '^(?:is $_dish (?:a |a good fit for a |suitable for a )?|'
@@ -42,9 +42,10 @@ abstract final class RecipePreferences {
     List<Recipe> Function() meals,
   ) {
     if (input.length > 140) return null;
-    final text = englishRequest(
-      input,
-    ).replaceFirst(RegExp(r'^(?:can you |could you )?tell me '), '');
+    final text = englishRequest(input).replaceFirst(
+      RegExp(r'^(?:can you |could you )?(?:tell me|see|check) '),
+      '',
+    );
     if (_saved.hasMatch(text)) return 'Diet in Profile · ${prefs.diet.label}';
     if (_change.hasMatch(text)) {
       return 'I can’t change your diet in chat. Open Profile to update your food preferences. Nothing changed.';

@@ -5818,6 +5818,46 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test(
+    'review directions without mistaking the whole dish for an ingredient',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Show me a recipe for tomato soup.');
+      await ask(
+        'Could you give me the instructions for making the dish once more?',
+      );
+      expect(last().text, contains('Simmer'));
+      await ask('Does it work with the preferences in my profile?');
+      expect(last().text, contains('matches your saved preferences'));
+      await ask('I want to review the complete ingredients for this dish.');
+      expect(last().text, contains('tomatoes'));
+      await ask('Are there any ingredients left to buy to make that meal?');
+      expect(last().text, contains('garlic'));
+      await ask('Can you take me through the process for making it?');
+      expect(last().text, contains('Simmer'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test('shopping list matches are distinct from confirmed purchases', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    container
+        .read(shoppingListProvider.notifier)
+        .addNeed('Tomatoes', quantity: 2, unit: 'piece');
+    await ask('Make chickpea salad.');
+    await ask('What recipe ingredients show up on my shopping list?');
+    expect(last().text, contains('tomatoes'));
+    await ask('What did I already buy on my grocery list for it?');
+    expect(last().text, contains('can’t confirm purchases'));
+    expect(last().text, isNot(contains('tomatoes')));
+    expect(last().recipeReference, isNull);
+    expect(container.read(openShoppingItemsProvider), hasLength(1));
+    expect(requests, isEmpty);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
