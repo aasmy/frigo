@@ -6323,6 +6323,32 @@ void main() {
     expect(used(), 0);
   });
 
+  test('withdrawing a weight restores the missing recipe ingredient', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask(
+      'Can you give me the protein content of a serving of chicken curry for dinner?',
+    );
+    expect(last().text, contains('grams'));
+    expect(last().text, contains('garlic'));
+    await ask('We weighed the whole curry at 382 g.');
+    expect(last().portion, isNull);
+    expect(last().text, isNot(contains('USDA FDC')));
+    await ask('I used 16g of raw garlic.');
+    expect(last().text, contains('1.02 g'));
+    expect(last().text, contains('USDA FDC 169230'));
+    expect(
+      last().text.split('Still unchecked').last,
+      isNot(contains('garlic')),
+    );
+    await ask('Please forget the garlic weight, the scale was broken.');
+    expect(last().text, contains('grams'));
+    expect(last().text, contains('garlic'));
+    expect(last().portion, isNull);
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
