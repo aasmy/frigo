@@ -6073,6 +6073,33 @@ void main() {
     expect(used(), 0);
   });
 
+  test('egg methods follow the topic and respect saved preferences', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('How can I cook eggs?');
+    expect(last().text, contains('scramble'));
+    await ask('What about boiling them?');
+    expect(last().text, contains('firm'));
+    await ask('How about scrambling them?');
+    expect(last().text, contains('fully set'));
+    expect(hasUnverifiedQuantity(last().text), isFalse);
+    await ask('How can I boil eggs in the microwave?');
+    expect(last().lesson, isNull);
+    chat.reset();
+    await ask('I have a severe egg allergy.');
+    await ask('How do I scramble eggs?');
+    expect(last().caution, KitchenCaution.allergen);
+    chat.reset();
+    container
+        .read(preferencesProvider.notifier)
+        .update((p) => p.copyWith(diet: DietPreference.vegan));
+    await ask('How do you cook a fried egg?');
+    expect(last().text, contains('preferences'));
+    expect(last().lesson, isNull);
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

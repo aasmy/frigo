@@ -1,16 +1,28 @@
+import '../../core/models/user_preferences.dart';
+import '../../core/services/recipes/recipe_diet.dart';
 import 'english_request.dart';
 import 'qualitative_reply.dart';
 
 part 'baking.dart';
 part 'cast_iron.dart';
+part 'egg_methods.dart';
 part 'produce.dart';
 
 /// Reviewed explanations only. A short continuation must belong to the
 /// preceding lesson. A new, complete question can switch subjects.
 class KitchenLesson {
-  const KitchenLesson(this.text);
+  const KitchenLesson(this.text, {this.foods});
 
   final String text;
+  final String? foods;
+
+  bool allows(UserPreferences preferences) =>
+      foods == null ||
+      RecipeDiet.allows(
+        foods!,
+        diet: preferences.diet,
+        exclude: preferences.excludedIngredients,
+      );
 
   static final _intro = RegExp(
     r'^(?:(?:can|could|would|will) you (?:please )?(?:tell me |explain )?|'
@@ -30,7 +42,8 @@ class KitchenLesson {
     final lesson =
         _CastIron.answer(question, previous) ??
         _Baking.answer(question, previous) ??
-        _Produce.answer(question, previous);
+        _Produce.answer(question, previous) ??
+        _Eggs.answer(question, previous);
     if (lesson == null || hasUnverifiedQuantity(lesson.text)) return null;
     return lesson;
   }

@@ -697,15 +697,22 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       final lesson = explanation == null
           ? KitchenLesson.answer(question, last?.lesson)
           : null;
+      if (lesson?.foods != null && allergy) {
+        retainAllergy();
+        return;
+      }
       if (explanation != null || lesson != null) {
+        final allowed = lesson?.allows(ref.read(preferencesProvider)) ?? true;
         state = [
           ...state,
           user,
           ChatMessage(
             fromUser: false,
-            text: explanation?.text ?? lesson!.text,
+            text: allowed
+                ? explanation?.text ?? lesson!.text
+                : 'This method doesn’t match your food preferences. Try another ingredient.',
             term: explanation?.term,
-            lesson: lesson,
+            lesson: allowed ? lesson : null,
             recipeReference: activeMeal,
             local: true,
           ),
