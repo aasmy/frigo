@@ -43,6 +43,7 @@ abstract final class _IngredientTypes {
     r'(?: (?:(?:are )?used )?(?:for|in) cooking| can i cook with)?$',
   );
   static final _onionChoice = RegExp(
+    r'^(?:which|what) onions are (?:good|best|great) for carameli[sz]ing$|'
     r'^(?:which|what) (?:(?:kind|type) of )?onion (?:should i use|is best)(?: for cooking)?$',
   );
 

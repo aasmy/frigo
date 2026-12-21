@@ -16,7 +16,7 @@ class TermAnswer {
   );
   static final _context = RegExp(
     r' (?:in (?:a |my |the )?(?:recipes?|cooking|baking|kitchen|cookbook)|at home|'
-    r'as a cooking term|when (?:cooking|baking)|for (?:me|us|a beginner|beginners))$',
+    r'as a cooking term|when (?:cooking|baking)(?: (?:a |the )?(?:sauce|soup|cake|bread|stew))?|for (?:me|us|a beginner|beginners))$',
   );
   static final _intro = RegExp(
     r'^(?:in (?:cooking|baking|a recipe|the kitchen),? |'

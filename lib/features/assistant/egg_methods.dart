@@ -48,6 +48,11 @@ abstract final class _Eggs {
   );
   static KitchenLesson? answer(String input, KitchenLesson? last) {
     final text = input.replaceAll('-', ' ');
+    if (RegExp(
+      r'^help (?:me|us) (?:cook|make) eggs(?: for breakfast)?[.,] what can (?:i|we) do$',
+    ).hasMatch(text)) {
+      return _overview;
+    }
     if ((_compare.hasMatch(text) &&
             text.contains('sunny side up') &&
             text.contains('over easy')) ||
@@ -61,10 +66,9 @@ abstract final class _Eggs {
         last == _scramble ||
         last == _boil ||
         last == _fry) {
-      final follow = (method?[1] ?? text).replaceFirst(
-        RegExp(r'^(?:and )?(?:how about|what about) '),
-        '',
-      );
+      final follow = (method?[1] ?? text)
+          .replaceFirst(RegExp(r' instead$'), '')
+          .replaceFirst(RegExp(r'^(?:and )?(?:how about|what about) '), '');
       if (RegExp(r'^scrambl(?:e|ed|ing)(?: them| eggs)?$').hasMatch(follow)) {
         return _scramble;
       }

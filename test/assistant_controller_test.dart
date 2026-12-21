@@ -6264,6 +6264,27 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('method questions retain their direction and tools', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Any advice on making cauliflower rice from scratch?');
+    expect(last().text, contains('florets'));
+    await ask('How can I make cauliflower rice without a food processor?');
+    expect(last().tip, isNull);
+    await ask('Give me a few ways to thicken vegetable soup.');
+    expect(last().tip, CookingTip.soup);
+    await ask('How can I avoid thickening the soup?');
+    expect(last().tip, isNull);
+    await ask('Why is my cake so dense?');
+    expect(last().tip, CookingTip.cake);
+    await ask('How do I keep my cake dense instead of fluffy?');
+    expect(last().tip, isNull);
+    await ask('What does simmer mean when cooking a sauce?');
+    expect(last().term, KitchenTerm.simmer);
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

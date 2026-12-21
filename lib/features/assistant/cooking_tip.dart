@@ -20,7 +20,7 @@ enum CookingTip {
     r'',
     r'thicken|thickening|thicker|watery|runny|thin',
     'recipe homemade vegetable potato bean lentil pot broth body give add '
-        'ways texture rich hearty bulk soupy seems feels turned',
+        'ways few texture rich hearty bulk soupy seems feels turned',
   ),
   // https://www.kingarthurbaking.com/blog/2017/02/28/steam-in-bread-baking
   steam(
@@ -253,6 +253,15 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
     r'^(?:do you have|have you got|can you give me) (?:a |any |some )?(?=tips?|advice|tricks?|pointers?)|'
     r'^any chance you (?:know|can tell me) ',
   );
+  static final _lightCake = RegExp(
+    r'^(?:(?:how (?:do|can|should) (?:you|i|we) (?:keep|make)|(?:any |some )?tips for keeping) '
+    r'(?:a |my |the )?cake (?:light|fluffy)(?: and fluffy| instead of dense)?|'
+    r'why is (?:my |the )?cake (?:too |so )?dense(?: instead of light)?)$',
+  );
+  static final _ricePrep = RegExp(
+    r'^(?:(?:do you have )?(?:any |some )?(?:advice|tips|pointers) (?:on|for) making|'
+    r'how (?:to|(?:do|can|should) (?:i|we|you)) (?:make|prepare)) cauliflower rice(?: from scratch)?$',
+  );
   static final _avoidTexture = RegExp(
     r'\bwithout (?=(?:going |getting |turning )?(?:grainy|gritty|lumps?|clumps?|curdling|splitting|clumping|steaming)\b)',
   );
@@ -372,6 +381,23 @@ idea ideas pointers please tell show explain cause causes causing wrong doing mi
     }
     // The soup tip uses a fork and sieve. This particular equipment
     // limitation is satisfied. Keep every other restriction intact.
+    if (_lightCake.hasMatch(text) && cake._fits(preferences, text)) {
+      return (topic: cake, text: cake.advice);
+    }
+    if (_ricePrep.hasMatch(text) && cauliflower._fits(preferences, text)) {
+      return (
+        topic: cauliflower,
+        text:
+            'Dry the washed cauliflower, then cut it into florets. Pulse in a '
+            'food processor in batches. Stop when the pieces resemble rice so '
+            'they don’t turn into a paste. ${cauliflower.advice}',
+      );
+    }
+    if (RegExp(
+      r'\b(?:stop|prevent|avoid)\b.*\b(?:thickening|thicker)\b',
+    ).hasMatch(text)) {
+      return null;
+    }
     final request =
         text.contains('tomato soup') || text.contains('tomato bisque')
         ? text.replaceFirst(RegExp(r' without (?:using )?a blender$'), '')
