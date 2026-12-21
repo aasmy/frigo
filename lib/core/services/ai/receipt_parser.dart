@@ -251,6 +251,18 @@ class ReceiptParser {
         if (canContinue && items.last.price == null) {
           if (scale.measured != null) {
             _applyContinuation(items, scale.measured!);
+            final item = items.last;
+            if (item.isFood && item.isLowConfidence && item.quantityKnown) {
+              final produce = FoodKnowledgeBase.weighedProduce(item.rawName);
+              if (produce != null) {
+                // Keep the confidence and printed text for shopper review.
+                items[items.length - 1] = item.copyWith(
+                  normalizedName: produce.name,
+                  category: produce.category,
+                  storageLocation: produce.storage,
+                );
+              }
+            }
           } else if (scale.total != null) {
             items[items.length - 1] = items.last.copyWith(price: scale.total);
           }

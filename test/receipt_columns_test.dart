@@ -4,6 +4,62 @@ import 'package:pantry_ai/core/services/ai/receipt_parser.dart';
 void main() {
   final parser = ReceiptParser();
 
+  test('a repeated letter error needs a verified scale reading', () {
+    for (final (label, expected) in [
+      ('BANHNHS', 'Bananas'),
+      ('ZUCCHXNX', 'Zucchini'),
+      ('BANHNYS', 'Banhnys'),
+    ]) {
+      final item = parser
+          .parse(
+            'WALMART\n$label 123456781234\n0.725 kg @ 2.00 /kg 1.45 D\nTOTAL 1.45',
+          )
+          .items
+          .single;
+      expect(item.normalizedName.toLowerCase(), expected.toLowerCase());
+      expect(item.rawName, label);
+      expect(item.isLowConfidence, isTrue);
+      expect(item.quantity, 725);
+    }
+    final plain = parser.parse('WALMART\nBANHNHS 1.45 D\nTOTAL 1.45');
+    expect(plain.items.single.normalizedName, isNot('Bananas'));
+  });
+
+  test('a damaged unit after the slash still requires matching cents', () {
+    for (final extended in ['2.85', '7.50']) {
+      final item = parser
+          .parse(
+            'WALMART\nSOUP 543210987611\n1.000 mi @ 2.85 /n! $extended D\nTOTAL $extended',
+          )
+          .items
+          .single;
+      expect(item.quantityKnown, isFalse);
+      expect(item.price, extended == '2.85' ? 2.85 : null);
+    }
+  });
+
+  test('an omitted rate marker requires both EA and an exact amount', () {
+    for (final cost in ['9.50', '9.59']) {
+      final items = parser
+          .parse('RCSS\n21155555555 EGGS MRJ\n2 4.75 ea $cost\nTOTAL $cost')
+          .items
+          .where((item) => item.included);
+      expect(items.single.price, cost == '9.50' ? 9.50 : null);
+      expect(items.single.quantityKnown, cost == '9.50');
+    }
+  });
+
+  test('a split recycling charge cannot take over the previous offer', () {
+    final read = parser.parse(
+      'RCSS\n55511111111 COCONUT WATER MRJ\n2.75 Int 3, 3.50 ga\n'
+      '3 @ 2.75 ea 8.25\nRECYCL ING FEE\n330.05 unreadable 0.15\n'
+      'DEPOS!T 1\nTOTAL 8.40',
+    );
+    final item = read.items.where((item) => item.included).single;
+    expect(item.quantity, 3);
+    expect(item.price, 8.25);
+  });
+
   test('distorted scale rows require balanced cents and matching units', () {
     for (final (units, cost, weight) in [
       ('kg', '1.25', true),
@@ -169,7 +225,11 @@ void main() {
   test(
     'Superstore offer terms keep quantity and extended price with the food',
     () {
-      for (final note in ['3.25 lmt 4, 4.99 ea', '4.99 ea or 2/6.50']) {
+      for (final note in [
+        '3.25 lmt 4, 4.99 ea',
+        '4.99 ea or 2/6.50',
+        '3.25 1nt 4, 4.99 smudged terms',
+      ]) {
         final items = parser
             .parse(
               'REAL CANADIAN\nSUPERSTORE\n21-GROCERY\n'

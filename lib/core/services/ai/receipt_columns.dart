@@ -48,7 +48,9 @@ class ReceiptColumns {
     r'^(\(\d{1,3}\)\s*)?(?:\(?\)\s*)?\d{8,14}(?!\d)\s*(?=[A-Za-z])',
   );
   static final _priceNote = RegExp(
-    r'^[S$]?\d{1,4}\.\s*\d{2}\.?\s+(?:EA\s+OR\b|[A-Z1]{2,3}\s*\d+[,.]\s*[S$]?\d+\.\s*\d{2}\s*EA)',
+    r'^[S$]?\d{1,4}\.\s*\d{2}\.?\s+(?:EA\s+OR\b|'
+    r'[LI1][MN]T\s*\d+[,.]\s*[S$]?\d+\.\s*\d{2}\b|'
+    r'[A-Z1]{2,3}\s*\d+[,.]\s*[S$]?\d+\.\s*\d{2}\s*[EG]A)',
     caseSensitive: false,
   );
   static final _loyalty = RegExp(
@@ -77,8 +79,8 @@ class ReceiptColumns {
   );
   static final _amount = RegExp(r'(?<![\d.])(\d{1,4}\.\d{2})\s*[A-Z]?$');
   static final _scaleRow = RegExp(
-    r'^(\d{1,2}\.\d{3})\s*(M[IL1]|GR|K[A-Z9])\s*[@S$]\s*'
-    r'(\d{1,4}\.\d{2})\s*/([A-Z9]{2})[A-Z $]{0,20}(\d{1,4}\.\d{2})\s*[A-Z]{0,6}$',
+    r'^(\d{1,2}\.\d{3})\s*(M[IL1]|GR|K[A-Z9])\s*[@SE$]\s*'
+    r'(\d{1,4}\.\d{2})\s*/([A-Z9!]{2})[A-Z! $]{0,20}(\d{1,4}\.\d{2})\s*[A-Z]{0,6}$',
     caseSensitive: false,
   );
   static final _ambiguousScale = RegExp(
@@ -95,11 +97,17 @@ class ReceiptColumns {
     caseSensitive: false,
   );
   static final _fee = RegExp(
-    r'^(?:RECYCLING FEE|DEPOSIT)\b',
+    r'^(?:RECYCL\s*ING FEE|DEPOS[I!T1]T)',
     caseSensitive: false,
   );
   static final _math = RegExp(
     r'^\d{1,3}\s+\d{1,4}[/.]\d{1,4}.{0,50}\d{1,4}\.\d{2}$',
+  );
+  // Some scans lose the @ glyph. Require EA, both prices and the same
+  // integer-cent check as an intact rate before attaching it to a product.
+  static final _missingAt = RegExp(
+    r'^(\d{1,3})\s+[S$]?(\d{1,4}\.\s*\d{2})\s+EA\s+(?=\d)',
+    caseSensitive: false,
   );
   static final _priced = RegExp(r'\d+\.\d{2}\b');
   static final _spacedPrice = RegExp(r'\$(\d{1,3}) (\d{2})(?= [A-Z]\b)');
@@ -132,7 +140,9 @@ class ReceiptColumns {
       (_multiBuy.hasMatch(line) && _discount.hasMatch(line)) ||
       (superstore &&
           (_health ||
+              _fee.hasMatch(line) ||
               _loyalty.hasMatch(line) ||
+              _missingAt.hasMatch(line) ||
               _math.hasMatch(line) ||
               _rateRow.hasMatch(line) ||
               (previous != null &&
@@ -178,7 +188,7 @@ class ReceiptColumns {
   // printed count and price independently confirm the exact cents.
   ({String line, int count, int cents})? verifiedRate(String line) {
     if (!superstore) return null;
-    final rate = _rateRow.firstMatch(line);
+    final rate = _rateRow.firstMatch(line) ?? _missingAt.firstMatch(line);
     if (rate == null) return null;
     final total = _amount.firstMatch(line.substring(rate.end));
     if (total == null) return null;

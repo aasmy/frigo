@@ -99,6 +99,31 @@ class FoodKnowledgeBase {
   static int chilledProteinDays(String? key) =>
       key == 'beef steak' || key == 'veal steak' ? 4 : 2;
 
+  /// Only for an unknown single word with a confirmed scale reading.
+  /// Look for one consistent letter confusion in a long produce name.
+  /// A tie or different substitutions leave the printed name unchanged.
+  static FoodEntry? weighedProduce(String raw) {
+    final word = raw.toLowerCase();
+    if (!RegExp(r'^[a-z]{7,}$').hasMatch(word)) return null;
+    FoodEntry? suggestion;
+    for (final food in _foods) {
+      if (food.category != FoodCategory.produce) continue;
+      final name = food.name.toLowerCase();
+      if (word.length != name.length || !name.startsWith(word.substring(0, 3))) {
+        continue;
+      }
+      final differences = [
+        for (var i = 3; i < name.length; i++)
+          if (word[i] != name[i]) (word[i], name[i]),
+      ];
+      if (differences.isEmpty) return food;
+      if (differences.length > 2 || differences.toSet().length != 1) continue;
+      if (suggestion != null) return null;
+      suggestion = food;
+    }
+    return suggestion;
+  }
+
   static FoodMatch? recognise(List<String> expandedTokens) {
     if (expandedTokens.isEmpty) return null;
     final label = expandedTokens.join(' ');
