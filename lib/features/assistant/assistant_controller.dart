@@ -708,7 +708,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
           ? MealRequest.quantityTarget(
               question,
               activeMeal ??
-                  (pendingRecipe == null
+                  (pendingRecipe == null || pendingRecipe.custom
                       ? null
                       : MealRequest.selected(
                           pendingRecipe.dish.id,

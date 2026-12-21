@@ -13,28 +13,49 @@ class RecipeNutrition {
     this.dish,
     this.nutrients, [
     this._checked = const {},
+    this._mentioned,
   ]);
 
   final RecipeTemplate dish;
   final List<Nutrient> nutrients;
   // Track names only. No prior quantity can contribute to another answer.
   final Set<String> _checked;
+  // A user may be describing their own variation. The template can
+  // validate the names but cannot supply any unmentioned ingredients.
+  final List<String>? _mentioned;
+  bool get custom => _mentioned != null;
+  List<String> get _items => _mentioned ?? dish.allIngredients;
   List<String> get pending =>
-      dish.allIngredients.where((item) => !_checked.contains(item)).toList();
+      _items.where((item) => !_checked.contains(item)).toList();
 
-  String get remaining => pending.isEmpty
-      ? 'That covers the ingredients listed for ${dish.title}.'
-      : 'Still unchecked for ${dish.title} · ${pending.join(', ')}.';
+  String get remaining {
+    if (custom) {
+      return pending.isEmpty
+          ? 'That covers the ingredients you named. I can’t verify a total for your dish.'
+          : 'Still unchecked from your list · ${pending.join(', ')}.';
+    }
+    return pending.isEmpty
+        ? 'That covers the ingredients listed for ${dish.title}.'
+        : 'Still unchecked for ${dish.title} · ${pending.join(', ')}.';
+  }
 
-  String get prompt => _checked.isNotEmpty
-      ? 'I can only check ingredients separately. $remaining\n\n'
-            'Send one raw ingredient with its edible weight in grams. '
-            'For packaged foods, use the label.'
-      : 'I can’t verify a total or a serving for ${dish.title}. '
-            'What’s the edible weight of each ingredient in grams?\n\n'
-            'My recipe lists ${pending.join(', ')}.\n\n'
-            'Send a raw ingredient and its weight together. I can check supported '
-            'foods separately. For packaged ingredients, check the label.';
+  String get prompt {
+    if (custom && pending.isEmpty) return remaining;
+    if (_checked.isNotEmpty) {
+      return 'I can only check ingredients separately. $remaining\n\n'
+          'Send one raw ingredient with its edible weight in grams. '
+          'For packaged foods, use the label.';
+    }
+    if (custom) {
+      return 'You mentioned ${pending.join(', ')}. What’s the edible weight of each in grams? '
+          'Send each raw ingredient with its weight separately. I can’t verify a total or a serving for your dish.';
+    }
+    return 'I can’t verify a total or a serving for ${dish.title}. '
+        'What’s the edible weight of each ingredient in grams?\n\n'
+        'My recipe lists ${pending.join(', ')}.\n\n'
+        'Send a raw ingredient and its weight together. I can check supported '
+        'foods separately. For packaged ingredients, check the label.';
+  }
 
   static const _grams = r'([1-9][0-9]{0,3}) ?(?:g|grams?)';
   static const _food = r'(?:the |my )?(raw [a-z]+(?: [a-z]+)*?)';
@@ -90,16 +111,14 @@ class RecipeNutrition {
   ) {
     final ref = data.lookup(reading.food);
     if (ref == null || !ref.raw) return null;
-    final matches = dish.allIngredients.where(
-      (item) => data.lookup(item)?.id == ref.id,
-    );
+    final matches = _items.where((item) => data.lookup(item)?.id == ref.id);
     if (matches.length != 1) return null;
     final answer = reading.answer(data);
     if (answer == null) return null;
     final next = RecipeNutrition._(dish, nutrients, {
       ..._checked.where((item) => item != matches.single),
       matches.single,
-    });
+    }, _mentioned);
     return (
       next: next,
       text: '$answer\n\nThis covers the raw ingredient only. ${next.remaining}',
@@ -129,7 +148,7 @@ class RecipeNutrition {
     if (RegExp(
       r'^(?:forget|ignore|discard) (?:all )?(?:those |the |my )?weights$',
     ).hasMatch(text)) {
-      return RecipeNutrition._(dish, nutrients);
+      return RecipeNutrition._(dish, nutrients, const {}, _mentioned);
     } else if (named == null &&
         (PortionQuestion.withdrawsWeight(text) ||
             RegExp(
@@ -141,14 +160,19 @@ class RecipeNutrition {
       final name =
           (named ?? _undo.firstMatch(text) ?? _estimate.firstMatch(text))?[1];
       if (name == null) return null;
-      item = dish.allIngredients
+      item = _items
           .where(
             (food) => food == name || food == '${name}s' || food == '${name}es',
           )
           .firstOrNull;
       if (item == null) return null;
     }
-    return RecipeNutrition._(dish, nutrients, {..._checked}..remove(item));
+    return RecipeNutrition._(
+      dish,
+      nutrients,
+      {..._checked}..remove(item),
+      _mentioned,
+    );
   }
 
   static final _status = RegExp(
@@ -210,6 +234,23 @@ class RecipeNutrition {
     r"[0-9]+(?:\.[0-9]+)?(?: ?(?:grams?|g|kg|ounces?|oz))?(?: in total| total| altogether)?$",
   );
 
+  static final _custom = RegExp(
+    r'^([a-z& -]+?) (?:made with|with|using|containing) ([a-z, ]+)$',
+  );
+
+  static List<String>? _mentionedItems(RecipeTemplate dish, String list) {
+    final items = <String>[];
+    for (final text in list.split(RegExp(r', (?:and )?| and '))) {
+      final name = text.replaceFirst(RegExp(r'^raw '), '');
+      final known = dish.allIngredients.where(
+        (food) => food == name || food == '${name}s' || food == '${name}es',
+      );
+      if (known.length != 1 || items.contains(known.single)) return null;
+      items.add(known.single);
+    }
+    return items.length >= 2 ? List.unmodifiable(items) : null;
+  }
+
   static RecipeNutrition? parse(
     String input,
     MealRequest? previous,
@@ -232,9 +273,16 @@ class RecipeNutrition {
         _would.firstMatch(body) ??
         _ask.firstMatch(body);
     if (match == null) return null;
-    final name = (match[2] ?? 'it')
+    final description = (match[2] ?? 'it')
         .replaceFirst(_serving, '')
         .replaceFirst(RegExp(r'^(?:a |my |the )?homemade '), '');
+    final list = _custom.firstMatch(description);
+    final name = list == null
+        ? description
+        : list[1]!.replaceFirst(
+            RegExp(r'^(?:an? |my |our |the )?omelet(?:te)?$'),
+            'vegetable omelette',
+          );
     final last = current?.dish.id ?? previous?.shown.lastOrNull;
     final String? id;
     if (const {'this dip', 'that dip', 'the dip'}.contains(name)) {
@@ -286,6 +334,11 @@ class RecipeNutrition {
     if (id == null) return null;
     final dish = conversationRecipes.where((d) => d.id == id).firstOrNull;
     if (dish == null) return null;
+    final same = current?.dish.id == id && list == null;
+    final items = list != null
+        ? _mentionedItems(dish, list[2]!)
+        : (same ? current?._mentioned : null);
+    if (list != null && items == null) return null;
     final nutrients = <Nutrient>{};
     for (final name in match[1]!.split(RegExp(r' (?:and|&) '))) {
       nutrients.addAll(switch (name) {
@@ -303,7 +356,8 @@ class RecipeNutrition {
     return RecipeNutrition._(
       dish,
       List.unmodifiable(nutrients),
-      current?.dish.id == id ? current!._checked : const {},
+      same ? current!._checked : const {},
+      items,
     );
   }
 }

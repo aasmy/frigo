@@ -3975,6 +3975,43 @@ void main() {
     },
   );
 
+  test('a custom omelette keeps only the named ingredients', () async {
+    await setup(online: false, reference: await Nutrition.load());
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('What would the protein be in an omelet with eggs and spinach?');
+    expect(last().recipeNutrition?.pending, ['eggs', 'spinach']);
+    expect(last().text, isNot(contains('cheese')));
+    await ask('I weighed the raw eggs and got 127 g.');
+    expect(last().text, contains('15.95 g'));
+    expect(last().recipeNutrition?.pending, ['spinach']);
+    await ask('I weighed the raw onion and got 28 grams.');
+    expect(last().portion, isNull);
+    expect(last().recipeNutrition?.pending, ['spinach']);
+    await ask('The scale reads 38g for raw spinach.');
+    expect(last().text, contains('1.09 g'));
+    expect(last().recipeNutrition?.pending, isEmpty);
+    await ask('What is the total?');
+    expect(last().text, contains('can’t verify a total'));
+    expect(last().portion, isNull);
+    await ask('Forget the weight for the eggs.');
+    expect(last().recipeNutrition?.pending, ['eggs']);
+    await ask('Forget all the weights.');
+    expect(last().recipeNutrition?.pending, ['eggs', 'spinach']);
+    for (final items in [
+      'eggs and spinach powder',
+      'eggs or spinach',
+      'eggs, eggs and spinach',
+      'spinach and an unknown herb',
+    ]) {
+      chat.reset();
+      await ask('Protein in my omelette with $items?');
+      expect(last().recipeNutrition, isNull, reason: items);
+      expect(last().portion, isNull);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('recipe ingredient readings stay separate and local', () async {
     await setup(reference: await Nutrition.load());
     await chat.send('Calories and protein in spinach and banana smoothie?');
