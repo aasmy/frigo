@@ -8,6 +8,7 @@ import '../recipes/ingredients.dart';
 import 'food_knowledge_base.dart';
 import 'receipt_layout.dart';
 import 'receipt_line_model.dart';
+import 'receipt_review.dart';
 import 'text_normalizer.dart';
 
 /// Structured result of reading a receipt.
@@ -237,10 +238,12 @@ class ReceiptParser {
       final item = _parseItem(line);
       if (debugTrace) debugPrint('ITEM(${item?.normalizedName ?? "null"})  $line');
       if (item == null) continue;
-      if (layout != null && item.isFood && item.isLowConfidence) {
-        if (_adjustment.hasMatch(line) || _tillHeader.hasMatch(line)) {
+      if (layout != null && item.isFood) {
+        if (ReceiptReview.needsReview(line) ||
+            (item.isLowConfidence &&
+                (_adjustment.hasMatch(line) || _tillHeader.hasMatch(line)))) {
           adjustments.add(item.id);
-        } else if (item.price == null && !item.quantityKnown &&
+        } else if (item.isLowConfidence && item.price == null && !item.quantityKnown &&
             ((limit > end && i < end) ||
                 model!.score(layout, i) < model.reviewCutoff)) {
           check.add(item.id);

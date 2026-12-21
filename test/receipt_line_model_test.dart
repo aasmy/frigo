@@ -147,6 +147,77 @@ void main() {
     }
   });
 
+  test('an offer naming a real food stays separate from the purchase', () {
+    const raw =
+        'EGGS 4.00\nBOGO EGGS -2.00\n2 FOR 4.00\n'
+        'REG: 4.50 ADVERTISED 2/4.00\nPAPER BAG 0.10\n'
+        'MILK 3.40\nTOTAL 5.50';
+    final items = ReceiptParser().parse(raw, model: model).items;
+    expect(items.where((i) => i.included).map((i) => i.price), [4.00, 3.40]);
+    final offer = items.firstWhere((i) => i.rawName.contains('BOGO'));
+    expect(offer.included, isFalse);
+    expect(offer.copyWith(included: true).included, isTrue);
+    expect(items.first.quantityKnown, isFalse);
+  });
+
+  test('household charges do not turn into food after a layout shift', () {
+    for (final prefix in ['', 'CORNER MARKET\nWELCOME\nGROCERY\n']) {
+      for (final line in [
+        'DIESEL 28.00',
+        'LIP BALM 1.95',
+        'LAUNDRY POWDER 7.50',
+        'TARE CODE 3 0.00',
+        'CRV 0.05',
+        'REUSABLE BAG 0.19',
+      ]) {
+        final items = ReceiptParser()
+            .parse(
+              '${prefix}MILK 1.50\n$line\nCARROTS 0.75\nTOTAL 9.00',
+              model: model,
+            )
+            .items;
+        expect(
+          items.where((i) => i.included && i.isFood).map((i) => i.price),
+          [1.50, .75],
+          reason: line,
+        );
+      }
+    }
+  });
+
+  test('packaging words and offers inside a product preserve its price', () {
+    for (final name in [
+      'BAG OF APPLES',
+      'POTATOES BAG',
+      'PEPPERS 2 FOR 4.00',
+      'TEA BAGS',
+      'CHICKEN FOR TWO',
+      'FUEL PROTEIN BAR',
+    ]) {
+      final read = ReceiptParser().parse(
+        'MILK 1.25\n$name 3.50\nTOTAL 4.75',
+        model: model,
+      );
+      expect(read.items.last.included, isTrue, reason: name);
+      expect(read.items.last.price, 3.50, reason: name);
+    }
+  });
+
+  test('only standalone identifiers and credits are left for review', () {
+    const basket =
+        'MILK 1.50\nCODE: 123456789\n'
+        'APPLE -0.20 1.80\nSAVING 0.20\n'
+        '2@ 2 FOR 4.00 4.00F\nRETURN BREAD -1.50 F\n'
+        '123456789 TOMATOES 2.25\nTOTAL 4.05';
+    final items = ReceiptParser().parse(basket, model: model).items;
+    final selected = items.where((i) => i.included && i.isFood);
+    expect(selected.map((i) => i.price), [1.50, 1.80, 2.25]);
+    expect(
+      items.any((i) => !i.included && i.rawName.contains('RETURN')),
+      isTrue,
+    );
+  });
+
   test('mixed script and excessive row count bypass experimental scoring', () {
     for (final prefix in ['متجر', List.filled(515, 'HEADER').join('\n')]) {
       final read = ReceiptParser().parse(

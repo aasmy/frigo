@@ -67,6 +67,26 @@ def merchant_weights(groups, weights):
     return adjusted * (weights.sum() / adjusted.sum())
 
 
+def pad_layout(rows, before, after):
+    """Perturb position features only. Use the same offsets per receipt."""
+    rows = np.asarray(rows)
+    before, after = np.asarray(before), np.asarray(after)
+    if (rows.ndim != 2 or rows.shape[1] != WIDTH
+            or any(not np.issubdtype(a.dtype, np.integer) or np.any(a < 0)
+                   for a in (rows, before, after))
+            or any(a.shape not in ((), (len(rows),)) or np.any(a > 512)
+                   for a in (before, after))):
+        raise ValueError("Invalid layout padding")
+    padded = rows.astype(np.int64)
+    if np.any(padded[:, 0] + padded[:, 1] + 1 != padded[:, 3]):
+        raise ValueError("Inconsistent receipt length")
+    padded[:, 0] += before.astype(np.int64)
+    padded[:, 1] += after.astype(np.int64)
+    padded[:, 3] = padded[:, 0] + padded[:, 1] + 1
+    padded[:, 2] = padded[:, 0] * 20 // padded[:, 3]
+    return padded
+
+
 def _grow(columns, gradient, hessian, shrink, penalty):
     # A shared split per level makes inference a few integer comparisons.
     leaf = np.zeros(len(gradient), dtype=np.int32)

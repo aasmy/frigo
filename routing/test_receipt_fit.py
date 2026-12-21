@@ -5,11 +5,27 @@ import zlib
 import numpy as np
 
 from routing.receipt_fit import (
-    WIDTH, Tree, fit, merchant_folds, merchant_weights, pack,
+    WIDTH, Tree, fit, merchant_folds, merchant_weights, pack, pad_layout,
 )
 
 
 class ReceiptFitTest(unittest.TestCase):
+    def test_shift_padding_changes_only_document_position(self):
+        rows = np.full((3, WIDTH), 7, dtype=np.uint8)
+        rows[:, :4] = [[0, 1, 0, 2], [1, 0, 10, 2], [0, 0, 0, 1]]
+        shifted = pad_layout(rows, [2, 2, 0], [1, 1, 300])
+        np.testing.assert_array_equal(shifted[:, :4], [
+            [2, 2, 8, 5], [3, 1, 12, 5], [0, 300, 0, 301],
+        ])
+        np.testing.assert_array_equal(shifted[:, 4:], rows[:, 4:])
+        self.assertEqual(rows[1, 0], 1)
+        for bad in (-1, 1.5, [1, 2], 513):
+            with self.assertRaises(ValueError):
+                pad_layout(rows, bad, 0)
+        rows[0, 3] = 0
+        with self.assertRaises(ValueError):
+            pad_layout(rows, 0, 0)
+
     def test_all_rows_in_a_store_stay_together_after_reordering(self):
         groups = ["north", "south", "east", "south", "north", "north"]
         folds = merchant_folds(groups, 3)
