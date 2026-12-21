@@ -6125,6 +6125,30 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test(
+    'ingredient varieties and culinary salt never suggest an amount',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Why do cooks choose kosher salt?');
+      expect(last().text, contains('crystals'));
+      expect(hasUnverifiedQuantity(last().text), isFalse);
+      await ask('What kinds of onions are used in cooking?');
+      expect(last().text, contains('yellow'));
+      await ask('Tell me a few types of winter squash.');
+      expect(last().text, contains('butternut'));
+      await ask('How much kosher salt should I use for curing bacon?');
+      expect(last().lesson, isNull);
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(excludedIngredients: ['onion']));
+      await ask('Which onion is best for cooking?');
+      expect(last().text, contains('preferences'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

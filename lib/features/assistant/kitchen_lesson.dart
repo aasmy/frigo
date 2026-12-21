@@ -6,6 +6,7 @@ import 'qualitative_reply.dart';
 part 'baking.dart';
 part 'cast_iron.dart';
 part 'egg_methods.dart';
+part 'ingredient_types.dart';
 part 'produce.dart';
 part 'steak_methods.dart';
 
@@ -46,7 +47,8 @@ class KitchenLesson {
         _Baking.answer(question, previous) ??
         _Produce.answer(question, previous) ??
         _Eggs.answer(question, previous) ??
-        _Steak.answer(question, previous);
+        _Steak.answer(question, previous) ??
+        _IngredientTypes.answer(question);
     if (lesson == null || hasUnverifiedQuantity(lesson.text)) return null;
     return lesson;
   }
