@@ -62,6 +62,20 @@ final _count = RegExp(
 );
 
 String savedStockRequest(String text) {
+  final amount = RegExp(
+    r'^(?:can|could|may) (?:i|we) (?:check|see) how (?:many|much) (.+?) (?:i|we) have(?: at home)?(?: right now)?$',
+  ).firstMatch(text);
+  if (amount != null) return 'do we have ${amount[1]}';
+  final locationCheck = RegExp(
+    r'^(?:can|could|may) (?:i|we) check (?:if|whether) (?:the )?([a-z-]+(?: [a-z-]+){0,4}) (?:is|are) in (?:the |my |our )?(fridge|refrigerator|freezer|pantry)(?: instead)?$',
+  ).firstMatch(text);
+  if (locationCheck != null) {
+    return 'do we have ${locationCheck[1]} in the ${locationCheck[2]}';
+  }
+  final contents = RegExp(
+    r'^(?:can|could|may) (?:i|we) (?:get|see|have) a list of (?:my |our |the )?(pantry|fridge|freezer|refrigerator) (?:items|groceries)$',
+  ).firstMatch(text);
+  if (contents != null) return 'show the ${contents[1]}';
   final linked =
       _avoidingDuplicates.firstMatch(text) ?? _recipeCallsFor.firstMatch(text);
   if (linked != null) return 'do we have ${linked[1]} ${linked[2]}';

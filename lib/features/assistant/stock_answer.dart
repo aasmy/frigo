@@ -503,6 +503,12 @@ class StockQuestion {
     previous = previous?.followUp;
     final text = _clean(question)
         .replaceFirst(_dateIntro, '')
+        .replaceFirstMapped(
+          RegExp(
+            r"^what(?:'s| is) the date on the (?:package|carton|label) for (?:the |those |these )?(.+)$",
+          ),
+          (m) => 'when do ${m[1]} expire',
+        )
         .replaceFirst(
           RegExp(r'^(?:i want to check |(?:can|could|would) you check if )'),
           '',
@@ -846,7 +852,11 @@ String _dateDetails(
         'what is past its date',
       );
   final nearest = _nearest.hasMatch(text);
-  if (!_dateOverview.hasMatch(text) &&
+  final allDates = RegExp(
+    r'^(?:which|what) (?:of (?:my|our|the) )?(?:saved )?(?:items|foods|groceries) have (?:saved )?dates(?: on them)?$',
+  ).hasMatch(text);
+  if (!allDates &&
+      !_dateOverview.hasMatch(text) &&
       !_expiredOverview.hasMatch(text) &&
       !nearest) {
     final subject = StockQuestion.forDate(question, previous: previous);
@@ -870,12 +880,21 @@ String _dateDetails(
                 lot.quantity.isFinite &&
                 lot.quantity > 0 &&
                 lot.trackedDate != null &&
-                (nearest
-                    ? lot.daysRemainingOn(now)! >= 0
-                    : lot.statusOn(now) == status),
+                (allDates ||
+                    (nearest
+                        ? lot.daysRemainingOn(now)! >= 0
+                        : lot.statusOn(now) == status)),
           )
           .toList()
         ..sort(_byDate);
+  if (allDates) {
+    return (
+      text: matches.isEmpty
+          ? 'I couldn’t find any saved dates.'
+          : _dateDetails(matches),
+      subject: null,
+    );
+  }
   if (nearest) {
     if (matches.isEmpty) {
       return (text: 'I couldn’t find any upcoming saved dates.', subject: null);

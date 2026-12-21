@@ -6220,6 +6220,32 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('saved dates retain the package source across shelf queries', () async {
+    await setup(online: false);
+    final kitchen = container.read(inventoryProvider.notifier);
+    kitchen.addItem(
+      DemoData.inventory().first.copyWith(
+        normalizedName: 'Eggs',
+        quantity: 6,
+        unit: 'piece',
+        storageLocation: StorageLocation.fridge,
+        packageDate: DateTime(2027, 3, 12),
+      ),
+    );
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Which of my saved groceries have dates on them?');
+    expect(last().text, contains('Package date'));
+    expect(last().text, contains('Mar 12, 2027'));
+    await ask('May I see how many eggs I have at home?');
+    expect(last().text, contains('6 pieces'));
+    await ask('Can we check whether the eggs are in the pantry instead?');
+    expect(last().text, contains('couldn’t find'));
+    await ask('Can I have a list of my fridge items?');
+    expect(last().text, contains('Eggs'));
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

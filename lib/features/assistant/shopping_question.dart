@@ -20,6 +20,9 @@ final _past = RegExp(
   r'(?:did (?:i|we) mark|have (?:i|we) marked) (.+?) as (?:bought|purchased|done))(?: yet| already)?$',
 );
 final _byName = [
+  RegExp(
+    r'^how (?:many|much) (.+?) did (?:we|i) (?:put|write down|list) on (?:my |our |the )?(?:shopping |grocery )?list$',
+  ),
   // Retrieve the saved entry and unit. A quantity question is never an
   // instruction to change the number of packages on the shopping list.
   RegExp(
@@ -40,6 +43,7 @@ final _byName = [
   RegExp(r'^did (?:i|we) (?:also )?list (.+?) for purchase$'),
 ];
 final _all = RegExp(
+  r'^(?:what|which) (?:items|groceries) have (?:i|we) (?:still )?got to (?:buy|pick up) on (?:the |my |our )?(?:grocery |shopping )?list$|'
   r'^what do (?:i|we) (?:still )?have on (?:my |the |our )?(?:grocery |shopping )?list for shopping$|'
   r'^(?:(?:could|can|may) (?:i|we) see|show (?:me|us)) all (?:the )?(?:groceries|items) (?:still )?outstanding on (?:my|our|the) (?:shopping |grocery )?list$|'
   r'^read (?:me|us) the (?:open )?list (?:i|we) made for the (?:grocery store|shop|market|supermarket)$|'
