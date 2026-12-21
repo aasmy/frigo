@@ -3,6 +3,7 @@ import 'qualitative_reply.dart';
 
 part 'baking.dart';
 part 'cast_iron.dart';
+part 'produce.dart';
 
 /// Reviewed explanations only. A short continuation must belong to the
 /// preceding lesson. A new, complete question can switch subjects.
@@ -28,7 +29,8 @@ class KitchenLesson {
         .replaceAll(RegExp('[“”"]'), '');
     final lesson =
         _CastIron.answer(question, previous) ??
-        _Baking.answer(question, previous);
+        _Baking.answer(question, previous) ??
+        _Produce.answer(question, previous);
     if (lesson == null || hasUnverifiedQuantity(lesson.text)) return null;
     return lesson;
   }

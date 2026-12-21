@@ -5262,6 +5262,43 @@ void main() {
     },
   );
 
+  test('produce lessons keep the fruit, technique and qualifiers', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final item in {
+      'Do oranges get sweeter once harvested?': 'picked',
+      'What about a paper bag?': 'sugar',
+      'How do I press water out of cooked spinach?': 'cool',
+      'How do I dice a ripe tomato cleanly?': 'core',
+      'What about the juice?': 'seeds',
+      'What kind of potato makes good fries?': 'Russet',
+      'Can I use waxy potatoes?': 'fluffy',
+      'Why does fresh pineapple stop gelatin from setting?': 'enzymes',
+      'How about canned pineapple?': 'heat',
+      'What makes vegetable stock taste bitter?': 'green beans',
+      'What should I leave out?': 'broccoli',
+    }.entries) {
+      await ask(item.key);
+      expect(last().text, contains(item.value), reason: item.key);
+      expect(hasUnverifiedQuantity(last().text), isFalse);
+    }
+    for (final q in [
+      'How do I ripen my avocados and oranges?',
+      'How much water should I get from cooked spinach?',
+      'Can I get cooked spinach for a dip?',
+      'How do I dice rotten tomatoes?',
+      'What about the juice?',
+      'Can I make chips with moldy potatoes?',
+      'Will pineapple affect a vegan jelly made with agar?',
+      'Is bitter vegetable broth safe after being left outside all night?',
+    ]) {
+      await ask(q);
+      expect(last().lesson, isNull, reason: q);
+    }
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
