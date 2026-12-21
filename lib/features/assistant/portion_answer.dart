@@ -699,6 +699,8 @@ class PortionQuestion {
   // A correction is valid only when the entire message unambiguously
   // replaces the previous measurement. A rejected number is never a value.
   static final _scaleReading = RegExp(
+    r'^(?:sorry,? )?i (?:read|read off) (?:my|the) (?:kitchen )?scale wrong[,.] (?:that|it) was (?=[0-9])|'
+    r'^i put (?:it|them) on (?:the|my) (?:kitchen )?scale (?:and |, )?it (?:reads|says|shows) (?=[0-9])|'
     r'^(?:(?:sorry|actually|oops|correction)[,:]? )?(?:(?:my|the) (?:kitchen )?scale (?:now )?(?:said|showed|read|says|shows|reads)|'
     r'(?:the|my) (?:final (?:weight|(?:scale )?reading)|measurement)(?: on (?:the|my) (?:kitchen )?scale)? (?:came to|is|was)|'
     r'after (?:re)?weighing (?:it|them)(?: again)?,? i got|'

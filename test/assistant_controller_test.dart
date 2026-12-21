@@ -6285,6 +6285,26 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test(
+    'replacing a scale reading keeps the nutrient and edible weight',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('How much sodium in raw spinach?');
+      await ask('I put it on my scale and it reads 141 grams.');
+      expect(last().portion?.grams, 141);
+      await ask('Sorry, I read the scale wrong. It was 114 g.');
+      expect(last().portion?.grams, 114);
+      await ask('How much protein would that same amount contain?');
+      expect(last().portion?.grams, 114);
+      expect(last().text, contains('3.26 g'));
+      await ask('I put it on the scale and it reads 170 grams with the bowl.');
+      expect(last().portion, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

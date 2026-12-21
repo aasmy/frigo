@@ -142,7 +142,13 @@ class RecipeNutrition {
     if (input.length > 150) return null;
     final text = englishRequest(input)
         .replaceFirst(RegExp(r'^(?:actually|sorry|correction)[:,]? '), '')
-        .replaceFirst(RegExp(r'^please '), '');
+        .replaceFirst(RegExp(r'^please '), '')
+        .replaceFirst(
+          RegExp(
+            r'[,.;] (?:my|the) (?:kitchen )?scale (?:was|is) (?:broken|wrong|off)$',
+          ),
+          '',
+        );
     final named = _undoReading.firstMatch(text);
     final String? item;
     if (RegExp(
@@ -264,7 +270,7 @@ class RecipeNutrition {
         .replaceFirst(_lead, '')
         .replaceFirst(
           RegExp(
-            r' (?:per (?:serving|portion)|for (?:dinner|lunch|breakfast)|tonight|today)$',
+            r' (?:per (?:serving|portion)|for (?:my |our )?(?:dinner|lunch|breakfast)|tonight|today)$',
           ),
           '',
         );

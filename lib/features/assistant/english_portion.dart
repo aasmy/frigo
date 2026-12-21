@@ -109,6 +109,10 @@ final _same = RegExp(
   '$_field(?: for (?:that|the same) (?:amount|weight|portion))?(?: too)?'
   r'$',
 );
+final _samePortion = RegExp(
+  '^how (?:much|many) $_field (?:would|does) (?:that same|that|the same) (?:amount|weight|portion) (?:have|contain|provide)'
+  r'$',
+);
 
 String? englishPortionRequest(String original) {
   if (original.length > 220) return null;
@@ -119,7 +123,7 @@ String? englishPortionRequest(String original) {
   if (weighing != null) {
     return '${_name(weighing[1]!)} in ${weighing[3]} of raw ${weighing[2]}';
   }
-  final same = _same.firstMatch(text);
+  final same = _same.firstMatch(text) ?? _samePortion.firstMatch(text);
   if (same != null) return _name(same[1]!);
   final at =
       _weightFirst.firstMatch(text) ??
