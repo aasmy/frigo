@@ -122,12 +122,72 @@ enum IngredientGuide {
     r'^which ingredients does (.+?) (?:usually |typically )?(?:consist of|contain|include)$',
   );
 
+  static final _opening = RegExp(
+    r"^(?:i(?:'d like| would like| want) to know |i need |how about |"
+    r"tell me |explain |describe |(?:can|could|may) i (?:get|have) |(?:give|show) me )",
+  );
+  static final _details = RegExp(
+    r'^(?:what are |which are )?(?:(?:a|the) (?:short |quick )?(?:list|rundown|breakdown|names|set) of )?(?:the )?'
+    r'(?:(?:typical|basic|normal|usual|main|key|common) )?'
+    r'(?:ingredients|components|ingredient list) (?:in|for|of|behind|found in) (.+)$',
+  );
+  static final _composition = RegExp(
+    r"^(?:what(?:'s| is) (?:in|inside)|what (?:goes|go) (?:in|into|inside|on)|"
+    r"what (?:do (?:you|people|cooks) put (?:in|into)|makes up)|"
+    r"(?:what|which) (?:are the )?(?:items|ingredients|things|components) (?:that )?(?:go (?:in|into|on)|make up|are in)|"
+    r"what ingredients (?:i|we)(?:'d| would| will) need for) (.+)$",
+  );
+  static final _reverse = RegExp(
+    r'^for (.+?), what ingredients (?:do|will|would) (?:i|we) need$|'
+    r'^what does (.+?) (?:contain|include|consist of)$|'
+    r'^what (.+?) is made (?:of|from|with)$',
+  );
+
+  // Consume just the question frame. Require the entire remainder to
+  // identify a guide so "bread pudding" cannot become "bread".
+  static String? _conversational(String input) {
+    final text = input
+        .replaceFirst(_opening, '')
+        .replaceFirst(
+          RegExp(
+            r'^(?:a|the) (?:quick |short )?(?:breakdown|rundown|list) of (?=what)',
+          ),
+          '',
+        )
+        .replaceFirst(
+          RegExp(r'\b(?:typically|normally|usually|generally) '),
+          '',
+        );
+    final reverse = _reverse.firstMatch(text);
+    final raw =
+        _details.firstMatch(text)?[1] ??
+        _composition.firstMatch(text)?[1] ??
+        reverse?[1] ??
+        reverse?[2] ??
+        reverse?[3] ??
+        _list.firstMatch(text)?[1] ??
+        _need.firstMatch(text)?[1];
+    final name = raw
+        ?.replaceFirst(RegExp(r'^(?:making|baking|preparing) '), '')
+        .replaceFirst(RegExp(r'^(?:an?|the|their|your) '), '')
+        .replaceFirst(
+          RegExp(
+            r'^(?:(?:classic|traditional|basic|plain|typical|simple|homemade|regular|everyday) ){1,2}',
+          ),
+          '',
+        )
+        .replaceFirst(RegExp(r' recipe$'), '');
+    return lookup(name) == null ? null : name;
+  }
+
   static String? subject(String question) {
     if (question.length > 160) return null;
     final text = englishRequest(
       question,
     ).replaceFirst(RegExp(r'^(?:can|could|would|will) you (?:please )?'), '');
     final made = _made.firstMatch(text);
+    final conversational = _conversational(text);
+    if (conversational != null) return conversational;
     final subject =
         _list.firstMatch(text)?[1] ??
         _need.firstMatch(text)?[1] ??

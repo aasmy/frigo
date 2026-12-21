@@ -6149,6 +6149,36 @@ void main() {
     },
   );
 
+  test(
+    'a conversational ingredient request retains the complete name',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask(
+        "I'd like to know what usually goes into a traditional tabbouleh.",
+      );
+      expect(last().text, contains('bulgur'));
+      for (final name in [
+        'tabbouleh sandwich',
+        'pumpkin bread',
+        'Greek salad dressing',
+        'bread basket',
+        'sourdough bread starter',
+        'bechamel sauce without dairy',
+      ]) {
+        chat.reset();
+        await ask('What normally goes into a $name?');
+        expect(last().text, isNot(contains('commonly includes')), reason: name);
+        expect(last().meal, isNull);
+      }
+      await ask('For traditional tabbouleh, what ingredients would I need?');
+      expect(last().text, contains('parsley'));
+      expect(last().recipeReference, isNull);
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
