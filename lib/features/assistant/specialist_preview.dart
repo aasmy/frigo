@@ -11,6 +11,7 @@ import '../../core/services/recipes/recipe_diet.dart';
 import '../../core/services/frigo_api.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'qualitative_reply.dart';
+import 'method_style.dart';
 import 'kitchen_caution.dart';
 
 enum Specialty {
@@ -146,7 +147,11 @@ Future<RouteDecision> lookupIntents(FrigoApi api, String text) async {
 
 /// The private server can select an ID. All text and preference checks stay
 /// on the device. Never display quantities from recipe instructions in chat.
-String? englishDish(String? id, UserPreferences preferences) {
+String? englishDish(
+  String? id,
+  UserPreferences preferences, {
+  MethodStyle style = MethodStyle.normal,
+}) {
   if (id == null) return null;
   for (final item in conversationRecipes) {
     if (item.id != id) continue;
@@ -168,23 +173,27 @@ String? englishDish(String? id, UserPreferences preferences) {
     if (hasUnverifiedQuantity(heading)) return null;
     // These recipes include measurements in the full method. Use a complete
     // reviewed alternative instead of cutting individual amounts out of it.
-    final steps = switch (id) {
-      'local-creamy-chicken-pasta' =>
-        'Cook the pasta until al dente. Save the cooking water before draining. '
-            'Sauté the onion and garlic in olive oil, then add the diced chicken. '
+    final instructions = switch (id) {
+      'local-creamy-chicken-pasta' => const [
+        'Cook the pasta until al dente. Save the cooking water before draining.',
+        'Sauté the onion and garlic in olive oil, then add the diced chicken. '
             'Cook until a food thermometer confirms the chicken has reached '
-            'the safe temperature for poultry. Turn down the heat and stir in '
+            'the safe temperature for poultry.',
+        'Turn down the heat and stir in '
             'the milk and grated cheese. Toss with the pasta, loosening the '
             'sauce with the cooking water as needed. Season with salt and pepper.',
-      'local-one-pan-chicken-vegetables' =>
+      ],
+      'local-one-pan-chicken-vegetables' => const [
         'Preheat the oven for roasting. Toss chopped carrots and onion with '
-            'olive oil, salt and pepper on a sheet pan. Nestle the chicken '
-            'thighs among the vegetables and scatter smashed garlic over them. '
-            'Roast until the vegetables are tender and a food thermometer '
+            'olive oil, salt and pepper on a sheet pan.',
+        'Nestle the chicken thighs among the vegetables and scatter smashed garlic over them.',
+        'Roast until the vegetables are tender and a food thermometer '
             'confirms the chicken has reached the safe temperature for poultry. '
             'Check the thickest part of each thigh away from the bone.',
-      _ => item.steps.join(' '),
+      ],
+      _ => item.steps,
     };
+    final steps = style.format(instructions);
     if (steps.trim().isEmpty || hasUnverifiedQuantity(steps)) return null;
     return '$heading\n\n$steps';
   }

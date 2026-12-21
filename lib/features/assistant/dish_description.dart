@@ -1,4 +1,5 @@
 import '../../core/services/ai/chat_recipes.dart';
+import 'method_style.dart';
 
 // Match a whole description to one reviewed dish. This vocabulary is deliberately
 // short. An unknown word may be a different ingredient, restriction or action.
@@ -170,12 +171,18 @@ final _breakdown = RegExp(
   r"(?:how (?:to|you|(?:i|we) (?:can|should)) )?"
   r"(?=(?:mak(?:e|ing)|cook(?:ing)?|prepar(?:e|ing)|put(?:ting)? together) )",
 );
-final _plain = RegExp(
-  r' in (?:plain|simple|everyday) (?:english|words|language|terms)\b',
-);
-
-String methodWording(String text) =>
-    text.replaceFirst(_plain, '').replaceFirst(_breakdown, 'show me ');
+String methodWording(String text) {
+  final plain = MethodStyle.plainWords.hasMatch(text);
+  final request = plain
+      ? MethodStyle.removePlainWords(text).replaceFirst(
+          RegExp(r'^put (?:the )?(?:steps|instructions|method) for '),
+          'show me how to make ',
+        )
+      : text;
+  return request
+      .replaceFirst(_breakdown, 'show me ')
+      .replaceFirst(RegExp(r' for (?:me|us) (?=today$|tonight$)'), ' ');
+}
 
 // Only remove a request to explain a preparation. Keep the complete dish,
 // including any extra product or restriction, for the normal recipe checks.

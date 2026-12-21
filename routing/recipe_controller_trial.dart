@@ -10,6 +10,7 @@ import 'package:pantry_ai/features/assistant/english_request.dart';
 import 'package:pantry_ai/features/assistant/local_question_guide.dart';
 import 'package:pantry_ai/features/assistant/meal_answer.dart';
 import 'package:pantry_ai/features/assistant/meal_filters.dart';
+import 'package:pantry_ai/features/assistant/method_style.dart';
 
 import 'recipe_subject.dart';
 import 'recipe_vote.dart';
@@ -116,7 +117,11 @@ class RecipeControllerTrial extends AssistantController {
         .read(conversationMealsProvider(true))
         .where((meal) => meal.id == dish.id && filters.permits(meal))
         .toList();
-    final result = request.answer(options, ref.read(preferencesProvider));
+    final result = request.answer(
+      options,
+      ref.read(preferencesProvider),
+      style: MethodStyle.requested(raw),
+    );
     if (result.next?.shown.lastOrNull != dish.id || result.suggestion != null) {
       return;
     }

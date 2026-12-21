@@ -19,6 +19,7 @@ import 'kitchen_caution.dart';
 import 'local_question_guide.dart';
 import 'meal_answer.dart';
 import 'meal_filters.dart';
+import 'method_style.dart';
 import 'portion_answer.dart';
 import 'qualitative_reply.dart';
 import 'recipe_nutrition.dart';
@@ -451,6 +452,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         ref.read(preferencesProvider),
         listedIngredients(ref.read(openShoppingItemsProvider)),
         recipeInventory(ref.read(inventoryProvider)),
+        style: MethodStyle.requested(question),
       );
       state = [
         ...state,
@@ -622,6 +624,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         final result = meal.answer(
           ref.read(conversationMealsProvider(meal.includeUnmatched)),
           ref.read(preferencesProvider),
+          style: MethodStyle.requested(question),
         );
         state = [
           ...state,

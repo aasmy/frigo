@@ -8,6 +8,7 @@ import 'dish_description.dart';
 import 'english_request.dart';
 import 'meal_filters.dart';
 import 'meal_stock.dart';
+import 'method_style.dart';
 import 'qualitative_reply.dart';
 import 'recipe_products.dart';
 import 'recipe_sharing.dart';
@@ -673,7 +674,14 @@ class MealRequest {
         dish: _namedDish(cooking[1] ?? cooking[2]),
       );
     }
-    final section = _section.firstMatch(text);
+    final section = _section.firstMatch(
+      MethodStyle.removePlainWords(text).replaceFirst(
+        RegExp(
+          r'^(?:break down|explain|put) (?=(?:the )?(?:steps|method|directions|instructions)\b)',
+        ),
+        '',
+      ),
+    );
     if (section != null) {
       final named = _namedDish(section[2]);
       final ingredients =
@@ -765,8 +773,9 @@ class MealRequest {
     List<Recipe> meals,
     UserPreferences prefs,
     Set<String> onList,
-    Iterable<InventoryItem> inventory,
-  ) {
+    Iterable<InventoryItem> inventory, {
+    MethodStyle style = MethodStyle.normal,
+  }) {
     final recipe = current(meals, prefs);
     if (recipe == null) {
       return 'That recipe no longer matches your preferences. Ask for another idea.';
@@ -785,7 +794,12 @@ class MealRequest {
       case _Detail.stock:
         return request.stock!.answer(recipe, inventory);
       case _Detail.method:
-        return englishDish(recipe.id, prefs)!.split('\n\n').last;
+        return englishDish(
+              recipe.id,
+              prefs,
+              style: style,
+            )?.split('\n\n').last ??
+            englishDish(recipe.id, prefs)!.split('\n\n').last;
       case _Detail.equipment:
       case _Detail.cooking:
         final steps = englishDish(recipe.id, prefs)!.split('\n\n').last;
@@ -1310,8 +1324,9 @@ class MealRequest {
 
   ({String text, MealRequest? next, String? suggestion}) answer(
     List<Recipe> meals,
-    UserPreferences prefs,
-  ) {
+    UserPreferences prefs, {
+    MethodStyle style = MethodStyle.normal,
+  }) {
     if (foods.any(_pronouns.contains)) {
       return (
         text:
@@ -1342,7 +1357,7 @@ class MealRequest {
         }
         continue;
       }
-      final dish = englishDish(meal.id, prefs);
+      final dish = englishDish(meal.id, prefs, style: style);
       if (dish == null) continue;
       final parts = dish.split('\n\n');
       final available = meal.availableIngredients.map(

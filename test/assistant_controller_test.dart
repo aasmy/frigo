@@ -5895,6 +5895,46 @@ void main() {
     },
   );
 
+  test(
+    'plain steps preserve each complete method without quantities',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      for (final recipe in conversationRecipes) {
+        chat.reset();
+        await ask(
+          'Break down the steps for making ${recipe.title} in plain English.',
+        );
+        final steps = last().text.split('\n\n').last;
+        expect(steps, startsWith('• '), reason: recipe.id);
+        expect(steps, contains('\n• '), reason: recipe.id);
+        expect(hasUnverifiedQuantity(steps), isFalse);
+        final original = englishDish(
+          recipe.id,
+          const UserPreferences(),
+        )!.split('\n\n').last;
+        final restored = steps
+            .replaceAll(RegExp(r' \([^()]+\)'), '')
+            .replaceFirst('• ', '')
+            .replaceAll('\n• ', ' ');
+        expect(restored, original, reason: recipe.id);
+        await ask(
+          'Can you explain the steps for this recipe in simple terms again?',
+        );
+        expect(last().text, steps);
+        await ask('Show the steps again.');
+        expect(last().text, original);
+      }
+      chat.reset();
+      await ask('Put the steps for creamy chicken pasta in simple terms.');
+      expect(last().text, contains('al dente (firm when you bite into it)'));
+      expect(last().text, contains('Sauté (cook in a hot pan'));
+      expect(last().text, contains('food thermometer'));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('plain wording keeps the entire preparation request', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
