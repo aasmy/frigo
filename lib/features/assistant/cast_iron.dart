@@ -36,46 +36,105 @@ abstract final class _CastIron {
     'maker’s description before treating it like bare metal.',
   );
 
-  static const _pan =
-      r'(?:(?:a|an|the|my|our|this) )?(?:(?:bare |new |seasoned )?cast[- ]iron'
-      r'(?: (?:skillets?|pans?|frying pans?|cookware|dutch ovens?))?|skillets?|pans?|frying pans?)';
-  static final _why = RegExp(
-    '^(?:(?:what is the |the )?(?:purpose|point|benefit) of seasoning $_pan|'
-    '(?:why |why (?:do|should|must) (?:we|you|i) (?:need to )?|'
-    '(?:do|should|must) (?:we|you|i) (?:have to |need to )?)season $_pan|'
-    '(?:why )?(?:does|do) $_pan need seasoning|'
-    'what (?:is seasoning|does seasoning do) (?:for|on) $_pan)\$',
+  static const _base =
+      'cast iron skillet skillets pan pans griddle cookware pot dutch oven '
+      'new frying bare season seasoning seasoned to with have has before after '
+      'cooking it they their them its had just got am been really even already '
+      'keep first ever use if only about there like still come so actually need '
+      'looks seems as up ideas any tips helps help always never from';
+
+  static final _materials = RegExp(
+    r'\b(?:cast iron|iron (?:pan|skillet|cookware|griddle)|bare iron|skillets?|pans?)\b',
   );
-  static final _heat = RegExp(
-    '^(?:(?:what is the |the )?(?:point|purpose) of (?:the )?oven(?: step)? (?:in|when|for) seasoning $_pan|'
-    'why (?:do (?:we|i|you) )?(?:bake $_pan|put $_pan in (?:the |an )?oven) (?:to season it|when seasoning)|'
-    'why (?:do (?:we|i|you) )?season $_pan in (?:the |an )?oven)\$',
+  static final _season = RegExp(
+    r'\b(?:season(?:ed|ing)?|oil coating|baked oil|coat of oil|coating it with oil)\b',
   );
-  static final _gummy = RegExp(
-    '^(?:(?:why is |why did |how come )?$_pan (?:get |is |feel |feels )?(?:still |so )?'
-    '(?:sticky|tacky|gummy)(?: after (?:i seasoned it|seasoning|seasoning it))?)\$',
+  static final _meaning = RegExp(
+    r'\b(?:why|purpose|meaning|point|benefits?|reason(?:ing)?|what (?:good |exactly )?(?:is|does|do)|'
+    r'(?:do|should|must|can) (?:i|we|you)|necessary|needed|need|'
+    r'(?:prevent|protect|resist|help|stop)\b.*\brust(?:y|ing)?|actually do)\b',
   );
-  static const _food =
-      r'(?:(?:the|my) )?(?:food|eggs?|everything|pancakes?|potatoes)';
-  static final _sticks = RegExp(
-    '^(?:(?:how come |why (?:does|do|is|are) )?$_food (?:still |keep |keeps )?stick(?:s|ing)? to $_pan|'
-    'how (?:do|can) i (?:keep|stop|prevent) $_food (?:from )?sticking to $_pan|'
-    "(?:why isn't $_pan non[- ]?stick|(?:why is )?$_pan (?:is )?(?:still )?not (?:being )?non[- ]?stick))\$",
+  static final _explain = _LessonWords(
+    '$_base buying bought hearing hear meant means mean by bother '
+    'people somebody someone deliberately coat baked oil coating layer protects '
+    'prevent stop protect against from rust rusty rusting resist going '
+    'have supposed important needed necessary serve benefit benefits reason '
+    'purpose point meaning exactly anything good difference make behind reasoning '
+    'place another stage step instructions include often usually done inside '
+    'into during bake baking heat heating role put while as onto using does out',
   );
-  static final _coated = RegExp(
-    r'^(?:(?:do|should|must) i (?:need to |have to )?season |does )'
-    r'(?:(?:my|the|an) )?enamel(?:l?ed)? (?:cast[- ]iron(?: (?:pan|skillet|dutch oven))?|pan|skillet|dutch oven)'
-    r'(?: need seasoning)?$',
+  static final _enamelWords = _LessonWords(
+    '$_base enamel enameled enamelled lined lining black inside interior '
+    'require requires necessary needed coat also too supposed coated coating surface ovens people '
+    'give cook use oil must should am treated same as does',
+  );
+  static final _stickyWords = _LessonWords(
+    '$_base now finished fresh freshly newly almost incredibly so really gluey tacky gummy sticky very '
+    'oily touch feel feels coating layer coat surface inside finish '
+    'did tried gone turned out get gets got left leave ends ended end cooled cools '
+    'went wrong happened causes what doing been instead smooth this of since',
+  );
+  static final _releaseWords = _LessonWords(
+    '$_base on breakfast food foods egg eggs everything pancakes potatoes '
+    'fish steak meat chicken still stick sticks sticking stuck catch catches '
+    'catching cling clings clinging welding itself welds keeps badly so much '
+    'turn trying flip each time cook like prevent avoid even after though '
+    'supposedly properly well but stop get getting too when use why advice '
+    'nonstick non not being far release',
   );
 
-  static KitchenLesson? answer(String q, KitchenLesson? previous) {
-    if (_coated.hasMatch(q)) return _enamel;
-    if (_why.hasMatch(q)) return _purpose;
-    if (_heat.hasMatch(q)) return _oven;
-    if (q.contains(RegExp(r'cast[- ]iron'))) {
-      if (_gummy.hasMatch(q)) return _sticky;
-      if (_sticks.hasMatch(q)) return _release;
+  static KitchenLesson? _identify(String question) {
+    final q = question
+        .replaceAll(RegExp(r"[.,-]+"), ' ')
+        .replaceAll(RegExp(r"\bi'm\b"), 'i am')
+        .replaceAll(RegExp(r"\bi've\b"), 'i have')
+        .replaceAll(RegExp(r"\bit's\b"), 'it is')
+        .replaceAll(RegExp(r"\bisn't\b"), 'is not')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final seasoning = _season.hasMatch(q);
+    // Heat explanations are never permission to put cookware in the oven.
+    if (RegExp(
+          r'\b(?:can|could|will|should|may|do) (?:i|we|you) (?:use|put|heat|bake)\b',
+        ).hasMatch(q) &&
+        !q.startsWith('why ')) {
+      return null;
     }
+    if (q.contains('non stick') &&
+        !q.contains('not non stick') &&
+        !q.contains('not being non stick')) {
+      return null;
+    }
+    if (RegExp(r'\benamel(?:l?ed)?\b').hasMatch(q)) {
+      return seasoning && _enamelWords.accepts(q) ? _enamel : null;
+    }
+    if (!_materials.hasMatch(q)) return null;
+    if (RegExp(r'\b(?:sticky|tacky|gummy|gluey)\b').hasMatch(q)) {
+      return (seasoning || q.contains('iron')) && _stickyWords.accepts(q)
+          ? _sticky
+          : null;
+    }
+    if (RegExp(
+          r'\b(?:stick(?:s|ing)?|stuck|catch(?:es|ing)?|cling(?:s|ing)?|welds?|welding|release|not (?:being )?non ?stick)\b',
+        ).hasMatch(q) &&
+        (q.contains('iron') || (seasoning && q.contains('skillet'))) &&
+        _releaseWords.accepts(q)) {
+      return _release;
+    }
+    if (!seasoning || !_meaning.hasMatch(q) || !_explain.accepts(q)) {
+      return null;
+    }
+    if (RegExp(
+      r'\b(?:in|inside|using|use|into|the|an) (?:the |an )?oven\b|\b(?:bake|baking|oven (?:step|stage))\b',
+    ).hasMatch(q)) {
+      return _oven;
+    }
+    return _purpose;
+  }
+
+  static KitchenLesson? answer(String q, KitchenLesson? previous) {
+    final named = _identify(q);
+    if (named != null) return named;
     if (!const {_purpose, _oven, _sticky, _release}.contains(previous)) {
       return null;
     }

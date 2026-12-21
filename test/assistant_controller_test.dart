@@ -5341,6 +5341,35 @@ void main() {
     expect(used(), 0);
   });
 
+  test('cast iron explanations distinguish purpose from permission', () async {
+    await setup(online: false);
+    for (final item in {
+      'How come eggs keep sticking in my iron skillet?': 'preheat',
+      'What good is seasoning cast iron?': 'rust',
+      'Is there a reason to use the oven for seasoning a pan?': 'heat',
+      'Newly seasoned skillet feels gummy, why?': 'excess oil',
+      'Is seasoning necessary on a Dutch oven with enamel?': 'enamel',
+    }.entries) {
+      chat.reset();
+      await chat.send(item.key, localHelp: 'offline');
+      expect(last().text, contains(item.value), reason: item.key);
+    }
+    for (final q in [
+      'Can I put my seasoned pan in the oven?',
+      'How do I clean stuck food from my cast iron?',
+      'What can I use to season a skillet in the oven?',
+      'How do I restore an enamel skillet with a chip?',
+      'Why did the handle of my iron skillet get sticky?',
+      'What is the seasoning on these skillet potatoes?',
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().lesson, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
