@@ -5191,6 +5191,37 @@ void main() {
     expect(used(), 0);
   });
 
+  test('cast iron care separates residue, stuck food and enamel', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Tell me why we season a cast iron skillet.');
+    expect(last().text, contains('rust'));
+    await ask('And why the oven?');
+    expect(last().text, contains('polymerization'));
+    await ask('What if it is still sticky?');
+    expect(last().text, contains('excess oil'));
+    await ask('What if food still sticks?');
+    expect(last().text, contains('preheat'));
+    await ask('And what about enamel?');
+    expect(last().text, contains('Skip the seasoning'));
+    for (final q in [
+      'Why bake it?',
+      'How much oil should I use to season a skillet?',
+      'How do I keep my food from sticking to a nonstick pan?',
+      'Why is the enamel sticky after I season the pan?',
+      'How do I season scrambled eggs in cast iron?',
+    ]) {
+      await ask(q);
+      expect(last().lesson, isNull, reason: q);
+    }
+    await ask('Why does food keep sticking to cast iron?');
+    expect(last().text, contains('release'));
+    await ask('New question, what about enamel?');
+    expect(last().lesson, isNull);
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

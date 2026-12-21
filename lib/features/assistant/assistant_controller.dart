@@ -16,6 +16,7 @@ import 'cooking_tip.dart';
 import 'english_request.dart';
 import 'english_storage.dart';
 import 'kitchen_caution.dart';
+import 'kitchen_lesson.dart';
 import 'kitchen_term.dart';
 import 'term_answer.dart';
 import 'local_question_guide.dart';
@@ -56,6 +57,7 @@ class ChatMessage {
     this.recipeNutrition,
     this.tip,
     this.term,
+    this.lesson,
     this.stock,
     this.shopping = false,
     this.paused = false,
@@ -85,6 +87,7 @@ class ChatMessage {
   final RecipeNutrition? recipeNutrition;
   final CookingTip? tip;
   final KitchenTerm? term;
+  final KitchenLesson? lesson;
   final StockQuestion? stock;
   final bool shopping;
   final bool paused;
@@ -601,14 +604,18 @@ class AssistantController extends Notifier<List<ChatMessage>> {
     if (language == 'en' &&
         (localHelp != null || !ref.read(assistantAvailableProvider))) {
       final explanation = TermAnswer.parse(question, last?.term);
-      if (explanation != null) {
+      final lesson = explanation == null
+          ? KitchenLesson.answer(question, last?.lesson)
+          : null;
+      if (explanation != null || lesson != null) {
         state = [
           ...state,
           user,
           ChatMessage(
             fromUser: false,
-            text: explanation.text,
-            term: explanation.term,
+            text: explanation?.text ?? lesson!.text,
+            term: explanation?.term,
+            lesson: lesson,
             recipeReference: activeMeal,
             local: true,
           ),
