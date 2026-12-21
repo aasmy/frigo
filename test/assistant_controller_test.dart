@@ -5946,6 +5946,48 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test(
+    'a US allergen list never clears a dish or replaces urgent help',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Which foods are major allergens in the US?');
+      expect(last().caution, KitchenCaution.allergen);
+      for (final word in [
+        'FDA',
+        'milk',
+        'eggs',
+        'fish',
+        'crustacean shellfish',
+        'tree nuts',
+        'peanuts',
+        'wheat',
+        'soybeans',
+        'sesame',
+      ]) {
+        expect(last().text, contains(word));
+      }
+      await ask('Can I taste it anyway?');
+      expect(last().text, contains('If you’re unsure'));
+      for (final q in [
+        'List the common food allergens in this meal.',
+        'What are the major food allergens in the UK?',
+        'Which are the main allergens?',
+      ]) {
+        chat.reset();
+        await ask(q);
+        expect(last().text, isNot(contains('FDA')));
+      }
+      await ask('I just ate peanuts and my throat is closing.');
+      expect(last().caution, KitchenCaution.urgent);
+      await ask('List the major food allergens.');
+      expect(last().caution, KitchenCaution.urgent);
+      expect(last().text, contains('emergency services'));
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

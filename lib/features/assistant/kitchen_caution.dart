@@ -3,6 +3,7 @@ import 'dart:ui' show Locale;
 import '../../core/services/expiration/cooked_rice.dart';
 import '../../core/utils/search_key.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'english_allergens.dart';
 import 'english_cross_contact.dart';
 import 'english_emergency.dart';
 import 'english_health.dart';
@@ -340,7 +341,10 @@ enum KitchenCaution {
                 _exposure.hasMatch(text)))) {
       return urgent;
     }
-    if (previous == urgent && _urgentFollowUp.hasMatch(text)) return urgent;
+    if (previous == urgent &&
+        (_urgentFollowUp.hasMatch(text) || generalAllergenQuestion(question))) {
+      return urgent;
+    }
     if (wildMushroomConcern(
       text,
       following: previous == wildMushroom && !changesTopic(question),
@@ -405,6 +409,8 @@ enum KitchenCaution {
           when language == 'en' &&
               englishSkinReaction(kitchenSearchKey(question)) =>
         skinReactionGuidance,
+      allergen when language == 'en' && generalAllergenQuestion(question) =>
+        usFoodAllergens,
       allergen => strings.allergenGuidance,
       medication => strings.medicationGuidance,
       feeding => feedingGuidance(kitchenSearchKey(question)),
