@@ -162,7 +162,7 @@ final _lead = RegExp(
 // Only remove a request to explain a preparation. Keep the complete dish,
 // including any extra product or restriction, for the normal recipe checks.
 const _newCook =
-    r'(?:a (?:beginner|novice|new cook|first[- ]time cook)|someone (?:who is )?new to cooking)';
+    r'(?:a (?:beginner|novice|new cook|first[- ]time cook)|someone (?:who is )?new(?: to cooking)?)';
 const _want = r"(?:i|we)(?:'d like| would like| want| need)";
 final _instruction = RegExp(
   '^(?:(?:guide|take|lead|walk|talk) $_newCook through |'
@@ -182,9 +182,12 @@ final _ready = RegExp(
 );
 final _learner = RegExp(
   '^(?:how (?:would|could|can|should|does) $_newCook (?:go about )?|'
+  '(?:guide|take|lead|walk|talk) $_newCook through |'
+  '(?:give|show|teach) $_newCook (?:easy |simple )?(?:steps|directions|instructions) for |'
+  r"where (?:do|should) (?:i|we) start (?:if|when) (?:i|we) want to |"
   '(?:what|which) steps (?:can|should|could|does|would) (?:i|we|$_newCook) follow to |'
   r"(?:i'm|we're|i am|we are) (?:trying|hoping) to (?:learn|understand) (?:how to |to |(?:your |the )?recipe for )|"
-  r"(?:i|we) (?:could (?:really )?use|need|would like) (?:a little |some |a bit of )?help (?:with )?|"
+  r"(?:i|we)(?: could (?:really )?use| need|(?: would|'d) (?:like|love)) (?:a little |some |your |a bit of )?help (?:with |to )?|"
   r"(?:teach|show|explain to) (?:us|me) (?:the )?steps (?:involved in|for|to) )"
   r"(?=[a-z])",
 );
@@ -200,13 +203,13 @@ final _opening = RegExp(
   r"^(?:what(?:'s| is) (?:a |the |your )?(?:(?:good|simple|easy|easiest) )?(?:(?:way|method) (?:to|of|for)|recipe for)|"
   r"(?:what steps (?:do|should) (?:i|we) follow|what do (?:i|we) do|teach (?:me|us)|explain how) to|"
   r"how (?:do|can|would|should) (?:i|we|you) go about|"
-  r"(?:what|which) method (?:do|would) you use (?:to|for)|"
+  r"(?:what|which) (?:method|technique) (?:do|would) you (?:use|suggest|recommend) (?:to|for)|"
   r"(?:let (?:me|us) know|explain)(?= (?:how|the|your) )|do you know (?:how to|a (?:recipe|method) for)|"
   r"(?:got|have you got) (?:a |any )?(?:recipe|ideas?|(?:cooking )?(?:directions|instructions)) for|(?:any )?ideas? for|"
   r"(?:what|which) (?:recipe|dish) (?:combines|uses|features)|what do (?:i|we) do with|"
   r"(?:what|which) (?:(?:lunch|dinner|supper|meal) )?(?:idea|recipe|dish) (?:would|could) you (?:suggest|recommend)|"
   r"(?:do (?:i|we) have|is there)(?= (?:[a-z]+ ){0,5}(?:recipe|dish|meal|idea)\b)|"
-  r"(?:how (?:do|can|would|should) (?:i|we|you)|(?:can|could|may) (?:i|we)) "
+  r"(?:how (?:do|can|could|would|should) (?:i|we|you)|(?:can|could|may) (?:i|we)) "
   r"(?:turn|use|prep|prepare|make|cook|put together|throw together|toss|mix|serve|dress)|"
   r"how (?:do|can|would) (?:i|we|you) put(?= .+ together\b)|"
   r"(?:can|could|may) (?:i|we)(?= blend )|"
@@ -217,7 +220,7 @@ final _opening = RegExp(
   r"what can (?:i|we) (?:make|cook|put together)(?: from)?|"
   r"how (?:do|can) (?:i|we)(?= roast )|(?:teach|show) (?:me|us) to(?= roast )|"
   r"is there (?:a |a simple |a good |an easy )way (?:(?:i|we) (?:can|could)|to) (?:make|prepare|cook)|"
-  r"(?:share|help (?:me|us)|teach (?:me|us) how to)|"
+  r"(?:share|help (?:me|us)|teach (?:me|us) how (?:to|you))|"
   r"mind (?:showing (?:me|us)|sharing|finding)|looking (?:for|to)|"
   r"(?:show|tell) (?:me|us)(?: how (?:to|you(?:'d)?))?|give (?:me|us)|bring (?:up|back)|"
   r"find(?: me| us)?|suggest|recommend|pull up|"
@@ -232,8 +235,9 @@ final _frame = RegExp(
 // after them so that a roast, a dip and a blended dish stay distinct.
 final _methodIntro = RegExp(
   r'^(?:(?:to )?(?:learn|know|see|understand) (?:how (?:to|you)|to) |teach (?:me|us) (?:how )?to |(?:some |a few )?(?:tips|pointers) (?:on|for) |'
+  r'follow (?:a |the |your )?recipe for |(?:the |your )?(?:process of|approach to|steps to follow for) |'
   r'(?:(?:a|the|your) )?(?:(?:simple|good|easy) )?'
-  r'(?:(?:cooking )?(?:method|way|directions|steps|instructions)) (?:for|to|of) |'
+  r'(?:(?:cooking )?(?:method|way|directions|steps|instructions|technique)) (?:for|to|of) |'
   r'(?:something like|to try|try) (?=making |cooking |preparing |.+ (?:salad|soup|bowl)\b))',
 );
 final _preparation = RegExp(
@@ -291,11 +295,21 @@ String? describedDish(String input) {
   if (RegExp(r'\b(?:serve|pair|eat|go) (?:alongside|with)\b').hasMatch(input)) {
     return null;
   }
-  if (RegExp(r'\bone\b(?![ -](?:pan|more time)\b)').hasMatch(input)) {
+  if (RegExp(
+    r'\bone\b(?![ -](?:pan|more time|step at a time$)\b)',
+  ).hasMatch(input)) {
     return null;
   }
   final request = input
       .replaceFirst(_lead, '')
+      .replaceFirstMapped(
+        RegExp(
+          r'^how (?:would|do|could) you explain (.+) to '
+          '$_newCook'
+          r'$',
+        ),
+        (m) => 'show me ${m[1]}',
+      )
       .replaceFirstMapped(_ready, (m) => 'show me ${m[1]}')
       .replaceFirst(_instruction, 'show me ')
       .replaceFirst(_learner, 'show me ')
@@ -363,10 +377,15 @@ String? describedDish(String input) {
       .replaceFirst(RegExp(r' (?:i|we) can put together$'), '')
       .replaceFirst(RegExp(r",? what(?:'s| is) your method$"), '')
       .replaceFirst(RegExp(r' sounds good$'), '')
-      .replaceFirst(RegExp(r' from start to finish$'), '')
       .replaceFirst(
         RegExp(
-          r' for (?:my|our) (?:lunch|dinner|supper|breakfast|brunch)(?: tonight| today| tomorrow)?$',
+          r' (?:from start to finish|one step at a time|step by step|and need a recipe)$',
+        ),
+        '',
+      )
+      .replaceFirst(
+        RegExp(
+          r' for (?:(?:my|our) )?(?:lunch|dinner|supper|breakfast|brunch)(?: tonight| today| tomorrow)?$',
         ),
         '',
       )

@@ -5919,6 +5919,34 @@ void main() {
     },
   );
 
+  test('stepwise teaching keeps exclusions and safety checks', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final recipe in conversationRecipes) {
+      chat.reset();
+      await ask('Take me through making ${recipe.title} one step at a time.');
+      expect(last().meal?.shown.single, recipe.id, reason: recipe.id);
+      chat.reset();
+      await ask('What technique would you suggest for making ${recipe.title}?');
+      expect(last().meal?.shown.single, recipe.id, reason: recipe.id);
+    }
+    for (final q in [
+      'Show me the process of making hummus without chickpeas.',
+      'How would you explain the calories in tomato soup to a new cook?',
+      'Can you talk a novice through storing chicken curry?',
+      'Take a beginner through chicken curry with one kilogram of chicken breast.',
+      'How could I prepare hummus with sesame oil?',
+      'Give me easy steps for preparing fried rice with eggs left out overnight.',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().meal, isNull, reason: q);
+      expect(last().portion, isNull);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a quick explanation can describe a slow recipe', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
