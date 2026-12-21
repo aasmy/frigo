@@ -6,6 +6,7 @@ import '../../models/receipt_item.dart';
 import '../../utils/search_key.dart';
 import '../recipes/ingredients.dart';
 import 'food_knowledge_base.dart';
+import 'receipt_columns.dart';
 import 'receipt_layout.dart';
 import 'receipt_line_model.dart';
 import 'receipt_review.dart';
@@ -96,7 +97,7 @@ class ReceiptParser {
   static final RegExp _netWeight =
       RegExp(r'(-?\d*\.?\d+)\s*(kg|lbs?|g)\s*net\b', caseSensitive: false);
   static final _rate = ReceiptTextTools.ratePattern;
-  static final RegExp _nAt = RegExp(r'(?<![\d.,])\(?(\d+)\)?\s*@');
+  static final RegExp _nAt = RegExp(r'(?<![\d.,])\(?(\d{1,3})\)?\s*@');
 
   static final _columnHeading = RegExp(
     r'\b(?:QTY|ITEM|PRICE|DESCRIPTION)\b.*\bTOTAL\b',
@@ -161,7 +162,7 @@ class ReceiptParser {
   }
 
   ReceiptParseResult parse(String rawOcr, {ReceiptLineModel? model}) {
-    final currency = _detectCurrency(rawOcr);
+    final printedCurrency = _detectCurrency(rawOcr);
     final text = ReceiptTextTools.preprocessOcr(rawOcr.replaceAll(_currencyMark, ' '));
     final lines = text.split('\n')
         .map((l) => l.trim())
@@ -170,6 +171,9 @@ class ReceiptParser {
         .toList();
 
     final merchant = _detectMerchant(lines);
+    final columns = ReceiptColumns(merchant, lines);
+    final currency = printedCurrency ??
+        (columns.isCanadian(rawOcr.split(RegExp(r'[\r\n]+')).take(15)) ? 'CAD' : 'USD');
     final date = _detectDate(lines);
     // Keep unusually large documents and other scripts on the original path.
     if (lines.length > 512 || rawOcr.length > 32000 || _arabic.hasMatch(rawOcr)) {
@@ -180,7 +184,8 @@ class ReceiptParser {
 
     // 1. End of the item list = first totals/footer line.
     bool footer(String line) =>
-        _footer.hasMatch(line) && (layout == null || !_isSavings(line));
+        columns.checkoutTotal(line) ||
+        (_footer.hasMatch(line) && (layout == null || !_isSavings(line)));
     var end = lines.indexWhere(footer);
     if (end < 0) end = lines.length;
 
@@ -188,13 +193,16 @@ class ReceiptParser {
     //    or the first line that looks like a priced product.
     var start = 0;
     final deptIdx = lines.take(end).toList().indexWhere(_isDepartmentHeader);
-    final firstItem = lines.take(end).toList().indexWhere(_looksLikeItem);
+    final firstItem = lines.take(end).toList().indexWhere(
+      (l) => columns.hasLeadingItem(l) || _looksLikeItem(l, columns),
+    );
     if (deptIdx >= 0) {
       start = deptIdx + 1;
       // A later department heading must not discard earlier priced items.
-      if (layout != null && firstItem >= 0 && firstItem < deptIdx &&
-          _namedAmount.hasMatch(lines[firstItem]) &&
-          model!.score(layout, firstItem) > 0) {
+      if (firstItem >= 0 && firstItem < deptIdx &&
+          (columns.hasLeadingItem(lines[firstItem]) ||
+              (layout != null && _namedAmount.hasMatch(lines[firstItem]) &&
+                  model!.score(layout, firstItem) > 0))) {
         start = firstItem;
       }
     } else if (firstItem > 0) {
@@ -212,9 +220,21 @@ class ReceiptParser {
     final items = <ReceiptItem>[];
     final check = <String>{};
     final adjustments = <String>{};
+    for (var i = 0; i < start; i++) {
+      columns.section(lines[i]);
+    }
+    var canContinue = false;
     for (var i = start; i < limit; i++) {
-      final line = lines[i];
-      if (i == end || (layout != null && _isSavings(line))) continue;
+      if (columns.section(lines[i])) {
+        canContinue = false;
+        continue;
+      }
+      if (columns.priceNote(lines[i])) continue;
+      final line = columns.clean(lines[i]);
+      if (i == end || (layout != null && _isSavings(line))) {
+        canContinue = false;
+        continue;
+      }
       if (i > end) {
         if (_damagedTotal.hasMatch(line)) break;
         if (_price.allMatches(line).length != 1 ||
@@ -226,19 +246,56 @@ class ReceiptParser {
       if (i < 6 && _storeTitle(line)) continue;
       // Continuation first — a weight / "N @ price" line has no letters and
       // would otherwise be dropped as "junk".
-      if (_isContinuation(line)) {
-        if (debugTrace) debugPrint('CONT         $line');
-        _applyContinuation(items, line);
+      final scale = columns.scale(line, i > 0 ? lines[i - 1] : null);
+      if (scale != null) {
+        if (canContinue && items.last.price == null) {
+          if (scale.measured != null) {
+            _applyContinuation(items, scale.measured!);
+          } else if (scale.total != null) {
+            items[items.length - 1] = items.last.copyWith(price: scale.total);
+          }
+        }
+        canContinue = false;
         continue;
       }
-      if (_isDepartmentHeader(line) || _isJunk(line) || _isTaxCodeOnly(line)) {
+      final rate = columns.verifiedRate(line);
+      if (rate != null && canContinue && i + 1 < limit) {
+        // A limited offer can split the same purchase across two rates.
+        // Require an explicit item count that agrees with both rows.
+        final second = columns.verifiedRate(lines[i + 1]);
+        if (second != null) {
+          final item = items.last;
+          if (item.quantityKnown && item.price == null &&
+              !_massUnits.contains(item.unit) &&
+              item.quantity == rate.count + second.count) {
+            items[items.length - 1] = item.copyWith(
+              price: (rate.cents + second.cents) / 100,
+            );
+          }
+          canContinue = false;
+          i++;
+          continue;
+        }
+      }
+      if (rate != null || _isContinuation(line)) {
+        if (debugTrace) debugPrint('CONT         $line');
+        if (canContinue || (!columns.superstore && !columns.walmart)) {
+          _applyContinuation(items, rate?.line ?? line);
+        }
+        continue;
+      }
+      canContinue = false;
+      if (_isDepartmentHeader(lines[i]) || _isJunk(line) || _isTaxCodeOnly(line)) {
         if (debugTrace) debugPrint('SKIP(junk)   $line');
         continue;
       }
-      final item = _parseItem(line);
+      final item = _parseItem(line, keepShortLabels: columns.superstore ||
+          columns.walmart || ReceiptColumns.hasProductCode(lines[i]));
       if (debugTrace) debugPrint('ITEM(${item?.normalizedName ?? "null"})  $line');
       if (item == null) continue;
-      if (layout != null && item.isFood) {
+      if (columns.review(lines[i], i > 0 ? lines[i - 1] : null)) {
+        adjustments.add(item.id);
+      } else if (layout != null && item.isFood) {
         if (ReceiptReview.needsReview(line) ||
             (item.isLowConfidence &&
                 (_adjustment.hasMatch(line) || _tillHeader.hasMatch(line)))) {
@@ -253,6 +310,7 @@ class ReceiptParser {
       // Each printed row owns its price, package date and any following
       // weight or quantity lines, even when an earlier item has the same name.
       items.add(item);
+      canContinue = !adjustments.contains(item.id);
     }
 
     // 3. Final sanity filter — drop rows that are only units / noise words.
@@ -298,7 +356,7 @@ class ReceiptParser {
     if (ReceiptTextTools.isChromeLine(u)) return true;
     if (_junkKeywords.any(u.contains)) return true;
     if (_masked.hasMatch(line)) return true;
-    if (_noLetters.hasMatch(line)) return true;
+    if (_noLetters.hasMatch(line) || RegExp(r'^CODE\s*:').hasMatch(u)) return true;
     if (_addressLine.hasMatch(u) && RegExp(r'\d').hasMatch(u)) return true;
     // EMV / auth data: a single long alphanumeric token, digit-heavy, no price.
     if (!line.contains(' ') &&
@@ -311,12 +369,13 @@ class ReceiptParser {
 
   /// A line with a real product name (letters) and either a price or an
   /// item code — used only to locate where the list begins.
-  bool _looksLikeItem(String line) {
+  bool _looksLikeItem(String line, ReceiptColumns columns) {
     if (_isJunk(line) || _isDepartmentHeader(line)) return false;
     if (!RegExp(r'[A-Za-z]{3,}|[ء-ي]').hasMatch(line)) return false;
     final hasPrice = RegExp(r'\d+[.,]\d{2}').hasMatch(line);
     final hasCode = _leadingCode.hasMatch(line) || _leadingParenQty.hasMatch(line);
-    return hasPrice || hasCode;
+    return hasPrice || hasCode ||
+        (columns.walmart && ReceiptColumns.hasProductCode(line));
   }
 
   /// True when the line carries no product name, only weight / price math that
@@ -367,7 +426,7 @@ class ReceiptParser {
   // ---------------------------------------------------------------------------
   // item building
   // ---------------------------------------------------------------------------
-  ReceiptItem? _parseItem(String rawLine) {
+  ReceiptItem? _parseItem(String rawLine, {required bool keepShortLabels}) {
     final upper = rawLine.toUpperCase();
 
     double? parenQty;
@@ -389,7 +448,7 @@ class ReceiptParser {
         .replaceAll(r'$', ' ')
         .replaceAll(RegExp(r'\s{2,}'), ' ')
         .trim();
-    work = _stripTrailingTaxCodes(work);
+    work = _stripTrailingTaxCodes(work, keepShortLabels);
 
     // Match translated products before tokenization can split accented
     // words. Only use a whole label, without its package size or count.
@@ -423,9 +482,15 @@ class ReceiptParser {
     final recognized = drink ?? freshProteinKey(key) ?? (canned ? key : null);
     final expanded = recognized?.split(' ') ?? ReceiptTextTools.expand(tokens);
     final nonFoodHint = ReceiptTextTools.looksNonFood(upper);
-    final match = nonFoodHint ? null : FoodKnowledgeBase.recognise(expanded);
+    // A flavour is not the product. Preserve the printed prepared food
+    // instead of fuzzy matching beet to beef or garlic hummus to garlic.
+    final prepared = expanded.any(const {'borscht', 'hummus'}.contains);
+    final match = nonFoodHint || prepared ? null : FoodKnowledgeBase.recognise(expanded);
 
-    final qtyGuess = ReceiptTextTools.quantity(rawLine);
+    final parsedQuantity = ReceiptTextTools.quantity(rawLine);
+    final qtyGuess = parsedQuantity.quantity > 0
+        ? parsedQuantity
+        : const QuantityGuess(1, 'piece');
     final measured = qtyGuess.explicit && qtyGuess.unit != 'piece';
     final baseQty = measured
         ? qtyGuess.quantity * (parenQty ?? 1.0)
@@ -531,12 +596,14 @@ class ReceiptParser {
     );
   }
 
-  String _stripTrailingTaxCodes(String s) {
+  String _stripTrailingTaxCodes(String s, bool keepShortLabels) {
+    // Short labels such as PB can be part of a coded grocery name.
+    // Other layouts use two-letter flags at the end of arithmetic rows.
+    final flag = keepShortLabels ? RegExp(r'^[A-Z]$') : RegExp(r'^[A-Z]{1,2}$');
     var parts = s.trim().split(RegExp(r'\s+'));
     while (parts.length > 1) {
       final last = parts.last.toUpperCase();
-      final isCode = _taxCodes.contains(last) ||
-          (RegExp(r'^[A-Z]{1,2}$').hasMatch(last));
+      final isCode = _taxCodes.contains(last) || flag.hasMatch(last);
       if (!isCode) break;
       parts = parts.sublist(0, parts.length - 1);
     }
@@ -554,7 +621,7 @@ class ReceiptParser {
 
   // Prefer the checkout total to a secondary currency on a payment slip.
   // A bare dollar sign or the language of a receipt is ambiguous.
-  String _detectCurrency(String raw) {
+  String? _detectCurrency(String raw) {
     String? first;
     for (final line in raw.split(RegExp(r'[\r\n]'))) {
       if (!RegExp(r'[0-9٠-٩۰-۹]').hasMatch(line)) continue;
@@ -571,7 +638,7 @@ class ReceiptParser {
       if (_footer.hasMatch(line.trim())) return code;
       first ??= code;
     }
-    return first ?? 'USD';
+    return first;
   }
 
   static const Map<String, String> _merchants = {
@@ -585,6 +652,7 @@ class ReceiptParser {
     'TRADER JOE': "Trader Joe's",
     'NO FRILLS': 'No Frills',
     'WAL-MART': 'Walmart',
+    'WAL MART': 'Walmart',
     'WALMART': 'Walmart',
     'COSTCO': 'Costco',
     'SAFEWAY': 'Safeway',
@@ -635,6 +703,10 @@ class ReceiptParser {
   }
 
   String _detectMerchant(List<String> lines) {
+    if (RegExp(r'\bREAL CANA\w*\s+SU[PD]ERSTORE\b', caseSensitive: false)
+        .hasMatch(lines.take(4).join(' '))) {
+      return 'Real Canadian Superstore';
+    }
     final keys = _merchants.keys.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
     for (final line in lines.take(12)) {
