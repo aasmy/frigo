@@ -92,6 +92,12 @@ enum StorageConcern {
     'Use an appliance thermometer to check the actual temperature inside '
     'the refrigerator or freezer. A dial setting alone may not tell you how cold it is.',
   ),
+  // https://www.fda.gov/food/buy-store-serve-safe-food/refrigerator-thermometers-cold-facts-about-food-safety
+  unrefrigerated(
+    'Don’t leave perishable food sitting out. Refrigerate it promptly or '
+    'pack it in a cooler with ice or frozen packs for the trip. '
+    'If you’re unsure how long it was warm, throw it out. Don’t taste it to check.',
+  ),
   handling(storageGuidance);
 
   const StorageConcern(this.message);
@@ -274,6 +280,40 @@ enum StorageConcern {
     r'\b(?:cheese|cream|(?:water)?melon|groceries|perishables|fruit (?:cups?|tray)|'
     r'cold cuts|deli (?:meat|slices)|(?:fruit|melon|apple|peach) (?:slices|chunks|pieces))\b',
   );
+
+  static final _leaveOut = RegExp(
+    r'\b(?:leave|keep|store|leaving|storing|keeping)\b',
+  );
+  static final _travelFood = RegExp(
+    r'\b(?:eggs?|milk|yogh?urt|sandwich(?:es)?|picnic (?:lunch|food)|'
+    r'(?:pasta|potato|tuna|chicken|egg) salad|leftovers?|seafood|shrimp|poultry|'
+    r'fish|salmon|chicken|pork|beef|steaks?|turkey|meat|bacon|sausages?|lamb|cooked (?:rice|pasta|noodles))\b'
+    r'(?![ -](?:shaped|timer|cartons?|shells?|shakers?|cooker|pan|thermometer|recipe)\b)',
+  );
+  static final _unrefrigeratedPlace = RegExp(
+    r'\b(?:in|inside|on|at) (?:my |our |a |the |an )?(?:(?:parked|warm|hot|kitchen|picnic) )?'
+    r'(?:cars?|trucks?|vans?|trunk|boot|counter(?:top)?|worktop|table|backpack|desk|room temperature)\b',
+  );
+
+  static final _sitting = RegExp(r'\b(?:sit|stay)(?: out)?$');
+  static final _empty = RegExp(
+    r'\bempty (?:bottle|jug|container|carton|can) of \w+\b',
+  );
+
+  static bool _leavingOut(String text) {
+    for (final clause in text.split(RegExp(r'[.!?;]'))) {
+      for (final place in _unrefrigeratedPlace.allMatches(clause)) {
+        final before = clause.substring(0, place.start).trimRight();
+        final verb = _leaveOut.allMatches(before).lastOrNull;
+        if (verb == null && !_sitting.hasMatch(before)) continue;
+        final target = before.substring(verb?.end ?? 0).replaceAll(_empty, '');
+        if (_travelFood.hasMatch(target) || _chilledFood.hasMatch(target)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
 
   static bool _exposedToHeat(String text) {
     // A sunny location alone says nothing about food handling. Do not
@@ -607,6 +647,14 @@ enum StorageConcern {
               r'\b(?:lick|before cooking|before frying|raw|uncooked|spoon|whisk)\b',
             ).hasMatch(text))) {
       return batter;
+    }
+    if (_leavingOut(text)) {
+      if (RegExp(
+        r'\b(?:was|were|been|sat|stayed|left|forgot|already)\b',
+      ).hasMatch(text)) {
+        return handling;
+      }
+      return unrefrigerated;
     }
     if (_odor.hasMatch(text) ||
         ((_openedCan.hasMatch(text) || _freshCut.hasMatch(text)) &&

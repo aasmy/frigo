@@ -6039,6 +6039,40 @@ void main() {
     expect(used(), 0);
   });
 
+  test('leaving out food is a storage question even before exposure', () async {
+    await setup(online: false);
+    for (final q in [
+      'Can I leave hard-boiled eggs in the car until dinner?',
+      'How long can milk sit out on my kitchen counter?',
+      'How long can a sandwich stay at room temperature?',
+      'Could we keep our steak on the kitchen table overnight?',
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().text, contains('cooler'), reason: q);
+      expect(last().text, isNot(contains('cooking time')));
+      expect(last().storageConcern, isNotNull);
+    }
+    for (final q in [
+      'Can I keep a chicken-shaped timer on my desk?',
+      'Can I leave my phone in the car while buying milk?',
+      'Should I leave my egg cooker on the kitchen counter?',
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().storageConcern, isNull, reason: q);
+    }
+    chat.reset();
+    await chat.send(
+      'Should I keep the fish that was in the hot car?',
+      localHelp: 'offline',
+    );
+    expect(last().text, contains('throw it out'));
+    expect(last().text, isNot(contains('cooler')));
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
