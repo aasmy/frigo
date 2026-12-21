@@ -6179,6 +6179,22 @@ void main() {
     },
   );
 
+  test('past exposure and ingredient omission retain the warning', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('I forgot chicken on the counter last night. Can I bake it?');
+    expect(last().text, contains('throw it out'));
+    await ask('What if I put it in the microwave for longer?');
+    expect(last().text, contains('throw it out'));
+    chat.reset();
+    await ask('A guest has a sesame allergy, can I offer them hummus?');
+    await ask('Can we leave out the tahini?');
+    expect(last().caution, KitchenCaution.allergen);
+    expect(last().text, contains('cross-contact'));
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

@@ -77,6 +77,8 @@ final _cleaning = RegExp(
   r'(?:rinsed?|wiped?|washed|wash|cleaned|cleaning|scrubbed)\b',
 );
 final _continuation = RegExp(
+  r'\b(?:leav(?:e|ing) (?:[a-z]+ ){1,4}out|leav(?:e|ing) out (?:the )?[a-z]+|'
+  r'(?:skip|omit|skipping|omitting) (?:the |that |those )?[a-z]+)\b|'
   r'\b(?:protect (?:me|him|her|them)|make (?:that|it) safe|'
   r'(?:pick(?:ing)?|tak(?:e|ing)|pull(?:ing)?) (?:[a-z]+ ){1,4}(?:off|out)|'
   r'remove (?:the |a )?(?:whole |entire )?(?:slice|piece|portion)|'

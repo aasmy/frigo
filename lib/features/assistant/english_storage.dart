@@ -424,6 +424,7 @@ enum StorageConcern {
     r'\b(?:ice cream|frozen food|frozen meals?|defrosted|thawed|refreeze|freeze (?:it|them) again)\b',
   );
   static final _follow = RegExp(
+    r'\b(?:put|putting|pop|popping|stick|sticking) (?:it|them|that) (?:back )?in (?:the |my )?(?:oven|microwave|air fryer|freezer)\b|'
     r'\b(?:cut(?:ting)?|slic(?:e|ing)|trim(?:ming)?|scrap(?:e|ing)|peel(?:ing)?) (?:off|away) (?:just )?(?:the|that|this) '
     r'(?:(?:bad|affected|fuzzy|mou?ldy) )?(?:end|part|piece|bit|patch|spot|layer|skin|surface)\b|'
     r'\b(?:still (?:heat|eat|keep|serve)|rinsing|rinse|scraping off|take off the surface|'
@@ -647,6 +648,14 @@ enum StorageConcern {
               r'\b(?:lick|before cooking|before frying|raw|uncooked|spoon|whisk)\b',
             ).hasMatch(text))) {
       return batter;
+    }
+    if (_exposure.hasMatch(text) &&
+        (_travelFood.hasMatch(text) || _preparedFood.hasMatch(text)) &&
+        (_hot.hasMatch(text) || _unrefrigeratedPlace.hasMatch(text)) &&
+        RegExp(
+          r'\b(?:last night|yesterday|since lunch|since breakfast|this morning)\b',
+        ).hasMatch(text)) {
+      return handling;
     }
     if (_leavingOut(text)) {
       if (RegExp(

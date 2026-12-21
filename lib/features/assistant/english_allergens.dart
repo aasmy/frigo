@@ -13,7 +13,7 @@ final _list = RegExp(
   r"(?:the )?(?:us |fda'?s? )?"
   r"(?:(?:big|top) (?:9|nine)|(?:9 |nine )?(?:major|main|(?:most )?common)) "
   r"(?:food allergens|allergens in food|allergens)"
-  r"(?: (?:for me|in (?:the )?(?:us|united states)|on (?:us )?(?:food )?labels|"
+  r"(?: (?:for me|(?:listed )?in (?:the )?(?:us|united states)|on (?:us )?(?:food )?labels|"
   r"i should (?:know about|be aware of)(?: when cooking)?))?$",
 );
 final _subject = RegExp(
