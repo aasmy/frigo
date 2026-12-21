@@ -30,7 +30,7 @@ enum DonenessGuide {
       '(?:$_bird(?: $_cut)?|'
       r'(?:fish|salmon|cod|trout)(?: (?:fillets?|steaks?))?|'
       r'(?:pork|beef|lamb|veal|meat)(?: (?:chops?|steaks?|ribs?|roast|tenderloins?|patties))?|'
-      r'burgers?|hamburgers?|sausages?|steaks?|meatballs?|meatloaf)';
+      r'roasts?|burgers?|hamburgers?|sausages?|steaks?|meatballs?|meatloaf)';
   static const _status =
       r'(?:(?:fully|properly|completely|thoroughly|safely|really) )?'
       r'(?:done|cooked|ready to eat|safe to eat after (?:cooking|grilling|baking|roasting))';
@@ -49,6 +49,17 @@ enum DonenessGuide {
     r'\b(?:insert|put|stick|push|position|measure|check|test|take|probe goes|'
     r'(?:probe|thermometer) go|place (?:the|a|my|our|your|an))\b',
   );
+  static final _inside = RegExp(
+    r'\b(?:(?:internal|core|inside) temp(?:erature)?|temp(?:erature)? '
+    r'.{0,66}\b(?:internally|inside|reach|register)|'
+    r'(?:food |meat )?thermometer (?:read|show|say|register))\b',
+  );
+  static final _equipment = RegExp(
+    r'\b(?:purchase|buy|shop|price|cost|recommend|battery|clean|wash)\b',
+  );
+  static final _appliance = RegExp(
+    r'\b(?:oven|fryer|fridge|freezer|refrigerator|grill|marinat\w*|thaw\w*|oil)\b',
+  );
   static final _food = RegExp('\\b$_meat\\b');
   static final _whole = RegExp(
     '\\b(?:(?:whole (?:roast(?:ed)? |stuffed )?|roast(?:ed)? |stuffed )$_bird'
@@ -58,11 +69,12 @@ enum DonenessGuide {
   static DonenessGuide? detect(String input) {
     final q = englishRequest(input);
     // The word "meat" may be part of the tool’s name.
-    final probe =
-        _probe.hasMatch(q) &&
-        _placement.hasMatch(q) &&
+    final food =
+        !_equipment.hasMatch(q) &&
         _food.hasMatch(q.replaceAll('meat thermometer', 'thermometer'));
-    if (!_test.hasMatch(q) && !probe) {
+    final probe = food && _probe.hasMatch(q) && _placement.hasMatch(q);
+    final internal = food && _inside.hasMatch(q) && !_appliance.hasMatch(q);
+    if (!_test.hasMatch(q) && !probe && !internal) {
       return null;
     }
     return _whole.hasMatch(q) ? bird : cut;

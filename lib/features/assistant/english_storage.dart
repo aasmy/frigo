@@ -475,7 +475,7 @@ enum StorageConcern {
   );
   static final _otherTask = RegExp(
     r'\b(?:cook|bake|rise|ferment|proof|marinate|marinating|thaw|defrost|reheat|heat|'
-    r'boil|roast|fry|simmer|sauté|warm|wait|chill|cool|oven|take to|have .{1,48} (?:been|had)|how long (?:ago|since)|'
+    r'boil|roast(?! (?:keep|last|stay|be stored))|fry|simmer|sauté|warm|wait|chill|cool|oven|take to|have .{1,48} (?:been|had)|how long (?:ago|since)|'
     r'how long (?:has|was|were|did)|repair|warranty|deliver|delivery|out of (?:the )?fridge)\b',
   );
 

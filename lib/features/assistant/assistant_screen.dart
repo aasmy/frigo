@@ -19,6 +19,7 @@ import '../../shared/widgets/frigo_logo.dart';
 import '../../l10n/strings.dart';
 import '../../shared/widgets/route_back_button.dart';
 import 'assistant_controller.dart';
+import 'food_safety_chart.dart';
 import 'kitchen_answers.dart';
 import 'local_question_guide.dart';
 import 'meal_answer.dart';
@@ -845,6 +846,8 @@ class _Message extends StatelessWidget {
                   color: message.failed ? AppColors.expired : AppColors.ink,
                 ),
               ),
+            if (FoodSafetyChart.forMessage(message) case final chart?)
+              SafetyReferenceButton(chart),
             if (onRetry != null)
               TextButton.icon(
                 onPressed: onRetry,

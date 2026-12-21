@@ -176,6 +176,59 @@ void main() {
     expect(undone, isTrue);
   });
 
+  testWidgets('chat opens the relevant safety chart only on request', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(await _host(const AssistantScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Type a question · Beta'));
+    await tester.pumpAndSettle();
+    Future<void> send(String question) async {
+      await tester.enterText(find.byType(TextField), question);
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+    }
+
+    await send('What internal temperature should a chicken breast reach?');
+    final cooking = find.text('Check safe temperatures');
+    expect(find.textContaining('165°F'), findsNothing);
+    await tester.ensureVisible(cooking);
+    await tester.tap(cooking);
+    await tester.pumpAndSettle();
+    expect(find.text('Internal temperatures'), findsOneWidget);
+    expect(find.text('165°F / 74°C'), findsNWidgets(3));
+    expect(find.text('160°F / 71°C'), findsNWidgets(2));
+    expect(find.text('145°F / 63°C, then rest for 3 minutes'), findsOneWidget);
+    expect(find.text('145°F / 63°C'), findsOneWidget);
+    expect(
+      find.textContaining('safe-minimum-internal-temperatures'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byType(CloseButton).last);
+    await tester.pumpAndSettle();
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await send('How long can I refrigerate leftover chicken?');
+    final cold = find.text('Check cold storage limits');
+    expect(find.textContaining('165°F'), findsNothing);
+    await tester.ensureVisible(cold);
+    await tester.tap(cold);
+    await tester.pumpAndSettle();
+    expect(find.text('Cold storage'), findsOneWidget);
+    expect(find.text('40°F / 4°C or colder'), findsOneWidget);
+    expect(find.text('0°F / −18°C or colder'), findsOneWidget);
+    expect(find.text('3–4 days'), findsOneWidget);
+    expect(find.text('1–2 days'), findsNWidgets(2));
+    expect(find.text('3–5 days'), findsOneWidget);
+    expect(find.textContaining('cold-food-storage-charts'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('portion undo stays with the selected purchase', (tester) async {
     InventoryItem lot(String id, double count) => InventoryItem(
       id: id,
