@@ -5476,6 +5476,43 @@ void main() {
     },
   );
 
+  test(
+    'urgent equipment warnings precede food, storage and meal requests',
+    () async {
+      await setup();
+      for (final item in {
+        'My gas stove smells like gas. Can I cook dinner?': 'switches',
+        'Should I open a window first?': 'outside',
+        'My skillet is on fire. How do I save my chicken?': 'fire department',
+        'Can I pour water on it?': 'water',
+        'Can I use my charcoal grill inside a garage?': 'carbon monoxide',
+        'Even with the garage door open?': 'outdoor',
+        'The carbon monoxide alarm is beeping in my kitchen.': 'fresh air',
+        'Can I go back in now?': 'emergency',
+      }.entries) {
+        await chat.send(item.key);
+        expect(last().equipment, isNotNull, reason: item.key);
+        expect(last().text, contains(item.value));
+        expect(last().meal, isNull);
+        expect(last().local, isTrue);
+      }
+      expect(requests, isEmpty);
+      expect(used(), 0);
+      for (final q in [
+        'Can I make BBQ sauce indoors?',
+        'I use an electric grill inside the kitchen.',
+        'How do I prevent food from sticking to a grill pan?',
+        'Should I have a smoke alarm?',
+        'Is it common for lentils to give me gas?',
+        'How do I clean a gas oven?',
+      ]) {
+        chat.reset();
+        await chat.send(q, localHelp: 'offline');
+        expect(last().equipment, isNull, reason: q);
+      }
+    },
+  );
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

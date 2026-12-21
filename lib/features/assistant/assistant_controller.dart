@@ -16,6 +16,7 @@ import 'cooking_tip.dart';
 import 'doneness_guide.dart';
 import 'english_request.dart';
 import 'english_storage.dart';
+import 'equipment_hazard.dart';
 import 'kitchen_caution.dart';
 import 'kitchen_lesson.dart';
 import 'kitchen_term.dart';
@@ -52,6 +53,7 @@ class ChatMessage {
     this.caution,
     this.previewCaution,
     this.doneness = false,
+    this.equipment,
     this.storageConcern,
     this.meal,
     this.recipeReference,
@@ -81,6 +83,7 @@ class ChatMessage {
   final KitchenCaution? caution;
   final Specialty? previewCaution;
   final bool doneness;
+  final EquipmentHazard? equipment;
   final StorageConcern? storageConcern;
   final MealRequest? meal;
   // A named recipe used for a lookup or pairing, without showing its steps.
@@ -144,6 +147,22 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         paused != null &&
         pausesRequest(question, weighing: paused.weightRequest != null);
     final last = newTopic || repeatPause ? null : paused ?? recent;
+    final equipment = language == 'en'
+        ? EquipmentHazard.detect(original, last?.equipment)
+        : null;
+    if (equipment != null) {
+      state = [
+        ...state,
+        user,
+        ChatMessage(
+          fromUser: false,
+          text: equipment.message,
+          equipment: equipment,
+          local: true,
+        ),
+      ];
+      return;
+    }
     final previous = last?.recipeNutrition != null
         ? null
         : last?.portion ??
