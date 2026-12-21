@@ -79,7 +79,7 @@ final _checkingBySight = RegExp(
   r'\b(?:(?:by|from|rely on|go (?:just )?on) (?:just )?(?:looking|sight|(?:the |its )?colou?r)|how (?:it|they) looks?|'
   r'(?:the )?colou?r (?:be |is )?(?:enough|tell|mean|show)|'
   r'(?:finish|save|fix) (?:it|them) by (?:cooking|microwaving|heating|baking|grilling) (?:it|them)|'
-  r'clear juices|juices? (?:are |is |run |runs |look |looks )?clear)\b',
+  r'cut (?:it|them) open to (?:tell|check|see)|clear juices|juices? (?:are |is |run |runs |look |looks )?clear)\b',
 );
 final _salvage = RegExp(
   r'\b(?:(?:take|cut|scrape|trim|peel|slice) (?:it|that|the|this) '

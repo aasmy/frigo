@@ -13,6 +13,7 @@ import '../../core/services/ai/ai_health.dart';
 import '../../core/services/ai/llm_client.dart';
 import '../../core/services/nutrition.dart';
 import 'cooking_tip.dart';
+import 'doneness_guide.dart';
 import 'english_request.dart';
 import 'english_storage.dart';
 import 'kitchen_caution.dart';
@@ -212,9 +213,11 @@ class AssistantController extends Notifier<List<ChatMessage>> {
             englishStorageConcern(original) ||
             followUpCaution(recent?.previewCaution, original) ==
                 Specialty.storage);
+    final check = language == 'en' ? DonenessGuide.detect(original) : null;
     final doneness =
         language == 'en' &&
-        (englishDonenessConcern(original) ||
+        (check != null ||
+            englishDonenessConcern(original) ||
             (last?.meal?.checksDoneness == true &&
                 englishVisualCheck(original)) ||
             (recent?.doneness == true && englishCautionFollowUp(original)));
@@ -232,7 +235,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
             if (storageRisk)
               concern?.message ?? storageGuidance
             else if (doneness)
-              donenessGuidance,
+              check?.message ?? donenessGuidance,
             if (feeding) KitchenCaution.feeding.answer(original, language),
             ?timer,
           ].join('\n\n'),

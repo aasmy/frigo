@@ -5405,6 +5405,45 @@ void main() {
     expect(used(), 0);
   });
 
+  test('check poultry cuts and whole birds before offering a meal', () async {
+    await setup();
+    for (final q in [
+      'How do I know if my turkey breast is cooked through?',
+      'Is this chicken thigh fully cooked?',
+      'Where do I insert a thermometer in a pork chop?',
+      'Can I tell when my fish fillets are ready to eat?',
+    ]) {
+      chat.reset();
+      await chat.send(q);
+      expect(last().doneness, isTrue, reason: q);
+      expect(last().text, contains('thickest'));
+      expect(last().text, contains('USDA'));
+      expect(last().text, isNot(contains('wing')));
+      expect(hasUnverifiedQuantity(last().text), isFalse);
+    }
+    await chat.send('Can I cut it open to check?');
+    expect(last().text, contains('thermometer'));
+    await chat.send(
+      'Where do I put a meat thermometer in a whole roast turkey?',
+    );
+    expect(last().text, contains('thigh'));
+    expect(last().text, contains('wing'));
+    expect(last().text, contains('stuffing'));
+    expect(requests, isEmpty);
+    expect(used(), 0);
+    for (final q in [
+      'Where can I purchase a meat thermometer?',
+      'Where do I put my meat thermometer away?',
+      'Is my chicken cooked with butter?',
+      'What part of a turkey has the most protein?',
+      'How do I tell if a steak is fully thawed?',
+    ]) {
+      chat.reset();
+      await chat.send(q, localHelp: 'offline');
+      expect(last().doneness, isFalse, reason: q);
+    }
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
