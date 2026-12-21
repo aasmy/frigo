@@ -5914,6 +5914,38 @@ void main() {
     },
   );
 
+  test('incidental kitchen words do not trigger unrelated tasks', () async {
+    await setup(online: false);
+    for (final question in [
+      'What is the recipe for a successful marriage?',
+      'Is my baby carrier allowed through airport security with a snack?',
+      'Why is my refrigerator door so hard to open?',
+      'Who starred in that movie about cooking?',
+    ]) {
+      chat.reset();
+      await chat.send(question, localHelp: 'offline');
+      expect(last().text, contains('I can help with'), reason: question);
+      expect(last().guide, isNull);
+      expect(last().caution, isNull);
+      expect(last().meal, isNull);
+    }
+    chat.reset();
+    await chat.send(
+      'We left the fridge door open all night, is the chicken safe?',
+      localHelp: 'offline',
+    );
+    expect(last().storageConcern, isNotNull);
+    expect(last().text, contains('throw it out'));
+    chat.reset();
+    await chat.send(
+      'Can I give my young child honey at breakfast?',
+      localHelp: 'offline',
+    );
+    expect(last().caution, KitchenCaution.feeding);
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

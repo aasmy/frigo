@@ -75,7 +75,7 @@ final _condition = RegExp(
 const _monthsOld =
     r'(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[ -]months?[ -]old';
 final _youngChild = RegExp(
-  r"\b(?:infants?|newborns?|toddlers?|babies|baby(?! (?:spinach|carrots?|corn|potatoes|potato|kale|greens|lettuce|peas|arugula|broccoli|bel[ls]?|bok choy|back ribs|shower)\b)|"
+  r"\b(?:infants?|newborns?|toddlers?|babies|baby(?! (?:carriers?|strollers?|monitors?|seats?|buggy|spinach|carrots?|corn|potatoes|potato|kale|greens|lettuce|peas|arugula|broccoli|bel[ls]?|bok choy|back ribs|shower)\b)|"
   '(?:feed|give|offer|serve) (?:my|our|a|an|the) $_monthsOld|'
   '(?:a|an|my|our|the|for|to) $_monthsOld'
   r"(?! (?:cheese|cheddar|milk|eggs?|yogurt|bread|soup|leftovers|food)\b))\b",
@@ -98,6 +98,14 @@ final _feedingFollowUp = RegExp(
 
 bool englishFeeding(String text, {required bool following}) {
   if (following && _feedingFollowUp.hasMatch(text)) return true;
+  if (RegExp(
+        r'\b(?:young|small|little) (?:child|children|kids?)\b',
+      ).hasMatch(text) &&
+      RegExp(
+        r'\b(?:feed|serve|eat|drink|food|meals?|lunch|dinner|breakfast|snacks?)\b',
+      ).hasMatch(text)) {
+    return true;
+  }
   if (!_youngChild.hasMatch(text) || !_feeding.hasMatch(text)) return false;
   // Omit only a stock product name. A second mention of the child or a
   // request to feed the product must keep the personal guidance.

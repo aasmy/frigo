@@ -306,7 +306,9 @@ enum StorageConcern {
     r"\b(?:unplugged|door (?:didn't|wouldn't|won't|did not|would not) (?:shut|close|seal)|"
     r'blackout|power cut|no electricity|without power|lost electricity|'
     r'(?:refrigerator|fridge|freezer) (?:motor |compressor )?(?:went out|quit|died|failed|gave out)|'
-    r'ajar|(?:left|stuck|wide|was|stayed) open|'
+    r'ajar|(?:left|stuck|wide|was|stayed|remained) open|'
+    r'(?:left|found) (?:the |my |our )?(?:fridge |freezer |refrigerator )?door open|'
+    r'door (?:was |is )?open (?:for|since|overnight|all|while)|'
     r'(?:felt|feels|got|getting|went|is|was|became) warm|stopped cooling|defrosted by accident)\b',
   );
   static final _hot = RegExp(

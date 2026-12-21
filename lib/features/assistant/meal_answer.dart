@@ -6,6 +6,7 @@ import '../../core/services/ai/chat_recipes.dart';
 import '../../core/services/recipes/ingredients.dart';
 import 'dish_description.dart';
 import 'english_request.dart';
+import 'local_question_guide.dart';
 import 'meal_filters.dart';
 import 'meal_stock.dart';
 import 'method_style.dart';
@@ -1009,7 +1010,10 @@ class MealRequest {
     MealRequest? last,
     String? stockFood,
   ) {
-    final original = englishRequest(question);
+    final original = englishRequest(
+      question,
+    ).replaceFirst(RegExp(r' after all$'), '');
+    if (LocalQuestionGuide.nonFoodRecipe.hasMatch(original)) return null;
     final description = methodWording(
       (localRecipeShare(original) ?? original).replaceFirst(
         RegExp(r'^(?:(?:can|could|would|will) you (?:please )?|please )'),

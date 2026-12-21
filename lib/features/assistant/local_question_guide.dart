@@ -84,6 +84,8 @@ enum LocalQuestionGuide {
     // action. A fragment may only explain a limitation, never trigger work.
     final whole = _limitation(text);
     if (whole != null || text.length > 500) return whole;
+    final other = _outsideKitchen(text);
+    if (other != null) return other;
     final parts = text.split(
       RegExp(r'(?:[.!?;:,]+ | (?:but|and then|and now|and just|and) )'),
     );
@@ -91,6 +93,57 @@ enum LocalQuestionGuide {
     for (final part in parts.skip(1).toList().reversed) {
       final message = _limitation(englishRequest(part));
       if (message != null) return message;
+    }
+    return null;
+  }
+
+  static final nonFoodRecipe = RegExp(
+    r'\brecipe for (?:a |an |the )?(?:successful |great )?(?:hackathon|success|business|product launch|marriage|relationship)\b',
+  );
+
+  // An incidental mention of a meal or appliance is not a request for
+  // ingredients or a stock check. Only run after local answers and cautions.
+  static String? _outsideKitchen(String text) {
+    if (RegExp(
+      r'\b(?:tsa|airport security|security checkpoint|carry-on rules)\b',
+    ).hasMatch(text)) {
+      return 'I can help with groceries here. Check the airport security authority’s rules for what you can carry.';
+    }
+    if (RegExp(
+      r'\b(?:plan|map|describe|organize)\b.{0,40}\b(?:road trip|itinerary|travel route)\b',
+    ).hasMatch(text)) {
+      return 'I can help with meals for a trip. For the route and stops, use a travel planner.';
+    }
+    if (RegExp(
+      r'\b(?:meal|food|grocery) delivery (?:services?|apps?|companies|company)\b',
+    ).hasMatch(text)) {
+      return 'I can help with meal ideas. I can’t compare delivery services or check their availability.';
+    }
+    if (RegExp(
+      r'\b(?:exercise|fitness|workout|training) (?:program|plan|routine)s?\b',
+    ).hasMatch(text)) {
+      return 'I can help with ingredients and nutrition lookups. I can’t design a personal fitness program.';
+    }
+    if (RegExp(
+      r'\b(?:fridge|freezer|refrigerator) door\b.{0,70}\b(?:open|close|stuck|jammed|broken|seal)\b',
+    ).hasMatch(text)) {
+      return 'I can help with food storage. Check your appliance manual or contact a technician about the door.';
+    }
+    if (RegExp(
+      r'\b(?:children|child|kids?)\b.{0,20}\bplay with\b',
+    ).hasMatch(text)) {
+      return 'I can help with food questions. I can’t assess whether an object is safe for a child to play with.';
+    }
+    if (nonFoodRecipe.hasMatch(text) ||
+        RegExp(
+          r'\b(?:'
+          r'elephant (?:in|inside|into) (?:a|the|our|my) (?:fridge|freezer|refrigerator)|'
+          r'sports (?:talk )?shows?|social media (?:channel|account)|actors?|actresses|'
+          r'star of the (?:movie|film)|who (?:played|starred)|nouns?|adjectives?|'
+          r'indoor (?:or|and) outdoor|indoor activity|outdoor activity|'
+          r'classify .{0,48}(?:cold or hot|hot or cold)|activities .{0,42}(?:night|day))\b',
+        ).hasMatch(text)) {
+      return 'I can help with cooking, ingredients and your groceries. That question is outside my kitchen topics.';
     }
     return null;
   }

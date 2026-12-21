@@ -40,6 +40,7 @@ final _byName = [
   RegExp(r'^did (?:i|we) (?:also )?list (.+?) for purchase$'),
 ];
 final _all = RegExp(
+  r'^what do (?:i|we) (?:still )?have on (?:my |the |our )?(?:grocery |shopping )?list for shopping$|'
   r'^(?:(?:could|can|may) (?:i|we) see|show (?:me|us)) all (?:the )?(?:groceries|items) (?:still )?outstanding on (?:my|our|the) (?:shopping |grocery )?list$|'
   r'^read (?:me|us) the (?:open )?list (?:i|we) made for the (?:grocery store|shop|market|supermarket)$|'
   r'^what (?:were we meant|was i meant|did (?:i|we) say) to (?:pick up|buy|get|grab)'
