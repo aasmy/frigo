@@ -56,6 +56,7 @@ class ChatMessage {
     this.equipment,
     this.storageConcern,
     this.meal,
+    this.choices,
     this.recipeReference,
     this.recipeNutrition,
     this.tip,
@@ -86,6 +87,7 @@ class ChatMessage {
   final EquipmentHazard? equipment;
   final StorageConcern? storageConcern;
   final MealRequest? meal;
+  final MealChoices? choices;
   // A named recipe used for a lookup or pairing, without showing its steps.
   final MealRequest? recipeReference;
   final RecipeNutrition? recipeNutrition;
@@ -662,11 +664,14 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         ];
         return;
       }
-      var meal = MealRequest.parse(
-        question,
-        last?.meal,
-        stockFood: last?.stock?.recipeSubject(ref.read(inventoryProvider)),
-      );
+      final choices = MealChoices.parse(question, last?.choices);
+      var meal =
+          last?.choices?.pick(question) ??
+          MealRequest.parse(
+            question,
+            last?.meal,
+            stockFood: last?.stock?.recipeSubject(ref.read(inventoryProvider)),
+          );
       final preceding = last?.meal;
       final allergy = !newTopic && recent?.caution == KitchenCaution.allergen;
       if (meal == null &&
@@ -681,7 +686,8 @@ class AssistantController extends Notifier<List<ChatMessage>> {
       // A new dish name alone doesn't resolve the allergy just discussed.
       // Keep it even if a recipe would otherwise need rephrasing.
       if (allergy &&
-          (meal != null ||
+          (choices != null ||
+              meal != null ||
               (LocalQuestionGuide.forQuestion(question) ==
                       LocalQuestionGuide.meal &&
                   LocalQuestionGuide.unsupportedAction(question) == null))) {
@@ -694,6 +700,25 @@ class AssistantController extends Notifier<List<ChatMessage>> {
                 '${KitchenCaution.allergen.answer(original, language)}\n\n'
                 'For an unrelated recipe, start with “New question”.',
             caution: KitchenCaution.allergen,
+            local: true,
+          ),
+        ];
+        return;
+      }
+      if (choices != null) {
+        final result = choices.answer(
+          ref.read(conversationMealsProvider(true)),
+          ref.read(preferencesProvider),
+        );
+        state = [
+          ...state,
+          user,
+          ChatMessage(
+            fromUser: false,
+            text: result.text,
+            choices: result.next,
+            // A single match also resolves “it” and ingredient follow-ups.
+            meal: result.next?.ids.length == 1 ? result.next!.request : null,
             local: true,
           ),
         ];

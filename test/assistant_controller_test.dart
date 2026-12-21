@@ -5513,6 +5513,86 @@ void main() {
     },
   );
 
+  test(
+    'choose a filtered dinner and refresh the kitchen before opening',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('What are two dinner ideas with eggs and rice?');
+      expect(last().choices?.ids, ['chat-egg-fried-rice']);
+      expect(last().text, contains('one match'));
+      container
+          .read(inventoryProvider.notifier)
+          .addItem(
+            InventoryItem(
+              id: 'eggs',
+              name: 'Eggs',
+              quantity: 4,
+              unit: 'piece',
+              category: FoodCategory.produce,
+              storageLocation: StorageLocation.fridge,
+              purchaseDate: DateTime.now(),
+              imageUrl: 'local',
+            ),
+          );
+      await ask('Open the first recipe.');
+      expect(last().meal?.shown.single, 'chat-egg-fried-rice');
+      expect(last().text, contains('In your kitchen · eggs'));
+      await ask('List some dishes with eggs.');
+      expect(last().choices?.ids.length, 3);
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(diet: DietPreference.vegan));
+      await ask('The second one, please.');
+      expect(last().meal, isNull);
+      expect(last().text, isNot(contains('Check before you start')));
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
+    'untimed meals require accepting a separate offer and keep exclusions',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Give me some quick vegan ideas for dinner without sesame.');
+      expect(last().choices?.offer, isTrue);
+      expect(last().text, contains('can’t verify'));
+      await ask('Yes please.');
+      final ids = last().choices!.ids;
+      expect(ids, containsAll(['chat-chickpea-salad', 'chat-cucumber-salad']));
+      expect(ids, isNot(contains('chat-hummus')));
+      await ask('Let’s try the last one.');
+      expect(last().meal?.shown.single, ids.last);
+      expect(last().meal?.filters.diet, DietPreference.vegan);
+      expect(last().meal?.filters.excluded, ['sesame']);
+      expect(last().meal?.filters.noCook, isTrue);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test(
+    'more ideas preserve filters and allergy warnings override a list',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Show me two vegetarian breakfast ideas.');
+      final ids = last().choices!.ids;
+      await ask('Any more ideas?');
+      final more = last().choices!;
+      expect(more.ids.toSet().intersection(ids.toSet()), isEmpty);
+      expect(more.request.filters.breakfast, isTrue);
+      expect(more.request.filters.diet, DietPreference.vegetarian);
+      await ask('Give me some ideas without spinach or unknown herbs.');
+      expect(last().choices, isNull);
+      await ask('I have a peanut allergy.');
+      await ask('List some recipes with eggs.');
+      expect(last().choices, isNull);
+      expect(last().caution, KitchenCaution.allergen);
+      expect(requests, isEmpty);
+    },
+  );
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

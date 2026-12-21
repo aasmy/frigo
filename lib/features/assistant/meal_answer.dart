@@ -15,6 +15,8 @@ import 'recipe_sharing.dart';
 import 'recipe_swap.dart';
 import 'specialist_preview.dart';
 
+part 'meal_choices.dart';
+
 enum _Detail {
   stock,
   missing,
