@@ -286,7 +286,7 @@ class MealRequest {
     r'(?: for (?:it|this|that)(?: dish| meal| recipe)?)? '
     r'(?:(?:do (?:i|we) (?:already )?have|have (?:i|we) (?:already )?got)'
     '(?: $_whereSaved)?|(?:is|are) (?:already )?$_whereSaved)'
-    r'|is any of (?:it|that|this) on hand)(?: already| for (?:it|that|this)(?: recipe| meal| dish)?)?$',
+    r'|is any of (?:it|that|this) on hand)(?: already)?(?: for (?:it|that|this)(?: recipe| meal| dish)?)?$',
   );
   // Steps and ingredients share the same request forms and dish references.
   static final _section = RegExp(
@@ -542,6 +542,22 @@ class MealRequest {
     if (question.length > 160) return null;
     final original = englishRequest(question);
     final text = (localRecipeShare(original) ?? original)
+        .replaceFirst(
+          RegExp(
+            r'\bits (?=ingredients|(?:cooking )?(?:method|steps|instructions))',
+          ),
+          'the ',
+        )
+        .replaceFirst(
+          RegExp(r'^(?:which|what) ones (?=do (?:i|we) (?:already )?have)'),
+          'which ingredients ',
+        )
+        .replaceFirst(
+          RegExp(
+            r"^(?:(?:tell|show) (?:me|us) )?what(?:'s| is) (?:still )?missing(?: for (?:it|(?:this|that) (?:dish|meal|recipe)))?$",
+          ),
+          'what am i missing for this recipe',
+        )
         .replaceFirst(
           RegExp(r'^and (?=(?:which|what) (?:ingredients|groceries) )'),
           '',

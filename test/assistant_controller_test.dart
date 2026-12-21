@@ -5712,6 +5712,57 @@ void main() {
     },
   );
 
+  test(
+    'recipe checks keep the dish through shopping and live preference changes',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      final list = container.read(shoppingListProvider.notifier);
+      list.addNeed('Tomatoes', quantity: 4, unit: 'piece');
+      list.addSuggestion('Butter', 'Suggestion');
+      await ask('Make a vegetable omelette');
+      await ask('Is it vegetarian?');
+      expect(last().text, contains('vegetarian filter'));
+      await ask('What diet do I have saved?');
+      expect(last().text, contains('No preference'));
+      await ask('Have I put any of its ingredients on my shopping list?');
+      expect(last().text, contains('tomatoes'));
+      expect(last().text, isNot(contains('butter')));
+      await ask('Which ingredients are in my kitchen already for that dish?');
+      expect(last().text, contains('none'));
+      await ask('Can I see its steps?');
+      expect(last().text, contains('Whisk'));
+      await ask('Switch my diet to vegan.');
+      expect(last().text, contains('Nothing changed'));
+      expect(container.read(preferencesProvider).diet, DietPreference.none);
+      container
+          .read(preferencesProvider.notifier)
+          .update((p) => p.copyWith(diet: DietPreference.vegan));
+      await ask('Does this recipe still match my food preferences?');
+      expect(last().text, contains('no longer matches'));
+      await ask('Can I see its steps?');
+      expect(last().text, isNot(contains('Whisk')));
+      expect(container.read(openShoppingItemsProvider), hasLength(1));
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
+  test('a standalone shelf query ends the previous recipe reference', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('What are the main ingredients in egg fried rice?');
+    await ask('Does that meal fit a vegetarian diet?');
+    expect(last().recipeReference?.shown.last, 'chat-egg-fried-rice');
+    await ask('Is it vegan?');
+    expect(last().text, contains('isn’t vegan'));
+    await ask('Do we have eggs in the fridge?');
+    await ask('Is that recipe vegetarian?');
+    expect(last().text, contains('Which recipe'));
+    expect(last().recipeReference, isNull);
+    expect(requests, isEmpty);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

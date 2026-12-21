@@ -31,6 +31,7 @@ import 'qualitative_reply.dart';
 import 'recipe_nutrition.dart';
 import 'reference_request.dart';
 import 'recipe_omission.dart';
+import 'recipe_preferences.dart';
 import 'recipe_swap.dart';
 import 'side_dish.dart';
 import 'specialist_preview.dart';
@@ -468,6 +469,27 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         ),
       ];
       return;
+    }
+    if (language == 'en' && recent?.caution != KitchenCaution.allergen) {
+      final answer = RecipePreferences.answer(
+        question,
+        activeMeal,
+        ref.read(preferencesProvider),
+        () => ref.read(conversationMealsProvider(true)),
+      );
+      if (answer != null) {
+        state = [
+          ...state,
+          user,
+          ChatMessage(
+            fromUser: false,
+            text: answer,
+            local: true,
+            recipeReference: activeMeal,
+          ),
+        ];
+        return;
+      }
     }
     final subject = language == 'en' ? IngredientGuide.subject(question) : null;
     final guide = IngredientGuide.lookup(subject);
