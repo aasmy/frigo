@@ -33,6 +33,7 @@ import 'package:pantry_ai/features/assistant/assistant_screen.dart';
 import 'package:pantry_ai/features/assistant/cooking_tip.dart';
 import 'package:pantry_ai/features/assistant/kitchen_caution.dart';
 import 'package:pantry_ai/features/assistant/qualitative_reply.dart';
+import 'package:pantry_ai/features/assistant/kitchen_term.dart';
 import 'package:pantry_ai/features/assistant/specialist_preview.dart';
 import 'package:pantry_ai/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -5123,6 +5124,47 @@ void main() {
       expect(used(), 0);
     },
   );
+
+  test('cooking explanations keep examples and comparisons separate', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final item in KitchenTerm.values) {
+      chat.reset();
+      await ask('What does “${item.names.first}” mean in a recipe?');
+      expect(last().term, item);
+      expect(last().text, item.meaning);
+      expect(hasUnverifiedQuantity(last().text), isFalse);
+      await ask('Can you give me an example?');
+      expect(last().text, item.example);
+      expect(hasUnverifiedQuantity(last().text), isFalse);
+    }
+    chat.reset();
+    await ask('Recipe for creamy chicken pasta.');
+    await ask('What does al dente mean?');
+    expect(last().term, KitchenTerm.alDente);
+    await ask('Could I see an example of that?');
+    expect(last().text, contains('strand'));
+    await ask('Show the ingredients again.');
+    expect(last().text, contains('chicken breast'));
+    await ask('What does it mean to fold in egg whites?');
+    expect(last().term, KitchenTerm.fold);
+    await ask('How does that differ from whisking?');
+    expect(last().text, contains(KitchenTerm.fold.meaning));
+    expect(last().text, contains(KitchenTerm.whisk.meaning));
+    expect(last().term, isNull);
+    for (final q in [
+      'Can you give me an example?',
+      'What does folding over the tortilla mean?',
+      'How do I reduce my blood sugar?',
+      'What does whipped cream mean on my receipt?',
+      'Is folding a way to make raw eggs safe?',
+    ]) {
+      await ask(q);
+      expect(last().term, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
 
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
