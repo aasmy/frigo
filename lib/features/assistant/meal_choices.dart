@@ -3,12 +3,25 @@ part of 'meal_answer.dart';
 /// Keep a shortlist of IDs, never a snapshot of ingredients or preferences.
 /// Opening a choice runs the ordinary recipe checks again.
 class MealChoices {
-  const MealChoices._(this.request, this.ids, this.limit, {this.offer = false});
+  const MealChoices._(
+    this.request,
+    this.ids,
+    this.limit, {
+    this.offer = false,
+    this.titles = const [],
+  });
 
   final MealRequest request;
   final List<String> ids;
   final int limit;
   final bool offer;
+  final List<String> titles;
+
+  String get heading =>
+      ids.length == 1 ? 'I found one match.' : 'Here are some ideas.';
+
+  String pickPrompt(int index) =>
+      const ['The first one', 'The second one', 'The third one'][index];
 
   static final _intro = RegExp(
     r'^(?:(?:can|could|would|will) you (?:please )?)?'
@@ -151,7 +164,7 @@ class MealChoices {
       final result = target.answer([recipe], prefs);
       if (result.next == null) continue;
       found.add(recipe.id);
-      titles.add('• ${result.text.split('\n').first}');
+      titles.add(result.text.split('\n').first);
       cursor = MealRequest._(
         cursor.foods,
         cursor.dinner,
@@ -190,13 +203,19 @@ class MealChoices {
         next: null,
       );
     }
+    final choices = MealChoices._(
+      cursor,
+      List.unmodifiable(found),
+      limit,
+      titles: List.unmodifiable(titles),
+    );
     return (
       text: [
-        found.length == 1 ? 'I found one match.' : 'Here are some ideas.',
-        titles.join('\n'),
+        choices.heading,
+        titles.map((title) => '• $title').join('\n'),
         'Pick by name or say “the first one” for ingredients and steps.',
       ].join('\n\n'),
-      next: MealChoices._(cursor, List.unmodifiable(found), limit),
+      next: choices,
     );
   }
 }

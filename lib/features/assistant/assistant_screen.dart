@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show SliverMultiBoxAdaptorParentData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -196,11 +197,23 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
   }
 
+  // A kept-alive reply can still be attached while the list is rebuilding.
+  // Wait for a real layout offset before asking the viewport to reveal it.
+  bool _hasListOffset(RenderObject reply) {
+    for (RenderObject? node = reply; node != null; node = node.parent) {
+      final data = node.parentData;
+      if (data is SliverMultiBoxAdaptorParentData) {
+        return data.layoutOffset != null;
+      }
+    }
+    return false;
+  }
+
   void _follow({bool retry = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       final reply = _latestReply.currentContext?.findRenderObject();
-      if (reply == null || !reply.attached) {
+      if (reply == null || !reply.attached || !_hasListOffset(reply)) {
         // The new message may still be outside the list's layout range.
         _scroll.jumpTo(_scroll.position.maxScrollExtent);
         if (retry && ref.read(assistantProvider).isNotEmpty) {
@@ -281,7 +294,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       // expected weight, and never interrupt a new draft.
       if (reply != null &&
           reply.local &&
-          (reply.meal != null || reply.canRephrase || reply.example != null) &&
+          (reply.meal != null ||
+              reply.choices != null ||
+              reply.canRephrase ||
+              reply.example != null) &&
           reply.weightRequest == null &&
           _food.text.isEmpty &&
           _input.text.isEmpty) {
@@ -433,6 +449,23 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       _Message(
                         key: i == messages.length - 1 ? _latestReply : null,
                         message: messages[i],
+                        onPick:
+                            localOnly &&
+                                i == messages.length - 1 &&
+                                messages[i].choices != null &&
+                                context.strings.localeName == 'en'
+                            ? (prompt) {
+                                // An action belongs to the visible list only.
+                                if (ref.read(assistantProvider).lastOrNull !=
+                                    messages[i]) {
+                                  return;
+                                }
+                                _send(
+                                  preset: prompt,
+                                  localHelp: context.strings.localFoodHelp,
+                                );
+                              }
+                            : null,
                         onRetry:
                             !busy &&
                                 !blocked &&
@@ -467,7 +500,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           ? null
                           : _example(starter, intro: true),
                     ),
-                  if (!first && messages.last.meal != null)
+                  if (!first &&
+                      messages.last.meal != null &&
+                      messages.last.choices == null)
                     _OpenRecipe(
                       meal: messages.last.meal!,
                       onReturn: _resumeReading,
@@ -768,9 +803,10 @@ class _Welcome extends StatelessWidget {
 }
 
 class _Message extends StatelessWidget {
-  const _Message({required this.message, this.onRetry, super.key});
+  const _Message({required this.message, this.onRetry, this.onPick, super.key});
   final ChatMessage message;
   final VoidCallback? onRetry;
+  final ValueChanged<String>? onPick;
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -825,6 +861,12 @@ class _Message extends StatelessWidget {
             const SizedBox(height: 12),
             if (message.pending && !reduceMotion(context))
               const _Typing()
+            else if (onPick != null && message.choices != null)
+              _MealOptions(
+                choices: message.choices!,
+                answer: message.text,
+                onPick: onPick!,
+              )
             else
               SelectableText(
                 message.pending
@@ -857,6 +899,51 @@ class _Message extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _MealOptions extends StatelessWidget {
+  const _MealOptions({
+    required this.choices,
+    required this.answer,
+    required this.onPick,
+  });
+  final MealChoices choices;
+  final String answer;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          choices.offer ? answer : choices.heading,
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 10),
+        if (choices.offer)
+          OutlinedButton(
+            onPressed: () => onPick('Yes, show me'),
+            child: const Text('Show no-cook ideas'),
+          )
+        else
+          for (var i = 0; i < choices.titles.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: OutlinedButton(
+                onPressed: () => onPick(choices.pickPrompt(i)),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(choices.titles[i])),
+                    const SizedBox(width: 8),
+                    const Icon(CupertinoIcons.chevron_forward, size: 16),
+                  ],
+                ),
+              ),
+            ),
+      ],
     );
   }
 }

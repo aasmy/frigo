@@ -15,6 +15,7 @@ import 'package:pantry_ai/core/services/notifications/notification_scheduler.dar
 import 'package:pantry_ai/core/services/notifications/notification_service.dart';
 import 'package:pantry_ai/core/theme/app_theme.dart';
 import 'package:pantry_ai/features/assistant/assistant_screen.dart';
+import 'package:pantry_ai/features/assistant/assistant_controller.dart';
 import 'package:pantry_ai/features/inventory/kitchen_screen.dart';
 import 'package:pantry_ai/features/inventory/inventory_item_details_screen.dart';
 import 'package:pantry_ai/core/repositories/inventory_repository.dart';
@@ -174,6 +175,57 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(undone, isTrue);
+  });
+
+  testWidgets('chat opens just the latest list and leaves drafts intact', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(await _host(const AssistantScreen()));
+    await tester.pumpAndSettle();
+    Future<void> tap(String label) async {
+      final target = find.text(label);
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Type a question · Beta');
+    Future<void> ask(String q) async {
+      await tester.enterText(find.byType(TextField), q);
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+    }
+
+    await ask('Any quick vegan dinner options without sesame?');
+    expect(find.text('Chickpea Salad'), findsNothing);
+    await tap('Show no-cook ideas');
+    expect(find.text('Show no-cook ideas'), findsNothing);
+    expect(find.text('Hummus'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'Are tomatoes on my list?');
+    await tester.pumpAndSettle();
+    await tap('Cucumber Salad');
+    expect(find.text('Are tomatoes on my list?'), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AssistantScreen)),
+      listen: false,
+    );
+    ChatMessage reply() => container.read(assistantProvider).last;
+    expect(reply().meal?.shown.last, 'chat-cucumber-salad');
+    expect(reply().meal?.filters.noCook, isTrue);
+    expect(reply().meal?.filters.diet, DietPreference.vegan);
+    expect(find.text('Chickpea Salad'), findsNothing);
+    expect(find.textContaining('Check before you start'), findsOneWidget);
+    await ask('Give me some recipes using eggs and rice.');
+    await tap('Egg Fried Rice');
+    expect(reply().meal?.shown.last, 'chat-egg-fried-rice');
+    expect(reply().text, contains('Check before you start'));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('chat opens the relevant safety chart only on request', (
