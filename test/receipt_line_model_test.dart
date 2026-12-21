@@ -76,6 +76,77 @@ void main() {
     },
   );
 
+  test('savings and later departments preserve the basket across layouts', () {
+    final parser = ReceiptParser();
+    for (final header in ['', 'NORTH MARKET\nWELCOME\n']) {
+      for (final saving in [
+        '** TOTAL NON-COUPON SAVINGS 2.00 **',
+        'SAVINGS TOTAL 2.00',
+        'Total Discounts 2.00',
+      ]) {
+        for (final name in ['MILK', 'ZXQ HARVEST']) {
+          for (final amount in ['3.75', '18.15']) {
+            final raw =
+                '$header$saving\n$name $amount\nPRODUCE\n'
+                'BANANAS 2.25\nTOTAL 6.00\nAPPLES 0.99';
+            expect(
+              parser.parse(raw).items.any((i) => i.price != null),
+              isFalse,
+            );
+            final items = parser.parse(raw, model: model).items;
+            expect(items.map((i) => i.price), [double.parse(amount), 2.25]);
+            expect(items.every((i) => !i.quantityKnown), isTrue);
+          }
+        }
+      }
+    }
+  });
+
+  test('checkout amounts cannot be reopened by savings text', () {
+    for (final footer in [
+      'TOTAL 3.00 SAVINGS 1.00',
+      'TOTAL AFTER SAVINGS 3.00',
+      'GRAND TOTAL 3.00',
+      'SUBTOTAL 3.00',
+      'AMOUNT DUE 3.00',
+    ]) {
+      final items = ReceiptParser()
+          .parse('MILK 3.00\n$footer\nCORN 1.99', model: model)
+          .items;
+      expect(items.map((i) => i.price), [3.00], reason: footer);
+    }
+  });
+
+  test(
+    'a priced adjustment can be reviewed without changing product prices',
+    () {
+      const raw = 'MILK 4.00\nZXQ COUPON 0.50\nPEARS 2.00\nTOTAL 5.50';
+      final items = ReceiptParser().parse(raw, model: model).items;
+      expect(items.map((i) => i.price), [4.00, 0.50, 2.00]);
+      expect(items.map((i) => i.included), [true, false, true]);
+      expect(items[1].copyWith(included: true).included, isTrue);
+    },
+  );
+
+  test('a one-decimal column needs independent checkout evidence', () {
+    final parser = ReceiptParser();
+    const raw = 'MILK 1.2\nPEARS 2.3\nTOTAL 3.5';
+    final items = parser.parse(raw, model: model).items;
+    expect(items.map((i) => i.price), [1.20, 2.30]);
+    expect(items.every((i) => !i.quantityKnown), isTrue);
+    for (final uncertain in [
+      'MILK 1.2\nTOTAL 1.2',
+      'MILK 1.2\nPEARS 2.3\nTOTAL 3.6',
+      'MILK 1.2\nPEARS 2.3\nCHANGE DUE 3.5',
+      'MILK 1.2\nPEARS 2.3\nTOTAL DISCOUNT 3.5',
+      'MILK 1.2\nPEARS 2.3 kg\nTOTAL 3.5',
+      'MILK 1.2\nPEARS @ 2.3\nTOTAL 3.5',
+    ]) {
+      final read = parser.parse(uncertain, model: model).items;
+      expect(read.any((i) => i.price == 1.20), isFalse, reason: uncertain);
+    }
+  });
+
   test('mixed script and excessive row count bypass experimental scoring', () {
     for (final prefix in ['متجر', List.filled(515, 'HEADER').join('\n')]) {
       final read = ReceiptParser().parse(

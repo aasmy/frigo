@@ -1,7 +1,9 @@
 """Fit small quantized trees to numerical receipt rows, with no text vocabulary."""
 
 import base64
+from collections import Counter
 from dataclasses import dataclass
+import hashlib
 import struct
 import zlib
 
@@ -26,7 +28,7 @@ class Tree:
 
 
 def pack(trees, threshold):
-    if not 1 <= len(trees) <= 96 or not -32768 <= threshold <= 32767:
+    if not 1 <= len(trees) <= 96 or not -32768 <= threshold < 0:
         raise ValueError("Invalid receipt ensemble")
     data = bytearray(struct.pack("<BBBh", 1, WIDTH, len(trees), threshold))
     for tree in trees:
@@ -39,6 +41,30 @@ def pack(trees, threshold):
         data.extend(struct.pack("<16b", *tree.leaves))
     data.extend(struct.pack("<I", zlib.crc32(data)))
     return base64.b64encode(data).decode("ascii")
+
+
+def merchant_folds(groups, folds=5):
+    """Assign whole merchant families before fitting, independent of row order."""
+    if folds < 2 or any(not isinstance(g, str) or not g.strip() for g in groups):
+        raise ValueError("Invalid merchant split")
+    keys = sorted(set(groups), key=lambda g: hashlib.sha256(g.encode()).digest())
+    if len(keys) < folds:
+        raise ValueError("Too few merchants for independent folds")
+    assignment = {key: i % folds for i, key in enumerate(keys)}
+    return np.asarray([assignment[g] for g in groups])
+
+
+def merchant_weights(groups, weights):
+    """Reduce the influence of frequent layouts using the fit partition only."""
+    weights = np.asarray(weights, dtype=np.float64)
+    if (weights.shape != (len(groups),) or not len(groups)
+            or not np.isfinite(weights).all() or np.any(weights <= 0)):
+        raise ValueError("Invalid row weights")
+    counts = Counter(groups)
+    sizes = np.asarray([counts[g] for g in groups])
+    # Square-root weighting softens the imbalance. Cap the boost for tiny shops.
+    adjusted = weights * np.sqrt(np.median(list(counts.values())) / sizes).clip(.1, 3)
+    return adjusted * (weights.sum() / adjusted.sum())
 
 
 def _grow(columns, gradient, hessian, shrink, penalty):

@@ -102,6 +102,63 @@ class ReceiptParser {
     caseSensitive: false,
   );
 
+  // Some stores print the amount saved above the basket. Never skip a
+  // payment total just because the same line also advertises savings.
+  static final _promotionTotal = RegExp(
+    r'^[\s*#-]*(?:(?:YOUR |COUPON )?(?:SAVINGS|DISCOUNTS?|PROMOTIONS?) TOTAL'
+    r'|TOTAL (?:(?:NON[- ]?)?COUPON |CARD |STORE )?(?:SAVINGS|DISCOUNTS?|PROMOTIONS?))'
+    r'\b(?:\s+OF)?[\s:*#$-]*\d+[.,]\d{2}[\s*-]*$',
+    caseSensitive: false,
+  );
+  static final _checkoutTenths = RegExp(
+    r'^(?:SUB\s*-?\s*|GRAND\s+)?TOTAL\s*:?\s+\$?\d{1,6}\.\d$',
+    caseSensitive: false,
+  );
+
+  static bool _isSavings(String text) => _promotionTotal.hasMatch(text);
+
+  static final _adjustment = RegExp(
+    r'\b(?:E?COUPON|DISCOUNT|PROMO(?:TION)?|REG\s*PRICE|CARD\s*SAV|'
+    r'BAG REFUND|YOU SAVED|TARE WEIGHT|LOYALTY|SAVINGS)\b',
+    caseSensitive: false,
+  );
+  static final _tillHeader = RegExp(
+    r'\b(?:QTY|QUANTITY)\b.*\b(?:DESCRIPTION|PRICE|ITEM)\b|'
+    r'\b(?:INVOICE|ORDER|CHECK|STAFF|SERVER|PAX|TABLE|BILL|SERVED BY)\b\s*(?:NO\b|[:#]|\d)',
+    caseSensitive: false,
+  );
+  static final _tenths = RegExp(r'(?:^|\s)\$?(\d{1,6})\.(\d)$');
+  static final _hasLabel = RegExp('[A-Za-z]{3,}');
+
+  // A lone decimal may be a size. Require a consistent column and an exact
+  // match to a separately printed checkout amount, using integer tenths.
+  static void _normalizeMoneyColumn(List<String> lines) {
+    final end = lines.indexWhere((line) => _footer.hasMatch(line) &&
+        !_isSavings(line) && _digit.hasMatch(line));
+    if (end < 2 || !_checkoutTenths.hasMatch(lines[end])) return;
+    final total = _tenths.firstMatch(lines[end]);
+    if (total == null) return;
+    int value(Match m) => int.parse(m[1]!) * 10 + int.parse(m[2]!);
+    final amounts = <int>[];
+    var sum = 0;
+    for (var i = 0; i < end; i++) {
+      final line = lines[i];
+      if (_price.hasMatch(line) || line.contains('@')) return;
+      final amount = _tenths.firstMatch(line);
+      if (amount == null) continue;
+      if (!_hasLabel.hasMatch(line) || _adjustment.hasMatch(line) ||
+          _weight.hasMatch(line) || _tillHeader.hasMatch(line)) {
+        return;
+      }
+      amounts.add(i);
+      sum += value(amount);
+    }
+    if (amounts.length < 2 || sum == 0 || sum != value(total)) return;
+    for (final i in amounts) {
+      lines[i] += '0';
+    }
+  }
+
   ReceiptParseResult parse(String rawOcr, {ReceiptLineModel? model}) {
     final currency = _detectCurrency(rawOcr);
     final text = ReceiptTextTools.preprocessOcr(rawOcr.replaceAll(_currencyMark, ' '));
@@ -117,21 +174,30 @@ class ReceiptParser {
     if (lines.length > 512 || rawOcr.length > 32000 || _arabic.hasMatch(rawOcr)) {
       model = null;
     }
+    if (model != null) _normalizeMoneyColumn(lines);
     final layout = model == null ? null : ReceiptLayout(lines);
 
     // 1. End of the item list = first totals/footer line.
-    var end = lines.indexWhere((l) => _footer.hasMatch(l));
+    bool footer(String line) =>
+        _footer.hasMatch(line) && (layout == null || !_isSavings(line));
+    var end = lines.indexWhere(footer);
     if (end < 0) end = lines.length;
 
     // 2. Start of the item list = the line after the first department header,
     //    or the first line that looks like a priced product.
     var start = 0;
     final deptIdx = lines.take(end).toList().indexWhere(_isDepartmentHeader);
+    final firstItem = lines.take(end).toList().indexWhere(_looksLikeItem);
     if (deptIdx >= 0) {
       start = deptIdx + 1;
-    } else {
-      final firstItem = lines.take(end).toList().indexWhere(_looksLikeItem);
-      if (firstItem > 0) start = firstItem;
+      // A later department heading must not discard earlier priced items.
+      if (layout != null && firstItem >= 0 && firstItem < deptIdx &&
+          _namedAmount.hasMatch(lines[firstItem]) &&
+          model!.score(layout, firstItem) > 0) {
+        start = firstItem;
+      }
+    } else if (firstItem > 0) {
+      start = firstItem;
     }
 
     // A price column named "Total" can look like a footer. Only look beyond
@@ -139,14 +205,15 @@ class ReceiptParser {
     var limit = end;
     if (layout != null && end < lines.length &&
         _columnHeading.hasMatch(lines[end]) && !_digit.hasMatch(lines[end])) {
-      limit = lines.indexWhere((l) => _footer.hasMatch(l), end + 1);
+      limit = lines.indexWhere(footer, end + 1);
       if (limit < 0) limit = lines.length;
     }
     final items = <ReceiptItem>[];
     final check = <String>{};
+    final adjustments = <String>{};
     for (var i = start; i < limit; i++) {
       final line = lines[i];
-      if (i == end) continue;
+      if (i == end || (layout != null && _isSavings(line))) continue;
       if (i > end) {
         if (_damagedTotal.hasMatch(line)) break;
         if (_price.allMatches(line).length != 1 ||
@@ -170,11 +237,14 @@ class ReceiptParser {
       final item = _parseItem(line);
       if (debugTrace) debugPrint('ITEM(${item?.normalizedName ?? "null"})  $line');
       if (item == null) continue;
-      if (layout != null && item.isFood && item.isLowConfidence &&
-          !item.quantityKnown && item.price == null &&
-          ((limit > end && i < end) ||
-              model!.score(layout, i) < model.reviewCutoff)) {
-        check.add(item.id);
+      if (layout != null && item.isFood && item.isLowConfidence) {
+        if (_adjustment.hasMatch(line) || _tillHeader.hasMatch(line)) {
+          adjustments.add(item.id);
+        } else if (item.price == null && !item.quantityKnown &&
+            ((limit > end && i < end) ||
+                model!.score(layout, i) < model.reviewCutoff)) {
+          check.add(item.id);
+        }
       }
 
       // Each printed row owns its price, package date and any following
@@ -187,7 +257,8 @@ class ReceiptParser {
     // Leave uncertain rows editable. The model never sets names or amounts.
     final cleaned = [
       for (final item in items.where(_isPlausibleItem))
-        if (check.contains(item.id) && item.price == null && !item.quantityKnown)
+        if (adjustments.contains(item.id) ||
+            (check.contains(item.id) && item.price == null && !item.quantityKnown))
           item.copyWith(included: false)
         else
           item,
