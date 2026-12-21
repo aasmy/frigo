@@ -7,14 +7,16 @@ part 'baking.dart';
 part 'cast_iron.dart';
 part 'egg_methods.dart';
 part 'produce.dart';
+part 'steak_methods.dart';
 
 /// Reviewed explanations only. A short continuation must belong to the
 /// preceding lesson. A new, complete question can switch subjects.
 class KitchenLesson {
-  const KitchenLesson(this.text, {this.foods});
+  const KitchenLesson(this.text, {this.foods, this.doneness = false});
 
   final String text;
   final String? foods;
+  final bool doneness;
 
   bool allows(UserPreferences preferences) =>
       foods == null ||
@@ -43,7 +45,8 @@ class KitchenLesson {
         _CastIron.answer(question, previous) ??
         _Baking.answer(question, previous) ??
         _Produce.answer(question, previous) ??
-        _Eggs.answer(question, previous);
+        _Eggs.answer(question, previous) ??
+        _Steak.answer(question, previous);
     if (lesson == null || hasUnverifiedQuantity(lesson.text)) return null;
     return lesson;
   }

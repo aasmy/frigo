@@ -713,6 +713,7 @@ class AssistantController extends Notifier<List<ChatMessage>> {
                 : 'This method doesn’t match your food preferences. Try another ingredient.',
             term: explanation?.term,
             lesson: allowed ? lesson : null,
+            doneness: allowed && lesson?.doneness == true,
             recipeReference: activeMeal,
             local: true,
           ),

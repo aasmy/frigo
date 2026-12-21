@@ -6100,6 +6100,31 @@ void main() {
     expect(used(), 0);
   });
 
+  test('a steak method includes the existing safety chart', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Can you tell me how to sear a steak in my skillet?');
+    expect(last().doneness, isTrue);
+    expect(last().text, contains('thermometer'));
+    await ask('How about the grill instead?');
+    expect(last().text, contains('tongs'));
+    expect(last().doneness, isTrue);
+    expect(hasUnverifiedQuantity(last().text), isFalse);
+    await ask('What about the oven?');
+    expect(last().text, contains('oven-safe'));
+    chat.reset();
+    await ask('How should I cook a swordfish steak?');
+    expect(last().text, isNot(contains('beef')));
+    container
+        .read(preferencesProvider.notifier)
+        .update((p) => p.copyWith(diet: DietPreference.vegetarian));
+    await ask('How do I grill a ribeye?');
+    expect(last().text, contains('preferences'));
+    expect(last().doneness, isFalse);
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
