@@ -241,7 +241,10 @@ class StockQuestion {
           ),
           (m) => ' ${m[1]}',
         )
-        .replaceFirst(RegExp(r' (?:right now|now|today|at the moment)$'), '')
+        .replaceFirst(
+          RegExp(r' (?:right now|now|as of today|today|at the moment)$'),
+          '',
+        )
         .replaceFirst(RegExp(r' at home (?:yet|then)$'), ' at home')
         .replaceFirstMapped(
           RegExp(r'^how (much|many) (.+?) (?:is|are) at home$'),

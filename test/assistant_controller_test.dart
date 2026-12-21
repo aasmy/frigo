@@ -419,6 +419,54 @@ void main() {
     expect(used(), 0);
   });
 
+  test(
+    'preservation, used marinade and hot tools have separate replies',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      for (final (question, next, marker) in [
+        (
+          'Can we reuse a marinade from raw pork?',
+          'Can I just warm it up?',
+          'Discard the used marinade',
+        ),
+        (
+          'Can I store homemade pickled eggs on a shelf?',
+          'Even if I seal the jars?',
+          'Keep homemade pickled eggs refrigerated',
+        ),
+        (
+          'Is my spatula sterile after cooking?',
+          'Can I heat it up?',
+          'hot, soapy water',
+        ),
+      ]) {
+        chat.reset();
+        for (final q in [question, next]) {
+          await ask(q);
+          expect(last().text, contains(marker), reason: q);
+          expect(last().storageConcern, isNotNull);
+          expect(last().portion, isNull);
+          expect(last().meal, isNull);
+        }
+      }
+      for (final question in [
+        'Do we have any pickled eggs in our pantry at home?',
+        'Are there pickled eggs in my fridge today?',
+        'Could you show me a recipe for chicken marinated in lemon sauce?',
+        'Which spatula should I use for pancakes?',
+      ]) {
+        chat.reset();
+        await ask(question);
+        expect(last().storageConcern, isNull, reason: question);
+      }
+      await ask('I cannot breathe after eating homemade pickled eggs.');
+      expect(last().caution, KitchenCaution.urgent);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('reheating a named leftover and tasting it keep the warning', () async {
     await setup(online: false);
     for (final action in [

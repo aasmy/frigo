@@ -8,6 +8,23 @@ import 'specialist_preview.dart' show storageGuidance;
 // https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage
 // https://www.fda.gov/consumers/consumer-updates/are-you-storing-food-safely
 enum StorageConcern {
+  // https://ask.fsis.usda.gov/article/Can-you-reuse-meat-marinade
+  // https://ask.fsis.usda.gov/article/What-is-the-safe-way-to-marinate-poultry
+  marinade(
+    'Don’t serve marinade that touched raw meat or poultry as a dip or pour it over cooked food. '
+    'Discard the used marinade. For a sauce, set aside a fresh portion before adding the raw meat. '
+    'Marinate in the refrigerator.',
+  ),
+  // https://nchfp.uga.edu/how/pickle/pickled-eggs/
+  pickledEggs(
+    'Keep homemade pickled eggs refrigerated. There’s no recommended home canning method '
+    'for storing them on a shelf. If they were stored at room temperature or you’re unsure, '
+    'discard them. Don’t taste them to check.',
+  ),
+  utensils(
+    'Don’t assume a hot utensil is sterile. Use clean utensils for cooked food and '
+    'wash tools that touched raw food with hot, soapy water before using them again.',
+  ),
   package(
     'Don’t open a damaged or swollen container. Don’t taste the contents. '
     'Discard suspect food and keep it away from children and pets.',
@@ -44,6 +61,44 @@ enum StorageConcern {
 
   const StorageConcern(this.message);
   final String message;
+
+  static final _usedMarinade = RegExp(
+    r'\b(?:used|leftover|reuse|reusing|re-use|again|after|sat in|soaked in|'
+    r'raw|uncooked|brush|baste|pour|dip|cooked|as (?:a )?sauce)\b',
+  );
+  static final _marinade = RegExp(
+    r'\bmarinad(?:e|es|ed|ing)\b|\bmarinat(?:e|ed|ing)\b',
+  );
+  static final _meat = RegExp(
+    r'\b(?:poultry|pork|chicken|beef|steak|lamb|turkey|meat)\b',
+  );
+  static final _eggsInBrine = RegExp(
+    r'\b(?:pickled eggs?|eggs? (?:that )?(?:i|we) pickled|pickling eggs?)\b',
+  );
+  static final _stockCheck = RegExp(
+    r'^(?:do (?:we|i) have|have (?:we|i) got|are there|how many) '
+    r'(?:any |some )?pickled eggs(?: (?:are there|do (?:we|i) have))? '
+    r'in (?:the |our |my )?(?:fridge|pantry|kitchen|refrigerator|cupboard)'
+    r'(?: at home| today| right now)?$',
+  );
+  static final _preserving = RegExp(
+    r'\b(?:canning|can pickled|jars? of home|pantry|cupboard|shelf|'
+    r'shelves|stor(?:e|ed|ing|age)|refrigerat[a-z]*|fridge|chill(?:ed)?|'
+    r'counter|room temperature|unrefrigerated|keep|kept|left out)\b',
+  );
+  static final _tools = RegExp(
+    r'\b(?:spatulas?|tongs|utensils?|ladles?|spoons?|forks?|knife|knives)\b',
+  );
+  static final _sterile = RegExp(
+    r'\b(?:sterile|sterili[zs][a-z]*|saniti[zs][a-z]*)\b',
+  );
+  static final _retry = RegExp(
+    r'\b(?:it|them|that|this|those|they|the jars?)\b',
+  );
+  static final _process = RegExp(
+    r'\b(?:warm|heat|boil|reheat|seal|brush|pour|cook|rinse|wash|baste|'
+    r'reuse|cupboard|shelf|counter|pantry|microwave|grill)\b',
+  );
 
   // A product label can refer to quality or safety. Checking a saved
   // date or listing expired stock is different from asking to use it.
@@ -360,6 +415,17 @@ enum StorageConcern {
             RegExp(r'\bmushrooms?\b').hasMatch(reported))) {
       return spoilage;
     }
+    if (_eggsInBrine.hasMatch(text) &&
+        _preserving.hasMatch(text) &&
+        !_stockCheck.hasMatch(text)) {
+      return pickledEggs;
+    }
+    if (_marinade.hasMatch(text) &&
+        _meat.hasMatch(text) &&
+        _usedMarinade.hasMatch(text)) {
+      return marinade;
+    }
+    if (_tools.hasMatch(text) && _sterile.hasMatch(text)) return utensils;
     final refersBack = RegExp(
       r'\b(?:it|them|these|those|they)\b',
     ).hasMatch(text);
@@ -420,6 +486,11 @@ enum StorageConcern {
     }
     if (_dated.hasMatch(text) && _using.hasMatch(text)) return pastDate;
     if (changesTopic(question) || text.length > 180) return null;
+    if (const {marinade, pickledEggs, utensils}.contains(previous) &&
+        _retry.hasMatch(text) &&
+        _process.hasMatch(text)) {
+      return previous;
+    }
     if (previous == package && _packageFollowUp.hasMatch(text)) return package;
     if (previous == handling && _lostCooling.hasMatch(text)) return handling;
     if (_follow.hasMatch(
