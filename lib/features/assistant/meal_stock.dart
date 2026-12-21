@@ -18,7 +18,7 @@ class MealStock {
   static const _where =
       r'(?: at home| (?:in|on) (?:the |our |my )?(fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen))?';
   static final _forMeal =
-      r' (?:for|to make) (?:it|this|that|(?:this|that|the) (recipe|dish|meal|one|omelet(?:te)?|bowl|pasta|toast|breakfast|'
+      r' (?:for|to make) (?:it|this|that|(?:this|that|the|these|those) (recipe|dish|meal|one|omelet(?:te)?|bowl|pasta|toast|breakfast|'
       '$chatDishNouns'
       r'))';
   static final _enough = RegExp(
@@ -43,7 +43,7 @@ class MealStock {
   );
   static final _quantity = RegExp(
     r'^how (?:much|many) (?:of )?(?:the |our |my |this |that |those |these )?([a-z]+(?: [a-z]+){0,2}?) '
-    r'(?:do (?:i|we) (?:already )?have|have (?:i|we) (?:already )?got|(?:is|are)(?: there)?)'
+    r'(?:do (?:i|we) (?:already )?have|have (?:i|we) (?:already )?got|(?:is|are)(?: there)?)(?: left)?'
     '$_where$_forMeal'
     r'$',
   );

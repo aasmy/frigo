@@ -381,11 +381,11 @@ class MealRequest {
     r'(?:what|which) (?:other|remaining) ingredients does (?:it|(?:this|that)(?: recipe| dish| one| meal)?) (?:need|use|require))$',
   );
   static final _ingredient = RegExp(
-    r'^(?:does (?:it|this|that|(?:your|the) recipe) (?:have|need|use|include|contain|call for)|do (?:i|we) need) (?:any |some )?([a-z]+(?: [a-z]+){0,2}?)(?: (?:for|in) (?:it|that|this))?$',
+    r'^(?:does (?:it|this|that|(?:your|the) recipe) (?:have|need|require|use|include|contain|call for)|do (?:i|we) need) (?:any |some )?([a-z]+(?: [a-z]+){0,2}?)(?: (?:for|in) (?:it|that|this))?(?: too)?$',
   );
   static final _dishUses = RegExp(
     '^does $_cookSubject'
-    r' (?:have|need|use|include|contain) (?:any |some |an? )?([a-z]+(?: [a-z]+){0,2})$',
+    r' (?:have|need|require|use|include|contain) (?:any |some |an? )?([a-z]+(?: [a-z]+){0,2}?)(?: too)?$',
   );
   static final _inRecipe = RegExp(
     r'^(?:is|are) (?:there )?(?:any |an? )?([a-z]+(?: [a-z]+){0,2}?) '
@@ -540,10 +540,29 @@ class MealRequest {
     final original = englishRequest(question);
     final text = (localRecipeShare(original) ?? original)
         .replaceFirst(
+          RegExp(r'^and (?=(?:which|what) (?:ingredients|groceries) )'),
+          '',
+        )
+        .replaceFirst(
           RegExp(r'^(?:(?:can|could|would|will) you (?:please )?|please )'),
           '',
         )
-        .replaceFirst(RegExp(r' (?:once more|one more time)$'), ' again')
+        .replaceFirst(
+          RegExp(r' (?:just )?(?:once more|one more time)$'),
+          ' again',
+        )
+        .replaceFirst(
+          RegExp(r'\bingredients (?:once more|again) for '),
+          'ingredients for ',
+        )
+        .replaceFirst(
+          RegExp(r'\b(?:a |the )?list of ingredients\b'),
+          'the ingredients',
+        )
+        .replaceFirst(
+          RegExp(r'^is there (?:an? |the )?(?:ingredient list|ingredients)\b'),
+          'show the ingredients',
+        )
         .replaceFirst(RegExp(r' at all$'), '')
         .replaceFirst(
           RegExp(r' without (?:the )?(?:steps|method|instructions)$'),

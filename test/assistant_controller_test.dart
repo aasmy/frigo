@@ -3939,6 +3939,29 @@ void main() {
     expect(used(), 0);
   });
 
+  test('ingredient and sesame checks retain the recipe for weighing', () async {
+    await setup(online: false, reference: await Nutrition.load());
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask(
+      'Can we get instructions for making hummus at home this evening?',
+    );
+    await ask('Is there an ingredient list for this dish?');
+    expect(last().text, contains('sesame tahini'));
+    expect(last().stock, isNull);
+    await ask('Does this dish require sesame too?');
+    expect(last().text, contains('tahini, which contains sesame'));
+    await ask('What is the protein content of the recipe?');
+    expect(last().recipeNutrition?.pending, contains('garlic'));
+    expect(last().portion, isNull);
+    await ask('I weighed 11 g of raw garlic.');
+    expect(last().text, contains('USDA FDC 169230'));
+    expect(last().text, contains('Protein ≈ 0.7 g'));
+    expect(last().recipeNutrition?.pending, contains('canned chickpeas'));
+    expect(last().recipeNutrition?.pending, isNot(contains('garlic')));
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('recipe nutrition needs separate edible ingredient weights', () async {
     await setup();
     for (final dish in conversationRecipes) {

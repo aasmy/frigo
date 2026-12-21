@@ -207,6 +207,7 @@ class RecipeNutrition {
       'that',
       'this recipe',
       'that recipe',
+      'the recipe',
       'this dish',
       'that dish',
       'this meal',
