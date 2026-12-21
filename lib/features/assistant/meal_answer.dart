@@ -949,9 +949,11 @@ class MealRequest {
     String? stockFood,
   ) {
     final original = englishRequest(question);
-    final description = (localRecipeShare(original) ?? original).replaceFirst(
-      RegExp(r'^(?:(?:can|could|would|will) you (?:please )?|please )'),
-      '',
+    final description = methodWording(
+      (localRecipeShare(original) ?? original).replaceFirst(
+        RegExp(r'^(?:(?:can|could|would|will) you (?:please )?|please )'),
+        '',
+      ),
     );
     // The grocery normalizer strips "fresh". Keep that distinction when
     // the only available method calls for a ready-to-eat canned product.

@@ -159,6 +159,24 @@ final _allowed = {
 final _lead = RegExp(
   r'^(?:tonight|today|for (?:dinner|lunch|breakfast|brunch|supper)),? ',
 );
+
+// Only an explanation of preparation is a method. A breakdown of cost,
+// nutrition, or groceries still belongs to its original task.
+final _breakdown = RegExp(
+  r"^(?:(?:can|could|would) (?:somebody|someone) (?:please )?)?"
+  r"(?:(?:explain|break down|describe|show (?:me|us)) (?:the )?(?:process of |steps (?:for|to) )?|"
+  r"(?:(?:give|show) (?:me|us) |(?:i|we)(?: want| need| would like|'d like) )?"
+  r"(?:a |the )?(?:simple |quick |brief )?breakdown of (?:the steps (?:for|to) )?)"
+  r"(?:how (?:to|you|(?:i|we) (?:can|should)) )?"
+  r"(?=(?:mak(?:e|ing)|cook(?:ing)?|prepar(?:e|ing)|put(?:ting)? together) )",
+);
+final _plain = RegExp(
+  r' in (?:plain|simple|everyday) (?:english|words|language|terms)\b',
+);
+
+String methodWording(String text) =>
+    text.replaceFirst(_plain, '').replaceFirst(_breakdown, 'show me ');
+
 // Only remove a request to explain a preparation. Keep the complete dish,
 // including any extra product or restriction, for the normal recipe checks.
 const _newCook =

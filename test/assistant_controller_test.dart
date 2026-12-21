@@ -5895,6 +5895,33 @@ void main() {
     },
   );
 
+  test('plain wording keeps the entire preparation request', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final recipe in conversationRecipes) {
+      chat.reset();
+      await ask(
+        'Please break down how to prepare ${recipe.title} in plain English.',
+      );
+      expect(last().meal?.shown.single, recipe.id, reason: recipe.title);
+    }
+    for (final q in [
+      'Explain in simple terms how to make hummus with hazelnut cream.',
+      'Break down the steps for making tomato soup with garlic powder.',
+      'Give me a breakdown of the cost of making hummus at home.',
+      'Explain how to freeze a tuna sandwich in plain English.',
+      'Can you break down how much protein is in chicken curry?',
+      'I can explain how to cook egg fried rice in simple terms.',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().meal, isNull, reason: q);
+      expect(last().portion, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('learner requests preserve the recipe, meal and products', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
