@@ -6246,6 +6246,24 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('an explicit tin stays canned when suggesting a dish', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('I have a tin of black beans and tortillas. What can we make?');
+    expect(last().meal?.shown.last, 'chat-black-bean-tacos');
+    await ask('What else would I need to buy for this meal?');
+    expect(last().text, contains('tortillas'));
+    chat.reset();
+    await ask('I have a tin of dried chickpeas and tahini, any dinner ideas?');
+    expect(last().meal, isNull);
+    await ask("We're thinking of making hummus. Can you show us how?");
+    expect(last().meal?.shown.last, 'chat-hummus');
+    await ask('Could you show the ingredients in your recipe for hummus?');
+    expect(last().text, contains('tahini'));
+    expect(used(), 0);
+    expect(requests, isEmpty);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

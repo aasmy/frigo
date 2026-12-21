@@ -41,7 +41,7 @@ abstract final class _RecipeFollowUp {
     _Detail.missing: RegExp(
       '^(?:what (?:food|foods|items|ingredients) (?:am i|are we) (?:still )?missing to $_cook $_dish(?: at home)?|'
       '$_items (?:i|we) (?:still )?lack for $_dish|'
-      "(?:(?:what|what else|$_items) (?:(?:do|will) )?(?:i|we) (?:still )?(?:need|have) to (?:go out and )?|"
+      "(?:(?:what|what else|$_items) (?:(?:do|will|would) )?(?:i|we) (?:still )?(?:need|have) to (?:go out and )?|"
       "are there $_items (?:still )?left to |(?:name )?what(?:'s| is) left to )"
       '(?:shop for|purchase|buy|pick up) (?:for|to $_cook) $_dish)'
       r'$',

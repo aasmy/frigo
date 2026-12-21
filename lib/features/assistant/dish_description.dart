@@ -215,6 +215,12 @@ String methodWording(String text) {
         )
       : text;
   return request
+      .replaceFirstMapped(
+        RegExp(
+          r"^(?:i'm|i am|we're|we are) thinking of (?:making|cooking|preparing) (.+?)[.,] (?:can|could|would) you show (?:me|us) how$",
+        ),
+        (m) => 'show me how to make ${m[1]}',
+      )
       .replaceFirst(_breakdown, 'show me ')
       .replaceFirst(RegExp(r' for (?:me|us) (?=today$|tonight$)'), ' ');
 }

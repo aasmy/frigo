@@ -489,6 +489,12 @@ class MealRequest {
     if (question.length > 160) return null;
     final text = englishRequest(question)
         .replaceFirst(
+          RegExp(
+            r'^(?:(?:can|could|would|will) you )?(?:show|tell|give) (?:(?:me|us) )?(?:the )?ingredients (?:in|for) (?:your|the) recipe for ',
+          ),
+          'ingredients for ',
+        )
+        .replaceFirst(
           RegExp(r'\b(?:a |the )?home[- ]?made (?=[a-z& -]+ recipe\b)'),
           '',
         )
@@ -1270,7 +1276,16 @@ class MealRequest {
         : subject
               .replaceFirst(RegExp(r' on toast$'), ' and toast')
               .split(RegExp(r',\s*(?:and )?| (?:and|plus|with|&|[+]) '))
-              .map((food) => food.replaceFirst(_prefix, ''))
+              .map(
+                (food) => food
+                    .replaceFirst(
+                      RegExp(
+                        r'^(?:a |the |my |our )?(?:tin|can) of (?=(?:tuna|chickpeas|black beans|garbanzo beans)$)',
+                      ),
+                      'canned ',
+                    )
+                    .replaceFirst(_prefix, ''),
+              )
               .toList();
     if (foods.length > 4 ||
         foods.any((s) => !RegExp(r'^[a-z]+(?: [a-z]+){0,3}$').hasMatch(s))) {
