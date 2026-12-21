@@ -5166,6 +5166,31 @@ void main() {
     expect(used(), 0);
   });
 
+  test('explanations follow the speaker and the whole term', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('Could you tell me what chefs mean by simmer?');
+    expect(last().text, KitchenTerm.simmer.meaning);
+    await ask('Where would a beginner use it?');
+    expect(last().text, KitchenTerm.simmer.example);
+    await ask('How do I tell the difference between that and fold in?');
+    expect(last().text, contains(KitchenTerm.fold.meaning));
+    expect(last().text, contains(KitchenTerm.simmer.meaning));
+    await ask('When my cookbook says “al dente”, what does that mean?');
+    expect(last().text, KitchenTerm.alDente.meaning);
+    for (final q in [
+      'I can tell you what chefs mean by simmer.',
+      'Can I give you an example of simmer?',
+      'I want a short definition of simmer for a medical diet.',
+      'Where could I use al dente pasta after a power cut?',
+    ]) {
+      await ask(q);
+      expect(last().term, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

@@ -15,12 +15,14 @@ class TermAnswer {
     r'^(?:(?:could|would|will|can) you (?:please )?|please )',
   );
   static final _context = RegExp(
-    r' (?:in (?:a |my |the )?(?:recipe|cooking|baking|kitchen|cookbook)|'
-    r'as a cooking term|when (?:cooking|baking)|for (?:me|us))$',
+    r' (?:in (?:a |my |the )?(?:recipes?|cooking|baking|kitchen|cookbook)|at home|'
+    r'as a cooking term|when (?:cooking|baking)|for (?:me|us|a beginner|beginners))$',
   );
   static final _intro = RegExp(
     r'^(?:in (?:cooking|baking|a recipe|the kitchen),? |'
-    r'(?:(?:my|the) recipe (?:says|mentions) |i keep seeing ))',
+    r'(?:(?:when )?(?:my|the|a) (?:recipe|cookbook) (?:says|mentions) |i keep (?:seeing|coming across) )|'
+    r'(?:(?:i am|we are) (?:a beginner |beginners )?trying to (?:understand|figure out|think of)|'
+    r'(?:i|we) (?:would like|want|need) to (?:know|understand|see)) )',
   );
   static final _meaning = RegExp(
     r"^(?:(?:tell (?:me|us) )?what (?:does|do) (?:it mean to )?(.+?)"
@@ -28,20 +30,32 @@ class TermAnswer {
     r"(?:(?:tell (?:me|us) )?what (.+?) means|"
     r"(?:what(?:'s| is)|explain|define|describe|what does it mean to) "
     r"(?:(?:the )?(?:meaning|definition) of )?(.+?))|"
-    r"(.+?)(?:[,!.] | )what does (?:that|it|this) mean)$",
+    r"(.+?)(?:[,!.] | )(?:what does (?:that|it|this) (?:actually |really )?mean|what is (?:it|that))|"
+    r"(?:tell (?:me|us) )?what (?:do |does )?(?:chefs|cooks|a chef|a cook|people|they|you) mean (?:by|when (?:they|you) say) (.+)|"
+    r"what (?:a chef|a cook|people|chefs|cooks) means? by (.+)|"
+    r"(?:(?:i|we) (?:need|want|would like)|give (?:me|us)) (?:a |an )?(?:plain english |simple |short )?"
+    r"(?:definition|explanation) (?:of|for) (.+))$",
   );
   static final _example = RegExp(
-    r"^(?:(?:show|give) (?:me|us) |(?:can|could|may) (?:i|we) (?:have|get|see) )?"
-    r"(?:an? |another )?(?:practical |simple )?example(?: (?:of|for) (.+))?$",
+    r"^(?:(?:what (?:is|would be) |(?:show|give) (?:me|us) |(?:can|could|may) (?:i|we) (?:have|get|see) |"
+    r"(?:i|we) (?:want|need|would like) )?"
+    r"(?:an? |another )?(?:practical |simple |real |everyday )?(?:example|use)"
+    r"(?: (?:of|for|that uses|using) (.+?))?|"
+    r"where (?:can|could|would) (?:i|we|a beginner|a chef|you) use (.+?)|"
+    r"(?:(?:show|tell) (?:me|us) )?how (?:is (.+?)|(.+?) is) used)"
+    r"(?: in (?:a|my|the) (?:dish|recipe|kitchen))?$",
   );
   static final _difference = RegExp(
-    r"^(?:(?:what(?:'s| is)|explain) the difference between (.+?) and (.+)|"
+    r"^(?:(?:(?:(?:what is|explain|describe|tell (?:me|us)) the |is there (?:a |any )?|"
+    r"how (?:can|could|do|does) (?:i|we|you|a beginner) tell the )(?:real |main )?"
+    r"(?:difference|distinction) between |how (?:would|do|does) (?:you|a chef|cooks) compare )"
+    r"(.+?) and (.+)|how (?:do )?(.+?) and (.+?) differ|"
     r"(?:how (?:is|are) (.+?) different from |how does (.+?) differ from )(.+)|"
     r"(?:is (.+?) (?:the same as|different (?:from|than)) |compare (.+?) (?:with|to) )(.+)|"
     r"(.+?) (?:vs\.?|versus) (.+))$",
   );
   static final _article = RegExp(
-    r'^(?:the )?(?:(?:cooking|baking|culinary) )?(?:term|word|phrase) ',
+    r'^(?:the )?(?:(?:cooking|baking|culinary) )?(?:terms?|word|phrase|technique) ',
   );
   static final _quotes = RegExp('["“”‘’\']');
   static final _fold = RegExp(
@@ -84,9 +98,10 @@ class TermAnswer {
     final example = _example.firstMatch(text);
     final meaning = _meaning.firstMatch(text);
     if (example == null && meaning == null) return null;
-    final name = example != null
-        ? example[1] ?? 'that'
-        : (meaning![1] ?? meaning[2] ?? meaning[3] ?? meaning[4]!);
+    final match = (example ?? meaning)!;
+    final name =
+        [for (var i = 1; i <= match.groupCount; i++) ?match[i]].firstOrNull ??
+        'that';
     final item = _term(name, previous);
     if (item == null) return null;
     final answer = example != null ? item.example : item.meaning;
