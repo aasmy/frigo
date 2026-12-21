@@ -1,6 +1,7 @@
 import 'english_request.dart';
 import 'qualitative_reply.dart';
 
+part 'baking.dart';
 part 'cast_iron.dart';
 
 /// Reviewed explanations only. A short continuation must belong to the
@@ -25,8 +26,24 @@ class KitchenLesson {
         )
         .replaceFirst(RegExp(r"^what's "), 'what is ')
         .replaceAll(RegExp('[“”"]'), '');
-    final lesson = _CastIron.answer(question, previous);
+    final lesson =
+        _CastIron.answer(question, previous) ??
+        _Baking.answer(question, previous);
     if (lesson == null || hasUnverifiedQuantity(lesson.text)) return null;
     return lesson;
   }
+}
+
+// Keep every qualifier. Each topic must also identify its own subject
+// and supported intent before this final vocabulary check.
+class _LessonWords {
+  _LessonWords(String words) : _allowed = '$_common $words'.split(' ').toSet();
+
+  final Set<String> _allowed;
+  static const _common =
+      'a an the my our this that it how when why what which is are do does did '
+      'can could would should will must you i we and to for of with in on at be';
+
+  bool accepts(String question) =>
+      question.split(RegExp(r'[, ]+')).every(_allowed.contains);
 }

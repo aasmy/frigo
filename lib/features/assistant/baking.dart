@@ -1,0 +1,118 @@
+part of 'kitchen_lesson.dart';
+
+// https://www.kingarthurbaking.com/blog/2021/09/10/baking-soda-vs-baking-powder-substitutions
+// https://www.kingarthurbaking.com/blog/2021/09/28/how-to-refrigerate-bread-dough-to-bake-later
+// https://pizzatoday.com/news/2009-may-dough-doctor/127039/
+abstract final class _Baking {
+  static const _leaveners = KitchenLesson(
+    'Baking soda reacts with acid in the batter to produce gas that lifts '
+    'cakes and muffins. Baking powder already contains acid. Recipes can use both '
+    'to balance acidity and still get enough lift. A direct swap can leave '
+    'a bitter taste or a flat cake. Use a recipe written for what you have.',
+  );
+  static const _substitution = KitchenLesson(
+    'Look for a tested recipe that uses the leavener you have. Soda '
+    'depends on acid in the other ingredients. Adding acid or changing '
+    'the leavener can also change browning, texture and flavor.',
+  );
+  static const _pizza = KitchenLesson(
+    'Pockets of gas expand as the pizza bakes. Follow the dough’s proofing '
+    'instructions, then press out oversized pockets while shaping. For a '
+    'flatter center, prick it with a fork before topping. Leave the rim '
+    'untouched if you want it to puff.',
+  );
+  static const _rim = KitchenLesson(
+    'Shape from the center out. Let the air collect near the rim, keeping '
+    'your fingertips off that edge. Avoid rolling or pricking the rim.',
+  );
+  static const _fermentation = KitchenLesson(
+    'A refrigerator rise is slower because cold slows yeast activity. '
+    'The extra fermentation time can build a deeper flavor. A warm rise '
+    'gets dough ready sooner. Follow a recipe designed for the rise you '
+    'choose and check how much the dough has expanded.',
+  );
+  static const _flavor = KitchenLesson(
+    'As yeast ferments, it does more than lift dough. During a long, '
+    'cool rise, fermentation products such as organic acids build up, '
+    'giving the baked crust and crumb a more complex flavor.',
+  );
+
+  static final _swap = _LessonWords(
+    'soda powder bicarbonate baking of bicarb instead use replace substitute '
+    'substitution swap switch each other interchangeable in place for as out both call '
+    'calls need needs together replaceable rather than same vs versus compare '
+    'comparison between differ different difference from cake cakes pancakes '
+    'cookies muffins biscuit biscuits bread waffles pancake brownies recipe recipes',
+  );
+  static final _soda = RegExp(
+    r'\b(?:baking soda|bicarbonate of soda|bicarb)\b',
+  );
+  static final _leaven = RegExp(
+    r'\b(?:instead|replace|substitute|substitution|swap|switch|interchangeable|'
+    r'in place|both|rather than|same|vs|versus|compare|comparison|differ|different|difference)\b',
+  );
+  static final _bubbles = _LessonWords(
+    'pizza pizzas dough crust crusts base in on oven when bake baking '
+    'forming form balloon ballooning puff puffing up bubble bubbles bubbling air '
+    'gas pockets big giant large huge oversized massive middle center centre '
+    'stop avoid keep prevent prevented reduce get getting develops develop cause causes from',
+  );
+  static final _problem = RegExp(
+    r'\b(?:bubbl(?:es?|ing)|(?:air |gas )?pockets|balloon(?:ing)?|puff(?:ing)? up)\b',
+  );
+  static final _ferment = _LessonWords(
+    'bread pizza yeast dough rise rising proof prove proofing proving ferment '
+    'fermentation letting let leave in on counter fridge refrigerator refrigerated '
+    'room temperature warm warmer cold colder cool cooler slowly slower slow quickly '
+    'fast quick faster difference differ different compare between vs versus or '
+    'from better best affect change give improve add for to taste flavor flavour '
+    'more longer benefits benefit advantage',
+  );
+
+  static KitchenLesson? answer(String q, KitchenLesson? previous) {
+    if (previous == _leaveners &&
+        RegExp(
+          r'^(?:and )?(?:what if i only have(?: baking)?|what about) (?:soda|powder)$',
+        ).hasMatch(q)) {
+      return _substitution;
+    }
+    if (previous == _pizza &&
+        RegExp(
+          r'^(?:(?:and )?(?:how|what) about (?:the )?(?:rim|edges?)|how (?:can|do) i keep (?:the )?(?:crust puffy at the edges|edges? puffy|rim puffy))$',
+        ).hasMatch(q)) {
+      return _rim;
+    }
+    if (previous == _fermentation &&
+        RegExp(
+          r'^(?:and )?(?:(?:how|what) about (?:the )?flavou?r|(?:why|how) does (?:that|it|cold fermentation) (?:affect|change) (?:the )?flavou?r)$',
+        ).hasMatch(q)) {
+      return _flavor;
+    }
+    if (_soda.hasMatch(q) &&
+        q.contains('baking powder') &&
+        _leaven.hasMatch(q) &&
+        _swap.accepts(q)) {
+      return _leaveners;
+    }
+    if (q.contains('pizza') &&
+        _problem.hasMatch(q) &&
+        RegExp(
+          r'\b(?:stop|avoid|prevent|prevented|reduce|causes?|why|keep .+ from)\b',
+        ).hasMatch(q) &&
+        _bubbles.accepts(q)) {
+      return _pizza;
+    }
+    if (RegExp(r'\b(?:dough|bread|pizza)\b').hasMatch(q) &&
+        RegExp(
+          r'\b(?:rise|rising|proof(?:ing)?|prov(?:e|ing)|ferment(?:ation)?)\b',
+        ).hasMatch(q) &&
+        RegExp(r'\b(?:cold|cool|fridge|refrigerat(?:ed|or))\b').hasMatch(q) &&
+        RegExp(
+          r'\b(?:warm|counter|room temperature|flavou?r|taste|benefits?|advantage|why)\b',
+        ).hasMatch(q) &&
+        _ferment.accepts(q)) {
+      return _fermentation;
+    }
+    return null;
+  }
+}

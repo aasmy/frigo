@@ -5222,6 +5222,46 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test(
+    'baking comparisons preserve raw dough and quantity boundaries',
+    () async {
+      await setup(online: false);
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Does a cold rise change the taste of pizza dough?');
+      expect(last().text, contains('yeast'));
+      await ask('And what about the flavor?');
+      expect(last().text, contains('organic acids'));
+      await ask('Can I taste a bit of the dough?');
+      expect(last().text, contains('raw batter'));
+      expect(last().lesson, isNull);
+      chat.reset();
+      await ask('Why does my pizza crust puff up in the center?');
+      expect(last().text, contains('fork'));
+      await ask('What about the edges?');
+      expect(last().text, contains('fingertips'));
+      await ask('Can baking soda and baking powder replace each other?');
+      expect(last().text, contains('acid'));
+      await ask('What if I only have baking soda?');
+      expect(last().text, contains('tested recipe'));
+      for (final q in [
+        'How much baking soda replaces baking powder?',
+        'Is baking soda a substitute for baking powder in toothpaste?',
+        'Why are my pizza toppings bubbling?',
+        'How do I get more air pockets in pizza?',
+        'How long do I leave bread dough in the fridge?',
+      ]) {
+        await ask(q);
+        expect(last().lesson, isNull, reason: q);
+      }
+      await ask(
+        'Does a cold rise change the taste of bread dough? Can I taste it?',
+      );
+      expect(last().text, contains('raw batter'));
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

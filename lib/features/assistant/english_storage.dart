@@ -443,7 +443,16 @@ enum StorageConcern {
         (_longWait.hasMatch(delay) || _extended.hasMatch(delay))) {
       return coldBreakfast;
     }
-    final sampling = _sample.hasMatch(text);
+    // "Affect the taste of bread dough" describes flavor. Preserve every
+    // separate verb asking to taste, try or sample the dough.
+    final sampling = _sample.hasMatch(
+      text.replaceAll(
+        RegExp(
+          r'\b(?:affect|change|improve) the taste of (?:bread |pizza |yeast )?dough\b',
+        ),
+        'affect the flavor of dough',
+      ),
+    );
     if ((_uncookedMix.hasMatch(text) &&
             (sampling ||
                 RegExp(
