@@ -921,6 +921,33 @@ class MealRequest {
             suppliedIngredients(item.displayName).any(useFirst.contains),
       );
 
+  // Recheck an indirect teaching request only when ordinary parsing
+  // produced no meal. Do not replace a constrained meal or a warning.
+  static MealRequest? lesson(
+    String question,
+    Iterable<InventoryItem> inventory,
+  ) {
+    if (question.length > 160) return null;
+    final text = lessonRequest(englishRequest(question));
+    if (text == null) return null;
+    final request = parse(text, null);
+    if (request?.dishId == null) return null;
+    final dish = conversationRecipes
+        .where((d) => d.id == request!.dishId)
+        .firstOrNull;
+    if (dish == null) return null;
+    final needed = dish.allIngredients.map(recipeFoodKey).toSet();
+    if (inventory.any(
+      (item) =>
+          item.status == FreshnessStatus.expired &&
+          item.quantity > 0 &&
+          suppliedIngredients(item.displayName).any(needed.contains),
+    )) {
+      return null;
+    }
+    return request;
+  }
+
   static MealRequest? parse(
     String question,
     MealRequest? last, {

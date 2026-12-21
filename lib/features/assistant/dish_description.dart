@@ -171,6 +171,41 @@ final _breakdown = RegExp(
   r"(?:how (?:to|you|(?:i|we) (?:can|should)) )?"
   r"(?=(?:mak(?:e|ing)|cook(?:ing)?|prepar(?:e|ing)|put(?:ting)? together) )",
 );
+
+// Match the speaker and the requested operation together. An offer to
+// demonstrate a recipe or a question about its cost is a different request.
+final _lesson = RegExp(
+  r"^(?:(?:can|could|would) (?:someone|somebody) (?:please )?|kindly )?"
+  r"(?:"
+  r"(?:(?:i'm|i am|we're|we are) (?:still )?(?:new to cooking|a (?:novice|beginner|new cook)) and |(?:i|we) )"
+  r"(?:want|need) to (?:understand|learn) |"
+  r"(?:i'm|i am|we're|we are) (?:trying to learn|curious about) |"
+  r"(?:i|we)(?:'d| would) (?:like|love) it if you (?:could|would) |"
+  r"(?:i|we)(?:'d like| would like| want| need) you to |"
+  r"(?:can|could|may) (?:i|we) see |"
+  r"(?=(?:describe|explain|show|tell|teach|take) ))"
+  r"(?:(?:show|tell|teach) (?:me|us|a novice|a beginner|a new cook) |"
+  r"take (?:me|us) through |describe |explain )?"
+  r"(?:how (?:you(?: would)?|to) |the way you |"
+  r"(?:the |your )(?:method|process|steps|way) (?:you use )?(?:of|to|for) )"
+  r"(?=(?:mak(?:e|ing)|cook(?:ing)?|prepar(?:e|ing)|put(?:ting)? together) )",
+);
+
+String? lessonRequest(String text) {
+  final source = MethodStyle.removePlainWords(text).replaceFirst(
+    RegExp(r'^(?:(?:can|could|would|will) you (?:please )?|please )'),
+    '',
+  );
+  if (!_lesson.hasMatch(source)) return null;
+  return source
+      .replaceFirst(_lesson, 'show me ')
+      .replaceFirst(RegExp(r' for (?:my|our|your) family$'), '')
+      .replaceFirst(
+        RegExp(r' for your (?=breakfast$|lunch$|dinner$|supper$)'),
+        ' for ',
+      );
+}
+
 String methodWording(String text) {
   final plain = MethodStyle.plainWords.hasMatch(text);
   final request = plain

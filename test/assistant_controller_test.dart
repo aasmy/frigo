@@ -5992,10 +5992,39 @@ void main() {
     expect(used(), 0);
   });
 
+  test('a new method request alone cannot clear an allergy warning', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    await ask('My son has a sesame allergy. Can he try this dip?');
+    const lesson =
+        'Could you describe your process for making a tuna sandwich for my family?';
+    for (final q in [lesson, 'Show me a recipe for hummus at home.']) {
+      await ask(q);
+      expect(last().caution, KitchenCaution.allergen);
+      expect(last().meal, isNull);
+    }
+    await ask('My throat is closing.');
+    expect(last().caution, KitchenCaution.urgent);
+    chat.reset();
+    await ask('My son has a sesame allergy. Can he try this dip?');
+    await ask('New question, $lesson');
+    expect(last().meal?.shown.single, 'chat-tuna-sandwich');
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('learner requests preserve the recipe, meal and products', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
     for (final (q, id) in [
+      (
+        "I'm new to cooking and want to understand the way you make vegetable omelette.",
+        'local-vegetable-omelette',
+      ),
+      (
+        'Can I see how you would make egg fried rice at home this evening?',
+        'chat-egg-fried-rice',
+      ),
       (
         'Help me understand how to cook tomato soup at home.',
         'chat-tomato-soup',

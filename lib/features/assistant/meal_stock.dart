@@ -75,6 +75,7 @@ class MealStock {
   );
 
   static MealStock? parse(String text) {
+    text = text.replaceFirst(RegExp(r' at home$'), '');
     final basket = _basket.firstMatch(text);
     if (basket?[1] != null && basket?[3] != null) return null;
     final amount =

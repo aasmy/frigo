@@ -614,11 +614,43 @@ class AssistantController extends Notifier<List<ChatMessage>> {
         ];
         return;
       }
-      final meal = MealRequest.parse(
+      var meal = MealRequest.parse(
         question,
         last?.meal,
         stockFood: last?.stock?.recipeSubject(ref.read(inventoryProvider)),
       );
+      final preceding = last?.meal;
+      final allergy = !newTopic && recent?.caution == KitchenCaution.allergen;
+      if (meal == null &&
+          (last == null ||
+              allergy ||
+              (preceding != null &&
+                  !preceding.filters.specific &&
+                  preceding.foods.isEmpty &&
+                  preceding.useFirst.isEmpty))) {
+        meal = MealRequest.lesson(question, ref.read(inventoryProvider));
+      }
+      // A new dish name alone doesn't resolve the allergy just discussed.
+      // Keep it even if a recipe would otherwise need rephrasing.
+      if (allergy &&
+          (meal != null ||
+              (LocalQuestionGuide.forQuestion(question) ==
+                      LocalQuestionGuide.meal &&
+                  LocalQuestionGuide.unsupportedAction(question) == null))) {
+        state = [
+          ...state,
+          user,
+          ChatMessage(
+            fromUser: false,
+            text:
+                '${KitchenCaution.allergen.answer(original, language)}\n\n'
+                'For an unrelated recipe, start with “New question”.',
+            caution: KitchenCaution.allergen,
+            local: true,
+          ),
+        ];
+        return;
+      }
       if (meal != null) {
         if (pastDate(meal)) return;
         final result = meal.answer(
