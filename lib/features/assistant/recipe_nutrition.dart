@@ -4,6 +4,7 @@ import '../../core/services/nutrition.dart';
 import 'english_request.dart';
 import 'meal_answer.dart';
 import 'portion_answer.dart';
+import 'recipe_products.dart';
 
 /// A recipe gives us ingredient names, never their measurements. A serving
 /// or a weight for the whole dish cannot be assigned to one of its parts.
@@ -160,7 +161,7 @@ class RecipeNutrition {
   static final _ask = RegExp(
     r"^(?:(?:what(?:'s| is| are)|how many|how much) )?(?:the )?"
     '$_fields'
-    r'(?: content)?(?: (?:is|are|would be)(?: there)?)?'
+    r'(?: content)?(?: (?:is|are|would be)(?: there)?| would there be)?'
     r'(?: per (?:serving|portion))?(?: (?:in|of|for) (.+))?$',
   );
   static final _contains = RegExp(
@@ -201,7 +202,10 @@ class RecipeNutrition {
         .replaceFirst(RegExp(r'^(?:a |my |the )?homemade '), '');
     final last = current?.dish.id ?? previous?.shown.lastOrNull;
     final String? id;
-    if (const {
+    if (const {'this dip', 'that dip', 'the dip'}.contains(name)) {
+      if (!dipRecipes.contains(last)) return null;
+      id = last;
+    } else if (const {
       'it',
       'this',
       'that',

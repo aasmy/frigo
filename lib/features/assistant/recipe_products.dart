@@ -1,4 +1,9 @@
+import '../../core/services/ai/chat_recipes.dart';
 import '../../core/services/recipes/ingredients.dart';
+
+// A dip is a reference to a selected recipe, never a unique title.
+const dipRecipes = {'chat-guacamole', 'chat-hummus'};
+final recipeReferences = 'dip|$chatDishNouns';
 
 // Membership is directional. Tahini contains sesame, but whole sesame
 // seeds cannot fill a tahini requirement in Kitchen.

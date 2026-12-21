@@ -4971,6 +4971,36 @@ void main() {
     expect(used(), 0);
   });
 
+  test(
+    'a dip reference follows the latest method and its own weights',
+    () async {
+      await setup(online: false, reference: await Nutrition.load());
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Recipe for hummus');
+      await ask('Does that dip require sesame too?');
+      expect(last().text, contains('tahini'));
+      await ask('Recipe for guacamole');
+      await ask('Go through the list of ingredients for that dip again.');
+      expect(last().text, contains('avocado'));
+      expect(last().text, isNot(contains('tahini')));
+      await ask('How much protein would there be in this dip?');
+      expect(last().recipeNutrition?.pending, contains('avocado'));
+      expect(last().portion, isNull);
+      await ask('The raw avocado weighed 77 g.');
+      expect(last().text, contains('USDA FDC'));
+      expect(last().recipeNutrition?.pending, contains('lime'));
+      chat.reset();
+      await ask('Recipe for cucumber salad');
+      await ask('Can I see the ingredients for this dip again?');
+      expect(last().text, contains('Which dish'));
+      await ask('How much protein is in this dip?');
+      expect(last().recipeNutrition, isNull);
+      expect(last().portion, isNull);
+      expect(requests, isEmpty);
+      expect(used(), 0);
+    },
+  );
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

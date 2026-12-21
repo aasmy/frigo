@@ -1,7 +1,6 @@
 import '../../core/models/enums.dart';
 import '../../core/models/inventory_item.dart';
 import '../../core/models/recipe.dart';
-import '../../core/services/ai/chat_recipes.dart';
 import '../../core/services/recipes/ingredients.dart';
 import 'recipe_products.dart';
 
@@ -20,7 +19,7 @@ class MealStock {
       r'(?: at home| (?:in|on) (?:the |our |my )?(fridge|refrigerator|pantry|cupboard|freezer|counter|kitchen))?';
   static final _forMeal =
       r' (?:for|to make) (?:it|this|that|(?:this|that|the|these|those) (recipe|dish|meal|one|omelet(?:te)?|bowl|pasta|toast|breakfast|'
-      '$chatDishNouns'
+      '$recipeReferences'
       r'))';
   static final _enough = RegExp(
     r'^(?:(?:is|are) there|do (?:i|we) have|have (?:we|i) got) enough '

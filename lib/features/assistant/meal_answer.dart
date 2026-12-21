@@ -293,7 +293,7 @@ class MealRequest {
     r"(?:(?:only|just) )?(?:the |that |those |all (?:of )?the )?(ingredients|everything (?:we|i) need|"
     r"first step|(?:cooking )?(?:directions|instructions|steps|method))"
     r"(?: for (?:it|that|this|the|those|these)(?: (recipe|meal|dish|one|(?:breakfast )?bowl|breakfast|pasta|toast|"
-    '$chatDishNouns'
+    '$recipeReferences'
     r"|omelet(?:te)?))?)?(?: again)?$",
   );
   static final _methodSubject = RegExp(
@@ -314,7 +314,7 @@ class MealRequest {
   );
   static final _cookSubject =
       r'(?:it|(?:this|that|the)(?: (one|recipe|(?:breakfast |chicken |salmon )?bowl|breakfast|dish|meal|pasta|toast|'
-      '$chatDishNouns'
+      '$recipeReferences'
       r'|omelet(?:te)?))?)';
   static final _repeatMethod = RegExp(
     r'^(?:walk (?:me|us) through|how (?:do|can|should) (?:i|we) (?:make|prepare|cook)|'
@@ -345,7 +345,7 @@ class MealRequest {
   static final _reviewSteps = RegExp(
     r'^(?:(?:(?:can|could|may) (?:i|we) )?go over|show (?:me|us)|repeat) (?:the|that|those|these) '
     r'((?:breakfast )?bowl|pasta|toast|'
-    '$chatDishNouns'
+    '$recipeReferences'
     r'|omelet(?:te)?) (?:instructions|steps|directions|method)(?: again)?$',
   );
   static final _noCook = RegExp(
@@ -358,9 +358,9 @@ class MealRequest {
     r"^(?:how (?:do|can|should) (?:i|we)|(?:show|tell) (?:me|us) how to) (?:(?:make|cook|prepare) (?:it|this|that)|put (?:it|this) together)(?: again)?$",
   );
   static final _ingredients = RegExp(
-    r"^(?:list )?(?:what(?:'s in| is in| goes (?:in|into))|(?:what|which) ingredients go (?:in|into)) (?:it|this|that|these|those|the)"
+    r"^(?:list |tell (?:me|us) )?(?:what(?:'s in| is in| goes (?:in|into))|(?:what|which) ingredients (?:go (?:in|into)|are in)) (?:it|this|that|these|those|the)"
     r"(?: (recipe|dish|meal|one|(?:breakfast |rice |salmon )?bowl|pasta|toast|"
-    '$chatDishNouns'
+    '$recipeReferences'
     r"|omelet(?:te)?))?(?: again)?$",
   );
   static final _namedIngredient = RegExp(
@@ -391,7 +391,7 @@ class MealRequest {
   static final _inRecipe = RegExp(
     r'^(?:is|are) (?:there )?(?:any |an? )?([a-z]+(?: [a-z]+){0,2}?) '
     r'(?:(?:one of |among )(?:the |its )?ingredients|(?:in|listed for) (?:it|this|that|(?:this|that|the) (dish|recipe|meal|(?:breakfast )?bowl|pasta|toast|'
-    '$chatDishNouns'
+    '$recipeReferences'
     r'|omelet(?:te)?)))$',
   );
 
@@ -617,7 +617,7 @@ class MealRequest {
     // the original dish so that detail() can reject a different selection.
     final namedIngredients = RegExp(
       r'^which (?:of )?(?:the |this |that )?(omelet(?:te)?|(?:breakfast )?bowl|pasta|toast|'
-      '$chatDishNouns'
+      '$recipeReferences'
       r') ingredients ',
     ).firstMatch(text);
     if (namedIngredients != null &&
@@ -785,8 +785,7 @@ class MealRequest {
     if (subject != null &&
         !' ${_titleKey(recipe.title)} '.contains(' ${_titleKey(subject)} ') &&
         !(subject == 'breakfast' && MealFilters.canServeForBreakfast(recipe)) &&
-        !(subject == 'dip' &&
-            const {'chat-guacamole', 'chat-hummus'}.contains(recipe.id)) &&
+        !(subject == 'dip' && dipRecipes.contains(recipe.id)) &&
         !_satisfies(subject, recipeStock(names), recipe.id)) {
       return 'I don’t see that in the selected recipe. Which dish do you mean?';
     }
