@@ -25,6 +25,7 @@ class RecipeRequestTest(unittest.TestCase):
             "What are the steps you take when you make toast?",
             "Where should I start if I want to cook omelette?",
             "Can I have a recipe for toast using olive oil?",
+            "I want you to show me how to make toast.",
             "Give me step by step instructions for toast.",
         ])
 
@@ -35,6 +36,9 @@ class RecipeRequestTest(unittest.TestCase):
             "Can I tell you how to cook omelette?",
             "Would you like to learn how I make toast?",
             "Could I show a beginner my recipe for toast?",
+            "We would love to show a beginner how to make toast.",
+            "I am hoping to explain the steps for making omelette.",
+            "May I describe my method for toast?",
             "Would you show somebody how to make toast?",
             "I have already made an omelette.",
             "Tell me what time to start cooking omelette.",

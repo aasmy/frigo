@@ -85,6 +85,8 @@ void main() {
     expect(result?.score, closeTo(0.9993891206, 1e-8));
     for (final text in [
       'I can teach you how to make tomato soup.',
+      'We would love to show a beginner how to make tomato soup.',
+      'May I describe how to make tomato soup?',
       'Never make tomato soup.',
       'Make tomato soup with onion olive oil.',
       'Make tomato soup with onion powder.',

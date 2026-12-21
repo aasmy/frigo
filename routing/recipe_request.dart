@@ -15,7 +15,10 @@ final _request = RegExp(
 final _other = RegExp(
   r"\b(?:when|time|if|before|after|instead|have enough|on hand|have in|"
   r"(?:would|might|could) you (?:like|want|love|use)|do you want|"
-  r"(?:can|may|could|should) (?:i|we) (?:teach|show|give|tell|help|guide)|"
+  r"(?:(?:can|may|could|should|might) (?:i|we)|"
+  r"(?:i|we) (?:would (?:like|love)|want|need) to|"
+  r"(?:i am|we are) (?:trying|hoping) to) "
+  r"(?:teach|show|give|tell|help|guide|explain|share|describe|demonstrate|walk|talk)|"
   r"do (?:i|we) have|what (?:do|will|would) (?:i|we) need (?:at|in|for|to)|"
   r"(?:teach|show|tell|give|send|guide|walk|help) (?:you|my|our|someone|somebody)|"
   r"prepare for|recipe with my|recipe with our|made by|for someone|for somebody)\b",
