@@ -16,6 +16,7 @@ import 'recipe_swap.dart';
 import 'specialist_preview.dart';
 
 part 'meal_choices.dart';
+part 'recipe_follow_up.dart';
 
 enum _Detail {
   stock,
@@ -541,6 +542,8 @@ class MealRequest {
   static MealDetail? followUp(String question) {
     if (question.length > 160) return null;
     final original = englishRequest(question);
+    final read = _RecipeFollowUp.read(original);
+    if (read != null) return read;
     final text = (localRecipeShare(original) ?? original)
         .replaceFirst(
           RegExp(

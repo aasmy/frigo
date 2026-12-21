@@ -8,12 +8,13 @@ import 'meal_filters.dart';
 /// product certification or safety for an allergy.
 abstract final class RecipePreferences {
   static const _dish =
-      r'(?:it|(?:this|that|the) (?:recipe|dish|meal)|this|that)';
+      r'(?:it|(?:this|that|the) (?:one|recipe|dish|meal)|this|that)';
   static const _diet = r'(vegan|vegetarian|pescatarian|halal)';
   static final _match = RegExp(
-    '^(?:does $_dish (?:still )?(?:match|fit|meet|follow)|is $_dish '
-    r'(?:still )?(?:compatible|consistent) with) (?:my|our) (?:saved |current )?'
-    r'(?:(?:food |dietary |diet )?preferences|diet|settings|filters)$',
+    '^(?:(?:does|would|will) $_dish (?:still )?(?:match|fit|meet|follow|agree with)|is $_dish '
+    '(?:still )?(?:compatible|consistent|in line) with|(?:whether|if) $_dish (?:fits|matches)) '
+    r'(?:(?:my|our) (?:saved |current |selected )?(?:(?:food |dietary |diet )?preferences|diet|settings|filters)'
+    r'(?: in profile)?|the preferences (?:i|we) saved)$',
   );
   static final _kind = RegExp(
     '^(?:is $_dish (?:a |a good fit for a |suitable for a )?|'
@@ -25,7 +26,7 @@ abstract final class RecipePreferences {
     r"^(?:(?:what|which) (?:diet|dietary preference|diet preference|diet filter) "
     r"(?:(?:do|have) (?:i|we) (?:currently )?(?:have )?(?:saved|set|selected)|"
     r"is (?:currently )?(?:saved|selected|set)(?: in (?:my |our )?profile)?)|"
-    r"what(?:'s| is) (?:my|our) (?:saved |current )?(?:diet|dietary preference|diet preference|diet filter))$",
+    r"what(?:'s| is) (?:my|our) (?:saved |current |selected )?(?:diet|dietary preference|diet preference|diet filter))$",
   );
 
   static final _change = RegExp(

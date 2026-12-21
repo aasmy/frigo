@@ -5763,6 +5763,61 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test(
+    'a recipe survives changes in reading order without applying a new action',
+    () async {
+      await setup(online: false);
+      container
+          .read(shoppingListProvider.notifier)
+          .addNeed('Tomatoes', quantity: 3, unit: 'piece');
+      Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+      await ask('Show me how to make tomato soup.');
+      for (final step in {
+        'Recap the full ingredient list for that one.': 'tomatoes',
+        'Does that meal fit my selected food preferences?':
+            'matches your saved preferences',
+        'Which ingredients have we put on our grocery list for this dish?':
+            'shopping list · tomatoes',
+        'What do we still need to purchase to make it?': 'garlic',
+        'What ingredients for this recipe are sitting in the kitchen already?':
+            'none',
+        'Read its preparation steps for me.': 'Simmer',
+      }.entries) {
+        await ask(step.key);
+        expect(last().text, contains(step.value), reason: step.key);
+        expect(
+          (last().meal ?? last().recipeReference)?.shown.last,
+          'chat-tomato-soup',
+        );
+      }
+      expect(container.read(openShoppingItemsProvider), hasLength(1));
+      expect(used(), 0);
+      expect(requests, isEmpty);
+    },
+  );
+
+  test('a new owner or dish cannot inherit a recipe check', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final q in [
+      "What ingredients am I missing for tonight's dessert?",
+      'Which of those items are on the list for my dog?',
+      "Does this work with my brother's dietary preferences?",
+      'Tell me what I need to purchase for a different recipe.',
+      'Read the cooking instructions for this dish backwards.',
+      'Which of the products for another meal do I already have at home?',
+    ]) {
+      chat.reset();
+      await ask('Give me a recipe for tomato soup.');
+      expect(last().meal, isNotNull);
+      await ask(q);
+      expect(last().meal, isNull, reason: q);
+      expect(last().recipeReference, isNull, reason: q);
+      expect(last().text, isNot(contains('matches your saved preferences')));
+    }
+    expect(requests, isEmpty);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
