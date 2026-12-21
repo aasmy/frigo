@@ -5378,6 +5378,8 @@ void main() {
       ('egg fried rice', 'garlic and soy sauce', 'garlic sauce'),
       ('tuna sandwich', 'lemon and olive oil', 'lemon oil'),
       ('banana spinach smoothie', 'banana and milk', 'banana milk'),
+      ('salmon rice bowl', 'garlic and rice', 'garlic rice'),
+      ('black bean tacos', 'tomatoes and tortillas', 'tomato tortillas'),
     ]) {
       chat.reset();
       await ask('Can we make $meal with $valid?');
@@ -5425,6 +5427,26 @@ void main() {
       expect(used(), 0);
     },
   );
+
+  test('a first attempt needs an actual request for help', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final dish in conversationRecipes) {
+      chat.reset();
+      await ask("I've never made ${dish.title} before. Can you show me how?");
+      expect(last().meal?.shown.single, dish.id, reason: dish.id);
+      chat.reset();
+      await ask('I have never made ${dish.title} before.');
+      expect(last().meal, isNull, reason: dish.id);
+      await ask(
+        'I want a recipe for ${dish.title} but I cannot use ${dish.coreIngredients.first}.',
+      );
+      expect(last().meal, isNull, reason: dish.id);
+      expect(last().text, contains('calls for'), reason: dish.id);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
 
   test('missing products are explained without inventing a swap', () async {
     await setup(online: false);

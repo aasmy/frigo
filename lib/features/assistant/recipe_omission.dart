@@ -6,7 +6,7 @@ import 'recipe_products.dart';
 // Only explain a component of the named method. This is not an instruction
 // to omit it, an assertion about packaged food, or an invitation to swap it.
 const _missing =
-    r"(?:(?:i|we) (?:don't have|do not have|have no|ran out of|have run out of)|"
+    r"(?:(?:i|we) (?:don't have|do not have|have no|ran out of|have run out of|cannot use|can't use)|"
     r"(?:i've|we've) (?:got no|run out of)|(?:i'm|we're|i am|we are) (?:missing|out of))";
 const _food = r'(?:the |any |some )?([a-z]+(?:[ -][a-z]+){0,3}?)';
 const _dish = r"([a-z& -]+?)";
@@ -14,7 +14,7 @@ const _request =
     r"(?:(?:how )?(?:can|could|should|would|may) (?:i|we|you) (?:still )?|"
     r"(?:i|we)(?:(?:'d| would) (?:love|like)| want| need) (?:to )?|"
     r"do you have |how (?:do (?:i|we)|to) )?"
-    r"(?:(?:do|cook|prepare|make|get|have|try|show (?:me|us)) )?";
+    r"(?:(?:do|cook|prepare|make|get|have|try|show (?:me|us)|help (?:making|preparing|cooking)) )?";
 const _exclude =
     r"(?:without|with no|but (?:avoid|skip)|that (?:doesn't|does not) use|"
     r"(?:if|when) (?:i|we) (?:skip|leave out))";

@@ -180,6 +180,12 @@ final _ready = RegExp(
   r"((?:mak(?:e|ing)|prepar(?:e|ing)|cook(?:ing)?) [a-z &,-]+)[.!] "
   r"(?:(?:can|could|would) you show (?:me|us) how|how (?:do|can) (?:i|we) do (?:it|that))$",
 );
+final _firstAttempt = RegExp(
+  r"^(?:(?:i|we) have|(?:i|we)'ve) never (?:made|prepared|cooked) "
+  r"([a-z &-]+?)(?: before)?[.,!] (?:how (?:do|can|should) (?:i|we) "
+  r"(?:make|cook|prepare) (?:it|them|that|this|these)|"
+  r"(?:can|could|would) you show (?:me|us) how)$",
+);
 final _learner = RegExp(
   '^(?:how (?:would|could|can|should|does) $_newCook (?:go about )?|'
   '(?:guide|take|lead|walk|talk) $_newCook through |'
@@ -260,6 +266,11 @@ final _productPair = RegExp(
   r'\b([a-z]+)[ -]+(?=(oil|salt|pepper|sauce|powder|broth|stock|tahini|'
   r'milk|butter|yogh?urt|bread)\b)',
 );
+// A qualifier on a requested ingredient differs from words in the title
+// itself, such as “salmon rice bowl”.
+final _grainProduct = RegExp(
+  r'\b(?:with|using|featuring|including|and) ([a-z]+)[ -]+(rice|tortillas?)\b',
+);
 final _ingredientWords = {
   for (final dish in conversationRecipes)
     for (final name in dish.allIngredients) ..._words(name),
@@ -280,7 +291,10 @@ final _products = {
 };
 
 bool _matchesProducts(String input, String id) {
-  for (final match in _productPair.allMatches(input)) {
+  for (final match in [
+    ..._productPair.allMatches(input),
+    ..._grainProduct.allMatches(input),
+  ]) {
     final first = match[1]!;
     final last = _forms[match[2]] ?? match[2]!;
     if (!_ingredientWords.contains(_forms[first] ?? first)) continue;
@@ -311,6 +325,7 @@ String? describedDish(String input) {
         (m) => 'show me ${m[1]}',
       )
       .replaceFirstMapped(_ready, (m) => 'show me ${m[1]}')
+      .replaceFirstMapped(_firstAttempt, (m) => 'show me how to make ${m[1]}')
       .replaceFirst(_instruction, 'show me ')
       .replaceFirst(_learner, 'show me ')
       .replaceFirst(_overview, 'show me ')
