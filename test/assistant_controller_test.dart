@@ -5626,6 +5626,39 @@ void main() {
     },
   );
 
+  test('missing both leaveners is separate from exchanging them', () async {
+    await setup(online: false);
+    Future<void> ask(String q) => chat.send(q, localHelp: 'offline');
+    for (final q in [
+      'Can I bake muffins without both baking powder and baking soda?',
+      'What can replace both baking soda and baking powder in a cookie recipe?',
+      'What can I use instead of baking soda and baking powder for pancakes?',
+      'I have neither baking soda nor baking powder. Can I make a cake?',
+    ]) {
+      await ask(q);
+      expect(last().text, contains('neither'), reason: q);
+      expect(last().text, contains('tested recipe'));
+      expect(last().text, isNot(contains(RegExp('[0-9]'))));
+    }
+    await ask('What if I only have soda?');
+    expect(last().text, contains('acid'));
+    await ask('Do baking soda and baking powder do the same thing in cakes?');
+    expect(last().text, contains('gas'));
+    for (final q in [
+      'What is a substitute for both baking powder and baking soda in toothpaste?',
+      'What can replace both baking soda and baking powder if I have an egg allergy?',
+      'How many grams of baking soda replace baking powder in pancakes?',
+      'Why does my pizza cheese bubble up as it cooks?',
+      'Why did the dough dry out during cold fermentation?',
+    ]) {
+      chat.reset();
+      await ask(q);
+      expect(last().lesson, isNull, reason: q);
+    }
+    expect(requests, isEmpty);
+    expect(used(), 0);
+  });
+
   test('a dip needs canned chickpeas and respects sesame exclusions', () async {
     await setup(online: false);
     Future<void> ask(String q) => chat.send(q, localHelp: 'offline');

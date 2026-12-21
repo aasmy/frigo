@@ -15,6 +15,13 @@ abstract final class _Baking {
     'depends on acid in the other ingredients. Adding acid or changing '
     'the leavener can also change browning, texture and flavor.',
   );
+  // https://www.kingarthurbaking.com/blog/2017/04/28/cake-mixing-methods
+  static const _neither = KitchenLesson(
+    'If you have neither baking powder nor baking soda, look for a tested '
+    'recipe designed without them. Some cakes get their lift from whipped '
+    'eggs. That technique needs its own mixing method, so I wouldn’t just '
+    'leave the leaveners out of your usual batter.',
+  );
   static const _pizza = KitchenLesson(
     'Pockets of gas expand as the pizza bakes. Follow the dough’s proofing '
     'instructions, then press out oversized pockets while shaping. For a '
@@ -38,11 +45,21 @@ abstract final class _Baking {
   );
 
   static final _swap = _LessonWords(
-    'soda powder makes work works job same take leavener leaveners replaced tell using away where says if by bicarbonate baking of bicarb instead use replace substitute '
+    "thing that's all i've got have has only muffin "
+    'cookie soda powder makes work works job same take leavener leaveners replaced tell using away where says if by bicarbonate baking of bicarb instead use replace substitute '
     'substitution swap switch each other interchangeable in place for as out both call '
     'calls need needs together replaceable rather than same vs versus compare '
     'comparison between differ different difference from cake cakes pancakes '
     'loaf cookies muffins biscuit biscuits bread waffles pancake brownies recipe recipes',
+  );
+  static final _withoutBoth = RegExp(
+    r'\b(?:(?:replace|substitute for|replacement for|instead of|without) (?:both )?|'
+    r'(?:have |got )?neither )baking (?:powder|soda) (?:and|nor|or) (?:baking )?(?:powder|soda)\b',
+  );
+  static final _missing = _LessonWords(
+    'else soda baking powder have got neither nor or both suggest need can could '
+    'use instead replace substitute replacement without make bake recipe recipes '
+    'cake cakes muffin muffins pancakes pancake biscuits biscuit waffles bread cookie cookies',
   );
   static final _soda = RegExp(
     r'\b(?:baking soda|bicarbonate of soda|bicarb)\b',
@@ -52,6 +69,7 @@ abstract final class _Baking {
     r'in place|take the place|replaced|where it says|call(?:s)? for|both|rather than|same|vs|versus|compare|comparison|differ|different|difference)\b',
   );
   static final _bubbles = _LessonWords(
+    'as cooks cook bakes causing making reason '
     'pizza pizzas dough crust crusts base in on oven when bake baking '
     'forming form balloon ballooning puff puffing up bubble bubbles bubbling air '
     'dome domes inflate inflating swell swells balloons blisters blistering rising rises '
@@ -63,6 +81,7 @@ abstract final class _Baking {
     r'\b(?:inflating|swells?|blisters?|blistering|dome|bubbl(?:es?|ing)|(?:air |gas )?pockets|balloon(?:s|ing)?|puff(?:ing)? up)\b',
   );
   static final _ferment = _LessonWords(
+    'improves fermenting makes '
     'loaf batch bread pizza yeast dough rise rises rising proof prove proofing proving ferment '
     'fermentation letting let leave in on counter fridge refrigerator refrigerated '
     'refrigerating instead than longer gained tastier flavorful flavourful make more room temperature warm warmer cold colder cool cooler slowly slower slow quickly '
@@ -72,7 +91,7 @@ abstract final class _Baking {
   );
 
   static KitchenLesson? answer(String q, KitchenLesson? previous) {
-    if (previous == _leaveners &&
+    if ((previous == _leaveners || previous == _neither) &&
         RegExp(
           r'^(?:and )?(?:what if i only have(?: baking)?|what about) (?:soda|powder)$',
         ).hasMatch(q)) {
@@ -93,6 +112,15 @@ abstract final class _Baking {
     final sodaInBaking = RegExp(
       r'\b(?:the )?soda be replaced with baking powder (?:when )?baking\b',
     );
+    // Replacing the pair requires a different recipe, not a comparison.
+    if (_withoutBoth.hasMatch(q)) {
+      final words = q.replaceAll(RegExp(r'[.!?] +'), ' ');
+      return words.contains('powder') &&
+              words.contains('soda') &&
+              _missing.accepts(words)
+          ? _neither
+          : null;
+    }
     if ((_soda.hasMatch(q) || sodaInBaking.hasMatch(q)) &&
         q.contains('baking powder') &&
         _leaven.hasMatch(q) &&
@@ -103,14 +131,14 @@ abstract final class _Baking {
         _problem.hasMatch(q) &&
         (!q.contains('cheese') || q.contains('bubbles lifting the cheese')) &&
         RegExp(
-          r'\b(?:stop|avoid|prevent|prevented|reduce|causes?|why|what makes|bubbles lifting (?:the )?cheese|keep .+ from)\b',
+          r'\b(?:stop|avoid|prevent|prevented|reduce|causes?|why|what makes|what is (?:causing|making)|bubbles lifting (?:the )?cheese|keep .+ from)\b',
         ).hasMatch(q) &&
         _bubbles.accepts(q)) {
       return _pizza;
     }
     if (RegExp(r'\b(?:dough|bread|pizza|loaf)\b').hasMatch(q) &&
         RegExp(
-          r'\b(?:rises?|rising|proof(?:ing)?|prov(?:e|ing)|ferment(?:ation)?)\b',
+          r'\b(?:rises?|rising|proof(?:ing)?|prov(?:e|ing)|ferment(?:ation|ing)?)\b',
         ).hasMatch(q) &&
         RegExp(
           r'\b(?:cold|cool|fridge|refrigerat(?:ed|or|ing))\b',
